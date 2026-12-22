@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171c24"><title>Bronze & Banner</title>
+<link rel="stylesheet" href="./style.css"><script defer src="./engine.js"></script><script defer src="./game.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="brand"><span class="crest" aria-hidden="true">◆</span><div><div class="wordmark">BRONZE <span>&amp;</span> BANNER</div><div class="sub">GLADIATOR SCHOOL MANAGEMENT</div></div></div><span class="version">PROTOTYPE 01</span></header>
+<main id="app">
+<section id="hall">
+<div class="banner"><div><p class="eyebrow">SCHOOL OF THE EMBER</p><h1>The training yard</h1><p>Build your roster. Choose a challenge. Earn your reputation.</p></div><div class="banner-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="summary" id="summary"></div>
+<div class="layout">
+<section class="panel"><div class="section-head"><h2>Your gladiators</h2><span id="rosterCount"></span></div><div id="roster" class="roster"></div></section>
+<section class="panel booking"><div class="section-head"><h2>Book a match</h2><span class="tag">EXHIBITION</span></div><div id="selected"></div><label for="opponent">Opponent</label><select id="opponent"></select><div id="opponentDetail"></div><button id="start" class="primary">Enter the arena <span aria-hidden="true">→</span></button><p class="muted small">Matches are automatic and non-lethal. Each fighter starts fresh.</p></section>
+</div>
+<section class="panel training"><div class="section-head"><h2>Fighter development</h2><span id="trainingBalance"></span></div><p>Spend training points to improve the selected fighter. Earn 2 points for a win and 1 for a draw or loss.</p><div id="train"></div></section>
+<section class="panel"><div class="section-head"><h2>Recent results</h2></div><div id="history"></div></section>
+</section>
+<section id="arena" hidden>
+<div class="section-head arena-head"><div><p class="eyebrow">THE SAND COURT</p><h1 id="matchTitle">Exhibition match</h1></div><span id="turnCount" class="tag"></span></div>
+<div id="fighters" class="versus"></div>
+<div class="panel"><div class="section-head"><h2>Live commentary</h2><div class="controls"><button id="pause">Pause</button><button id="speed">Speed: 1×</button><button id="skip">Finish now</button></div></div><div id="feed" class="feed" role="log" aria-live="polite" aria-label="Match commentary"></div></div>
+<section class="panel" id="result" hidden tabindex="-1"></section>
+</section>
+<footer><span id="saveStatus" role="status">Progress is saved on this browser.</span><span>Fictional exhibitions · Phase 1</span></footer>
+</main>
+</body></html>
