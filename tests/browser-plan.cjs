@@ -1,0 +1,42 @@
+// Optional browser test for fight plans and corner breaks: requires Playwright and Chromium installed locally.
+// Set SHOTS to a folder to keep screenshots.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const shot=name=>process.env.SHOTS?page.screenshot({path:path.join(process.env.SHOTS,name+'.png')}):null;
+ const fits=async where=>{for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+where);}await page.setViewportSize({width:390,height:844});};
+ await page.clock.install();
+ await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+ await page.locator('[data-view=calendarView]').click();await page.locator('#choose-1-0').selectOption('cassian');await page.locator('[data-book="1-0"]').click();
+ // Leaving before the match starts keeps the booking.
+ await page.locator('[data-play="1-0"]').click();await page.locator('[data-back]').click();assert.equal(await page.locator('[data-play="1-0"]').count(),1);
+ await page.locator('[data-play="1-0"]').click();assert(await page.locator('#feedPanel').isHidden());
+ await page.locator('[data-pace=pressing]').click();await shot('plan');await page.locator('[data-advanced]').click();
+ const tired=page.locator('[data-orders=tired]');await tired.locator('[data-mode=custom]').click();
+ await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').innerText(),/Regroup 47%/);
+ await fits('in the plan');await tired.scrollIntoViewIfNeeded();await shot('advanced');
+ await page.locator('[data-go]').click();assert(await page.locator('#corner').isHidden());
+ // Play up to the first break. Pausing on the way must not skip or repeat it.
+ let breaks=0,rounds=0;
+ for(let i=0;i<200&&await page.locator('#result').isHidden();i++){
+   await page.clock.runFor(1000);
+   if(await page.locator('#corner').isVisible()){
+     breaks++;const title=await page.locator('#corner h2').innerText();assert(title.endsWith('round '+breaks),title);
+     assert.equal(await page.locator('[data-pace=pressing]').getAttribute('aria-pressed'),'true');
+     if(breaks===1){await fits('in the corner');await page.locator('#corner').evaluate(e=>e.scrollIntoView());await shot('corner');await page.locator('[data-pace=guarded]').click();await page.locator('[data-pace=pressing]').click();}
+     await page.locator('[data-go]').click();
+   }else if(i%9===4&&await page.locator('#pause').isEnabled()){await page.locator('#pause').click();await page.clock.runFor(5000);assert(await page.locator('#corner').isHidden());await page.locator('#pause').click();}
+ }
+ await page.locator('#result').waitFor({state:'visible'});rounds=await page.locator('.rounds thead th').count()-2;
+ assert.equal(breaks,rounds-1);
+ const report=await page.locator('#result').innerText();assert(report.includes('Your plan: Pressing with your own orders in round'));assert(report.includes('kept to the plan in'));
+ await fits('in the report');await page.locator('#result').evaluate(e=>e.scrollIntoView());await shot('report');
+ await page.locator('#back').click();
+ const saved=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bronze-banner-career')).map(k=>JSON.parse(localStorage.getItem(k))).at(-1).fighters.cassian.battlePlan);
+ assert.equal(saved.pace,'pressing');assert.equal(saved.custom.tired.regroup,80);
+ assert.deepEqual(errors,[]);
+ console.log('Browser plan passed: pre-fight plan, back out, sliders, '+breaks+' corner breaks, pausing, report, saved plan, layouts.');
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

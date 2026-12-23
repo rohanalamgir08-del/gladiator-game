@@ -33,6 +33,7 @@
      goal         what the fighter is training towards: [kind, key], plus the stage wanted when
                   the player chose it. plan lists the disciplines a trainer would work on.
      auto         true when one of the player's fighters spends XP without being asked
+     battlePlan   the last fight plan the player gave, reused for the next match; see PACES in engine.js
      contract     {wage per week, until: last year it covers}, or null when unattached
      hiddenTraits traits from HIDDEN, seen only once scouted
      scouted      the player knows this fighter's exact potential and hidden trait
@@ -47,8 +48,9 @@
     hardy:{name:'Hardy',desc:'Never needs more than two weeks to recover.'}
   };
   function normalize(f){
-    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,...f};
+    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,...f};
     delete out.points;
+    out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moves=(f.moves||[]).map(m=>({...m}));
     out.seasons=(f.seasons||[]).map(x=>[...x]);out.recent=(f.recent||[]).map(x=>[...x]);

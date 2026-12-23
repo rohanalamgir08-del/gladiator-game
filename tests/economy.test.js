@@ -80,7 +80,8 @@ test('rankings reward results and strong opposition; reputation follows',()=>{
   const list=M.rankings(s);assert(list.length>60);assert(list.every((f,i)=>!i||f.rating<=list[i-1].rating));
   const few=M.rankings(s,f=>f.loadout==='thraex');assert(few.length&&few.every(f=>f.loadout==='thraex'));assert.equal(M.rank(s,few[1],f=>f.loadout==='thraex'),2);
   const idle=structuredClone(list[0]);idle.recent[0][0]=s.week-9;const was=idle.rating;M.fadeIdle(s,idle);assert(idle.rating<was);
-  const booked=C.book(s,'cassian','1-1'),rep=s.school.reputation;play(s,booked.id,0);assert(s.school.reputation>rep);
+  // Matches against fighters without a school do not count for reputation.
+  const offer=C.offers(s).find(o=>o.week===1&&s.fighters[o.opponentId].schoolId),booked=C.book(s,'cassian',offer.id),rep=s.school.reputation;play(s,booked.id,0);assert(s.school.reputation>rep);
 });
 test('nobody gets stuck: debt is settled, trainees fill an empty school, beginners sign for nothing',()=>{
   const s=fresh();s.school.money=-400;const dear=C.roster(s).sort((a,b)=>b.contract.wage-a.contract.wage)[0].id;C.advance(s);

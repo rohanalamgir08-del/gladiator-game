@@ -404,6 +404,11 @@
     if(!on){if(!T.chosenGoal(f))f.goal=null;f.plan=null;return '';}
     return autoTrain(s,id);
   }
+  // Remembered per fighter, so the next match starts from it.
+  function setBattlePlan(s,id,plan){
+    if(!inSchool(s,id))throw Error('Not a school fighter.');
+    const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
+  }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&b.fighterId===id).sort((a,b)=>a.week-b.week);
-  return {SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,book,cancel,due,advance,matchup,recovery:W.recovery,complete,train,setGoal,trainGoal,trainAll,setAuto,upcoming};
+  return {SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,book,cancel,due,advance,matchup,recovery:W.recovery,complete,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

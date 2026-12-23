@@ -5,7 +5,7 @@ const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingVie
 let save,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='rosterView';
 let worldView=V.start(),marketView=S.start();
 let training=T.start();
-let match=null,narrator=null,bookingId=null,timer=null,paused=false,speed=1;
+let match=null,narrator=null,bookingId=null,timer=null,paused=false,speed=1,inCorner=false,restedRound=0;
 try{save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
 selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -185,22 +185,56 @@ function feedLine({text,detail,tone}){
   if(detail){const small=document.createElement('small');small.textContent=detail;p.append(' ',small);}
   return p;
 }
-function tick(){if(!match||match.done||paused)return;const lines=appendEvent(E.step(match));renderMeters();if(match.done)finishMatch();else schedule(lines);}
-// Busier exchanges stay up a little longer, and so does the break between rounds.
-function schedule(lines=2){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick,(2200+Math.max(0,lines-2)*700+(match.turn&&E.elapsed(match)===E.RULES.roundSeconds?1800:0))/speed);}
+function tick(){
+  if(!match||match.done||paused||inCorner)return;
+  const lines=appendEvent(E.step(match));renderMeters();
+  if(match.done)finishMatch();else schedule(lines);
+}
+// Busier exchanges stay up a little longer.
+function schedule(lines=2){
+  clearTimeout(timer);if(paused||match.done||inCorner)return;
+  // Paused or changed speed right on the horn: the corner still comes next.
+  if(match.rounds.length===match.round&&restedRound<match.round)timer=setTimeout(cornerBreak,1800/speed);
+  else timer=setTimeout(tick,(2200+Math.max(0,lines-2)*700)/speed);
+}
+function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hidden=false;$('pause').disabled=$('speed').disabled=false;}
+function openCorner(options){
+  inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
+  const fighter=match.sides[0].fighter;
+  PlanView.mount($('corner'),{fighter,plan:match.sides[0].plan,...options,onGo:plan=>{
+    E.setPlan(match,0,plan);C.setBattlePlan(save,fighter.id,plan);persist();closeCorner();options.then();
+  }});
+  $('corner').hidden=false;$('corner').focus({preventScroll:true});
+}
+function beforeMatch(){
+  $('feedPanel').hidden=true;
+  const [a,b]=match.sides.map(s=>s.fighter);
+  openCorner({title:'Plan the match',go:'Enter the arena',back:'Back to calendar',onBack:()=>{closeCorner();leaveArena();},then:()=>{showFight();schedule();},
+    lines:'<p><strong>'+esc(b.name)+'</strong> · '+E.CLASSES[b.loadout].name+' · '+record(b.id)+'<br><span class="muted">'+esc(E.CLASSES[b.loadout].desc)+'</span></p><p>'+traits(b)+'</p>'+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
+}
+function cornerBreak(){
+  if(!match||match.done||paused)return;
+  restedRound=match.round;
+  const [a,b]=match.sides,line=s=>'<li><strong>'+esc(s.fighter.name)+'</strong>: '+PlanView.shape(s)+'. <span class="muted">Condition '+s.condition+', stamina '+s.stamina+' +'+E.breakGain(s)+' in the break</span></li>';
+  openCorner({title:'Corner break after round '+match.round,go:'Start round '+(match.round+1),then:()=>{showFight();schedule();},lines:'<ul>'+line(a)+line(b)+'</ul><p>'+PlanView.count(match,0)+'</p>'});
+  $('corner').scrollIntoView();
+}
+// On a phone, start at the meters so the newest commentary line is on screen.
+function showFight(){if(innerWidth<=540)$('fighters').scrollIntoView();else window.scrollTo(0,0);}
+function leaveArena(){match=null;$('arena').hidden=true;$('hall').hidden=false;view='calendarView';renderHall();window.scrollTo(0,0);}
 function startMatch(id,instant){
   if(match&&!match.done)return;
   try{match=E.createMatch(...C.matchup(save,id));}catch(err){notice(err.message);return;}
-  bookingId=id;clearTimeout(timer);paused=false;speed=1;
+  E.setPlan(match,0,match.sides[0].fighter.battlePlan);
+  bookingId=id;restedRound=0;clearTimeout(timer);paused=false;speed=1;
   $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';$('speed').textContent='Speed: 1×';
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
   narrator=Commentary.create(match);$('feed').replaceChildren(feedLine(narrator.intro()));renderMeters();
-  // On a phone, start at the meters so the newest commentary line is on screen.
-  if(innerWidth<=540)$('fighters').scrollIntoView();else window.scrollTo(0,0);
-  if(instant)skip();else schedule();
+  window.scrollTo(0,0);
+  if(instant)skip();else beforeMatch();
 }
-function skip(){if(!match||match.done)return;clearTimeout(timer);while(!match.done)appendEvent(E.step(match));renderMeters();finishMatch();}
+function skip(){if(!match||match.done)return;clearTimeout(timer);closeCorner();while(!match.done)appendEvent(E.step(match));renderMeters();finishMatch();}
 // Each judge's card, then what they had to go on. A round that was cut short has no score.
 function roundTable(){
   const rounds=match.rounds,totals=E.totals(match),scored=rounds.some(r=>r.cards),cell=pair=>pair.join('–');
@@ -209,6 +243,7 @@ function roundTable(){
   return '<h2>Round by round</h2><p class="muted">'+match.sides.map(s=>esc(s.fighter.name)).join(' – ')+'</p><table class="result-table rounds"><thead><tr><th scope="col">Judge</th>'+rounds.map(r=>'<th scope="col">R'+r.round+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+
     (scored?E.JUDGES.map((j,i)=>row(j.name,rounds.map(r=>r.cards?cell(r.cards[i]):'·'),'<strong>'+cell(totals[i])+'</strong>')).join(''):'')+
     facts.map(([label,k])=>row(label,rounds.map(r=>cell(r.stats.map(x=>x[k]))),cell(match.sides.map(s=>s.stats[k])))).join('')+'</tbody></table>'+
+    '<p>Your plan: '+PlanView.history(rounds.map(r=>r.plans[0]))+'.</p>'+
     '<p class="muted">'+(scored?'A judge gives a round 10–9, or 10–8 if it was one-sided. Two of the three must agree on a winner. '+E.JUDGES.map(j=>'The '+j.name+' looks at '+j.looks+'.').join(' '):'It ended before a round could be scored.')+'</p>';
 }
 function finishMatch(){
@@ -217,7 +252,7 @@ function finishMatch(){
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
   const rows=[['Clean scores','landed'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
   $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
-  $('result').hidden=false;$('back').onclick=()=>{match=null;$('arena').hidden=true;$('hall').hidden=false;view='calendarView';renderHall();window.scrollTo(0,0);};$('result').focus();
+  $('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='trainingView')openTraining(null);else show(b.dataset.view);});
 $('profileSelect').onchange=()=>openProfile($('profileSelect').value);

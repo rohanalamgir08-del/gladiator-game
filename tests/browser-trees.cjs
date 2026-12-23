@@ -45,7 +45,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.setViewportSize({width:390,height:844});
  await page.locator('[data-view=calendarView]').click();const id=await page.locator('[data-book]').first().getAttribute('data-book');
  await page.locator('#choose-'+id).selectOption('tavia');await page.locator('[data-book="'+id+'"]').click();
- await page.locator('[data-play="'+id+'"]').click();await page.locator('#speed').click();
+ await page.locator('[data-play="'+id+'"]').click();await page.locator('[data-go]').click();await page.locator('#speed').click();
  await page.waitForFunction(()=>document.querySelectorAll('#feed .event').length>=7,null,{timeout:20000});
  await page.locator('#pause').click();await shot('live');
  await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});

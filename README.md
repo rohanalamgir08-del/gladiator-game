@@ -5,7 +5,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
 1. Roster shows your eight fighters, their records, readiness and next booking. Select a fighter to open their profile and development.
 2. Calendar offers three match opportunities per week across the current week and the next three. Pick an eligible fighter and book. You can cancel pending bookings.
-3. Watch a current-week match with live commentary, pause, 4× speed and Finish now, or select Simulate for an immediate result.
+3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
 4. Complete or cancel all current-week bookings, then Advance week. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
 5. World has News, Rankings (world, class and region lists), Schools (16 rivals in four regions), Fighters (filter and sort everyone active) and Past (retired greats and a line for every year). Names open full profiles: season by season results, rivalries and latest matches.
 6. Training is where fighters are built. Each win earns 20 XP, a draw or loss 10. The Training tab lists the whole school; open a fighter for Attributes, Weapons and Combat. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
@@ -19,7 +19,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs` and `node tests/browser-world.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs` and `node tests/browser-plan.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -34,6 +34,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - techniques.js: discipline trees as data (names, effects, conditions, paths).
 - development.js: what each training step needs and costs, natural strengths, goals.
 - commentary.js: turns the engine's event beats into varied text; its randomness is separate from the match.
+- plan-view.js: fight plan panel, before a match and between rounds.
 - training-view.js: Training screens (roster list, attributes, skill maps).
 - game.js: browser interface and live playback.
 - index.html / style.css: temporary responsive interface.
@@ -55,6 +56,8 @@ How a match is won (first guesses, all in RULES, JUDGES and finish() in engine.j
 - **Umpire stoppage.** At 15 condition or less, three scores without reply end it.
 - **Could not continue.** Condition reaches zero.
 - **Yield.** At a break, a fighter with 25 condition or less may give up. Resilience, Driven, Steady and being ahead make that less likely.
+
+Fight plans (engine.js: PACES, SITUATIONS; plan-view.js: the corner panel). Before a match you watch, and in each break, choose a pace: Own judgement (default), Guarded, Pressing or All-out. Advanced sets exact shares of quick attacks, heavy attacks, defending and regrouping for four situations. Fighters keep to a plan 50–97% of the time, by Combat IQ; Impulsive ones stray more. The last plan is remembered per fighter and also used by Simulate. Rivals have no plan. Two rules make the choice a trade: repeating one move makes it easier to read, and guarding makes a knockdown less likely while a heavy attack leaves a fighter open to one. In simulation no pace beats a fighter's own judgement overall; Guarded does best protecting a lead, and the best pace depends on the fighter.
 
 Tuned by simulation: close matches between the starting fighters go to the judges about three times in four, and between developed rivals about two in five; around 2–4% are draws.
 Recovery is an abstract readiness cooldown, not a persistent injury system: 1–3 weeks based on final condition, stamina and endurance. Each fighter may compete once per week. Both opponents receive records, readiness and popularity changes. Opportunities rotate among the active opponents and are stored in the save; if an opponent leaves the pool, only their own open offers get a replacement. Each week offers one opponent well below one of your fighters, one a little below and one about level. A signature defence steadies stamina and momentum as well as raising guard. No championships yet.
