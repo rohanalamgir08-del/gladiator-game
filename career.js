@@ -74,7 +74,7 @@
       });
       fresh.forEach((f,i)=>{f.rating=next[i];});
     }
-    for(const f of people){M.estimateLine(f);f.peakElo??=f.rating;}
+    for(const f of people){M.estimateLine(f);f.peakElo=Math.max(f.peakElo??f.rating,f.rating);} // Saves from before the present scale can hold a peak from the old one.
     s.elo=1;
     for(const f of people)if(f.status==='active'&&!f.schoolId)f.freeSince??=s.week;
     const signed=people.filter(f=>f.status==='active'&&f.schoolId&&!f.contract),mine=signed.filter(f=>f.schoolId===s.school.id);

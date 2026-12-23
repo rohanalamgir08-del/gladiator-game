@@ -37,3 +37,8 @@ test('the Elo line copes with any length and ends at the Elo of today',()=>{
   for(const elos of [[],[1500]]){Object.assign(f,{elos,rating:1500,peakElo:1500});assert(!F.career(s,f).includes('<svg class'));assert.match(F.career(s,f),/The line starts/);}
   Object.assign(f,{elos:[1500,1520,1490],rating:1488,peakElo:1520});assert.deepEqual(F.line(f),[1500,1520,1490,1488]);assert.match(F.career(s,f),/data-elos="1500,1520,1490,1488"/);
 });
+test('nobody from an older career has a peak Elo below their Elo',()=>{
+  const s=fresh();delete s.elo;for(const f of all(s)){f.rating=1000;f.elos=[];delete f.peakElo;}
+  const old=JSON.stringify(s),t=C.load({getItem:k=>k===C.SAVE?old:null});
+  for(const f of all(t))assert(f.peakElo>=f.rating,f.id);assert.equal(t.fighters.cassian.peakElo,1500);
+});
