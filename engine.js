@@ -179,25 +179,9 @@
   const side=f=>({
     known:treesFor(f).flatMap(k=>D.TREES[k]).filter(t=>level(f,t)>0).map(t=>({t,scale:D.STAGE_SCALE[level(f,t)]})),
     snared:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:f.start?.stamina??100,condition:f.start?.condition??100,form:formOf(f),momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
-  /* What separates two fighters counts for more than its size on paper: every difference in attributes
-     and skills is stretched around the middle of the two, so equals stay equal and the better fighter
-     wins clearly more often. side.sharp is that copy, used for all the sums. side.fighter stays as is. */
-  const CONTRAST=1.5;
-  function sharpen(sides){
-    const people=sides.map(s=>s.fighter),main=f=>f.skills[CLASSES[f.loadout].skills[0]]??60;
-    const apart=(v,w)=>v+(v-w)*(CONTRAST-1)/2;
-    sides.forEach((s,i)=>{
-      const f=s.fighter,foe=people[1-i],attrs={},skills={};
-      for(const k in f.attrs)attrs[k]=apart(f.attrs[k],foe.attrs[k]);
-      // A weapon the opponent does not use is measured against their own main weapon.
-      for(const k in f.skills)skills[k]=apart(f.skills[k],foe.skills[k]??main(foe));
-      s.sharp={...f,attrs,skills};
-    });
-    return sides;
-  }
   function createMatch(a,b,rng=Math.random){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
-    return {sides:sharpen([side(a),side(b)]),turn:0,round:1,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,mark:null};
+    return {sides:[side(a),side(b)],turn:0,round:1,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,mark:null};
   }
   // Give one side a plan, before the match or in a break. It holds until changed.
   function setPlan(m,i,plan){const p=cleanPlan(plan);m.sides[i].plan=hasPlan(p)?p:null;}
@@ -228,7 +212,7 @@
     return {act:choose(s,m.rng,0,followed?{shares,pace:PACES[plan.pace]}:null),planned:true,followed};
   }
   function choose(s,rng,urgent,orders){
-    const f=s.sharp,a=f.attrs,c=CLASSES[f.loadout],tr=trait(s),need=URGENCY[urgent];
+    const f=s.fighter,a=f.attrs,c=CLASSES[f.loadout],tr=trait(s),need=URGENCY[urgent];
     const own=buildOf(f)?.style,style=k=>s.known.reduce((x,{t})=>x*(t.style?.[k]||1),own?.[k]||1),attack=style('attack')*need.attack,demanding=style('demand')*need.demand;
     const options=TECHNIQUES[f.loadout].filter(t=>level(f,t)>0&&s.stamina>=costFor(f,t));
     const weights=options.map(t=>{
@@ -299,7 +283,7 @@
     const quits=[0,1].sort((x,y)=>m.sides[x].condition-m.sides[y].condition).find(i=>yields(m,i));
     if(quits!==undefined)end(m,1-quits,'yield');
   }
-  const breakGain=s=>Math.min(100-s.stamina,Math.round(8+s.sharp.attrs.endurance*.14+proficiency(s.sharp,'conditioning')*.06));
+  const breakGain=s=>Math.min(100-s.stamina,Math.round(8+s.fighter.attrs.endurance*.14+proficiency(s.fighter,'conditioning')*.06));
   // The break: some breath comes back and momentum settles. Lost condition does not return.
   function rest(m){
     m.round++;
@@ -318,9 +302,9 @@
     const picks=m.sides.map((_,i)=>pickAction(m,i)),actions=picks.map(p=>p.act);
     m.sides.forEach((s,i)=>{s.stats.choices[kindOf(actions[i])]++;s.stats.planned+=picks[i].planned;s.stats.followed+=picks[i].followed;});
     const flat=s=>s.known.reduce((x,{t,scale})=>x+(t.effects.initiative||0)*scale,0)-(s.snared?.2:0);
-    const initiative=clamp(.5+(a.sharp.attrs.speed-b.sharp.attrs.speed)/240+(proficiency(a.sharp,'footwork')-proficiency(b.sharp,'footwork'))/500+(a.momentum-b.momentum)/500+flat(a)-flat(b),.18,.82);
+    const initiative=clamp(.5+(a.fighter.attrs.speed-b.fighter.attrs.speed)/240+(proficiency(a.fighter,'footwork')-proficiency(b.fighter,'footwork'))/500+(a.momentum-b.momentum)/500+flat(a)-flat(b),.18,.82);
     const order=rng()<initiative?[0,1]:[1,0];
-    const defenseBonus=actions.map((act,i)=>{const s=m.sides[i];return act.id==='guard'?act.defense:act.defense?act.defense+(level(s.sharp,act)-1)*.035+(proficiency(s.sharp,act.skill)-60)*.0015:0;});
+    const defenseBonus=actions.map((act,i)=>{const s=m.sides[i];return act.id==='guard'?act.defense:act.defense?act.defense+(level(s.fighter,act)-1)*.035+(proficiency(s.fighter,act.skill)-60)*.0015:0;});
     m.sides[order[0]].stats.initiative++;
     const snared=m.sides.map(s=>s.snared);m.sides.forEach(s=>{s.snared=false;});
     // Beats are structured facts about the exchange. commentary.js words them.
@@ -338,13 +322,13 @@
     });
     const source=(s,key)=>s.known.filter(k=>k.t.effects[key]).sort((x,y)=>y.t.effects[key]*y.scale-x.t.effects[key]*x.scale)[0].t.id;
     const regroup=(i,forced)=>{
-      const s=m.sides[i],gain=Math.min(100-s.stamina,Math.round(8+s.sharp.attrs.endurance*.14+proficiency(s.sharp,'conditioning')*.05+bonus(contexts[i],'recovery')));
+      const s=m.sides[i],gain=Math.min(100-s.stamina,Math.round(8+s.fighter.attrs.endurance*.14+proficiency(s.fighter,'conditioning')*.05+bonus(contexts[i],'recovery')));
       s.stamina=clamp(s.stamina+gain);s.stats.rests++;beats.push({type:'rest',fighter:i,gain,forced});
     };
     // Defensive choices resolve at the start of the exchange, so they cannot
     // gain a bonus without paying their associated cost.
     for(const i of order){
-      const act=actions[i],s=m.sides[i],f=s.sharp;
+      const act=actions[i],s=m.sides[i],f=s.fighter;
       if(!act.defense||act.id==='guard')continue;
       // It also steadies the fighter, so a turn spent defending is not simply a turn lost.
       s.stamina=clamp(s.stamina-costFor(f,act)+3+2*level(f,act));s.momentum=clamp(s.momentum+4+2*level(f,act));
@@ -352,23 +336,23 @@
       beats.push({type:'defend',fighter:i,technique:act.id});
     }
     for(const i of order){
-      const s=m.sides[i],d=m.sides[1-i],at=s.sharp.attrs,dt=d.sharp.attrs,c=CLASSES[s.sharp.loadout],dc=CLASSES[d.sharp.loadout];
+      const s=m.sides[i],d=m.sides[1-i],at=s.fighter.attrs,dt=d.fighter.attrs,c=CLASSES[s.fighter.loadout],dc=CLASSES[d.fighter.loadout];
       if(s.condition===0||d.condition===0)break;
       if(down[i])continue; // Floored before getting to act.
       const act=actions[i],tr=trait(s),mine=contexts[i],theirs=contexts[1-i];
       if(act.id==='rest'){regroup(i,false);s.momentum=clamp(s.momentum+3);continue;}
       if(act.id==='guard'){s.stamina=clamp(s.stamina+Math.round(3+at.endurance*.035));beats.push({type:'guard',fighter:i});continue;}
       if(act.defense)continue;
-      const n=level(s.sharp,act);
+      const n=level(s.fighter,act);
       const use=s.stats.techniques[act.id]??={attempts:0,success:0};
-      const cost=costFor(s.sharp,act,bonus(mine,'thrift'));
+      const cost=costFor(s.fighter,act,bonus(mine,'thrift'));
       if(s.stamina<cost){mine.used.clear();regroup(i,true);continue;}
       const fatigue=(100-s.stamina)/100;
       // The same move again and again gets read, sooner by a clever opponent.
       s.repeat=s.repeat.id===act.id?{id:act.id,n:s.repeat.n+1}:{id:act.id,n:1};
       const read=Math.min(.12,Math.max(0,s.repeat.n-2)*.025)*dt.iq/70;
-      const chance=clamp(.55+(at.dexterity-dt.speed)*.0038+(proficiency(s.sharp,act.skill)-proficiency(d.sharp,'footwork'))*.002+(at.iq-60)*.001+(proficiency(s.sharp,'awareness')-60)*.001+c.accuracy+act.accuracy+s.form+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0)-read,.15,.94);
-      const block=clamp(.09+proficiency(d.sharp,'defense')*.0025+(dt.resilience-60)*.001+(dt.strength-60)*.0007+(proficiency(d.sharp,'shield')-60)*.0006+dc.block+defenseBonus[1-i]-(100-d.stamina)*.002+bonus(theirs,'block')-bonus(mine,'pierce'),.04,.80);
+      const chance=clamp(.55+(at.dexterity-dt.speed)*.0038+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(proficiency(s.fighter,'awareness')-60)*.001+c.accuracy+act.accuracy+s.form+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0)-read,.15,.94);
+      const block=clamp(.09+proficiency(d.fighter,'defense')*.0025+(dt.resilience-60)*.001+(dt.strength-60)*.0007+(proficiency(d.fighter,'shield')-60)*.0006+dc.block+defenseBonus[1-i]-(100-d.stamina)*.002+bonus(theirs,'block')-bonus(mine,'pierce'),.04,.80);
       const force=bonus(mine,'impact'),soak=bonus(theirs,'soak');
       report();
       s.stamina=clamp(s.stamina-cost);use.attempts++;s.stats.attempts++;
@@ -387,7 +371,7 @@
         }
         continue;
       }
-      const pressure=Math.max(1,Math.round((act.impact+at.power*.060+c.impact-dc.armor-(proficiency(d.sharp,'armor')-60)*.015-fatigue*2+(at.strength-60)*.018-(dt.resilience-60)*.025+(proficiency(s.sharp,'control')-60)*.018+(n-1)*.75+rng()*4+force-soak)*FORCE));
+      const pressure=Math.max(1,Math.round((act.impact+at.power*.060+c.impact-dc.armor-(proficiency(d.fighter,'armor')-60)*.015-fatigue*2+(at.strength-60)*.018-(dt.resilience-60)*.025+(proficiency(s.fighter,'control')-60)*.018+(n-1)*.75+rng()*4+force-soak)*FORCE));
       const had=d.condition,actual=apply(i,pressure),significant=actual>=SIGNIFICANT.amount||actual>=had*SIGNIFICANT.share;
       if(significant)s.stats.significant++;
       s.stats.landed++;use.success++;note.outcome='score';s.unanswered=0;d.unanswered++;

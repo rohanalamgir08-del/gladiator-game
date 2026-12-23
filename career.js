@@ -106,7 +106,6 @@
     }else{s.fighters={...starters(),...s.fighters};s.school={...HOME,record:empty(),season:empty()};}
     if(kind==='ember'){openAccounts(s);settleIn(s);}
     else{
-      W.fillFloor(s); // A school that has almost emptied still has somebody to field.
       const terms=Starts.terms(kind,M.wages(s,s.school.id),s.school.reputation);openAccounts(s,terms);settleIn(s);
       for(const f of roster(s))Object.assign(f,{scouted:true,morale:Mood.START,plan:null,goal:null,auto:false});
     }
