@@ -47,11 +47,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
-   for(const view of ['homeView','rosterView','mapView','calendarView','trainingView','schoolView','marketView','worldView']){
+   for(const view of ['homeView','rosterView','mapView','calendarView','trainingView','schoolView','marketView','ranksView','worldView']){
      await openView(page,view);
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);
    }
-   for(const tab of ['news','rankings','schools','fighters','past']){
+   await openView(page,'ranksView');
+   for(const tab of ['schools','yours']){
+     await page.locator('[data-rank-tab='+tab+']').click();
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in rankings '+tab);
+   }
+   await openView(page,'worldView');
+   for(const tab of ['news','schools','fighters','past']){
      await page.locator('[data-world-tab='+tab+']').click();
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in world '+tab);
    }

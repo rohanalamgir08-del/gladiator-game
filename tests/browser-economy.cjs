@@ -36,10 +36,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#school [data-profile=maro]').click();await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('renewal');
  await page.locator('[data-sign]:not([disabled])').first().click();assert.match(await notice(),/Maro Sen renews/);
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 25');
- const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId,null);assert.match(await page.locator('#digest').textContent(),/budget of/);
- await open('worldView');await page.locator('[data-world-tab=rankings]').click();await shot('rankings');await page.locator('#world').evaluate(e=>e.scrollIntoView());await shot('rankings2');await page.locator('[data-list=secutor]').click();
- const classes=await page.locator('#world .row-main small').allTextContents();assert(classes.length>3&&classes.every(x=>x.includes('Secutor')));
- await page.locator('#world .world-row').first().click();assert.match(await page.locator('#profile').textContent(),/#1 Secutor/);await shot('profile');
+ const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId??null,null);assert.match(await page.locator('#digest').textContent(),/budget of/);
+ await open('ranksView');assert.equal(await page.locator('#ranks .world-row').count(),25);await shot('rankings');await page.locator('#ranks summary').click();await shot('what-is-elo');
+ await page.locator('[data-rank-more]').click();assert.equal(await page.locator('#ranks .world-row').count(),50);
+ await page.locator('[data-rank-list]').selectOption('secutor');
+ const classes=await page.locator('#ranks .row-main small:first-of-type').allTextContents();assert(classes.length>3&&classes.every(x=>x.includes('Secutor')));
+ await page.locator('#ranks .world-row').first().click();assert.match(await page.locator('#profile').textContent(),/Elo[^]*#1 Secutor/);await shot('profile');
+ assert.match(await page.locator('#fighterBack').textContent(),/Rankings/);await page.locator('#fighterBack').click();
+ await page.locator('[data-rank-tab=yours]').click();assert(await page.locator('#ranks .world-row').count()>=4);await shot('yours');
+ await page.locator('[data-rank-tab=schools]').click();assert.equal(await page.locator('#ranks .world-row').count(),25);await shot('school-rankings');
+ await page.locator('#ranks .world-row').first().click();assert(await page.locator('#world .crest').count()||await page.locator('#world .profile-stats').count());
  await page.reload();assert.equal(await page.locator('#weekTitle').textContent(),'Week 25');assert.deepEqual(errors,[]);
  console.log('Browser economy passed: market, scouting, signing, facility, prize, year-end warning, renewal, departure, new budget, rankings, reload.');
  }finally{await browser.close();}

@@ -6,7 +6,7 @@ const play=(s,b,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.
 const clear=s=>{for(const b of C.due(s))C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),()=>.4)));};
 // One of the player's fighters who leads every ranking and may challenge for anything.
 function star(s,id='cassian'){
-  const f=s.fighters[id];f.record.win=40;f.seasons=[[299,40,0,0,E.overall(f)]];f.rating=2500;f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.circuit=3;f.contract.until=320;f.readyWeek=s.week;return f;
+  const f=s.fighters[id];f.record.win=40;f.seasons=[[299,40,0,0,E.overall(f)]];f.rating=3500;f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.circuit=3;f.contract.until=320;f.readyWeek=s.week;return f;
 }
 // A title match for the player's fighter, asked now and fought in week+3.
 function shot(s,k='bulwark',id='cassian'){star(s,id);s.titles[k].bout=null;const lines=B.arrange(s,k,s.week+3);assert.equal(lines.length,1);assert.equal(s.titles[k].bout.answer,'asked');return s.titles[k];}
@@ -33,6 +33,7 @@ test('challengers need a top place and the right circuit, and wait after a loss'
 test('winning takes the title, records the old reign and pays more than usual',()=>{
   const s=fresh(),t=shot(s),old=t.holder,since=t.since,b=C.acceptTitle(s,'bulwark');assert.equal(b.fighterId,'cassian');assert.equal(b.opponentId,old);
   assert.match(C.eligibility(s,'cassian',C.offers(s).find(o=>o.week===4&&o.circuit===0)),/match that week/);
+  for(const k of B.KEYS)if(k!=='bulwark')s.titles[k].bout=null; // The weeks between are skipped, and with them any other title match.
   s.week=b.week;s.fighters[old].readyWeek=1;s.fighters.cassian.readyWeek=1;s.fighters.cassian.traits=[];
   const usual=M.prize(s.fighters[old]),r=play(s,b,0);
   assert.equal(r.income.prize,Math.round(usual*3));assert.deepEqual([r.title.champion,r.title.changed],['cassian',true]);assert.equal(t.holder,'cassian');assert.equal(t.since,b.week);
@@ -66,7 +67,7 @@ test('titles follow the fighter to another school, and end with a career',()=>{
   C.join(s,'cassian');assert.equal(t.bout.answer,'asked');C.retire(s,'cassian');assert.equal(t.holder,null);assert.equal(t.bout,null);assert.equal(t.reigns[0][5],'retired');consistent(s);
 });
 test('two fighters of the same school can meet for a title, and only there',()=>{
-  const s=fresh();star(s);const g=star(s,'tavia');Object.assign(g,{loadout:'bulwark',rating:2400,techniques:{bronze:1}});const t=s.titles.bulwark;t.holder=null;t.bout=null;B.arrange(s,'bulwark',4);
+  const s=fresh();star(s);const g=star(s,'tavia');Object.assign(g,{loadout:'bulwark',rating:3400,techniques:{bronze:1}});const t=s.titles.bulwark;t.holder=null;t.bout=null;B.arrange(s,'bulwark',4);
   assert.deepEqual([t.bout.a,t.bout.b],['cassian','tavia']);assert.match(TV.offers(s),/Your own two fighters/);const b=C.acceptTitle(s,'bulwark');s.week=4;const morale=[s.fighters.cassian,g].map(f=>f.morale);const r=play(s,b,1);
   assert.equal(r.title.champion,'tavia');assert(g.morale>morale[1]&&s.fighters.cassian.morale<morale[0]);assert.deepEqual([s.school.record.win,s.school.record.loss],[1,1]);assert(C.offers(s).every(o=>!C.inSchool(s,o.opponentId)));
 });
