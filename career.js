@@ -226,7 +226,7 @@
     if(kind==='attribute'&&key in f.attrs&&f.attrs[key]<99)store=f.attrs;
     else if(kind==='skill'&&key in f.skills&&f.skills[key]<99){store=f.skills;inc=Math.min(99-f.skills[key],E.has(f,'prodigy')?2:1);}
     else if(kind==='technique'){
-      const t=E.TECHNIQUES[f.loadout].find(t=>t.id===key),next=t&&E.nextTechnique(f,t);
+      const t=E.technique(f,key),next=t&&E.nextTechnique(f,t);
       if(!next?.allowed)throw Error('Technique is locked or mastered.');
       cost=next.cost;store=f.techniques;inc=E.level(f,t)+1;
     }else throw Error('Training unavailable.');

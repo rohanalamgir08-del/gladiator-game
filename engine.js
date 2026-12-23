@@ -1,9 +1,8 @@
 /* Arena simulation: pure game rules, independent of the browser. */
 (function(root,factory){
-  const api=factory();
-  if(typeof module==='object' && module.exports) module.exports=api;
-  else root.Arena=api;
-})(typeof globalThis!=='undefined'?globalThis:this, function(){
+  if(typeof module==='object' && module.exports) module.exports=factory(require('./techniques.js'));
+  else root.Arena=factory(root.Techniques);
+})(typeof globalThis!=='undefined'?globalThis:this, function(D){
   'use strict';
   const RULES={maxTurns:30, maxMeter:100, trainingCap:99};
   const ATTRS={power:'Power',speed:'Speed',endurance:'Endurance',resilience:'Resilience',strength:'Strength',dexterity:'Dexterity',iq:'Combat IQ'};
@@ -86,31 +85,63 @@
   // Provisional display-only star bands; overall and the simulation remain unchanged.
   const starRating=overall=>overall>=90?5:overall>=80?4.5:overall>=75?4:overall>=70?3.5:overall>=65?3:overall>=60?2.5:overall>=55?2:overall>=50?1.5:1;
   const overall=f=>Math.round(Object.values(f.attrs).reduce((a,b)=>a+b,0)/Object.keys(ATTRS).length);
-  const level=(f,t)=>clamp(f.techniques?.[t.id]??(t.requires?0:1),0,3);
+  // A discipline foundation is learned free of charge once proficiency reaches
+  // its threshold, so saves and fighters without the newer ids need no conversion.
+  const level=(f,t)=>clamp(Math.max(f.techniques?.[t.id]??(t.requires||t.foundation?0:1),t.foundation&&proficiency(f,t.skill)>=t.minSkill?1:0),0,3);
+  const DISCIPLINE_TREES=D.TREES;
+  const treesFor=f=>[...UNIVERSAL,...CLASSES[f.loadout].skills];
+  const technique=(f,id)=>TECHNIQUES[f.loadout].find(t=>t.id===id)||(D.BY_ID[id]&&treesFor(f).includes(D.BY_ID[id].skill)?D.BY_ID[id]:undefined);
+  const knownTechniques=f=>[...TECHNIQUES[f.loadout],...treesFor(f).flatMap(k=>D.TREES[k])].filter(t=>level(f,t)>0);
   function nextTechnique(f,t){
-    const n=level(f,t);
-    if(n>=3)return {allowed:false,cost:0,reason:'Mastered'};
-    if(t.requires && ((f.techniques?.[t.requires]??0)<1||proficiency(f,t.skill)<t.minSkill))return {allowed:false,cost:0,reason:'Requires '+TECHNIQUES[f.loadout].find(x=>x.id===t.requires).name+' (learned) and '+DISCIPLINES[t.skill]+' '+t.minSkill};
+    const n=level(f,t),deny=reason=>({allowed:false,cost:0,reason});
+    if(n>=3)return deny('Mastered');
+    const other=t.excludes&&D.BY_ID[t.excludes];
+    if(other&&level(f,other)>0)return {...deny('Closed: '+other.name+' was chosen'),closed:true};
+    if(n===0&&t.foundation)return deny('Learned free at '+DISCIPLINES[t.skill]+' '+t.minSkill);
+    if(t.requires){
+      const stage=t.requiresStage||1,base=technique(f,t.requires);
+      if(level(f,base)<stage||proficiency(f,t.skill)<t.minSkill)return deny('Requires '+base.name+' ('+LEVELS[stage].toLowerCase()+') and '+DISCIPLINES[t.skill]+' '+t.minSkill);
+    }
     return {allowed:true,cost:Math.max(1,[2,3,4][n]-(has(f,'quick')?1:0)),reason:LEVELS[n+1]};
   }
-  const side=f=>({fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:100,condition:100,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},initiative:0}});
+  // Situations in which a discipline technique applies. c is a context from step().
+  const WHEN={
+    opening:c=>c.turn<=8, tired:c=>c.s.stamina<50, fresh:c=>c.s.stamina>=55, foeTired:c=>c.d.stamina<50,
+    behind:c=>c.d.condition-c.s.condition>=8, ahead:c=>c.s.condition-c.d.condition>=8,
+    first:c=>c.first, heavy:c=>c.act.cost>=10, foeHeavy:c=>c.foe.cost>=10, foeIdle:c=>c.foe.id==='rest'||c.foe.id==='guard'
+  };
+  // Sum of one effect over known techniques. Situational ones that apply are
+  // added to c.used, so the exchange can report them.
+  function bonus(c,key){
+    let sum=0;
+    for(const {t,scale} of c.s.known){
+      if(!t.effects[key]||(t.when&&!WHEN[t.when](c)))continue;
+      sum+=t.effects[key]*scale;
+      if(t.when)c.used.add(t.id);
+    }
+    return sum;
+  }
+  const side=f=>({
+    known:treesFor(f).flatMap(k=>D.TREES[k]).filter(t=>level(f,t)>0).map(t=>({t,scale:D.STAGE_SCALE[level(f,t)]})),
+    snared:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:100,condition:100,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0}});
   function createMatch(a,b,rng=Math.random){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
     return {sides:[side(a),side(b)],turn:0,events:[],done:false,winner:null,reason:'',rng};
   }
   const trait=s=>({fatigue:(has(s.fighter,'steady')?.78:1)*(has(s.fighter,'adaptive')?.9:1)*(has(s.fighter,'veteran')?.85:1),tempo:(has(s.fighter,'driven')?1.7:1)*(has(s.fighter,'patient')?.75:1)*(has(s.fighter,'impulsive')?1.35:1)});
-  const costFor=(f,act)=>Math.max(2,Math.round(act.cost+CLASSES[f.loadout].burden-f.attrs.endurance*.034-proficiency(f,'conditioning')*.010-(f.attrs.strength-60)*CLASSES[f.loadout].burden*.012-(level(f,act)-1)+(has(f,'driven')?1:0)));
+  const costFor=(f,act,thrift=0)=>Math.max(2,Math.round(act.cost-thrift+CLASSES[f.loadout].burden-f.attrs.endurance*.034-proficiency(f,'conditioning')*.010-(f.attrs.strength-60)*CLASSES[f.loadout].burden*.012-(level(f,act)-1)+(has(f,'driven')?1:0)));
   const recover={id:'rest',name:'Regroup'};
   const guard={id:'guard',name:'Guard',defense:.17,cost:0};
   function pickAction(s,d,rng){
     const f=s.fighter,a=f.attrs,c=CLASSES[f.loadout],tr=trait(s);
+    const style=k=>s.known.reduce((x,{t})=>x*(t.style?.[k]||1),1),attack=style('attack'),demanding=style('demand');
     const options=TECHNIQUES[f.loadout].filter(t=>level(f,t)>0&&s.stamina>=costFor(f,t));
     const weights=options.map(t=>{
       const n=level(f,t),demand=t.cost>=10;
-      return t.weight*(1+.15*(n-1))*(demand&&f.loadout==='secutor'?1.18:1)*(demand&&f.loadout==='dimachaerus'?1.28:1)*(t.defense&&f.loadout==='hoplomachus'?1.22:1)*(.75+proficiency(f,t.skill)/240)*(demand&&s.stamina<45?1-(a.iq/100)*.4:1)*(demand?tr.tempo:1)*(t.defense&&has(f,'patient')?1.8:1)*(has(f,'adaptive')&&demand&&s.momentum<45?1.6:1)*(demand&&s.stamina<35?.35:1);
+      return t.weight*(1+.15*(n-1))*(demand&&f.loadout==='secutor'?1.18:1)*(demand&&f.loadout==='dimachaerus'?1.28:1)*(t.defense&&f.loadout==='hoplomachus'?1.22:1)*(.75+proficiency(f,t.skill)/240)*(demand&&s.stamina<45?1-(a.iq/100)*.4:1)*(demand?tr.tempo:1)*(t.defense&&has(f,'patient')?1.8:1)*(has(f,'adaptive')&&demand&&s.momentum<45?1.6:1)*(demand&&s.stamina<35?.35:1)*(t.defense?1:attack)*(demand?demanding:1);
     });
     options.push(guard,recover);
-    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.5:1));
+    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1)*style('guard'),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.5:1));
     if(s.stamina<8)return recover;
     let x=rng()*weights.reduce((a,b)=>a+b,0);
     for(let i=0;i<weights.length;i++){x-=weights[i];if(x<0)return options[i];}
@@ -132,59 +163,87 @@
     const rng=m.rng,[a,b]=m.sides;
     m.turn++;
     const actions=m.sides.map((s,i)=>pickAction(s,m.sides[1-i],rng));
-    const initiative=clamp(.5+(a.fighter.attrs.speed-b.fighter.attrs.speed)/240+(proficiency(a.fighter,'footwork')-proficiency(b.fighter,'footwork'))/500+(a.momentum-b.momentum)/500,.18,.82);
+    const flat=s=>s.known.reduce((x,{t,scale})=>x+(t.effects.initiative||0)*scale,0)-(s.snared?.2:0);
+    const initiative=clamp(.5+(a.fighter.attrs.speed-b.fighter.attrs.speed)/240+(proficiency(a.fighter,'footwork')-proficiency(b.fighter,'footwork'))/500+(a.momentum-b.momentum)/500+flat(a)-flat(b),.18,.82);
     const order=rng()<initiative?[0,1]:[1,0];
     const defenseBonus=actions.map((act,i)=>{const s=m.sides[i];return act.id==='guard'?act.defense:act.defense?act.defense+(level(s.fighter,act)-1)*.035+(proficiency(s.fighter,act.skill)-60)*.0015:0;});
     m.sides[order[0]].stats.initiative++;
-    const lines=[],details=[];
+    const snared=m.sides.map(s=>s.snared);m.sides.forEach(s=>{s.snared=false;});
+    // Beats are structured facts about the exchange. commentary.js words them.
+    const beats=[],details=[];
+    const contexts=m.sides.map((s,i)=>({s,d:m.sides[1-i],act:actions[i],foe:actions[1-i],first:order[0]===i,turn:m.turn,used:new Set()}));
+    const trigger=(i,id)=>{const t=m.sides[i].stats.triggers;t[id]=(t[id]||0)+1;};
+    const apply=(i,amount)=>{
+      const s=m.sides[i],d=m.sides[1-i],actual=Math.min(d.condition,amount);
+      d.condition=clamp(d.condition-actual);s.stats.pressure+=actual;return actual;
+    };
+    // Reports situational techniques that affected the action just resolved.
+    const report=()=>contexts.forEach((c,i)=>{
+      for(const id of c.used){if(!m.sides[i].stats.triggers[id])beats.push({type:'edge',fighter:i,technique:id});trigger(i,id);}
+      c.used.clear();
+    });
+    const source=(s,key)=>s.known.filter(k=>k.t.effects[key]).sort((x,y)=>y.t.effects[key]*y.scale-x.t.effects[key]*x.scale)[0].t.id;
+    const regroup=(i,forced)=>{
+      const s=m.sides[i],gain=Math.min(100-s.stamina,Math.round(8+s.fighter.attrs.endurance*.14+proficiency(s.fighter,'conditioning')*.05+bonus(contexts[i],'recovery')));
+      s.stamina=clamp(s.stamina+gain);s.stats.rests++;beats.push({type:'rest',fighter:i,gain,forced});
+    };
     // Defensive choices resolve at the start of the exchange, so they cannot
     // gain a bonus without paying their associated cost.
     for(const i of order){
       const act=actions[i],s=m.sides[i],f=s.fighter;
       if(!act.defense||act.id==='guard')continue;
-      const n=level(f,act),cost=costFor(f,act);
-      s.stamina=clamp(s.stamina-cost);
+      s.stamina=clamp(s.stamina-costFor(f,act));
       const use=s.stats.techniques[act.id]??={attempts:0,success:0};use.attempts++;use.success++;
-      lines.push(f.name+' uses '+act.name+' ('+LEVELS[n]+') to defend the exchange.');
+      beats.push({type:'defend',fighter:i,technique:act.id});
     }
     for(const i of order){
       const s=m.sides[i],d=m.sides[1-i],at=s.fighter.attrs,dt=d.fighter.attrs,c=CLASSES[s.fighter.loadout],dc=CLASSES[d.fighter.loadout];
       if(s.condition===0||d.condition===0)break;
-      const act=actions[i], name=s.fighter.name, target=d.fighter.name,tr=trait(s);
-      if(act.id==='rest'){
-        const gain=Math.min(100-s.stamina,Math.round(8+at.endurance*.14+proficiency(s.fighter,'conditioning')*.05));
-        s.stamina=clamp(s.stamina+gain);s.stats.rests++;s.momentum=clamp(s.momentum+3);
-        lines.push(name+' regroups: +'+gain+' stamina (Endurance '+at.endurance+').');continue;
-      }
-      if(act.id==='guard'){
-        s.stamina=clamp(s.stamina+Math.round(3+at.endurance*.035));lines.push(name+' holds a guarded stance.');continue;
-      }
+      const act=actions[i],tr=trait(s),mine=contexts[i],theirs=contexts[1-i];
+      if(act.id==='rest'){regroup(i,false);s.momentum=clamp(s.momentum+3);continue;}
+      if(act.id==='guard'){s.stamina=clamp(s.stamina+Math.round(3+at.endurance*.035));beats.push({type:'guard',fighter:i});continue;}
       if(act.defense)continue;
       const n=level(s.fighter,act);
       const use=s.stats.techniques[act.id]??={attempts:0,success:0};
-      const cost=costFor(s.fighter,act);
-      if(s.stamina<cost){s.stats.rests++;s.stamina=clamp(s.stamina+Math.round(8+at.endurance*.14+proficiency(s.fighter,'conditioning')*.05));lines.push(name+' is too fatigued to use '+act.name+' and regroups.');continue;}
+      const cost=costFor(s.fighter,act,bonus(mine,'thrift'));
+      if(s.stamina<cost){mine.used.clear();regroup(i,true);continue;}
       const fatigue=(100-s.stamina)/100;
-      s.stamina=clamp(s.stamina-cost);use.attempts++;
-      s.stats.attempts++;
-      const chance=clamp(.55+(at.dexterity-dt.speed)*.0038+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(proficiency(s.fighter,'awareness')-60)*.001+c.accuracy+act.accuracy+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002,.15,.94);
-      const block=clamp(.09+proficiency(d.fighter,'defense')*.0025+(dt.resilience-60)*.001+(dt.strength-60)*.0007+(proficiency(d.fighter,'shield')-60)*.0006+dc.block+defenseBonus[1-i]-(100-d.stamina)*.002,.04,.80);
-      const move=name+' uses '+act.name+' ('+LEVELS[n]+')';
+      const chance=clamp(.55+(at.dexterity-dt.speed)*.0038+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(proficiency(s.fighter,'awareness')-60)*.001+c.accuracy+act.accuracy+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0),.15,.94);
+      const block=clamp(.09+proficiency(d.fighter,'defense')*.0025+(dt.resilience-60)*.001+(dt.strength-60)*.0007+(proficiency(d.fighter,'shield')-60)*.0006+dc.block+defenseBonus[1-i]-(100-d.stamina)*.002+bonus(theirs,'block')-bonus(mine,'pierce'),.04,.80);
+      const force=bonus(mine,'impact'),soak=bonus(theirs,'soak');
+      report();
+      s.stamina=clamp(s.stamina-cost);use.attempts++;s.stats.attempts++;
       const note={fighter:i,technique:act.id,mastery:n,accuracy:Math.round(chance*100),block:Math.round(block*100),staminaCost:cost, outcome:''};
       details.push(note);
-      if(rng()>=chance){note.outcome='miss';s.momentum=clamp(s.momentum-5);lines.push(move+' — evaded. Accuracy '+note.accuracy+'%; '+cost+' stamina spent.');continue;}
+      const beat=(type,extra)=>beats.push({type,fighter:i,technique:act.id,cost,...extra});
+      if(rng()>=chance){note.outcome='miss';s.momentum=clamp(s.momentum-5);beat('miss');continue;}
       if(rng()<block){
-        note.outcome='block';d.stats.blocks++;d.stamina=clamp(d.stamina-2);d.momentum=clamp(d.momentum+5);s.momentum=clamp(s.momentum-4);
-        lines.push(move+' — '+target+' blocks (Defense proficiency '+proficiency(d.fighter,'defense')+', '+note.block+'% block chance).');continue;
+        const push=bonus(theirs,'blockdrain'),answer=bonus(theirs,'counter');
+        note.outcome='block';d.stats.blocks++;d.stamina=clamp(d.stamina-2);d.momentum=clamp(d.momentum+5);s.momentum=clamp(s.momentum-4-push);
+        s.stamina=clamp(s.stamina-Math.round(push));beat('block');
+        if(push){const id=source(d,'blockdrain');if(!d.stats.triggers[id])beats.push({type:'edge',fighter:1-i,technique:id});trigger(1-i,id);}
+        if(answer&&rng()<answer){
+          const id=source(d,'counter'),amount=apply(1-i,Math.max(2,Math.round(3+dt.power*.03+rng()*3)));
+          trigger(1-i,id);beats.push({type:'counter',fighter:1-i,technique:id,amount});
+        }
+        continue;
       }
-      const pressure=Math.max(2,Math.round(act.impact+at.power*.060+c.impact-dc.armor-(proficiency(d.fighter,'armor')-60)*.015-fatigue*2+(at.strength-60)*.018-(dt.resilience-60)*.025+(proficiency(s.fighter,'control')-60)*.018+(n-1)*.75+rng()*4));
-      const actual=Math.min(d.condition,pressure);
-      d.condition=clamp(d.condition-actual);s.stats.landed++;s.stats.pressure+=actual;use.success++;note.outcome='score';
-      s.momentum=clamp(s.momentum+(act.momentum||7));d.momentum=clamp(d.momentum-5*(has(d.fighter,'steady')?.6:1));
-      lines.push(move+' — scores '+actual+' condition pressure (Power '+at.power+', accuracy '+note.accuracy+'%); '+cost+' stamina spent.');
+      const pressure=Math.max(2,Math.round(act.impact+at.power*.060+c.impact-dc.armor-(proficiency(d.fighter,'armor')-60)*.015-fatigue*2+(at.strength-60)*.018-(dt.resilience-60)*.025+(proficiency(s.fighter,'control')-60)*.018+(n-1)*.75+rng()*4+force-soak));
+      const actual=apply(i,pressure);
+      s.stats.landed++;use.success++;note.outcome='score';
+      s.momentum=clamp(s.momentum+(act.momentum||7)+bonus(mine,'momentum'));d.momentum=clamp(d.momentum-5*(has(d.fighter,'steady')?.6:1));
+      d.stamina=clamp(d.stamina-Math.round(bonus(mine,'drain')));
+      beat('score',{amount:actual});
+      if(d.condition===0)continue;
+      const flow=bonus(mine,'followup'),snare=bonus(mine,'snare');
+      if(flow&&rng()<flow){
+        const id=source(s,'followup'),amount=apply(i,Math.max(1,Math.round(2+at.power*.02+rng()*3)));
+        trigger(i,id);beats.push({type:'followup',fighter:i,technique:id,amount});
+      }
+      if(snare&&d.condition>0&&rng()<snare){d.snared=true;trigger(i,'tangle');beats.push({type:'snare',fighter:i,technique:'tangle'});}
     }
     finish(m);
-    const event={turn:m.turn,actions:actions.map(t=>t.id),lines,details,meters:m.sides.map(s=>({stamina:s.stamina,condition:s.condition,momentum:Math.round(s.momentum)}))};
+    const event={turn:m.turn,actions:actions.map(t=>t.id),beats,details,meters:m.sides.map(s=>({stamina:s.stamina,condition:s.condition,momentum:Math.round(s.momentum)}))};
     m.events.push(event);return event;
   }
   function run(m){while(!m.done)step(m);return m;}
@@ -206,7 +265,8 @@
     }
     if(!lines.length)lines.push('Neither competitor built a large advantage in blocks, successful challenges or remaining stamina.');
     for(const s of m.sides){const entries=Object.entries(s.stats.techniques).sort((a,b)=>b[1].attempts-a[1].attempts);if(entries.length){const [id,v]=entries[0];const t=TECHNIQUES[s.fighter.loadout].find(x=>x.id===id);lines.push(s.fighter.name+' most-used technique: '+t.name+' ('+v.attempts+' uses, '+v.success+' successful).');}}
+    for(const s of m.sides){const [id,n]=Object.entries(s.stats.triggers).sort((a,b)=>b[1]-a[1])[0]||[];if(n>=2)lines.push(s.fighter.name+' drew on '+D.BY_ID[id].name+' '+n+' times.');}
     return lines;
   }
-  return {RULES,ATTRS,DISCIPLINES,UNIVERSAL,CLASSES,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,nextTechnique,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
+  return {RULES,ATTRS,DISCIPLINES,UNIVERSAL,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,technique,knownTechniques,nextTechnique,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
 });
