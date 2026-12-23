@@ -1,27 +1,19 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),C=require('../career'),T=require('../skill-tree');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),T=require('../development');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 const attrs=Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,72]));
 const base=c=>E.ROSTER.find(f=>f.loadout===c);
 // An even fighter with no foundations known unless a technique is passed in.
 const even=(c,id,techniques={},value=64)=>({...base(c),id,name:id,attrs,traits:[],skills:Object.fromEntries(E.treesFor(base(c)).map(k=>[k,value])),techniques:{...Object.fromEntries(E.TECHNIQUES[c].map((t,i)=>[t.id,[2,2,1][i]])),...techniques}});
 const all=Object.values(E.DISCIPLINE_TREES).flat();
-test('every discipline has a foundation and two exclusive paths, with unique ids',()=>{
+test('every discipline has a free foundation and two techniques, with unique ids',()=>{
   assert.deepEqual(Object.keys(E.DISCIPLINE_TREES).sort(),Object.keys(E.DISCIPLINES).sort());
   const ids=[...all,...Object.values(E.TECHNIQUES).flat()].map(t=>t.id);assert.equal(new Set(ids).size,ids.length);
-  for(const [root,left,right] of Object.values(E.DISCIPLINE_TREES)){
-    assert(root.foundation);assert.equal(left.excludes,right.id);assert.equal(right.excludes,left.id);assert.equal(left.requires,root.id);assert.equal(right.requires,root.id);
-  }
+  for(const [root,left,right] of Object.values(E.DISCIPLINE_TREES)){assert(root.foundation);assert(left.path&&right.path);assert.equal(left.excludes,right.id);assert.equal(right.excludes,left.id);}
 });
-test('foundations come free with proficiency; paths need practice, proficiency and close each other',()=>{
-  const s=C.fresh(),id='cassian',[root,left,right]=E.DISCIPLINE_TREES.sword,f=()=>C.fighter(s,id);
-  const give=n=>{if(s.fighters?.[id])s.fighters[id].points=n;else s.training[id]=n;};give(60);
-  assert.equal(E.level({...f(),skills:{...f().skills,sword:64}},root),0);assert.equal(E.level({...f(),skills:{...f().skills,sword:65}},root),1);
-  assert(!E.nextTechnique(f(),left).allowed);C.train(s,id,'technique',root.id);assert.equal(E.level(f(),root),2);
-  while(f().skills.sword<70){assert(!E.nextTechnique(f(),left).allowed);C.train(s,id,'skill','sword');}
-  C.train(s,id,'technique',left.id);assert.equal(E.level(f(),left),1);
-  assert(E.nextTechnique(f(),right).closed);assert.throws(()=>C.train(s,id,'technique',right.id),/locked/);
-  assert.throws(()=>C.train(s,id,'technique','tangle'),/locked/);// another class's discipline
-  C.train(s,id,'technique',left.id);C.train(s,id,'technique',left.id);assert.equal(E.level(f(),left),3);assert(!E.nextTechnique(f(),left).allowed);
+test('foundations grow with the skill and never cost XP; stages from older saves stay',()=>{
+  const [root]=E.DISCIPLINE_TREES.sword,at=(sword,techniques={})=>E.level({...even('bulwark','a',techniques),skills:{sword}},root);
+  assert.deepEqual([64,65,74,75,84,85].map(n=>at(n)),[0,1,1,2,2,3]);assert.equal(at(66,{cleanline:3}),3);
+  assert(T.quote(even('bulwark','a',{},80),'technique',root.id).error);
 });
 test('every discipline technique comes into play for a class that can learn it',()=>{
   for(const t of all){
@@ -50,12 +42,13 @@ test('equal fighters: every class wins between 42% and 58% of decided matches',(
   }
   for(const k of keys){const share=wins[k]/total[k];assert(share>.42&&share<.58,E.CLASSES[k].name+' '+share.toFixed(3));}
 });
-test('each tree tab shows its techniques, its choice and a confirmation before closing a path',()=>{
-  const f={...even('vanguard','a',{casting:2},75)};
-  for(const k of E.treesFor(f)){const html=T.render(f,20,{tab:k});for(const t of E.DISCIPLINE_TREES[k]){assert.equal(html.split('data-key="'+t.id+'"').length,2);assert(html.includes(t.name));}}
-  const button=(html,id)=>html.match(new RegExp('<button[^>]*data-key="'+id+'"[^>]*>[^<]*'))[0];
-  assert.match(button(T.render(f,20,{tab:'net'}),'tangle'),/data-choose >Choose path · 2 pts/);
-  const sure=T.render(f,20,{tab:'net',confirming:'tangle'});assert.match(button(sure,'tangle'),/Confirm · 2 pts/);assert(!button(sure,'tangle').includes('data-choose'));assert(sure.includes('closes Haul In for good'));
-  assert.match(button(T.render({...f,techniques:{...f.techniques,tangle:1}},20,{tab:'net'}),'haulin'),/disabled>Path closed/);
-  assert(T.render(f,20,{tab:'armor'}).includes('signature techniques'));// not this class's discipline
+test('fighters who have learned everything their class trains stay within 38% and 62%',()=>{
+  const keys=Object.keys(E.CLASSES),wins={},total={};
+  const master=(c,id)=>even(c,id,Object.fromEntries([...E.TECHNIQUES[c],...E.trainedBy(base(c)).flatMap(k=>E.DISCIPLINE_TREES[k]).filter(t=>t.path)].map(t=>[t.id,3])),85);
+  for(const a of keys)for(const b of keys)if(a!==b)for(let i=1;i<=100;i++){
+    const m=E.run(E.createMatch(master(a,'a'),master(b,'b'),rng(i*97)));
+    if(m.winner===null)continue;const w=m.winner?b:a;wins[w]=(wins[w]||0)+1;for(const k of [a,b])total[k]=(total[k]||0)+1;
+  }
+  const shares=Object.fromEntries(keys.map(k=>[E.CLASSES[k].name,+(wins[k]/total[k]).toFixed(3)]));console.log('Fully trained:',shares);
+  for(const [k,share] of Object.entries(shares))assert(share>.38&&share<.62,k+' '+share);
 });

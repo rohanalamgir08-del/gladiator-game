@@ -21,11 +21,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').innerText(),'Week 2');
  await page.locator('[data-view=rosterView]').click();await page.locator('[data-profile=cassian]').click();
  assert.equal(await page.locator('#history .history-row').count(),1);
- const power=await page.locator('[data-kind=attribute][data-key=power] strong').innerText(),next=power.split(' → ')[1];
- await page.locator('[data-kind=attribute][data-key=power]').click();
+ const before=(await page.locator('#profile').innerText()).match(/Power\n(\d+)/)[1];
+ await page.locator('#openTraining').click();await page.locator('[data-tab=attributes]').click();
+ await page.locator('[data-train="attribute:power"]').click();
  await page.reload();
  await page.locator('[data-profile=cassian]').click();
- assert((await page.locator('#profile').innerText()).includes('Power\n'+next));
+ assert((await page.locator('#profile').innerText()).includes('Power\n'+(Number(before)+1)));
  await page.locator('#history .history-row').first().waitFor();await page.locator('#career .history-row [data-profile]').first().click();assert.equal(await page.locator('#history .history-row').count(),1);assert(await page.locator('#development').isHidden());
  // Release with a second look, then invite back.
  await page.locator('#profileSelect').selectOption('tavia');await page.locator('#askRelease').click();
@@ -39,7 +40,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-view=rosterView]').click();assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
-   for(const view of ['rosterView','calendarView','profileView','worldView']){
+   for(const view of ['rosterView','calendarView','profileView','trainingView','worldView']){
      await page.locator('[data-view='+view+']').click();
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);
    }
@@ -55,7 +56,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await legacy.reload();await legacy.locator('[data-profile=cassian]').click();
  assert((await legacy.locator('#profile').innerText()).includes('3W · 2L · 0D'));
  assert((await legacy.locator('#profile').innerText()).includes('Bronze Rhythm · Mastered'));
- assert.equal(await legacy.locator('#trainingBalance').innerText(),'8 points');
+ assert((await legacy.locator('#openTraining').innerText()).includes('80 XP'));
  // An unreadable save must be left alone.
  const broken=await browser.newContext().then(c=>c.newPage());await broken.goto(url);
  await broken.evaluate(()=>localStorage.setItem('bronze-banner-career-v4','{"version":4}'));await broken.reload();

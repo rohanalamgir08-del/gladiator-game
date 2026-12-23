@@ -2,11 +2,11 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./development.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Development);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,T){
   'use strict';
-  const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,playerFloor:8};
+  const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,coaching:10,playerFloor:8};
   const {clamp}=P;
   const everyone=s=>Object.values(s.fighters);
   const actives=s=>everyone(s).filter(f=>f.status==='active');
@@ -55,26 +55,27 @@
     return s.fighters[id];
   }
 
-  /* ---- Rival training: the same points and rules the player uses ---- */
+  /* ---- Rival training: the same XP, prices and rules the player uses ----
+     Fighters of the player's who are set to train by themselves use it too. */
   function makePlan(s,f){
     const own=E.CLASSES[f.loadout].skills;
-    return [choose(s,own),...shuffle(s,E.treesFor(f))].filter((k,i,a)=>a.indexOf(k)===i).slice(0,4);
+    return [choose(s,own),...shuffle(s,E.trainedBy(f))].filter((k,i,a)=>a.indexOf(k)===i).slice(0,4);
   }
-  const boldness=f=>['driven','impulsive','showman'].filter(t=>E.has(f,t)).length-['patient','steady','veteran'].filter(t=>E.has(f,t)).length;
   function choosePath(s,f,tree){
-    const bold=random(s)<clamp(.5+boldness(f)*.25,.1,.9);
-    return tree.slice(1).find(t=>D.BOLD_PATHS.includes(t.id)===bold);
+    const bold=random(s)<clamp(.5+T.boldness(f)*.25,.1,.9);
+    return tree.find(t=>t.path&&D.BOLD_PATHS.includes(t.id)===bold);
   }
   // Pick something worth working towards. Fighters save up for it, so costly techniques get bought.
   function newGoal(s,f){
     const options=[],add=(weight,kind,key)=>{if(!P.quote(f,kind,key).error)options.push([weight,kind,key]);};
     for(const t of E.TECHNIQUES[f.loadout])add(2,'technique',t.id);
     f.plan.forEach((k,i)=>{
-      const tree=E.DISCIPLINE_TREES[k],taken=tree.slice(1).find(t=>E.level(f,t)>0),keen=1/(i+1);
-      if(f.skills[k]<(taken?90:72))add(6*keen,'skill',k);
-      add(5*keen,'technique',tree[0].id);
-      if(taken)add(4*keen,'technique',taken.id);
-      else if(tree.slice(1).some(t=>E.nextTechnique(f,t).allowed))add(9*keen,'technique',choosePath(s,f,tree).id);
+      const tree=E.DISCIPLINE_TREES[k],paths=tree.filter(t=>t.path),taken=paths.filter(t=>E.level(f,t)>0),keen=1/(i+1);
+      if(f.skills[k]<(taken.length?90:72))add(6*keen,'skill',k);
+      if(!taken.length&&paths.some(t=>T.status(f,t).open))add(9*keen,'technique',choosePath(s,f,tree).id);
+      for(const t of taken)add(4*keen,'technique',t.id);
+      // The second path comes after the first is mastered.
+      if(taken.some(t=>E.level(f,t)===3))for(const t of paths)if(!taken.includes(t))add(3*keen,'technique',t.id);
     });
     const suits=D.CLASS_LEAN[f.loadout];
     add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));
@@ -84,9 +85,9 @@
   }
   function spend(s,f){
     f.plan??=makePlan(s,f);
-    while(f.points>0){
+    while(f.xp>0){
       if(!f.goal||P.quote(f,...f.goal).error)f.goal=newGoal(s,f);
-      if(!f.goal||P.quote(f,...f.goal).cost>f.points)return;
+      if(!f.goal||P.quote(f,...f.goal).cost>f.xp)return;
       P.train(f,...f.goal);f.goal=null;
     }
   }
@@ -105,7 +106,7 @@
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
       P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recovery(match.sides[i]));
-      f.points+=results[i]==='win'?2:1;tally(s,f.schoolId,results[i]);
+      f.xp+=P.XP[results[i]];tally(s,f.schoolId,results[i]);
     });
     report(s,people,match.winner,before,ratings);
     return result;
@@ -202,7 +203,7 @@
       if(isOwn(s,f)){if(Object.keys(change).length)changes.push({id:f.id,change});continue;}
       // Better schools add some coaching on top of what matches teach.
       const home=school(s,f.schoolId);
-      if(random(s)<(home?.level||0)*.04)f.points++;
+      if(random(s)<(home?.level||0)*.04)f.xp+=RULES.coaching;
       spend(s,f);
     }
     s.week++;
@@ -240,5 +241,5 @@
     const home=Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a);
     f.schoolId=home.id;f.moves.push({week:s.week,type:'joined',schoolId:home.id});
   }
-  return {RULES,random,between,school,members,newcomer,news,recovery,settle,retire,step,generate,place,total};
+  return {RULES,random,between,school,members,newcomer,spend,news,recovery,settle,retire,step,generate,place,total};
 });

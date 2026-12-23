@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'));
-  else root.Career=factory(root.Arena,root.People,root.World);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./development.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Development);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,T){
   'use strict';
   const SAVE='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,offersPerWeek:3,rosterMax:15,detailedHistory:60};
@@ -18,7 +18,7 @@
   const entry=(s,id)=>{const f=Object.hasOwn(s.fighters,id)?s.fighters[id]:null;if(!f)throw Error('Unknown fighter.');return f;};
   const fighter=(s,id)=>normalize(entry(s,id)); // A copy: changing it does not change the save.
   const record=(s,id)=>({...entry(s,id).record});
-  const points=(s,id)=>entry(s,id).points;
+  const xp=(s,id)=>entry(s,id).xp;
   const readyWeek=(s,id)=>entry(s,id).readyWeek;
   const popularity=(s,id)=>entry(s,id).popularity;
   const everyone=s=>Object.values(s.fighters);
@@ -71,7 +71,7 @@
       for(const [k,v] of Object.entries(old.skills[f.id]||{}))if(k in f.skills)f.skills[k]=clamp(f.skills[k]+v,0,99);
       Object.assign(f.techniques,old.techniques[f.id]);
       f.record={...empty(),...old.records[f.id]};
-      f.points=old.training[f.id]||0;f.readyWeek=old.ready[f.id]||1;f.popularity=old.popularity[f.id]??f.popularity;
+      f.xp=(old.training[f.id]||0)*P.POINT_XP;f.readyWeek=old.ready[f.id]||1;f.popularity=old.popularity[f.id]??f.popularity;
       if(f.schoolId)for(const k of Object.keys(s.school.record))s.school.record[k]+=f.record[k];
     }
     s.bookings=old.bookings.map(b=>({...b}));s.history=old.history.map(h=>({...h}));s.legacyImported=!!old.legacyImported;
@@ -162,7 +162,7 @@
   function move(s,id,type,schoolId){entry(s,id).moves.push({week:s.week,type,schoolId});}
   function join(s,id){
     const error=joinError(s,id);if(error)throw Error(error);
-    dropBookings(s,id);entry(s,id).schoolId=s.school.id;move(s,id,'joined',s.school.id);fillOffers(s);
+    dropBookings(s,id);Object.assign(entry(s,id),{schoolId:s.school.id,plan:null,goal:null,auto:false});move(s,id,'joined',s.school.id);fillOffers(s);
   }
   function releaseError(s,id){
     if(!inSchool(s,id))return 'Not a school fighter.';
@@ -241,17 +241,68 @@
   function complete(s,id,match){
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
-    const outcome=W.settle(s,match),earned=outcome==='win'?2:1;
+    const outcome=W.settle(s,match),earned=P.XP[outcome];
     b.status='completed';b.outcome=outcome;
     const row={id:b.id,week:s.week,venue:b.venue,fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,reason:match.reason,turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
-    return {outcome,earned,row};
+    return {outcome,earned,row,trained:entry(s,b.fighterId).auto?autoTrain(s,b.fighterId):''};
   }
-  function train(s,id,kind,key){
+  /* ---- Training: development.js has the rules ---- */
+  function trainee(s,id){
     if(!Object.hasOwn(s.fighters,id)||!inSchool(s,id))throw Error('Not a school fighter.');
-    P.train(entry(s,id),kind,key);
+    return entry(s,id);
+  }
+  // Runs fn on one fighter and returns a line about any technique learned or goal reached.
+  function develop(s,id,fn){
+    const f=trainee(s,id),stages=()=>Object.fromEntries(E.knownTechniques(f).map(t=>[t.id,E.level(f,t)])),before=stages(),goal=f.goal;
+    fn(f);
+    const news=Object.entries(stages()).filter(([k,n])=>n>(before[k]||0)).map(([k,n])=>E.technique(f,k).name+' '+E.LEVELS[n].toLowerCase());
+    if(goal&&T.goalMet(f)){f.goal=null;news.push('goal reached');}
+    return news.length?f.name+': '+news.join(', ')+'.':'';
+  }
+  const train=(s,id,kind,key)=>develop(s,id,f=>P.train(f,kind,key));
+  // Buys every step towards the goal that the fighter can afford now, in order.
+  function spendOnGoal(f){
+    for(let step;(step=T.nextStep(f))&&!P.quote(f,...step).error&&P.quote(f,...step).cost<=f.xp;)P.train(f,...step);
+  }
+  // Runs fn on one fighter and describes everything that improved.
+  function session(s,id,fn){
+    const f=trainee(s,id),was={...f.attrs,...f.skills};
+    const news=develop(s,id,fn),now={...f.attrs,...f.skills};
+    const raised=Object.keys(was).filter(k=>now[k]>was[k]).map(k=>(E.ATTRS[k]||E.DISCIPLINES[k])+' +'+(now[k]-was[k]));
+    return [raised.length?f.name+': '+raised.join(', ')+'.':'',news].filter(Boolean).join(' ');
+  }
+  function trainGoal(s,id){
+    if(!T.chosenGoal(trainee(s,id)))throw Error('Choose a goal first.');
+    const text=session(s,id,spendOnGoal);if(!text)throw Error('Not enough XP for the next step yet.');
+    return text;
+  }
+  // Every fighter with a goal, one after another.
+  function trainAll(s){
+    return roster(s).filter(T.chosenGoal).map(f=>session(s,f.id,spendOnGoal)).filter(Boolean).join(' ')||'Nobody has enough XP for the next step yet.';
+  }
+  function setGoal(s,id,key){
+    const f=trainee(s,id);
+    if(key===null){f.goal=null;return '';}
+    const t=E.technique(f,key);if(!t||t.foundation||E.level(f,t)>=3)throw Error('Choose a technique this fighter can still improve.');
+    f.goal=['technique',key,E.level(f,t)+1];
+    return f.auto?autoTrain(s,id):'';
+  }
+  // Optional: the fighter spends XP as it comes, on the player's goal first and then as a rival trainer would.
+  function autoTrain(s,id){
+    const text=[];
+    if(T.chosenGoal(entry(s,id)))text.push(session(s,id,spendOnGoal));
+    // The goal is cleared once reached. One that potential has put out of reach is dropped.
+    const f=entry(s,id);if(T.goalError(f))f.goal=null;
+    if(!T.chosenGoal(f))text.push(session(s,id,x=>W.spend(s,x)));
+    return text.filter(Boolean).join(' ');
+  }
+  function setAuto(s,id,on){
+    const f=trainee(s,id);f.auto=!!on;
+    if(!on){if(!T.chosenGoal(f))f.goal=null;f.plan=null;return '';}
+    return autoTrain(s,id);
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&b.fighterId===id).sort((a,b)=>a.week-b.week);
-  return {SAVE,SAVE_V3,SAVE_V2,LEGACY,RULES,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,release,releaseError,retire,formerMember,fighter,record,points,readyWeek,popularity,offers,eligibility,book,cancel,due,advance,matchup,recovery:W.recovery,complete,train,upcoming};
+  return {SAVE,SAVE_V3,SAVE_V2,LEGACY,RULES,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,book,cancel,due,advance,matchup,recovery:W.recovery,complete,train,setGoal,trainGoal,trainAll,setAuto,upcoming};
 });

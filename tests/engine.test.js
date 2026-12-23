@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine.js');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine.js'),T=require('../development.js');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 const attrs=Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,65]));
 const balanced=(base,id,changes={})=>({...base,id,attrs:{...attrs},skills:Object.fromEntries(Object.keys(base.skills).map(k=>[k,65])),traits:[],...changes});
@@ -40,10 +40,10 @@ test('technique mastery and discipline proficiency independently affect scoring'
 test('multiple traits change choices; prerequisites and mastery stay meaningful',()=>{
   const a=balanced(E.ROSTER[0],'a',{techniques:{bronze:1,anchor:1,citadel:0}}),b=E.OPPONENTS[0],count=[0,0];
   for(let i=1;i<=200;i++)[['driven','steady'],['patient','steady']].forEach((traits,j)=>{const m=E.run(E.createMatch({...a,traits},b,rng(i)));count[j]+=m.sides[0].stats.techniques.anchor?.attempts||0;assert(!m.sides[0].stats.techniques.citadel);});
-  assert(count[0]>count[1]);const t=E.TECHNIQUES.bulwark[2];assert(E.nextTechnique(a,t).allowed);
-  assert(!E.nextTechnique({...a,skills:{...a.skills,shield:59}},t).allowed);
-  assert(!E.nextTechnique({...a,techniques:{bronze:0,citadel:0}},t).allowed);
-  assert.equal(E.nextTechnique({...a,traits:['quick','steady']},t).cost,1);
+  assert(count[0]>count[1]);const t=E.TECHNIQUES.bulwark[2];assert(T.status(a,t).open);
+  assert(!T.status({...a,skills:{...a.skills,shield:59}},t).open);
+  assert(!T.status({...a,techniques:{bronze:0,citadel:0}},t).open);
+  assert(T.cost({...a,traits:['quick']},'technique',t.id)<T.cost({...a,traits:[]},'technique',t.id));
 });
 test('each of seven attributes has an observable effect on intended match outcomes',()=>{
   for(const [key,metric] of Object.entries({power:'pressure',speed:'initiative',endurance:'stamina',resilience:'condition',strength:'pressure',dexterity:'landed',iq:'landed'})){

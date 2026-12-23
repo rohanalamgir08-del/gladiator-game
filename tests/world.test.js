@@ -12,7 +12,8 @@ function consistent(s){
     assert.equal(f.status==='retired',f.moves.at(-1)?.type==='retired');
     if(f.status==='retired')assert.equal(f.schoolId,null);else assert(f.schoolId===null||W.school(s,f.schoolId));
     for(const [,id] of f.recent)assert(s.fighters[id]);for(const id of Object.keys(f.met))assert(s.fighters[id]);
-    for(const tree of Object.values(E.DISCIPLINE_TREES))assert(tree.slice(1).filter(t=>f.techniques[t.id]>0).length<2,'one path per discipline');
+    for(const id of Object.keys(f.techniques))assert(E.technique(f,id),f.name+' knows '+id);
+    assert(f.xp>=0);
   }
   assert.equal(sums.win,sums.loss,'every win is somebody’s loss');assert.equal(sums.draw%2,0);
   assert.equal(new Set(all(s).map(f=>f.name)).size,all(s).length,'names are unique');
@@ -34,8 +35,8 @@ test('rivals fight, train and choose paths each week without touching the player
   consistent(s);
   const bouts=x=>all(x).filter(f=>!C.inSchool(x,f.id)).reduce((a,f)=>a+total(f.record),0);assert(bouts(s)>bouts(before)+100);
   const skills=x=>C.rivals(x).reduce((a,f)=>a+Object.values(f.skills).reduce((p,q)=>p+q),0);assert(skills(s)/C.rivals(s).length>skills(before)/C.rivals(before).length);
-  assert(C.rivals(s).some(f=>E.knownTechniques(f).some(t=>t.excludes)));
-  for(const f of C.roster(s)){const old=before.fighters[f.id];assert.deepEqual(f.record,old.record);assert.deepEqual(f.skills,old.skills);assert.deepEqual(f.techniques,old.techniques);assert.equal(f.points,old.points);}
+  assert(C.rivals(s).some(f=>E.knownTechniques(f).some(t=>t.path)));
+  for(const f of C.roster(s)){const old=before.fighters[f.id];assert.deepEqual(f.record,old.record);assert.deepEqual(f.skills,old.skills);assert.deepEqual(f.techniques,old.techniques);assert.equal(f.xp,old.xp);}
 });
 test('a booked opponent is still available when the week comes',()=>{
   const s=fresh();
@@ -47,8 +48,8 @@ test('a booked opponent is still available when the week comes',()=>{
   }
   for(const b of s.bookings.filter(b=>b.status==='missed'))assert(s.history.some(h=>h.fighterId===b.fighterId),'only the player’s own recovery causes a miss');
 });
-test('potential limits training and growth; training costs are unchanged',()=>{
-  const f=structuredClone(WORLD.fighters.cassian);f.points=500;f.age=20;f.potential=E.overall(f)+1;
+test('potential limits training and growth; skills may pass it a little',()=>{
+  const f=structuredClone(WORLD.fighters.cassian);f.xp=1e6;f.age=20;f.potential=E.overall(f)+1;
   for(let i=0;i<200;i++)P.grow(f,()=>.01);
   while(!P.quote(f,'attribute','speed').error)P.train(f,'attribute','speed');
   assert(E.overall(f)<=f.potential);assert.throws(()=>P.train(f,'attribute','speed'),/potential/);

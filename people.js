@@ -1,13 +1,14 @@
-/* Fighter rules shared by the player's school and every rival: records, training,
-   growth, aging, results and retirement. Works on one fighter object at a time and
+/* Fighter rules shared by the player's school and every rival: records, growth,
+   aging, results and retirement. Training is in development.js. Works on one fighter object at a time and
    knows nothing about saves, schools or the browser. Rates are provisional. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'));
-  else root.People=factory(root.Arena);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'));
+  else root.People=factory(root.Arena,root.Development);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,T){
   'use strict';
   const YEAR_WEEKS=24, FIRST_YEAR=300; // Week 1 opens year 300. Earlier weeks are zero or negative.
-  const DISCIPLINE_MARGIN=10;          // Disciplines can pass potential by this much; overall cannot.
+  const XP={win:20,draw:10,loss:10};   // Earned by each match, for everybody.
+  const POINT_XP=10;                   // Saves from before XP stored training points.
   const RECENT=6, RIVALRY=3;
   const empty=()=>({win:0,loss:0,draw:0});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
@@ -27,10 +28,14 @@
      met          results against each opponent: {id: [wins, losses, draws]}
      streak       wins in a row now; bestStreak is the longest
      peak         highest overall reached
-     plan, goal   what a fighter outside the player's school is training towards
+     xp           experience to spend on training
+     goal         what the fighter is training towards: [kind, key], plus the stage wanted when
+                  the player chose it. plan lists the disciplines a trainer would work on.
+     auto         true when one of the player's fighters spends XP without being asked
      contract and hiddenTraits are reserved and used by no rule yet. */
   function normalize(f){
-    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,points:0,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,...f};
+    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,...f};
+    delete out.points;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moves=(f.moves||[]).map(m=>({...m}));
     out.seasons=(f.seasons||[]).map(x=>[...x]);out.recent=(f.recent||[]).map(x=>[...x]);
@@ -42,35 +47,7 @@
     return out;
   }
   const bouts=f=>f.record.win+f.record.loss+f.record.draw;
-  const sum=f=>Object.values(f.attrs).reduce((a,b)=>a+b,0);
-  const room=f=>f.potential*Object.keys(E.ATTRS).length-sum(f); // Attribute points left before potential.
-  const skillCap=f=>Math.min(99,f.potential+DISCIPLINE_MARGIN);
-
-  /* ---- Training: one set of rules for everybody ---- */
-  // Returns {cost, amount} or {error}.
-  function quote(f,kind,key){
-    if(kind==='attribute'&&Object.hasOwn(f.attrs,key))
-      return f.attrs[key]>=99?{error:'Already at the maximum.'}:room(f)<1?{error:'Overall has reached this fighter’s potential.'}:{cost:1,amount:1};
-    if(kind==='skill'&&Object.hasOwn(f.skills,key)){
-      const left=skillCap(f)-f.skills[key];
-      return left<1?{error:'This discipline has reached its limit.'}:{cost:1,amount:Math.min(left,E.has(f,'prodigy')?2:1)};
-    }
-    if(kind==='technique'){
-      const t=E.technique(f,key),next=t&&E.nextTechnique(f,t);
-      return next?.allowed?{cost:next.cost,amount:1}:{error:'Technique is locked or mastered.'};
-    }
-    return {error:'Training unavailable.'};
-  }
-  function train(f,kind,key){
-    const q=quote(f,kind,key);
-    if(q.error)throw Error(q.error);
-    if(f.points<q.cost)throw Error('Not enough training points.');
-    f.points-=q.cost;
-    if(kind==='attribute')f.attrs[key]+=q.amount;
-    else if(kind==='skill')f.skills[key]+=q.amount;
-    else f.techniques[key]=E.level(f,E.technique(f,key))+1;
-    f.peak=Math.max(f.peak,E.overall(f));
-  }
+  const {room,skillCap,quote,train}=T;
 
   /* ---- Growth and aging ---- */
   // Overall gained or lost in a year, by age, before potential is considered.
@@ -131,5 +108,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {YEAR_WEEKS,FIRST_YEAR,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,applyResult,meetings,isRivalry,rivalries,retire};
+  return {YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,applyResult,meetings,isRivalry,rivalries,retire};
 });
