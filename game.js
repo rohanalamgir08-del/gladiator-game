@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Fights=FightsView,Events=EventsView,$=id=>document.getElementById(id);
-let save=null,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='homeView';
+let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedWeek=null,view='homeView';
 let worldView=V.start(),marketView=S.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
@@ -61,7 +61,7 @@ function show(name){
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
   if(!onFighter())cameFrom=view;
-  selected=id;releasing=false;training.fighter=null;view='profileView';renderHall();window.scrollTo(0,0);
+  selected=id;releasing=false;bargain={};training.fighter=null;view='profileView';renderHall();window.scrollTo(0,0);
 }
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
@@ -100,7 +100,7 @@ function renderHome(){
   on('[data-place]',b=>lookInto({place:b.dataset.place,open:true}));
   on('[data-week]',()=>lookInto({place:null,open:true}));
   on('[data-profile]',b=>openProfile(b.dataset.profile));
-  on('[data-to]',b=>{notice();visit(b.dataset.to);});
+  on('[data-to]',b=>{notice();if(b.dataset.group)marketView={...S.start(),group:b.dataset.group};visit(b.dataset.to);});
   on('[data-match]',b=>startMatch(b.dataset.match,false));
   on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
   wireTitles(box);
@@ -281,11 +281,11 @@ function renderProfile(){
 function renderMembership(a,own){
   const box=$('membership');box.hidden=a.status!=='active';if(box.hidden)return;
   let html=own?S.moralePanel(save,a):'';
-  html+=S.contract(save,a);
+  html+=S.contract(save,a,bargain);
   if(own){
     const error=C.releaseError(save,a.id),pending=save.bookings.some(b=>b.status==='booked'&&b.fighterId===a.id);
     html+=releasing
-      ?'<p>Release '+esc(a.name)+'? This costs '+S.coin(M.severance(a))+'. They become a free agent that any school can sign, and keep their record and development.'+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
+      ?'<p>Release '+esc(a.name)+'? This costs '+S.coin(M.severance(save,a))+'. They become a free agent that any school can sign, and keep their record and development.'+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
       :'<button id="askRelease" '+(error?'disabled':'')+'>Release from school</button>'+(error?'<p class="muted">'+esc(error)+'</p>':'');
   }
   box.innerHTML=html;
@@ -294,9 +294,10 @@ function renderMembership(a,own){
   on('keepFighter',()=>{releasing=false;renderProfile();$('askRelease').focus();});
   on('confirmRelease',()=>{releasing=false;action(()=>C.release(save,a.id));});
   box.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>action(()=>{
-    const t=C.sign(save,a.id,Number(b.dataset.sign));
+    const t=C.sign(save,a.id,Number(b.dataset.sign),bargain);bargain={};
     return a.name+(own?' renews':' joins your school')+' to the end of year '+t.until+' for '+S.coin(t.wage)+' a week.';
   }));
+  box.querySelectorAll('[data-bargain]').forEach(x=>x.onchange=()=>{const key=x.dataset.bargain;bargain={...bargain,[key]:x.checked};renderProfile();box.querySelector('[data-bargain='+key+']')?.focus({preventScroll:true});});
   box.querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>action(()=>{
     const known=C.scout(save,a.id);
     return known.name+' can reach '+known.potential+' overall'+(known.hiddenTraits.length?', and is '+P.HIDDEN[known.hiddenTraits[0]].name.toLowerCase()+': '+P.HIDDEN[known.hiddenTraits[0]].desc:', with no hidden trait.');
@@ -307,7 +308,7 @@ function renderMembership(a,own){
 function enter(s){
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
   mapView=R.start(save);fights=Fights.start();worldView=V.start();marketView=S.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
-  home={place:null,open:false};cameFrom='rosterView';releasing=false;warnedWeek=null;match=null;view='homeView';$('signs').dataset.levels='';
+  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedWeek=null;match=null;view='homeView';$('signs').dataset.levels='';
   $('start').hidden=true;$('start').replaceChildren();$('careers').replaceChildren();$('hall').hidden=false;renderHall();persist();notice();window.scrollTo(0,0);
 }
 const careerLine=s=>'Year '+P.yearOf(s.week)+', week '+P.weekOfYear(s.week)+' · '+esc(s.school.region)+' · Reputation '+Math.round(s.school.reputation);
@@ -343,7 +344,7 @@ async function renderCareers(){
 }
 /* ---- Training ---- */
 function openTraining(id){
-  if(id){if(!onFighter())cameFrom=view;selected=id;releasing=false;renderProfile();}
+  if(id){if(!onFighter())cameFrom=view;selected=id;releasing=false;bargain={};renderProfile();}
   Object.assign(training,{fighter:id,node:null});renderTraining();show('trainingView');window.scrollTo(0,0);
 }
 function renderTraining(){

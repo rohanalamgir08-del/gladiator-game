@@ -129,13 +129,16 @@
   /* Terms for the player: {years, wage, fee, until, error}. The price uses only what the
      player can see, so it never gives away hidden potential. Loyal, ambitious and restless
      show themselves at renewal, and so does morale. */
-  function terms(s,f,years){
+  // how: {extra: pay above the usual wage, as a part of it; envy: what an overpaid teammate adds}. Whether they
+  // want to come at all is decided in interest.js.
+  function terms(s,f,years,{extra=0,envy=1}={}){
     const renewing=isOwn(s,f),home=s.school,year=P.yearOf(s.week),size=own(s).length;
     let pay=wage(f);
     if(renewing&&hidden(f,'loyal'))pay=Math.max(2,Math.round(pay*.8));
     if(renewing&&hidden(f,'ambitious')&&home.reputation<60)pay=Math.round(pay*1.2);
     const mood=renewing?Mood.renewal(f):{pay:1,error:''};
-    pay=Math.max(2,Math.round(pay*mood.pay));
+    pay=Math.max(2,Math.round(pay*mood.pay*envy));
+    const usual=pay;pay=Math.round(pay*(1+extra));
     const [low,high]=potential({...s,school:{}},{...f,scouted:false}),promise=f.age<=23?Math.max(0,(low+high)/2-E.overall(f)-12):0;
     let fee=Math.round((pay*(renewing?3:6)+(renewing?0:promise))*LENGTHS[years]);
     if(!renewing&&size<RULES.freeSigningBelow&&pay<=5)fee=0;
@@ -149,12 +152,17 @@
     else if(mood.error)error=mood.error;
     else if(!renewing&&f.schoolId)error='Under contract with another school.';
     else if(renewing&&hidden(f,'restless')&&years>1)error='Will only agree to one year at a time.';
-    else if(renewing?hidden(f,'ambitious')&&refusal(f,home):refusal(f,home))error=refusal(f,home);
+    else if(renewing&&hidden(f,'ambitious')&&refusal(f,home))error=refusal(f,home);
     else if(total>RULES.wageLimit)error='Over the wage limit ('+total+' of '+RULES.wageLimit+').';
     else if((fee>0||renewing)&&spare(s,total)<fee)error='Not enough budget for '+(fee?'the fee and ':'')+'this year’s wages.';
-    return {years,wage:pay,fee,until,error};
+    return {years,wage:pay,usual,fee,until,error};
   }
-  const severance=f=>f.contract?f.contract.wage*RULES.severanceWeeks:0;
+  // Letting somebody go costs a few weeks of wages; somebody who was overpaid is owed half of what is left.
+  function severance(s,f){
+    if(!f.contract)return 0;
+    const few=f.contract.wage*RULES.severanceWeeks,left=Math.max(0,f.contract.until-P.yearOf(s.week))*P.YEAR_WEEKS+weeksLeft(s);
+    return f.contract.extra?Math.max(few,Math.round(f.contract.wage*left/2)):few;
+  }
   /* ---- Match income ---- */
   // Prize for beating an opponent; a draw pays half and a loss a quarter.
   const prize=(opponent,result='win')=>Math.round(clamp(18+(opponent.rating-START_RATING)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
