@@ -1,0 +1,69 @@
+/* Morale of the player's fighters: what moves it and what it changes. Rival fighters have none,
+   which counts as neutral. Its effect on a fight is FORM in engine.js.
+   Uses no randomness and no browser. Every number here is a first guess. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'));
+  else root.Morale=factory(root.Arena,root.People);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P){
+  'use strict';
+  const {clamp}=P,START=E.FORM.neutral;
+  const RULES={
+    settle:.06,         // Part of the way back to START that feelings move each week.
+    win:5,loss:-5,      // Each level of grudge adds grudgeWin or grudgeLoss.
+    grudgeWin:2,grudgeLoss:-1,
+    patience:5,         // Weeks a ready fighter without a booking waits before minding.
+    bench:-2,benchFloor:25, // What each week after that costs. Waiting alone never drops them below the floor.
+    kept:4,broken:-18,  // A promised match given or not given in time.
+    promiseWeeks:4,
+    log:4
+  };
+  // Lowest morale for each word, best first. mark is a drawing in home-view.js.
+  const BANDS=[
+    {from:80,name:'Inspired',tone:'good',pay:.9},
+    {from:65,name:'Happy',tone:'good',pay:1},
+    {from:45,name:'Content',tone:'even',pay:1},
+    {from:25,name:'Unhappy',tone:'low',pay:1.15},
+    {from:0,name:'Bitter',tone:'low',pay:1.15,leaves:true}
+  ];
+  const REASONS={win:'Won a match',loss:'Lost a match',grudgeWin:'Won a grudge match',grudgeLoss:'Lost a grudge match',bench:'Waiting too long for a match',promise:'You promised a match',kept:'You kept your promise',broken:'You broke your promise',patience:'You asked for patience',unfit:'Sent to fight before recovering',spared:'You let them recover',feast:'You sent them to a feast',snub:'You turned down a feast for them',bonus:'You paid a bonus',nobonus:'You refused a bonus',backed:'You took their side',blamed:'You took the other side',drills:'Extra drills after a quarrel',backdown:'You turned down a challenge for them',leave:'You granted time at home',noleave:'You refused time at home'};
+  const band=f=>BANDS.find(b=>(f.morale??START)>=b.from);
+  const hidden=(f,t)=>f.hiddenTraits.includes(t);
+  // What a change really comes to for this fighter.
+  const effect=(f,amount)=>Math.round(amount*(E.has(f,'steady')?.7:1)*(amount<0&&hidden(f,'loyal')?.67:1));
+  function shift(s,f,reason,amount){
+    const change=effect(f,amount);if(!change)return 0;
+    f.morale=clamp((f.morale??START)+change,0,100);
+    const last=f.moraleLog[0];
+    if(last&&last[1]===reason&&reason==='bench'){last[0]=s.week;last[2]+=change;}
+    else{f.moraleLog.unshift([s.week,reason,change]);f.moraleLog.length=Math.min(RULES.log,f.moraleLog.length);}
+    return change;
+  }
+  const patience=f=>E.has(f,'patient')?8:E.has(f,'driven')||hidden(f,'ambitious')?3:RULES.patience;
+  // Weeks this fighter has been ready, in the school and without a match.
+  function waited(s,f){
+    const joined=f.moves.filter(m=>m.type==='joined').pop()?.week??s.week;
+    return Math.max(0,s.week-Math.max(f.readyWeek,joined));
+  }
+  const booked=(s,f)=>s.bookings.some(b=>b.status==='booked'&&b.fighterId===f.id);
+  const promise=(s,f)=>{f.promise=s.week+RULES.promiseWeeks;};
+  // After a match of the player's. heat is the grudge level, 0 to 3.
+  function afterMatch(s,f,outcome,heat){
+    const grudge=heat?'grudge':'';
+    if(outcome==='win')shift(s,f,grudge?'grudgeWin':'win',RULES.win+heat*RULES.grudgeWin+(heat&&E.has(f,'showman')?2:0));
+    if(outcome==='loss')shift(s,f,grudge?'grudgeLoss':'loss',RULES.loss+heat*RULES.grudgeLoss);
+    if(f.promise!==null){f.promise=null;shift(s,f,'kept',RULES.kept);}
+  }
+  // One week for one fighter. Returns lines worth telling the player.
+  function week(s,f){
+    const was=band(f),lines=[];
+    f.morale=Math.round((f.morale+(START-f.morale)*RULES.settle)*10)/10;
+    if(f.promise!==null&&s.week>f.promise){f.promise=null;shift(s,f,'broken',RULES.broken);lines.push('You promised '+f.name+' a match and did not arrange one.');}
+    if(waited(s,f)>patience(f)&&!booked(s,f)&&f.retireWeek===null&&f.morale>RULES.benchFloor)shift(s,f,'bench',Math.max(RULES.bench,RULES.benchFloor-f.morale));
+    const now=band(f);
+    if(now.tone==='low'&&was!==now&&BANDS.indexOf(now)>BANDS.indexOf(was))lines.push(f.name+' is now '+now.name.toLowerCase()+': '+REASONS[f.moraleLog[0]?.[1]||'bench'].toLowerCase()+'.');
+    return lines;
+  }
+  // At renewal: how the wage changes, and whether they will talk at all.
+  const renewal=f=>({pay:band(f).pay,error:band(f).leaves?'Too bitter to renew. Raise their morale first.':''});
+  return {START,RULES,BANDS,REASONS,band,effect,shift,patience,waited,booked,promise,afterMatch,week,renewal};
+});

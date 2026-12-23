@@ -37,22 +37,25 @@
      contract     {wage per week, until: last year it covers}, or null when unattached
      hiddenTraits traits from HIDDEN, seen only once scouted
      scouted      the player knows this fighter's exact potential and hidden trait
+     morale       0 to 100 for the player's fighters, null for everybody else; see morale.js
+     moraleLog    what moved it lately, newest first: [week, reason, change]
+     promise      last week in which a promised match keeps the promise, or null
      freeSince    week a fighter without a school came onto the market
      rating       ranking points; null only while an old save is being upgraded */
   // Kept apart from the match traits in engine.js: these shape a career, not a fight.
   const HIDDEN={
-    loyal:{name:'Loyal',desc:'Asks for a fifth less to renew.'},
-    ambitious:{name:'Ambitious',desc:'Asks for a fifth more to renew until your reputation is 60, and leaves a school that falls behind.'},
+    loyal:{name:'Loyal',desc:'Asks for a fifth less to renew, and forgives more.'},
+    ambitious:{name:'Ambitious',desc:'Asks for a fifth more to renew until your reputation is 60, and leaves a school that falls behind. Soon minds waiting for a match.'},
     restless:{name:'Restless',desc:'Renews for only one year at a time.'},
     late:{name:'Late Bloomer',desc:'Keeps improving about three years longer.'},
     hardy:{name:'Hardy',desc:'Never needs more than two weeks to recover.'}
   };
   function normalize(f){
-    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,...f};
+    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
-    out.record={...empty(),...f.record};out.moves=(f.moves||[]).map(m=>({...m}));
+    out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
     out.seasons=(f.seasons||[]).map(x=>[...x]);out.recent=(f.recent||[]).map(x=>[...x]);
     out.met=Object.fromEntries(Object.entries(f.met||{}).map(([k,v])=>[k,[...v]]));
     // Fill disciplines the save does not know about, for new fighters and for ones added to the game later.
@@ -118,13 +121,17 @@
     f.streak=result==='win'?f.streak+1:0;f.bestStreak=Math.max(f.bestStreak,f.streak);
   }
   const meetings=(f,id)=>Object.hasOwn(f.met,id)?f.met[id].reduce((a,b)=>a+b,0):0;
-  // Rivalries: met often enough, and each has beaten the other. Most meetings first.
   const isRivalry=m=>m[0]+m[1]+m[2]>=RIVALRY&&m[0]>0&&m[1]>0;
-  const rivalries=f=>Object.entries(f.met).filter(([,m])=>isRivalry(m)).sort((a,b)=>meetings(f,b[0])-meetings(f,a[0]));
+  /* Grudges grow by themselves when two fighters keep meeting: 0 is none, and GRUDGES names the
+     rest. The second and third levels need a win on each side. */
+  const GRUDGES=['','Rivals','Bitter rivals','Sworn enemies'];
+  const grudge=(f,id)=>{const n=meetings(f,id);return n<2?0:isRivalry(f.met[id])?n>=5?3:2:1;};
+  // Every grudge, most meetings first.
+  const rivalries=f=>Object.entries(f.met).filter(([id])=>grudge(f,id)).sort((a,b)=>meetings(f,b[0])-meetings(f,a[0]));
   function retire(f){
-    f.status='retired';f.schoolId=null;f.contract=null;f.plan=f.goal=null;
+    f.status='retired';f.schoolId=null;f.contract=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {HIDDEN,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,applyResult,meetings,isRivalry,rivalries,retire};
+  return {HIDDEN,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,applyResult,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

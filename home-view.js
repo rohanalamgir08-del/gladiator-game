@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A){
+const HomeView=(function(E,M,C,S,A,Mood){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -18,7 +18,7 @@ const HomeView=(function(E,M,C,S,A){
   }
   const byPotential=(s,a,b)=>M.potential(s,b)[1]-M.potential(s,a)[1]||a.age-b.age;
   const INSIDE={
-    barracks:s=>'<p class="muted">'+C.roster(s).length+' of '+C.RULES.rosterMax+' places filled.</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready'))).join(''),
+    barracks:s=>'<p class="muted">'+C.roster(s).length+' of '+C.RULES.rosterMax+' places filled.</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join(''),
     scouts:s=>{
       const list=C.market(s).filter(f=>!M.known(s,f)).sort((a,b)=>byPotential(s,a,b)).slice(0,LISTED);
       return '<p>'+plural(Math.floor(s.school.reports),'scouting report')+' ready. A new one arrives every '+M.RULES.reportEvery+' weeks.</p><h3>Worth a closer look</h3>'+(list.map(f=>person(s,f,f.age+' · Could reach '+S.potential(s,f))).join('')||'<p class="muted">Every free agent is scouted.</p>')+goTo('marketView','See all free agents');
@@ -35,24 +35,34 @@ const HomeView=(function(E,M,C,S,A){
     const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small></div>';};
     return '<div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>';
   }
+  // The choice of the week, if there is one. Every answer says what it does.
+  function dilemma(s){
+    const d=C.dilemma(s);if(!d)return '';
+    return '<section class="dilemma" aria-label="Decision"><h2>'+esc(d.title)+'</h2><div class="dilemma-text">'+(d.people.length?face(C.fighter(s,d.people[0])):'')+'<p>'+esc(d.text)+'</p></div>'+
+      d.options.map((o,i)=>'<button data-decide="'+i+'"'+(o.error?' disabled':'')+'><strong>'+esc(o.label)+'</strong><small>'+esc(o.effect)+'</small>'+(o.error?'<small class="unmet">'+esc(o.error)+'</small>':'')+'</button>').join('')+
+      '<p class="muted">No answer by next week means “'+esc(d.options[d.options.length-1].label)+'”.</p></section>';
+  }
   function tasks(s){
     const roster=C.roster(s),list=[],add=(when,to,text)=>{if(when)list.push('<li><button data-'+to+'>'+text+'<span aria-hidden="true">›</span></button></li>');};
     const upgrades=Object.keys(M.FACILITIES).filter(k=>!M.upgradeError(s,k)),talks=C.talks(s);
     add(upgrades.length,'place="'+upgrades[0]+'"','You can afford '+plural(upgrades.length,'upgrade'));
     add(s.school.reports>=1,'place="scouts"',plural(Math.floor(s.school.reports),'scouting report')+' to use');
     add(talks.length,'to="schoolView"',plural(talks.length,'contract')+' to renew this year');
+    const low=roster.filter(f=>Mood.band(f).tone==='low'),promised=roster.filter(f=>f.promise!==null&&!Mood.booked(s,f)).sort((a,b)=>a.promise-b.promise)[0];
+    add(promised,'to="calendarView"',promised&&esc(promised.name)+' was promised a match by week '+promised.promise);
+    add(low.length,'place="barracks"',plural(low.length,'fighter')+' '+(low.length===1?'is':'are')+' unhappy');
     const hurt=roster.filter(f=>C.readyWeek(s,f.id)>s.week);
     add(hurt.length,'place="barracks"',plural(hurt.length,'fighter')+' recovering');
     return list.length?'<ul class="tasks">'+list.join('')+'</ul>':'';
   }
   function week(s){
     const due=C.due(s);
-    return '<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match','primary'))+tasks(s);
+    return dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match','primary'))+tasks(s);
   }
   // The strip under the scene on a phone, where the panel is closed at first.
   function strip(s){
     const [b]=C.due(s),name=id=>esc(C.fighter(s,id).name.split(' ')[0]);
-    return '<button data-week><small>This week</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('calendarView','Choose a match','primary'));
+    return '<button data-week><small>This week'+(C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('calendarView','Choose a match','primary'));
   }
   const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>'<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(facility(k)?' <b aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+'</button>').join('');
 
@@ -78,4 +88,4 @@ const HomeView=(function(E,M,C,S,A){
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art);
+})(Arena,Economy,Career,SchoolView,Art,Morale);

@@ -101,6 +101,7 @@ function renderHome(){
   on('[data-to]',b=>{notice();visit(b.dataset.to);});
   on('[data-match]',b=>startMatch(b.dataset.match,false));
   on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
+  on('[data-decide]',b=>{action(()=>C.decide(save,Number(b.dataset.decide)));$('homePanel').focus({preventScroll:true});});
 }
 const upgrade=key=>action(()=>{C.upgradeFacility(save,key);return M.FACILITIES[key].name+' is now level '+M.level(save,key)+'.';});
 function renderHall(){
@@ -112,7 +113,7 @@ function renderHall(){
   $('summary').innerHTML=[['To spend',S.coin(M.spare(save))],['Wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['Supporters',S.mood(save.school.fans)],['Ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
   $('rosterCount').textContent=roster.length+' of '+C.RULES.rosterMax+' places filled';
   $('roster').innerHTML=roster.map(base=>{const a=f(base.id),up=C.upcoming(save,a.id)[0],completed=save.bookings.find(b=>b.fighterId===a.id&&b.week===save.week&&b.status==='completed');
-    return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a,'<div class="record">'+record(a.id)+' · '+readiness(a.id)+'</div>')+'<div class="muted card-line">'+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted card-line">'+a.xp+' XP · '+(a.goal?.length===3?'Goal: ':'')+esc(T.goalStatus(a).title)+'</div></button>';
+    return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a,'<div class="record">'+record(a.id)+' · '+readiness(a.id)+'</div>')+'<div class="muted card-line">'+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted card-line">'+S.morale(a)+' · '+a.xp+' XP · '+(a.goal?.length===3?'Goal: ':'')+esc(T.goalStatus(a).title)+'</div></button>';
   }).join('');
   $('roster').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   renderHome();renderCalendar();renderProfile();renderTraining();
@@ -150,19 +151,27 @@ function renderWorld(){
   on('[data-more]',()=>set({shown:worldView.shown+V.PAGE},'[data-more]'));
   box.querySelectorAll('[data-filter]').forEach(x=>x.onchange=()=>set({[x.dataset.filter]:x.value,shown:V.PAGE},'[data-filter='+x.dataset.filter+']'));
 }
+// How a grudge between one of the player's fighters and an opponent reads, or ''.
+function grudgeLine(id,rivalId,heat){
+  if(!heat)return '';
+  const a=f(id),[w,l,d]=a.met[rivalId]||[0,0,0];
+  return '<div class="grudge"><strong>'+P.GRUDGES[heat]+'</strong> '+esc(a.name)+(w===l?' is level ':w>l?' leads ':' trails ')+w+'–'+l+(d?' with '+d+' drawn':'')+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</div>';
+}
 function renderCalendar(){
   const offers=C.offers(save);
   $('calendar').innerHTML=Array.from({length:C.RULES.horizon},(_,i)=>save.week+i).map(w=>'<section class="calendar-week"><h3>Week '+w+(w===save.week?' · Current':'')+'</h3>'+offers.filter(o=>o.week===w).map(o=>{
     const rival=f(o.opponentId),b=o.booking;
-    let controls;
+    let controls,grudge='';
     if(b){
+      if(b.status==='booked')grudge=grudgeLine(b.fighterId,b.opponentId,C.grudge(save,b));
       controls='<p><strong>'+esc(f(b.fighterId).name)+'</strong> · '+(b.status==='completed'?b.outcome.toUpperCase():b.status==='missed'?'Missed (recovery)':'Booked')+'</p>';
       if(b.status==='booked')controls+='<div class="booking-actions">'+(w===save.week?'<button class="primary" data-play="'+b.id+'">Watch match</button><button data-sim="'+b.id+'">Simulate</button>':'')+'<button data-cancel="'+b.id+'">Cancel</button></div>';
     }else{
-      const eligible=C.roster(save).filter(a=>!C.eligibility(save,a.id,o));
-      controls=eligible.length?'<label for="choose-'+o.id+'">Choose fighter</label><select id="choose-'+o.id+'">'+eligible.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+E.overall(f(a.id))+' OVR</option>').join('')+'</select><button class="primary" data-book="'+o.id+'">Book match</button>':'<p class="muted">No eligible fighters or opponent unavailable.</p>';
+      const eligible=C.roster(save).filter(a=>!C.eligibility(save,a.id,o)).sort((a,b)=>P.grudge(b,rival.id)-P.grudge(a,rival.id));
+      if(eligible.length)grudge=grudgeLine(eligible[0].id,rival.id,P.grudge(eligible[0],rival.id));
+      controls=eligible.length?'<label for="choose-'+o.id+'">Choose fighter</label><select id="choose-'+o.id+'">'+eligible.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+E.overall(f(a.id))+' OVR'+(P.grudge(a,rival.id)?' · Grudge':'')+'</option>').join('')+'</select><button class="primary" data-book="'+o.id+'">Book match</button>':'<p class="muted">No eligible fighters or opponent unavailable.</p>';
     }
-    return '<article class="opportunity"><div class="muted">'+o.venue+'</div>'+top(rival)+'<div class="muted">'+esc(V.schoolName(save,rival.schoolId))+'</div><div class="record">'+record(rival.id)+'</div>'+(b&&b.status!=='booked'?'':'<div class="muted">Prize '+S.coin(M.prize(rival))+' to win, '+M.prize(rival,'loss')+' if you lose, plus crowd takings</div>')+controls+'</article>';
+    return '<article class="opportunity"><div class="muted">'+o.venue+'</div>'+top(rival)+'<div class="muted">'+esc(V.schoolName(save,rival.schoolId))+'</div><div class="record">'+record(rival.id)+'</div>'+(b&&b.status!=='booked'?'':'<div class="muted">Prize '+S.coin(M.prize(rival))+' to win, '+M.prize(rival,'loss')+' if you lose, plus crowd takings</div>')+grudge+controls+'</article>';
   }).join('')+'</section>').join('');
   $('calendar').querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>action(()=>C.book(save,$('choose-'+b.dataset.book).value,b.dataset.book)));
   $('calendar').querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>action(()=>C.cancel(save,b.dataset.cancel)));
@@ -186,7 +195,8 @@ function renderProfile(){
 }
 function renderMembership(a,own){
   const box=$('membership');box.hidden=a.status!=='active';if(box.hidden)return;
-  let html=S.contract(save,a);
+  let html=own?S.moralePanel(save,a):'';
+  html+=S.contract(save,a);
   if(own){
     const error=C.releaseError(save,a.id),pending=save.bookings.some(b=>b.status==='booked'&&b.fighterId===a.id);
     html+=releasing
@@ -327,7 +337,7 @@ function beforeMatch(){
   $('feedPanel').hidden=true;
   const [a,b]=match.sides.map(s=>s.fighter);
   openCorner({title:'Plan the match',go:'Enter the arena',back:'Back to calendar',onBack:()=>{closeCorner();leaveArena();},then:()=>{showFight();schedule();},
-    lines:'<p><strong>'+esc(b.name)+'</strong> · '+E.CLASSES[b.loadout].name+' · '+record(b.id)+'<br><span class="muted">'+esc(E.CLASSES[b.loadout].desc)+'</span></p><p>'+traits(b)+'</p>'+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
+    lines:grudgeLine(a.id,b.id,C.grudge(save,save.bookings.find(x=>x.id===bookingId)))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+E.CLASSES[b.loadout].name+' · '+record(b.id)+'<br><span class="muted">'+esc(E.CLASSES[b.loadout].desc)+'</span></p><p>'+traits(b)+'</p>'+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
 }
 function cornerBreak(){
   if(!match||match.done||paused)return;
@@ -376,11 +386,11 @@ function roundTable(){
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
-  const {outcome,earned,income,trained}=C.complete(save,bookingId,match);persist();
+  const {outcome,earned,income,trained,heat,grew}=C.complete(save,bookingId,match);persist();
   drawArena(match.winner===null?['rest','rest']:[0,1].map(i=>i===match.winner?'win':match.method==='knockout'?'down':'hurt'));
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
   const rows=[['Clean scores','landed'],['Significant strikes','significant'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+keyMoments()+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
+  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · +'+S.coin(income.patron)+' from the patron':'')+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+keyMoments()+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
   $('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='homeView')home={place:null,open:false};visit(b.dataset.view);if(view==='homeView')renderHome();});

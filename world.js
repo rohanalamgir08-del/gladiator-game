@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood){
   'use strict';
   const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,coaching:10,playerFloor:4,prospects:7};
   const {clamp}=P;
@@ -41,10 +41,10 @@
     for(let n=2;;n++)if(!used.has(base+' '+n))return base+' '+n;
   }
   function sign(s,f,home,years,wage=M.wage(f)){
-    f.schoolId=home.id;f.freeSince=null;f.contract={wage,until:P.yearOf(s.week)+years-1};
+    f.schoolId=home.id;f.freeSince=null;f.morale=isOwn(s,f)?Mood.START:null;f.contract={wage,until:P.yearOf(s.week)+years-1};
     f.moves.push({week:s.week,type:'joined',schoolId:home.id});
   }
-  function leave(s,f){f.moves.push({week:s.week,type:'left',schoolId:f.schoolId});f.schoolId=null;f.contract=null;f.freeSince=s.week;}
+  function leave(s,f){f.moves.push({week:s.week,type:'left',schoolId:f.schoolId});f.schoolId=null;f.contract=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
   const hiddenTraits=s=>random(s)<.5?[choose(s,Object.keys(P.HIDDEN))]:[];
   // A young adult at the start of a career. home is a school, or just {region} for somebody on the market.
   function newcomer(s,home,age=between(s,18,20)){

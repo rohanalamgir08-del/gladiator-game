@@ -73,7 +73,8 @@ test('releasing cancels pending matches only, keeps history and the school recor
   assert.deepEqual(s.bookings.map(b=>b.id),['1-0','4-1']);assert.equal(s.history.length,1);assert.deepEqual(s.school.record,total);assert.deepEqual(C.record(s,'cassian'),before.record);
   assert(C.rivals(s).some(f=>f.id==='cassian'));assert(C.formerMember(s,'cassian'));assert(!C.formerMember(s,rival(s)));assert.deepEqual(C.offers(s).map(o=>o.opponentId),shown);
   assert.throws(()=>C.release(s,'cassian'),/Not a school/);C.join(s,'cassian');
-  const after=C.fighter(s,'cassian');assert.deepEqual(after.moves.map(m=>m.type),['joined','left','joined']);assert.deepEqual({...after,moves:0,contract:0},{...before,moves:0,contract:0});
+  const after=C.fighter(s,'cassian');assert.deepEqual(after.moves.map(m=>m.type),['joined','left','joined']);// A fresh start: morale does not outlast leaving.
+  const same=f=>({...f,moves:0,contract:0,morale:0,moraleLog:0,promise:0});assert.equal(after.morale,60);assert.deepEqual(same(after),same(before));
 });
 test('an opponent who joins or retires is replaced without moving other offers or finished matches',()=>{
   for(const leave of [(s,id)=>{Object.assign(s.fighters[id],{schoolId:null,retireWeek:null});C.join(s,id);},C.retire]){
