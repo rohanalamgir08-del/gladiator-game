@@ -129,6 +129,7 @@
   const REASONS={
     lore:()=>'It goes back to before the records.',
     title:(x,hurt)=>x.name+' won a championship from '+hurt.name+'.',
+    cup:(x,hurt,other)=>other.name+' beat '+hurt.name+' in the final of the Schools Cup.',
     lured:(x,hurt,other)=>other.name+' signed '+x.name+' away from '+hurt.name+'.'
   };
   // The heat of bad blood that fills seats when these two schools meet, or 0.

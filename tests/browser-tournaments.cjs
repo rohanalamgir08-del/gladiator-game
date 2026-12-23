@@ -10,35 +10,35 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // Two strong fighters on the Grand circuit, a week before the draw.
  await page.evaluate(()=>{const s=Career.fresh(1);s.dilemmas.last=1e6;for(const [id,level] of [['cassian',95],['tavia',80],['maro',70]]){const f=s.fighters[id];for(const k in f.attrs)f.attrs[k]=level;Object.assign(f,{circuit:2,rating:2400+level,recent:[[1,Career.rivals(s)[0].id,'win']]});f.record.win=20;f.seasons=[[299,20,0,0,level]];f.contract.until=320;}while(s.week<7){for(const b of Career.due(s))Career.complete(s,b.id,Arena.run(Arena.createMatch(...Career.matchup(s,b.id))));Career.advance(s);}localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();
- await openView(page,'toursView');assert.match(await text('.tour-lead'),/The draw · week 8, next week[^]*in line for a place[^]*Find matches/);assert.match(await text('.season .next'),/Draw[^]*next week/);
- assert.equal(await page.locator('.cups [data-tour]').count(),4);assert.equal(await page.locator('.field li').count(),8);assert(await page.locator('.entries .in').count()>=3);assert.match(await text('.entries .near'),/Provincial circuit: 5 career wins/);await shot('u-outlook');
+ await openView(page,'toursView');assert.match(await text('#toursView .tour-lead'),/The draw · week 8, next week[^]*in line for a place[^]*Find matches/);assert.match(await text('#toursView .season .next'),/Draw[^]*next week/);
+ assert.equal(await page.locator('#toursView .cups [data-tour]').count(),4);assert.equal(await page.locator('.field li').count(),8);assert(await page.locator('.entries .in').count()>=3);assert.match(await text('.entries .near'),/Provincial circuit: 5 career wins/);await shot('u-outlook');
  const drawn=()=>page.locator('#tourScene canvas').evaluate(c=>new Set(c.getContext('2d').getImageData(0,0,c.width,c.height).data).size);assert(await drawn()>20);
  // The board shows one tournament at a time, and rows lead to the right one.
- await page.locator('.cups [data-tour=imperial]').click();assert.match(await text('.board-head'),/Imperial Tournament/);await page.locator('.entries .in',{hasText:'Tavia Soren'}).locator('[data-tour]').click();assert.match(await text('.board-head'),/Grand Tournament/);
+ await page.locator('#toursView .cups [data-tour=imperial]').click();assert.match(await text('#toursView .board-head'),/Imperial Tournament/);await page.locator('.entries .in',{hasText:'Tavia Soren'}).locator('[data-tour]').click();assert.match(await text('#toursView .board-head'),/Grand Tournament/);
  await page.locator('.entries .near [data-find]').first().click();assert(await page.locator('#mapView').isVisible());await openView(page,'toursView');
  await page.locator('#advance').click();
- await openView(page,'toursView');assert.match(await text('.tour-lead'),/week 11, in 3 weeks[^]*Cassian Vale is up next[^]*against/);assert.match(await text('.season .next'),/Quarterfinals/);
- assert.equal(await page.locator('.bracket .on .pair').count(),4);await page.locator('[data-round="1"]').click();assert.match(await text('.bracket .on'),/Semifinals[^]*Week 13[^]*Vale or /);await page.locator('[data-round="0"]').click();await shot('u-draw','.board');
- await page.locator('.tour-lead [data-train]').click();assert(await page.locator('#trainingView').isVisible());
+ await openView(page,'toursView');assert.match(await text('#toursView .tour-lead'),/week 11, in 3 weeks[^]*Cassian Vale is up next[^]*against/);assert.match(await text('#toursView .season .next'),/Quarterfinals/);
+ assert.equal(await page.locator('#toursView .bracket .on .pair').count(),4);await page.locator('#toursView [data-round="1"]').click();assert.match(await text('#toursView .bracket .on'),/Semifinals[^]*Week 13[^]*Vale or /);await page.locator('#toursView [data-round="0"]').click();await shot('u-draw','#toursView .board');
+ await page.locator('#toursView .tour-lead [data-train]').click();assert(await page.locator('#trainingView').isVisible());
  await openView(page,'homeView');await page.locator('[data-week]').click();await page.locator('#homeInfo .tour-note').waitFor();assert.match(await text('#homeInfo .tour-note'),/Cassian Vale[^]*quarterfinal in week 11/);await shot('u-note','#homeInfo .tour-note');await page.locator('#homeInfo .tour-note [data-to]').click();assert(await page.locator('#toursView').isVisible());
  for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});for(const view of ['toursView','calendarView']){await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}}
- await openView(page,'toursView');assert.equal(await page.locator('.bracket section:visible').count(),3);await shot('u-wide','.board');await page.setViewportSize({width:390,height:844});
+ await openView(page,'toursView');assert.equal(await page.locator('#toursView .bracket section:visible').count(),3);await shot('u-wide','#toursView .board');await page.setViewportSize({width:390,height:844});
  // Withdrawing passes the place on.
  await page.locator('.entries .in',{hasText:'Maro Sen'}).locator('[data-tour]').click();await page.locator('[data-withdraw=maro]').click();assert.match(await text('#notice'),/Maro Sen withdraws/);assert.equal(await page.locator('[data-withdraw=maro]').count(),0);
  // Plays every match on the way to the end of the season.
  let reports=0,led=false;
  for(let i=0;i<40&&(await save()).week<16;i++){
   // The first one is started from the tournament page, which it leads back to.
-  if(!led){await openView(page,'toursView');const go=page.locator('.tour-lead [data-sim]');if(await go.count()){assert.match(await text('.tour-lead'),/fights now[^]*Plan and watch the match/);await shot('u-now');await page.locator('.tour-lead [data-play]').click();await page.locator('[data-back]').click();assert(await page.locator('#toursView').isVisible());led=true;}}
+  if(!led){await openView(page,'toursView');const go=page.locator('#toursView .tour-lead [data-sim]');if(await go.count()){assert.match(await text('#toursView .tour-lead'),/fights now[^]*Plan and watch the match/);await shot('u-now');await page.locator('#toursView .tour-lead [data-play]').click();await page.locator('[data-back]').click();assert(await page.locator('#toursView').isVisible());led=true;}}
   await openView(page,'calendarView');const now=page.locator('#calendar [data-sim]').first();
   if(await now.count()){
    if(!reports){assert.match(await text('#calendar .opportunity'),/Tournament[^]*Quarterfinal of the[^]*Withdraw/);await shot('u-booked');}
    await now.click();assert.match(await text('#result .promoted'),/decided|won/);assert.match(await page.locator('#matchPlace').textContent(),/FINAL|QUARTERFINAL/);if(!reports++)await shot('u-result','#result');await page.locator('#back').click();assert(await page.locator('#toursView').isVisible());
   }else await page.locator('#advance').click();
  }
- assert(reports>=2,'matches '+reports);const s=await save();assert(s.tours.now.every(t=>t.winner));await openView(page,'toursView');assert.match(await text('.tour-lead'),/all four are decided/);assert.equal(await page.locator('.cups small',{hasText:'Won by'}).count(),4);assert.equal(await page.locator('.crowned').count(),1);await shot('u-done');
+ assert(reports>=2,'matches '+reports);const s=await save();assert(s.tours.now.every(t=>t.winner));await openView(page,'toursView');assert.match(await text('#toursView .tour-lead'),/all four are decided/);assert.equal(await page.locator('#toursView .cups small',{hasText:'Won by'}).count(),4);assert.equal(await page.locator('#toursView .crowned').count(),1);await shot('u-done');
  const own=s.tours.now.map(t=>t.winner).find(id=>s.fighters[id].schoolId==='ember');if(own){await openView(page,'rosterView');await page.locator('#roster [data-profile='+own+']').click();assert.match(await text('#career'),/Tournaments won/);await shot('u-profile','#career');}
- await page.evaluate(()=>{const s=Career.fresh(3);delete s.tours;localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();await openView(page,'toursView');assert.match(await text('.tour-lead'),/The draw · week 8/);
+ await page.evaluate(()=>{const s=Career.fresh(3);delete s.tours;localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();await openView(page,'toursView');assert.match(await text('#toursView .tour-lead'),/The draw · week 8/);
  assert.deepEqual(errors,[]);
  console.log('Browser tournaments passed: places, draw, note, brackets, withdrawing, '+reports+' matches, report, winners, profile, old save, sizes.');
  }finally{await browser.close();}

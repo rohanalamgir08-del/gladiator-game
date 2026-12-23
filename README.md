@@ -21,7 +21,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs` and `node tests/browser-tournaments.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` and `node tests/browser-cup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -33,6 +33,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
 - titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
 - tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets), the note at the school and wins on profiles.
+- cup.js: the Schools Cup: who gets in, ties, naming teams, how rivals choose, rewards. cup-view.js: its page, the team screen, the note at the school and cups on school pages.
 - emblem-art.js: the emblem of every school, drawn by code: the outline shows the region, the sign comes from its story. Eight more are there for a school of your own.
 - map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
@@ -147,7 +148,6 @@ All numbers are first guesses, checked in simulated careers. They sit at the top
 - Opponents have qualified for the event and come from its region where possible. They are chosen around the overall in the table, moved about a third of the way towards your own fighters at that level. They stay the same until the week comes. Those in the next two weeks do not fight elsewhere, so they are fit.
 - Nobody fights twice in a week. Matches within two weeks of each other can be booked, with a warning, because recovery takes one to three weeks.
 - Simplified for now: rival matches are not shown as events. For XP they count as the highest level both fighters have reached. Booking every event earns far more than about three matches a week does, for which prizes were tuned.
-- Not built yet: the Schools Cup.
 
 ## Championships (provisional)
 Seven titles: one for each class and the open Imperial Grand Championship. The rules are in titles.js, and `RULES` there holds the numbers.
@@ -170,6 +170,17 @@ Four tournaments a year with eight fighters each: Provincial, Grand, Imperial, a
 - A fighter who has not recovered starts a round tired, with 80 condition and 85 stamina. Title matches wait for tournament rounds.
 - The winner gets a purse (60, 120, 250 dn, or 150 dn for the class). Winning the class or Imperial tournament also earns the next match for that title, whatever the fighter's ranking. Wins are kept apart from titles, and matches count towards career records.
 - Rivals follow the same rules, in the simulated past too.
+
+## The Schools Cup (provisional)
+A yearly knockout between schools. The rules are in cup.js (`RULES`, `REWARDS`).
+
+- **Getting in.** The two schools with the highest reputation in each region are named in week 2. Regional finals are in week 5, semifinals in week 18 and the final in week 21, clear of tournament rounds and the grand title. You may give the place up before week 5, and the next school takes it.
+- **A tie** is five matches in order, and the first school with three wins goes through. If the wins are level, the favourite does. Fighters who are not needed stay fresh.
+- **Naming a team.** The favourite, with the higher reputation, names its five in order. The underdog sees them and answers. The team screen starts from your five strongest, and says how each pairing looks (`ODDS`, measured in simulated matches).
+- **Rivals.** A favourite sends its best five in any order. An underdog looks at every order of its best six, with a doubt about each pairing (`DOUBT`). In simulated worlds the favourite won a little over half of the ties.
+- **Who can be picked.** A fighter with another match that week cannot. A tired one can, and starts with 80 condition and 85 stamina. An empty place is a lost match. Rivals likely to be picked take no other match close to a tie.
+- **Rewards.** In all, 80 dn for a regional title, 150 dn for a lost final and 400 dn for the Cup, with 1, 2 and 5 reputation. Matches also pay prize ×1.5 and crowd ×1.6. A lost final starts a grudge.
+- The simulated past has a Cup every year. An older career joins at its next week 2. A tie still open when `advance` is called is fought by the five strongest.
 
 ## Schools with character
 schools.js holds the rules, and a school's page under World shows them in words.

@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'calendarView');await shot('calendar');
  await openView(page,'worldView');assert(await page.locator('.news li').count()>10);await shot('news');
  await page.locator('[data-world-tab=schools]').click();assert.equal(await page.locator('#world .world-row').count(),17);await shot('schools');
- await page.locator('#world .world-row').first().click();assert(await page.locator('#world [data-profile]').count()>3);await shot('school');
+ await page.locator('#world .world-row:not([data-school="ember"])').first().click();assert(await page.locator('#world [data-profile]').count()>3);await shot('school');
  assert.match(await page.locator('#world .character').textContent(),/Looks for[^]*Wants[^]*Purse[^]*Public/);await shot('character',true);
  await page.locator('[data-school=""]').click();await page.locator('[data-world-tab=fighters]').click();
  await page.locator('[data-filter=region]').selectOption('Sareth');await page.locator('[data-filter=sort]').selectOption('wins');await shot('fighters');

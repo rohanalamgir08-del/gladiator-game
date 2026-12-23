@@ -100,7 +100,7 @@ test('aims are noticed once, and a powerhouse is held to its standard',()=>{
   const old=C.fresh(1);delete old.start;assert.equal(Starts.aim(old),null);C.advance(old);assert.equal(S.aim(old),'');
 });
 test('careers from before builds, backgrounds and lore still load, show and carry on',()=>{
-  const s=C.fresh(1);delete s.start;for(const f of all(s))for(const k of ['build','background','from','debut','kin'])delete f[k];
+  const s=C.fresh(1);delete s.start;delete s.cup;for(const f of all(s))for(const k of ['build','background','from','debut','kin'])delete f[k];
   s.schools=Object.fromEntries(Object.values(s.schools).map((h,i)=>{const id='school-'+(i+1);for(const f of all(s)){if(f.schoolId===h.id)f.schoolId=id;for(const m of f.moves)if(m.schoolId===h.id)m.schoolId=id;}for(const y of s.years)if(y.school[0]===h.id)y.school[0]=id;for(const t of Object.values(s.titles))for(const r of t.reigns)if(r.school===h.id)r.school=id;for(const p of s.tours.past)if(p.school===h.id)p.school=id;delete h.years;delete h.favours;return [id,{...h,id}];}));
   const st=store();st.setItem(C.SAVE,JSON.stringify(s));const old=C.load(st);
   for(const past of Object.keys(HV.PAGES))clean(V.render(old,{...V.start(),tab:'past',past}));for(const h of H.homes(old))clean(V.render(old,{...V.start(),tab:'schools',school:h.id}));
