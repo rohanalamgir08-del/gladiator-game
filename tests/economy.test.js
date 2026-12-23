@@ -13,7 +13,7 @@ test('a new career has money, contracts for everybody in a school and a market',
   assert.deepEqual([...new Set(C.roster(s).map(f=>f.contract.until))].sort(),[300,301,302]);
 });
 test('signing charges the fee once, sets the wage, and costs more for more years',()=>{
-  const s=fresh(),id=agent(s,68),[one,two,three]=[1,2,3].map(n=>C.terms(s,id,n)),money=s.school.money;
+  const s=fresh(),id=agent(s,68,{age:21}),[one,two,three]=[1,2,3].map(n=>C.terms(s,id,n)),money=s.school.money;
   assert(one.fee>0&&two.fee>one.fee&&three.fee>two.fee);assert.equal(one.wage,three.wage);assert.deepEqual([one.until,three.until],[300,302]);
   C.sign(s,id,2);assert.equal(s.school.money,money-two.fee);assert.deepEqual(s.fighters[id].contract,{wage:two.wage,until:two.until});assert(C.inSchool(s,id)&&s.fighters[id].scouted);
   assert.throws(()=>C.sign(s,id,1),/Talks open/);assert.throws(()=>C.sign(s,agent(s,60),4),/Choose/);assert.throws(()=>C.sign(s,Object.keys(s.schools).map(h=>W.members(s,h)[0].id)[0],1),/another school/);
@@ -23,9 +23,15 @@ test('stars cost far more than prospects and want a respected school',()=>{
   assert(M.wage(s.fighters[star])>M.wage(s.fighters[prospect])*8);assert.match(C.terms(s,star,1).error,/reputation/);
   s.school.reputation=90;s.school.money=5000;assert.equal(C.terms(s,star,1).error,'');assert(C.terms(s,star,1).fee>C.terms(s,prospect,1).fee*3);
 });
+test('the free agents who want to join are those interested enough at the usual wage, whatever it can pay',()=>{
+  const s=fresh(),beginner=agent(s,60,{age:21}),star=agent(s,86),ids=()=>C.willing(s).map(f=>f.id);
+  assert(ids().includes(beginner)&&!ids().includes(star));assert(C.willing(s).every(f=>!/Interest/.test(C.terms(s,f.id,1).error)));
+  s.school.money=0;assert(ids().includes(beginner));s.school.reputation=100;assert(ids().includes(star));
+  C.sign(Object.assign(s,{school:{...s.school,money:9000}}),beginner,1);assert(!ids().includes(beginner));
+});
 test('the wage limit, an empty purse and a full school each block a signing',()=>{
-  const s=fresh(),id=agent(s,68);s.fighters.cassian.contract.wage=110;assert.throws(()=>C.sign(s,id,1),/wage limit/);
-  const t=fresh(),other=agent(t,68);t.school.money=100;assert.throws(()=>C.sign(t,other,1),/Not enough budget/);assert.equal(t.school.money,100);
+  const s=fresh(),id=agent(s,68,{age:21});s.fighters.cassian.contract.wage=110;assert.throws(()=>C.sign(s,id,1),/wage limit/);
+  const t=fresh(),other=agent(t,68,{age:21});t.school.money=100;assert.throws(()=>C.sign(t,other,1),/Not enough budget/);assert.equal(t.school.money,100);
   // Wages to the end of the year are set aside first.
   t.school.money=M.wages(t,'ember')*24+C.terms(t,other,1).fee;assert.match(C.terms(t,other,1).error,/wages/);t.school.money+=C.terms(t,other,1).wage*24;assert.equal(C.terms(t,other,1).error,'');
   while(C.roster(t).length<C.RULES.rosterMax)C.join(t,agent(t,50));assert.match(C.terms(t,other,1).error,/full/);
@@ -114,7 +120,7 @@ test('version 4 saves keep the career and gain contracts, money and rankings',()
 });
 test('school, market and contract panels render for everybody',()=>{
   const s=fresh();s.school.money=-20;toWeek(s,13);const bad=html=>/undefined|NaN|null/.test(html);
-  assert(!bad(S.school(s)));for(const group of ['all','prospects','proven','possible'])for(const sort of ['overall','potential','wage','young'])assert(!bad(S.market(s,{...S.start(),group,sort})));
+  assert(!bad(S.school(s)));for(const group of ['all','willing','prospects','proven','possible'])for(const sort of ['overall','potential','wage','young'])assert(!bad(S.market(s,{...S.start(),group,sort})));
   for(const f of Object.values(s.fighters))assert(!bad(S.contract(s,f)+S.stars(s,f)),f.name);
 });
 // A simple but sensible manager. Checks that the numbers allow a living without making it automatic.
