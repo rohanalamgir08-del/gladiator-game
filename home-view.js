@@ -28,7 +28,7 @@ const HomeView=(function(E,M,C,S,A,Mood){
       return '<h3>Free agents you can sign now</h3>'+(list.map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+f.age+' · '+C.terms(s,f.id,1).wage+' dn a week')).join('')||'<p class="muted">Nobody will sign with your current budget and places.</p>')+goTo('marketView','See all free agents');
     }
   };
-  const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('calendarView','See the matches'):'');
+  const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('mapView','See the events'):'');
 
   /* ---- This week ---- */
   function bout(s,b){
@@ -49,7 +49,7 @@ const HomeView=(function(E,M,C,S,A,Mood){
     add(s.school.reports>=1,'place="scouts"',plural(Math.floor(s.school.reports),'scouting report')+' to use');
     add(talks.length,'to="schoolView"',plural(talks.length,'contract')+' to renew this year');
     const low=roster.filter(f=>Mood.band(f).tone==='low'),promised=roster.filter(f=>f.promise!==null&&!Mood.booked(s,f)).sort((a,b)=>a.promise-b.promise)[0];
-    add(promised,'to="calendarView"',promised&&esc(promised.name)+' was promised a match by week '+promised.promise);
+    add(promised,'to="mapView"',promised&&esc(promised.name)+' was promised a match by week '+promised.promise);
     add(low.length,'place="barracks"',plural(low.length,'fighter')+' '+(low.length===1?'is':'are')+' unhappy');
     const hurt=roster.filter(f=>C.readyWeek(s,f.id)>s.week);
     add(hurt.length,'place="barracks"',plural(hurt.length,'fighter')+' recovering');
@@ -57,12 +57,12 @@ const HomeView=(function(E,M,C,S,A,Mood){
   }
   function week(s){
     const due=C.due(s);
-    return dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match','primary'))+tasks(s);
+    return dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('mapView','Choose a match','primary'))+tasks(s);
   }
   // The strip under the scene on a phone, where the panel is closed at first.
   function strip(s){
     const [b]=C.due(s),name=id=>esc(C.fighter(s,id).name.split(' ')[0]);
-    return '<button data-week><small>This week'+(C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('calendarView','Choose a match','primary'));
+    return '<button data-week><small>This week'+(C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('mapView','Choose a match','primary'));
   }
   const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>'<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(facility(k)?' <b aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+'</button>').join('');
 

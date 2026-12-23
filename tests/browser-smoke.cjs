@@ -15,14 +15,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert.match(await page.locator('#notice').innerText(),/level 2/);assert((await page.locator('#signs [data-place=training]').innerText()).includes('2'));
  await page.keyboard.press('Escape');await page.locator('#homePanel').waitFor({state:'hidden'});
  assert(await page.evaluate(()=>document.getElementById('scene').toDataURL().length>5000));
- await openView(page,'calendarView');assert.equal(await page.locator('.opportunity').count(),12);
- await page.locator('[data-book="1-0"]').click();
+ await openView(page,'mapView');await openView.enter(page,'1-0','cassian');
  assert(await page.locator('#advance').isDisabled());
- assert(!(await page.locator('#choose-1-1 option').allTextContents()).some(x=>x.includes('Cassian')));
- await page.locator('[data-book="3-0"]').click();
+ await openView.event(page,'1-1');assert.equal(await page.locator('[data-book="1-1"][data-with=cassian]').count(),0);assert.equal(await page.locator('[data-book="1-1"][data-with=tavia]').count(),1);
+ await openView.enter(page,'3-0','tavia');
  await page.reload();await openView(page,'calendarView');
- assert.equal(await page.locator('[data-play="1-0"]').count(),1);
- await page.locator('[data-play="1-0"]').click();
+ assert.equal(await page.locator('#calendar [data-play="1-0"]').count(),1);
+ await page.locator('#calendar [data-play="1-0"]').click();
  await page.locator('[data-go]').click();await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});
  assert((await page.locator('#result').innerText()).includes('Next available'));
  await page.locator('#back').click();
@@ -48,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
-   for(const view of ['homeView','rosterView','calendarView','trainingView','schoolView','marketView','worldView']){
+   for(const view of ['homeView','rosterView','mapView','calendarView','trainingView','schoolView','marketView','worldView']){
      await openView(page,view);
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);
    }

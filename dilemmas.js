@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -93,7 +93,8 @@
         const pairs=[];
         for(const f of own(s))for(const id of Object.keys(f.met)){
           const g=s.fighters[id];if(g.status!=='active'||g.schoolId===s.school.id||s.offers.some(o=>o.opponentId===id)||Math.abs(E.overall(f)-E.overall(g))>14)continue;
-          const open=s.offers.find(o=>o.week>s.week&&!cal.eligibility(s,f.id,{...o,opponentId:id}));
+          // On the highest circuit open to both.
+          const open=s.offers.filter(o=>o.week>s.week&&!cal.eligibility(s,f.id,{...o,opponentId:id})).sort((a,b)=>(Ring.LEVELS[b.circuit]?b.circuit:0)-(Ring.LEVELS[a.circuit]?a.circuit:0))[0];
           if(open)pairs.push({fighterId:f.id,otherId:id,offerId:open.id,week:open.week,heat:P.grudge(f,id)});
         }
         const most=Math.max(...pairs.map(p=>p.heat));

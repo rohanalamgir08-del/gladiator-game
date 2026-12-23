@@ -1,10 +1,10 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),C=require('../career');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),Ring=require('../circuits'),C=require('../career');
 // Building a world simulates years of matches, so tests start from copies of one.
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),rival=s=>C.rivals(s).filter(f=>f.schoolId).at(-1).id;
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 test('four-week calendar, persistent roster, booking eligibility and manual advance',()=>{
   const s=fresh();assert.equal(C.roster(s).length,8);assert(C.rivals(s).length>=100);
-  assert.equal(C.offers(s).length,12);assert.equal(new Set(C.offers(s).map(o=>o.opponentId)).size,12);
+  assert.equal(C.offers(s).length,32);assert.equal(new Set(C.offers(s).map(o=>o.opponentId)).size,32);
   C.book(s,'cassian','1-0');assert.throws(()=>C.book(s,'cassian','1-1'),/Already/);assert.throws(()=>C.book(s,'tavia','1-0'),/unavailable/);
   C.book(s,'cassian','3-0');assert.throws(()=>C.advance(s),/Complete/);C.cancel(s,'1-0');assert.equal(C.advance(s),2);assert.equal(C.advance(s),3);assert.equal(C.due(s).length,1);
 });
@@ -34,6 +34,8 @@ test('training spends XP at the shown price and only on the player’s fighters'
   s.fighters.lyra.xp=3;assert.throws(()=>C.train(s,'lyra','technique','spark'),/Not enough/);
   assert.throws(()=>C.train(s,rival(s),'attribute','power'));
 });
+// Matches from before circuits keep their terms, marked as exhibitions in the school's region.
+const shown=list=>list.map(b=>({...b,circuit:Ring.EXHIBITION,region:'Aurelia'})),exhibitions=s=>C.offers(s).filter(o=>o.circuit===Ring.EXHIBITION);
 const spec=(changes={})=>({name:'Test Recruit',loadout:'thraex',attrs:Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,60])),traits:['steady'],age:19,region:'Nerath',potential:80,popularity:3,...changes});
 const play=(s,id,rng=()=>.4)=>{const m=E.run(E.createMatch(...C.matchup(s,id),rng));C.complete(s,id,m);return m;};
 test('version 2 saves keep every fighter, booking, opponent and result; the old save is untouched',()=>{
@@ -44,9 +46,9 @@ test('version 2 saves keep every fighter, booking, opponent and result; the old 
   const s=C.load(store),a=C.fighter(s,'cassian'),base=E.ROSTER[0];
   assert.equal(s.week,9);assert.deepEqual(a.record,v2.records.cassian);assert.equal(a.xp,40);assert.equal(a.readyWeek,11);assert.equal(a.popularity,33);
   assert.equal(a.attrs.power,base.attrs.power+3);assert.equal(a.attrs.iq,99);assert.equal(a.skills.shield,base.skills.shield+5);assert.equal(a.techniques.citadel,2);assert.equal(a.techniques.bronze,base.techniques.bronze);assert.deepEqual(a.seasons,[[null,3,1,1,E.overall(a)]]);
-  assert.equal(C.record(s,'daro').loss,2);assert.deepEqual(s.bookings,v2.bookings);assert.deepEqual(s.history,v2.history);assert.deepEqual(s.school.record,v2.records.cassian);
+  assert.equal(C.record(s,'daro').loss,2);assert.deepEqual(s.bookings,shown(v2.bookings));assert.deepEqual(s.history,v2.history);assert.deepEqual(s.school.record,v2.records.cassian);
   // The calendar shown before the upgrade came from the week number; it must not change.
-  C.offers(s).forEach((o,i)=>assert.equal(o.opponentId,E.OPPONENTS[(24+i)%20].id));
+  exhibitions(s).forEach((o,i)=>assert.equal(o.opponentId,E.OPPONENTS[(24+i)%20].id));assert.equal(exhibitions(s).length,12);
   assert.equal(C.offers(s)[0].booking.fighterId,'tavia');play(s,'9-0');
   C.persist(s,store);assert.equal(store.getItem(C.SAVE_V2),raw);assert.deepEqual(C.load(store),s);
 });
@@ -80,10 +82,10 @@ test('an opponent who joins or retires is replaced without moving other offers o
   for(const leave of [(s,id)=>{Object.assign(s.fighters[id],{schoolId:null,retireWeek:null});C.join(s,id);},C.retire]){
     const s=fresh();C.book(s,'cassian','1-0');play(s,'1-0');C.book(s,'tavia','2-0');
     const was=C.offers(s),gone=was.find(o=>o.id==='2-0').opponentId;leave(s,gone);leave(s,was[0].opponentId);
-    const now=C.offers(s);assert.equal(now.length,12);assert(!s.bookings.some(b=>b.id==='2-0'));
+    const now=C.offers(s);assert.equal(now.length,32);assert(!s.bookings.some(b=>b.id==='2-0'));
     now.forEach((o,i)=>{if(o.id==='2-0')assert.notEqual(o.opponentId,gone);else assert.equal(o.opponentId,was[i].opponentId);});
     assert.equal(now[0].booking.status,'completed');assert.equal(C.fighter(s,was[0].opponentId).name,s.history[0].opponent);
-    for(let w=1;w<5;w++)assert.equal(new Set(now.filter(o=>o.week===w).map(o=>o.opponentId)).size,3);
+    for(let w=1;w<5;w++)assert.equal(new Set(now.filter(o=>o.week===w).map(o=>o.opponentId)).size,8);
   }
 });
 test('retired fighters stay on record but cannot act; roster limits hold; an empty world still advances',()=>{
@@ -113,7 +115,7 @@ test('version 3 saves keep the whole career and gain a world around it',()=>{
   for(const f of C.roster(s))for(const k of ['name','age','attrs','skills','techniques','traits','record','popularity'])assert.deepEqual(f[k],k==='skills'?P.normalize(v3.fighters[f.id]).skills:v3.fighters[f.id][k],f.id+' '+k);
   assert(C.roster(s).every(f=>f.xp===70&&!('points' in f)));
   assert.equal(s.fighters.cassian.potential,95);assert.deepEqual(s.fighters.cassian.met.daro,[1,0,0]);assert.deepEqual(s.fighters.cassian.recent,[[9,'daro','win']]);
-  assert.deepEqual(C.offers(s).map(o=>o.opponentId),v3.offers.map(o=>o.opponentId));assert.deepEqual(s.bookings,v3.bookings);assert.deepEqual(s.history,v3.history);assert.deepEqual(s.school.record,v3.school.record);
+  assert.deepEqual(exhibitions(s).map(o=>o.opponentId),v3.offers.map(o=>o.opponentId));assert.deepEqual(s.bookings,shown(v3.bookings));assert.deepEqual(s.history,v3.history);assert.deepEqual(s.school.record,v3.school.record);
   assert(E.OPPONENTS.every(f=>s.schools[s.fighters[f.id].schoolId]));assert(C.formerMember(s,'maro')&&!C.joinError(s,'maro'));
   C.persist(s,store);assert.equal(store.getItem(C.SAVE_V3),raw);assert.deepEqual(C.load(store),s);
   C.advance(s);play(s,'31-0');assert.equal(C.advance(s),32);

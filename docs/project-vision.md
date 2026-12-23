@@ -15,4 +15,5 @@ The first milestone is a small playable match simulation and roster. Later miles
 
 ## Living world
 Done: generated regions, schools and fighters, a simulated past, weekly rival training and matches, aging, decline, retirement, rivalries and yearly records. README.md lists the provisional numbers.
-Next: free agency, contracts, scouting and money; then circuits, rankings, championships and the Schools Cup; then almanac, awards, legacy fighters, customization and pixel art. `contract`, `hiddenTraits`, school `level`, `seasons` and `years` are there for those phases.
+Also done: free agency, contracts, scouting, money, rankings, morale, and four circuits with events on a map of the regions.
+Next: championships, tournaments and the Schools Cup; then almanac, awards, legacy fighters, customization and pixel art. `contract`, `hiddenTraits`, school `level`, `seasons` and `years` are there for those phases.

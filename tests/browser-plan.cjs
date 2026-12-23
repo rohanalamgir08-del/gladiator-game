@@ -11,10 +11,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const fits=async where=>{for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+where);}await page.setViewportSize({width:390,height:844});};
  await page.clock.install();
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
- await openView(page,'calendarView');await page.locator('#choose-1-0').selectOption('cassian');await page.locator('[data-book="1-0"]').click();
+ await openView.enter(page,'1-0','cassian');await openView(page,'calendarView');
  // Leaving before the match starts keeps the booking.
- await page.locator('[data-play="1-0"]').click();await page.locator('[data-back]').click();assert.equal(await page.locator('[data-play="1-0"]').count(),1);
- await page.locator('[data-play="1-0"]').click();assert(await page.locator('#feedPanel').isHidden());
+ await page.locator('#calendar [data-play="1-0"]').click();await page.locator('[data-back]').click();assert.equal(await page.locator('#calendar [data-play="1-0"]').count(),1);
+ await page.locator('#calendar [data-play="1-0"]').click();assert(await page.locator('#feedPanel').isHidden());
  await page.locator('[data-pace=pressing]').click();await shot('plan');await page.locator('[data-advanced]').click();
  const tired=page.locator('[data-orders=tired]');await tired.locator('[data-mode=custom]').click();
  await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').innerText(),/Regroup 47%/);
