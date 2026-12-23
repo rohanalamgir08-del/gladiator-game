@@ -5,12 +5,12 @@ An original fictional gladiator school management game. The exhibitions are non-
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
 1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and stars of all 24 schools of that world, and a new school of your own. School, then Money and contracts, can put a career aside and start another.
    You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, see which free agents want to join you at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
-   The bar at the bottom has six parts: School, Fighters, Matches, Recruit, Rankings and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
-2. Matches opens on the map. Tap a region to see its arenas and events for this week and the next three, or choose one fighter to see only what they can enter. Open an event for the opponent, the rewards, who can go and why others cannot, then press Book. Your schedule lists booked matches, and each fighter's climb through the circuits. You can cancel pending bookings.
+   The bar at the bottom has six parts: School, Fighters, Matches, Recruit, Rankings and World. Select any fighter to open their page, with Profile and Upgrades. The arrows step through your roster and Back returns to where you came from.
+2. Matches opens on Fights: pick a week, see what is booked and who is free, and press Find a match to choose an opponent. Each opponent shows how likely a win is, the prize and the level. Big events lists what is ahead, with a line on what it means, and leads to the titles, the tournaments and the Schools Cup. Map shows every event by region, who can go and why others cannot. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
 4. Complete or cancel all current-week bookings, then press Next week. The school then shows what happened. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
 5. Rankings lists every fighter by Elo (everyone, one class or one region), every school, and where your own fighters stand. World has News, Schools (all 24, six in each region), Fighters (filter and sort everyone active) and History (ages, legends, every year, and what is told of the time before the records). Names open full profiles: season by season results, rivalries and latest matches.
-6. Each win earns 20 XP, a draw or loss 10. Attributes has a +1 button for each; Weapons and Combat are skill trees. Fighters, then Training, lists the whole school with goals. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
+6. Each win earns 20 XP, a draw or loss 10. A fighter's Upgrades page has a picture for the body and for each skill they train. Tap one to see its tree, and tap anything in it to see what it does, what it needs and its price. A green edge means there is enough XP for it. The faces at the top switch between fighters. Fighters, then Training, lists the whole school with goals. Fighters also grow a little by themselves while young and fade from about 31.
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
 8. Recruit lists free agents. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years from their profile. Their page says what they think of your school and why; if they are not convinced, you can promise a match or pay extra, at a price. Releasing a fighter costs four weeks of wages and puts them on the market.
@@ -32,10 +32,11 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - morale.js: what moves the morale of the player's fighters and what it changes.
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
 - titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
-- tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets), the note at the school and wins on profiles.
+- tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets) and wins on profiles.
 - cup.js: the Schools Cup: who gets in, ties, naming teams, how rivals choose, rewards. cup-view.js: its page, the team screen, the note at the school and cups on school pages.
 - emblem-art.js: the emblem of every school, drawn by code: the outline shows the region, the sign comes from its story. Eight more are there for a school of your own.
-- map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
+- fights-view.js: the week by week match page and the list of opponents. events-view.js: what is ahead, on the school page and under Big events.
+- map-view.js: the map page. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
 - school-view.js: School and Recruit screens, contract panel and star display.
@@ -51,7 +52,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - development.js: what each training step needs and costs, natural strengths, goals.
 - commentary.js: turns the engine's event beats into varied text; its randomness is separate from the match.
 - plan-view.js: fight plan panel, before a match and between rounds.
-- training-view.js: Training screens (roster list, attributes, skill maps).
+- training-view.js: Training list and the Upgrades page with its trees. icon-art.js: its small pixel pictures.
 - game.js: browser interface and live playback.
 - arena-view.js: moves the two fighters in the arena to act out what the commentary has just said.
 - info-view.js: what each class, build and trait does, and the box that shows it on hover or tap. Class and build lines come from the numbers in engine.js; trait lines are written by hand, so change them with the engine.

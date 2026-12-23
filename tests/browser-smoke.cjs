@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'rosterView');await page.locator('#roster [data-profile=cassian]').click();
  assert.equal(await page.locator('#history .history-row').count(),1);
  const before=(await page.locator('#profile').textContent()).match(/Speed\s*(\d+)/)[1];
- await page.locator('[data-tab=attributes]').click();
+ await page.locator('[data-tab=upgrades]').click();await page.locator('[data-branch=body]').click();await page.locator('[data-node="attribute:speed"]').click();
  await page.locator('[data-train="attribute:speed"]').click();
  await page.reload();await openView(page,'rosterView');
  await page.locator('#roster [data-profile=cassian]').click();
@@ -47,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
-   for(const view of ['homeView','rosterView','mapView','calendarView','trainingView','schoolView','marketView','ranksView','worldView']){
+   for(const view of ['homeView','rosterView','mapView','calendarView','eventsView','trainingView','schoolView','marketView','ranksView','worldView']){
      await openView(page,view);
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);
    }

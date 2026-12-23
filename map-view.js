@@ -1,4 +1,4 @@
-/* Matches: the map of the four regions with its events, and the schedule of booked matches.
+/* Matches: the map of the four regions with its events. fights-view.js has the week by week page.
    Builds HTML and draws the map; game.js wires the buttons. circuits.js has the rules. */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./career.js'),require('./school-view.js'),require('./world-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'));
@@ -37,7 +37,7 @@
   }
   function row(s,view,o){
     const f=s.fighters[o.opponentId],on=view.open===o.id;
-    return '<div class="event'+(on?' open':'')+'"><button class="event-head" data-event="'+o.id+'" aria-expanded="'+on+'"><span class="row-main">'+badge(o)+' <strong>'+place(s,o)+'</strong><small>Week '+o.week+(o.week===s.week?', now':'')+(view.region?'':' · '+esc(o.region))+' · against '+esc(f.name)+', '+E.CLASSES[f.loadout].name+'</small>'+status(s,view,o)+'</span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>overall</small></span><span class="row-side"><strong>'+Ring.prize(o,f)+'</strong><small>dn prize</small></span></button>'+(on?details(s,view,o):'')+'</div>';
+    return '<div class="event'+(on?' open':'')+'"><button class="event-head" data-event="'+o.id+'" aria-expanded="'+on+'">'+face(f)+'<span class="row-main">'+'<strong>'+esc(f.name)+'</strong><small>'+(o.week===s.week?'This week':'Week '+o.week)+' · '+esc(o.venue)+(view.region?'':', '+esc(o.region))+'</small>'+badge(o)+status(s,view,o)+'</span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>overall</small></span><span class="row-side"><strong>'+Ring.prize(o,f)+'</strong><small>dn prize</small></span></button>'+(on?details(s,view,o):'')+'</div>';
   }
   function details(s,view,o){
     const x=Ring.level(o),f=C.fighter(s,o.opponentId),b=o.booking;
@@ -85,18 +85,6 @@
     return '<button class="sign" data-region="'+esc(r.id)+'" aria-pressed="'+(r.id===view.region)+'">'+esc(r.id)+' <b aria-label="'+plural(n,'event')+' to enter">'+n+'</b></button>';
   }).join('');
 
-  /* ---- The schedule ---- */
-  function schedule(s){
-    const weeks=Array.from({length:C.RULES.horizon},(_,i)=>s.week+i),offers=C.offers(s);
-    return Belt.offers(s)+weeks.map(w=>{
-      const list=s.bookings.filter(b=>b.week===w),free=offers.filter(o=>o.week===w&&!o.booking&&open(s,o).length).length;
-      return '<section class="schedule-week"><h3>Week '+w+(w===s.week?' · now':'')+'</h3>'+list.map(b=>{
-        const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<button class="link" data-profile="'+esc(id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small></div>';},heat=C.grudge(s,b);
-        return '<article class="opportunity"><p>'+badge(b)+' '+place(s,b)+'<span class="muted">, '+esc(b.region)+'</span></p><div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>'+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+(b.status==='booked'&&Tour.tired(s,b)?'<p class="unmet">'+esc(Tour.tired(s,b))+'</p>':'')+(b.status==='booked'&&heat?'<p class="heat">'+P.GRUDGES[heat]+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</p>':'')+(b.status==='booked'?'<p class="muted">Prize '+Ring.prize(b,s.fighters[b.opponentId])+' dn to win</p>':'')+booking(s,b)+(b.title&&b.status==='booked'?'<small class="muted">Withdrawing: '+Belt.refusal(s,b.title)+'</small>':'')+'</article>';
-      }).join('')+(free?'<button class="find" data-find-week="'+w+'">'+(list.length?'':'Nothing booked. ')+plural(free,'event')+' your fighters can enter<span aria-hidden="true">›</span></button>':list.length?'':'<p class="muted">Nobody is free to fight.</p>')+'</section>';
-    }).join('')+'<h2>Your fighters’ climb</h2>'+[...C.roster(s)].sort((a,b)=>Ring.reached(b)-Ring.reached(a)||E.overall(b)-E.overall(a)).map(f=>'<div class="climber"><div><p><strong>'+esc(f.name)+'</strong> '+levelBadge(f)+'</p><small>'+next(s,f)+'</small></div><button data-find="'+esc(f.id)+'" aria-label="Find events for '+esc(f.name)+'">Find events</button></div>').join('');
-  }
-
   /* ---- The drawing: redrawn when its size or the time of day changes ---- */
   function map(canvas,hour,placed){
     const box=canvas.parentElement;let key='';
@@ -108,5 +96,5 @@
     }
     new ResizeObserver(draw).observe(box);return {draw};
   }
-  return {start,page,signs,schedule,map,badge,levelBadge,next,place};
+  return {start,page,signs,map,badge,levelBadge,next,place};
 });

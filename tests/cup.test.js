@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),B=require('../titles'),H=require('../history'),HV=require('../history-view'),V=require('../cup-view'),MV=require('../map-view'),HouseRules=require('../schools'),K=require('../cup'),C=require('../career');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),B=require('../titles'),H=require('../history'),HV=require('../history-view'),V=require('../cup-view'),FV=require('../fights-view'),EV=require('../events-view'),HouseRules=require('../schools'),K=require('../cup'),C=require('../career');
 const WORLD=C.fresh(3),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const bad=/undefined|NaN|null|\[object/;
@@ -92,7 +92,7 @@ test('the page always says where you stand and what to do next',()=>{
   const seen=new Set(),view=V.start();
   for(const rep of [95,30,0]){
     const s=rep?regional(rep):fresh();if(!rep)s.school.reputation=0;
-    const look=()=>{const html=V.page(s,view)+V.note(s)+MV.schedule(s),scene=V.stage(s);assert(!bad.test(html),'week '+s.week+' '+html.match(/.{60}(undefined|NaN|null|\[object).{40}/)?.[0]);assert.match(html,/class="tour-lead".*?class="primary"/);assert(html.match(/aria-current="step"/g)?.length===1||s.cup.now?.winner);assert(scene.fighters.length<=scene.poses.length);seen.add(html.match(/<h2>(.*?)<\/h2>/)[1]);};
+    const look=()=>{const html=V.page(s,view)+V.note(s)+FV.page(s,FV.start())+EV.short(s)+EV.page(s),scene=V.stage(s);assert(!bad.test(html),'week '+s.week+' '+html.match(/.{60}(undefined|NaN|null|\[object).{40}/)?.[0]);assert.match(html,/class="tour-lead".*?class="primary"/);assert(html.match(/aria-current="step"/g)?.length===1||s.cup.now?.winner);assert(scene.fighters.length<=scene.poses.length);seen.add(html.match(/<h2>(.*?)<\/h2>/)[1]);};
     while(s.week<28){look();if(C.cupTie(s)){C.sendTeam(s,V.ready(s,view));look();while(bout(s)){play(s,bout(s),rep===95?0:1);look();}}clear(s);C.advance(s);}
   }
   const all=[...seen].join('\n');for(const x of [/Name your team/,/Your school meets/,/You lead 2–0/,/You are behind/,/Level at 0–0/,/Your school goes on/,/Your school won/,/school is out/,/no place this year/,/Climb into|in line for/])assert.match(all,x);

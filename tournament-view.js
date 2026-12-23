@@ -156,16 +156,6 @@
   }
 
   /* ---- Elsewhere ---- */
-  // For the school's This week panel, while fighters of yours are still in.
-  function note(s){
-    const list=s.tours.now.map(t=>[t,own(s,t)]).filter(x=>x[1].length),soon=T.nextDraw(s)-s.week;
-    if(!list.length&&soon<=3){const n=inLine(s,T.places(s)).length;return '<section class="tour-note" aria-label="Tournaments"><h2>Tournament draw '+inWeeks(soon)+'</h2><p>'+(n?plural(n,'fighter')+' of yours '+(n>1?'are':'is')+' in line for a place.':'None of your fighters is in line for a place yet.')+'</p><button class="find" data-to="toursView">See who gets in<span aria-hidden="true">›</span></button></section>';}
-    if(!list.length)return '';
-    return '<section class="tour-note" aria-label="Tournaments"><h2>In tournaments</h2><ul class="reigns">'+list.map(([t,ids])=>{
-      const waiting=t.rounds.at(-1).some(b=>ids.includes(b.winner)),n=t.rounds.length-1;
-      return '<li><strong>'+names(ids.map(id=>s.fighters[id].name))+'</strong><small>'+T.name(t.key)+' · '+(waiting?'through to the '+T.ROUNDS[n+1].toLowerCase()+', week '+T.roundWeek(t,n+1):T.ROUNDS[n].toLowerCase()+' in week '+T.roundWeek(t,n))+'</small></li>';
-    }).join('')+'</ul><button class="find" data-to="toursView">See the brackets<span aria-hidden="true">›</span></button></section>';
-  }
   // What a booking is part of, and whether anybody begins it tired.
   const label=b=>T.ROUNDS[b.round]+' of the '+T.name(b.tour);
   const tired=(s,b)=>{const list=[b.fighterId,b.opponentId].filter(id=>C.tired(s,b,id)).map(id=>s.fighters[id].name);return list.length?names(list)+(list.length>1?' have':' has')+' not recovered and will start tired.':'';};
@@ -179,5 +169,5 @@
     const w=s.fighters[r.winner],title=T.prizeTitle(b.tour);
     return '<p class="promoted"><strong>'+(r.won?T.name(b.tour)+' won':T.ROUNDS[b.round]+' decided')+'</strong> '+esc(w.name)+(r.won?' wins the tournament'+(purse?' and a purse of '+purse+' dn':'')+(title&&s.titles[title].shot===w.id?', and earns the next match for the '+B.name(title):'')+'.':' goes through to the '+T.ROUNDS[b.round+1].toLowerCase()+(r.how==='draw'?' as the higher seed':'')+'.')+'</p>';
   }
-  return {page,stage,note,label,tired,career,school,result};
+  return {page,stage,label,tired,career,school,result};
 });
