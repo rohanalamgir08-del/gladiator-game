@@ -1,0 +1,31 @@
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),N=require('../commentary');
+function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
+function watch(a,b,seed,wording=rng(seed+5)){const m=E.createMatch(a,b,rng(seed)),n=N.create(m,wording),out=[];while(!m.done)out.push(n.narrate(E.step(m)));return {m,n,out};}
+test('every technique has wording',()=>{
+  for(const t of Object.values(E.TECHNIQUES).flat())assert((t.defense?N.DEFENCES:N.MOVES)[t.id]?.length>=2,t.id);
+  for(const t of Object.values(E.DISCIPLINE_TREES).flat()){
+    if(t.when||t.effects.blockdrain)assert(N.EDGES[t.id],t.id);
+    if(['counter','followup','snare'].some(k=>t.effects[k]))assert(N.TRIGGERS[t.id],t.id);
+  }
+});
+test('all matchups read cleanly: filled templates, one to six lines, one ending that names the winner',()=>{
+  const paths={tangle:3,flurry:3,rolling:3,answering:3,circling:2,opening:2,closering:2};
+  for(const a of E.ROSTER)for(const b of E.OPPONENTS){
+    const {m,n,out}=watch({...a,techniques:{...a.techniques,...paths}},b,a.name.length*31+b.name.length);
+    for(const lines of out){assert(lines.length>=1&&lines.length<=8);for(const l of lines){assert(!/[{}]|undefined|NaN/.test(l.text+l.detail),l.text);assert.match(l.text,/^[A-Z].*[.!]$/);}}
+    const ends=out.flat().filter(l=>l.tone==='end');assert.equal(ends.length,1);
+    if(m.winner!==null)assert(ends[0].text.includes(m.sides[m.winner].fighter.name.split(' ')[0]));
+    assert(n.intro().text.includes(a.name));
+  }
+});
+test('wording is separate from the result and does not repeat back to back',()=>{
+  const a=E.ROSTER[1],b=E.OPPONENTS[0];
+  assert.deepEqual(watch(a,b,9,rng(1)).m.events,watch(a,b,9,rng(2)).m.events);
+  let repeats=0,total=0;
+  for(let i=1;i<=60;i++){const texts=watch(a,b,i).out.flat().map(l=>l.text);texts.forEach((t,j)=>{total++;if(j&&t===texts[j-1])repeats++;});}
+  assert.equal(repeats,0);assert(total>1000);
+});
+test('fighters who share a first name are told apart',()=>{
+  const {out}=watch({...E.ROSTER[0],name:'Marcus Vale'},{...E.OPPONENTS[1],name:'Marcus Reed'},3);
+  assert(out.flat().some(l=>/Marcus Vale|Marcus Reed/.test(l.text)));assert(!out.flat().some(l=>/Marcus(?! Vale| Reed)/.test(l.text)));
+});

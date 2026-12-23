@@ -3,7 +3,8 @@
 'use strict';
 const E=Arena,C=Career,$=id=>document.getElementById(id);
 let save,canSave=true,storageWarning='',selected=E.ROSTER[0].id,view='rosterView';
-let match=null,bookingId=null,timer=null,paused=false,speed=1;
+let treeView={tab:'signature',confirming:null};
+let match=null,narrator=null,bookingId=null,timer=null,paused=false,speed=1;
 try{save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function persist(){
@@ -24,7 +25,7 @@ function top(a){
 const traits=a=>a.traits.map(t=>'<span class="trait" title="'+esc(E.TRAITS[t].desc)+'">'+E.TRAITS[t].name+'</span>').join(' ');
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+E.ATTRS[k]+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 function show(name){view=name;for(const id of ['rosterView','calendarView','profileView','rivalsView'])$(id).hidden=id!==view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));}
-function openProfile(id){selected=id;renderHall();show('profileView');window.scrollTo(0,0);}
+function openProfile(id){if(id!==selected)treeView={tab:'signature',confirming:null};selected=id;renderHall();show('profileView');window.scrollTo(0,0);}
 function renderHall(){
   $('weekTitle').textContent='Week '+save.week;
   const due=C.due(save).length;
@@ -65,11 +66,17 @@ function renderProfile(){
   const a=f(selected),own=E.ROSTER.some(x=>x.id===selected),c=E.CLASSES[a.loadout];
   $('profileSelect').innerHTML='<optgroup label="School">'+E.ROSTER.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</optgroup><optgroup label="Opponents">'+E.OPPONENTS.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</optgroup>';
   $('profileSelect').value=selected;
-  $('profile').innerHTML='<div class="selection">'+top(a)+'<p>Age '+a.age+' · '+a.region+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Record</span><strong>'+record(a.id)+'</strong></div><div><span>Potential (estimate)</span><strong>'+Math.max(a.potential,E.overall(a))+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div><div><span>Readiness</span><strong>'+readiness(a.id)+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.TECHNIQUES[a.loadout].map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
+  $('profile').innerHTML='<div class="selection">'+top(a)+'<p>Age '+a.age+' · '+a.region+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Record</span><strong>'+record(a.id)+'</strong></div><div><span>Potential (estimate)</span><strong>'+Math.max(a.potential,E.overall(a))+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div><div><span>Readiness</span><strong>'+readiness(a.id)+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
   $('development').hidden=!own;$('trainingBalance').textContent=C.points(save,a.id)+' points';
-  const linked=SkillTree.branches(a).skills;
-  $('train').innerHTML='<p>Win: +2 points. Draw/loss: +1. Attributes and disciplines cost 1 point per upgrade.</p><h3>Attributes</h3><div class="train-grid">'+Object.entries(a.attrs).map(([k,v])=>trainButton('attribute',k,E.ATTRS[k],v,Math.min(99,v+1),1)).join('')+'</div>'+SkillTree.render(a,C.points(save,a.id))+'<h3>Other disciplines</h3><div class="train-grid">'+Object.entries(a.skills).filter(([k])=>!linked.includes(k)).map(([k,v])=>trainButton('skill',k,E.DISCIPLINES[k],v,Math.min(99,v+(E.has(a,'prodigy')?2:1)),1)).join('')+'</div>';
-  $('train').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>action(()=>C.train(save,selected,b.dataset.kind,b.dataset.key)));
+  $('train').innerHTML='<p>Win: +2 points. Draw/loss: +1. Attributes and disciplines cost 1 point per upgrade.</p><h3>Attributes</h3><div class="train-grid">'+Object.entries(a.attrs).map(([k,v])=>trainButton('attribute',k,E.ATTRS[k],v,Math.min(99,v+1),1)).join('')+'</div>'+SkillTree.render(a,C.points(save,a.id),treeView);
+  const train=$('train'),setTree=(change,focus)=>{Object.assign(treeView,change);renderProfile();train.querySelector(focus)?.focus({preventScroll:true});};
+  train.querySelectorAll('[data-tree-tab]').forEach(b=>b.onclick=()=>setTree({tab:b.dataset.treeTab,confirming:null},'[data-tree-tab="'+b.dataset.treeTab+'"]'));
+  train.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
+    const same='[data-key="'+b.dataset.key+'"]';
+    if('choose' in b.dataset)return setTree({confirming:b.dataset.key},same);
+    treeView.confirming=null;action(()=>C.train(save,selected,b.dataset.kind,b.dataset.key));
+  });
+  train.querySelectorAll('[data-choose-cancel]').forEach(b=>b.onclick=()=>setTree({confirming:null},'[data-key="'+treeView.confirming+'"]'));
   const rows=save.history.filter(h=>h.fighterId===a.id||h.opponentId===a.id);
   $('history').innerHTML=rows.length?rows.map(h=>{const ownSide=h.fighterId===a.id, result=ownSide?h.outcome:h.outcome==='win'?'loss':h.outcome==='loss'?'win':'draw';return '<div class="history-row"><strong class="'+result+'">'+result.toUpperCase()+'</strong><span>'+esc(ownSide?h.opponent:h.fighter)+' · '+esc(h.reason)+'</span><span class="muted">'+(h.week===null?'Legacy exhibition':'Week '+h.week)+'</span></div>';}).join(''):'<p class="muted">No recorded matches.</p>';
   const missed=save.bookings.filter(b=>b.status==='missed'&&(b.fighterId===a.id||b.opponentId===a.id));
@@ -82,10 +89,17 @@ function renderMeters(){
 }
 function appendEvent(e){
   const div=document.createElement('div');div.className='event';const heading=document.createElement('b');heading.textContent='EXCHANGE '+String(e.turn).padStart(2,'0');div.append(heading);
-  for(const line of e.lines){const p=document.createElement('p');p.textContent=line;div.append(p);}$('feed').append(div);$('feed').scrollTop=$('feed').scrollHeight;
+  const lines=narrator.narrate(e);lines.forEach(l=>div.append(feedLine(l)));
+  $('feed').append(div);$('feed').scrollTop=$('feed').scrollHeight;return lines.length;
 }
-function tick(){if(!match||match.done||paused)return;appendEvent(E.step(match));renderMeters();if(match.done)finishMatch();else schedule();}
-function schedule(){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick,speed===1?2200:550);}
+function feedLine({text,detail,tone}){
+  const p=document.createElement('p');p.className='say '+tone;p.textContent=text;
+  if(detail){const small=document.createElement('small');small.textContent=detail;p.append(' ',small);}
+  return p;
+}
+function tick(){if(!match||match.done||paused)return;const lines=appendEvent(E.step(match));renderMeters();if(match.done)finishMatch();else schedule(lines);}
+// Busier exchanges stay up a little longer.
+function schedule(lines=2){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick,(2200+Math.max(0,lines-2)*700)/speed);}
 function startMatch(id,instant){
   if(match&&!match.done)return;
   try{match=E.createMatch(...C.matchup(save,id));}catch(err){notice(err.message);return;}
@@ -93,7 +107,7 @@ function startMatch(id,instant){
   $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';$('speed').textContent='Speed: 1×';
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  $('feed').textContent='The non-lethal exhibition begins.';renderMeters();window.scrollTo(0,0);
+  narrator=Commentary.create(match);$('feed').replaceChildren(feedLine(narrator.intro()));renderMeters();window.scrollTo(0,0);
   if(instant)skip();else schedule();
 }
 function skip(){if(!match||match.done)return;clearTimeout(timer);while(!match.done)appendEvent(E.step(match));renderMeters();finishMatch();}
