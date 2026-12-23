@@ -15,14 +15,14 @@
   // [good, line]: whether a line helps (true), hurts (false) or is a matter of style (null).
   const TRAITS={
     steady:[[true,'Loses 22% less accuracy to tiredness'],[true,'Loses 40% less momentum when hit'],[true,'Yields less often between rounds'],[null,'Morale rises and falls 30% less']],
-    driven:[[null,'Keener on heavy attacks (+70%)'],[true,'Yields much less often between rounds'],[false,'Every move costs 1 more stamina'],[false,'Minds waiting for a match after 3 weeks']],
-    patient:[[null,'Keener to block and to rest (+45% or more)'],[null,'Less keen on heavy attacks (−25%)'],[true,'Waits 8 weeks for a match before minding']],
-    adaptive:[[true,'Loses 10% less accuracy to tiredness'],[null,'Keener on heavy attacks when momentum is low (+60%)']],
+    driven:[[null,'Keener on heavy attacks (+70%)'],[true,'Yields much less often between rounds'],[true,'Heavy attacks hit with '+E.TRAITS.driven.impact+' more force'],[false,'Minds waiting for a match after 3 weeks']],
+    patient:[[null,'Keener to block (+45% or more) and to rest (+20%)'],[true,percent(E.TRAITS.patient.accuracy)+' better chance to land attacks when the opponent makes a heavy attack'],[null,'Less keen on heavy attacks (−25%)'],[true,'Waits 8 weeks for a match before minding']],
+    adaptive:[[true,percent(E.TRAITS.adaptive.accuracy)+' better chance to land attacks from the second round'],[true,'Loses 10% less accuracy to tiredness'],[null,'Keener on heavy attacks when momentum is low (+60%)']],
     prodigy:[[true,'Every skill point costs 40% less XP']],
     quick:[[true,'Every technique costs 30% less XP']],
     showman:[[true,'Gains 2 extra popularity from every match'],[true,'Morale rises more from feasts and grudge wins']],
-    veteran:[[true,'Loses 15% less accuracy to tiredness']],
-    impulsive:[[null,'Keener on heavy attacks (+35%)'],[false,'Strays from your fight plan more often']],
+    veteran:[[true,percent(E.TRAITS.veteran.accuracy)+' better chance to land attacks in the last round'],[true,'Loses 15% less accuracy to tiredness']],
+    impulsive:[[true,percent(E.TRAITS.impulsive.accuracy)+' better chance to land attacks in the first eight exchanges'],[null,'Keener on heavy attacks (+35%)'],[false,'Strays from your fight plan more often']],
     specialist:[[true,'Fights as if the main weapon skill were 8 higher'],[true,'That weapon and its techniques cost 20% less XP']]
   };
   const CAREFUL=['patient','steady','veteran'],BOLD=['driven','impulsive','showman'];
@@ -34,6 +34,9 @@
   }
   function classLines(id){
     const c=E.CLASSES[id],lines=[],add=(good,text)=>lines.push([good,text]);
+    for(const [k,why] of Object.entries(E.BEATS[id]))add(true,'Strong against '+E.CLASSES[k].name+': '+why.toLowerCase());
+    for(const k of Object.keys(E.BEATS))if(E.BEATS[k][id])add(false,'Weak against '+E.CLASSES[k].name+': '+E.BEATS[k][id].toLowerCase());
+    add(true,'Fights better when '+attributes(c.lean)+' are the best attributes');
     if(c.block)add(true,percent(c.block)+' better chance to block');
     if(c.armor)add(true,'Armor takes '+c.armor+' off the force of every hit');
     if(c.accuracy)add(true,percent(c.accuracy)+' better chance to land attacks');
@@ -42,7 +45,7 @@
     if(!c.armor)add(false,'No armor to soften hits');
     add(!c.burden,c.burden?'Gear makes every move cost about '+c.burden+' more stamina':'Light gear adds no stamina cost');
     if(E.CLASS_STYLE[id])add(null,E.CLASS_STYLE[id].desc);
-    add(true,attributes(W.CLASS_LEAN[id])+' cost '+-T.PERCENT.classAttribute+'% less XP');
+    add(true,attributes(c.lean)+' cost '+-T.PERCENT.classAttribute+'% less XP');
     add(true,E.DISCIPLINES[E.FOCUS[id][0]]+' costs '+-T.PERCENT.classSkill+'% less XP');
     return lines;
   }

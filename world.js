@@ -89,7 +89,7 @@
     // Children of the arena grew up in it, and often take up the family trade.
     const kin=relative(s,region,age);if(kin&&age<=20)background='arenaborn';
     const past=D.BACKGROUNDS[background],loadout=kin&&random(s)<.5?kin.f.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),build=choose(s,Object.keys(E.BUILDS[loadout])),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
-    const lean=[...D.CLASS_LEAN[loadout],...region.lean,...past.up],shape=Object.keys(E.ATTRS).map(k=>lean.filter(x=>x===k).length*3+(up.includes(k)?6:down.includes(k)?-6:0));
+    const lean=[...E.CLASSES[loadout].lean,...region.lean,...past.up],shape=Object.keys(E.ATTRS).map(k=>lean.filter(x=>x===k).length*3+(up.includes(k)?6:down.includes(k)?-6:0));
     const potential=clamp(Math.round(77+(home.level||3)+region.promise-late*.5+bell(s)*7),60,97);
     const base=Math.min(potential-8,54+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+bell(s)*3);
     const attrs=Object.fromEntries(Object.keys(E.ATTRS).map((k,i)=>[k,Math.round(clamp(base-1.3+shape[i]+bell(s)*3,35,90))]));
@@ -128,7 +128,7 @@
       if(taken.some(t=>E.level(f,t)===3))for(const t of paths)if(!t.deep&&!taken.includes(t))add(3*keen,'technique',t.id);
       const deep=paths.find(t=>t.deep);if(!taken.includes(deep))add(5*keen,'technique',deep.id);
     });
-    const suits=[...D.CLASS_LEAN[f.loadout],...(E.buildOf(f)?.up||[])];
+    const suits=[...E.CLASSES[f.loadout].lean,...(E.buildOf(f)?.up||[])];
     add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));
     if(!options.length)return null;
     let x=random(s)*options.reduce((a,o)=>a+o[0],0);
