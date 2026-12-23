@@ -1,9 +1,9 @@
 /* Matches: the map of the four regions with its events, and the schedule of booked matches.
    Builds HTML and draws the map; game.js wires the buttons. circuits.js has the rules. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./career.js'),require('./school-view.js'),require('./world-view.js'));
-  else root.MapView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Career,root.SchoolView,root.WorldView,Art,MapArt); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,C,S,V,A,Land){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./career.js'),require('./school-view.js'),require('./world-view.js'),require('./title-view.js'));
+  else root.MapView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Career,root.SchoolView,root.WorldView,root.TitleView,Art,MapArt); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,C,S,V,Belt,A,Land){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -11,7 +11,7 @@
   const start=s=>({region:s.school.region,fighter:'',week:'',open:null});
   const name=(s,id)=>esc(s.fighters[id].name);
   const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
-  const badge=o=>'<span class="circuit c-'+(Ring.LEVELS[o.circuit]?.id||'show')+'">'+Ring.level(o).name+'</span>';
+  const badge=o=>'<span class="circuit c-'+(Ring.LEVELS[o.circuit]?.id||(o.title?'title':'show'))+'">'+Ring.level(o).name+'</span>';
   const levelBadge=f=>badge({circuit:Ring.reached(f)});
   const place=(s,o)=>esc(o.venue)+(o.town&&!o.venue.includes(o.town)?', '+esc(o.town):'');
   const host=(s,o)=>!o.host?'':o.host===s.school.id?'Held at your own school':'Hosted by '+esc(V.schoolName(s,o.host));
@@ -55,7 +55,7 @@
   function booking(s,b){
     const now=b.week===s.week;
     if(b.status!=='booked')return '<p><strong>'+name(s,b.fighterId)+'</strong> · '+(b.status==='completed'?'<span class="'+b.outcome+'">'+{win:'Won',loss:'Lost',draw:'Drew'}[b.outcome]+'</span>':'Missed, still recovering. No loss is recorded.')+'</p>';
-    return '<div class="booking-actions">'+(now?'<button class="primary" data-play="'+b.id+'">Watch match</button><button data-sim="'+b.id+'">Simulate</button>':'')+'<button data-cancel="'+b.id+'">Cancel booking</button></div>';
+    return '<div class="booking-actions">'+(now?'<button class="primary" data-play="'+b.id+'">Watch match</button><button data-sim="'+b.id+'">Simulate</button>':'')+'<button data-cancel="'+b.id+'">'+(b.title?'Withdraw':'Cancel booking')+'</button></div>';
   }
 
   /* ---- The map page ---- */
@@ -74,7 +74,7 @@
     // Across all regions only events that can be entered are listed, or it would be too long to read.
     const usable=o=>f?o.booking?.fighterId===f.id||!C.eligibility(s,f.id,o):o.booking||open(s,o).length,list=view.region?events:events.filter(usable),hidden=events.length-list.length;
     const due=C.due(s),here=view.region?region(s,view.region):{about:'<h2>All regions</h2><p>Tap a region on the map to see its arenas and every event there.</p>',places:''};
-    return (due.length?'<div class="due"><span>This week: <strong>'+name(s,due[0].fighterId)+'</strong> against <strong>'+name(s,due[0].opponentId)+'</strong>'+(due.length>1?' and '+(due.length-1)+' more':'')+'</span><button class="primary" data-play="'+due[0].id+'">Watch match</button></div>':'')+
+    return Belt.offers(s)+(due.length?'<div class="due"><span>This week: <strong>'+name(s,due[0].fighterId)+'</strong> against <strong>'+name(s,due[0].opponentId)+'</strong>'+(due.length>1?' and '+(due.length-1)+' more':'')+'</span><button class="primary" data-play="'+due[0].id+'">Watch match</button></div>':'')+
       here.about+picker(s,view)+(f?'<p class="climb">'+levelBadge(f)+' '+esc(f.name)+'. '+next(s,f)+'</p>':'')+
       '<div class="events">'+(list.map(o=>row(s,view,o)).join('')||'<p class="muted">No events here'+(f?' for '+esc(f.name):'')+' in that time.</p>')+'</div>'+
       (hidden?'<p class="muted">'+plural(hidden,'more event')+' you cannot enter now. Pick a region to see why.</p>':'')+here.places+rules(s);
@@ -88,11 +88,11 @@
   /* ---- The schedule ---- */
   function schedule(s){
     const weeks=Array.from({length:C.RULES.horizon},(_,i)=>s.week+i),offers=C.offers(s);
-    return weeks.map(w=>{
+    return Belt.offers(s)+weeks.map(w=>{
       const list=s.bookings.filter(b=>b.week===w),free=offers.filter(o=>o.week===w&&!o.booking&&open(s,o).length).length;
       return '<section class="schedule-week"><h3>Week '+w+(w===s.week?' · now':'')+'</h3>'+list.map(b=>{
         const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<button class="link" data-profile="'+esc(id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small></div>';},heat=C.grudge(s,b);
-        return '<article class="opportunity"><p>'+badge(b)+' '+place(s,b)+'<span class="muted">, '+esc(b.region)+'</span></p><div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>'+(b.status==='booked'&&heat?'<p class="heat">'+P.GRUDGES[heat]+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</p>':'')+(b.status==='booked'?'<p class="muted">Prize '+Ring.prize(b,s.fighters[b.opponentId])+' dn to win</p>':'')+booking(s,b)+'</article>';
+        return '<article class="opportunity"><p>'+badge(b)+' '+place(s,b)+'<span class="muted">, '+esc(b.region)+'</span></p><div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>'+(b.status==='booked'&&heat?'<p class="heat">'+P.GRUDGES[heat]+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</p>':'')+(b.status==='booked'?'<p class="muted">Prize '+Ring.prize(b,s.fighters[b.opponentId])+' dn to win</p>':'')+booking(s,b)+(b.title&&b.status==='booked'?'<small class="muted">Withdrawing: '+Belt.refusal(s,b.title)+'</small>':'')+'</article>';
       }).join('')+(free?'<button class="find" data-find-week="'+w+'">'+(list.length?'':'Nothing booked. ')+plural(free,'event')+' your fighters can enter<span aria-hidden="true">›</span></button>':list.length?'':'<p class="muted">Nobody is free to fight.</p>')+'</section>';
     }).join('')+'<h2>Your fighters’ climb</h2>'+[...C.roster(s)].sort((a,b)=>Ring.reached(b)-Ring.reached(a)||E.overall(b)-E.overall(a)).map(f=>'<div class="climber"><div><p><strong>'+esc(f.name)+'</strong> '+levelBadge(f)+'</p><small>'+next(s,f)+'</small></div><button data-find="'+esc(f.id)+'" aria-label="Find events for '+esc(f.name)+'">Find events</button></div>').join('');
   }

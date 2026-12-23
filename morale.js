@@ -13,6 +13,7 @@
     grudgeWin:2,grudgeLoss:-1,
     patience:5,         // Weeks a ready fighter without a booking waits before minding.
     bench:-2,benchFloor:25, // What each week after that costs. Waiting alone never drops them below the floor.
+    title:10,           // Winning a title match, on top of the win.
     kept:4,broken:-18,  // A promised match given or not given in time.
     promiseWeeks:4,
     log:4
@@ -25,7 +26,7 @@
     {from:25,name:'Unhappy',tone:'low',pay:1.15},
     {from:0,name:'Bitter',tone:'low',pay:1.15,leaves:true}
   ];
-  const REASONS={win:'Won a match',loss:'Lost a match',grudgeWin:'Won a grudge match',grudgeLoss:'Lost a grudge match',bench:'Waiting too long for a match',promise:'You promised a match',kept:'You kept your promise',broken:'You broke your promise',patience:'You asked for patience',unfit:'Sent to fight before recovering',spared:'You let them recover',feast:'You sent them to a feast',snub:'You turned down a feast for them',bonus:'You paid a bonus',nobonus:'You refused a bonus',backed:'You took their side',blamed:'You took the other side',drills:'Extra drills after a quarrel',backdown:'You turned down a challenge for them',leave:'You granted time at home',noleave:'You refused time at home'};
+  const REASONS={win:'Won a match',loss:'Lost a match',grudgeWin:'Won a grudge match',grudgeLoss:'Lost a grudge match',title:'Won a title match',bench:'Waiting too long for a match',promise:'You promised a match',kept:'You kept your promise',broken:'You broke your promise',patience:'You asked for patience',unfit:'Sent to fight before recovering',spared:'You let them recover',feast:'You sent them to a feast',snub:'You turned down a feast for them',bonus:'You paid a bonus',nobonus:'You refused a bonus',backed:'You took their side',blamed:'You took the other side',drills:'Extra drills after a quarrel',backdown:'You turned down a challenge for them',leave:'You granted time at home',noleave:'You refused time at home'};
   const band=f=>BANDS.find(b=>(f.morale??START)>=b.from);
   const hidden=(f,t)=>f.hiddenTraits.includes(t);
   // What a change really comes to for this fighter.
@@ -44,7 +45,7 @@
     const joined=f.moves.filter(m=>m.type==='joined').pop()?.week??s.week;
     return Math.max(0,s.week-Math.max(f.readyWeek,joined));
   }
-  const booked=(s,f)=>s.bookings.some(b=>b.status==='booked'&&b.fighterId===f.id);
+  const booked=(s,f)=>s.bookings.some(b=>b.status==='booked'&&(b.fighterId===f.id||b.opponentId===f.id));
   const promise=(s,f)=>{f.promise=s.week+RULES.promiseWeeks;};
   // After a match of the player's. heat is the grudge level, 0 to 3.
   function afterMatch(s,f,outcome,heat){

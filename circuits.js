@@ -22,7 +22,9 @@
     {id:'imperial',name:'Imperial',wins:28,top:12,prize:2.2,crowd:1.6,fame:3,desc:'The Imperial Arena in Aurelia. Only the best in the world.'}
   ];
   const EXHIBITION='exhibition',SHOW={name:'Exhibition',prize:1,crowd:1,fame:0,desc:'Arranged before the circuits began. Anybody may enter.'};
-  const level=o=>LEVELS[o.circuit]||SHOW;
+  // Title matches are announced by titles.js and have no entry rules here.
+  const TITLES={title:{name:'Title',prize:3,crowd:2.2,fame:5,desc:'A championship match.'},crown:{name:'Grand title',prize:5,crowd:3.5,fame:8,desc:'The Imperial Grand Championship.'}};
+  const level=o=>LEVELS[o.circuit]||TITLES[o.circuit]||SHOW;
   const reached=f=>f.circuit??0;
 
   /* ---- Qualifying ---- */

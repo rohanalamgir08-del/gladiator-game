@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt){
   'use strict';
   const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,coaching:10,playerFloor:4,prospects:7};
   const {clamp}=P;
@@ -28,6 +28,9 @@
 
   /* ---- News ---- */
   function news(s,text,ids=[],own=false){s.news.unshift({week:s.week,text,ids,own});s.news.length=Math.min(RULES.news,s.news.length);}
+
+  // Lines from titles.js.
+  const tell=(s,lines)=>{for(const {text,ids} of lines)news(s,text,ids,ids.some(id=>isOwn(s,s.fighters[id])));};
 
   /* ---- Making people ---- */
   function newName(s,region){
@@ -120,6 +123,7 @@
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
       P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]),[match.method,match.round]);
+      if(results[i]==='win'&&f.titleWait)f.titleWait--;
       f.xp+=P.XP[results[i]];tally(s,f.schoolId,results[i]);
     });
     M.rate(...people,match.winner);
@@ -143,7 +147,11 @@
   // rest, and so do those in events so close that recovery from a match now could rule them out.
   const LONGEST_RECOVERY=3;
   function matchDay(s){
-    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId));
+    for(const k of Belt.due(s)){
+      const {a,b}=s.titles[k].bout,m=E.run(E.createMatch(s.fighters[a],s.fighters[b],roll(s)));s.yearBouts++;
+      settle(s,m);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
+    }
+    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)]));
     const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&f.readyWeek<=s.week&&random(s)<RULES.matchChance));
     const ratings=new Map(free.map(f=>[f.id,E.overall(f)]));
     while(free.length>1){
@@ -271,6 +279,7 @@
     if(P.weekOfYear(s.week)===1)closeYear(s,P.yearOf(s.week-1));
     birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);
     recruit(s);
+    tell(s,Belt.open(s));
     return changes;
   }
 
@@ -279,7 +288,7 @@
   // Fighters already in the save wait outside until the past is done.
   function generate(s){
     const now=s.week,waiting=s.fighters,offers=s.offers,bookings=s.bookings;
-    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},years:[],news:[],yearBouts:0,yearDebuts:0});
+    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},titles:Belt.start(),years:[],news:[],yearBouts:0,yearDebuts:0});
     s.school.region??='Aurelia';s.school.season=P.empty();
     s.regions=D.REGIONS.map(r=>({id:r.id,desc:r.desc,classes:r.id==='Sareth'?shuffle(s,['vanguard','dimachaerus']):shuffle(s,Object.keys(E.CLASSES)).slice(0,2)}));
     const names=shuffle(s,[...D.SCHOOLS]);
@@ -303,5 +312,5 @@
     const size=h=>members(s,h.id).length+(h.region===f.region?0:4);
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
-  return {RULES,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,recovery,settle,retire,step,generate,place,total};
+  return {RULES,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,generate,place,total};
 });

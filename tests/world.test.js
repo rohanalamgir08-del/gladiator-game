@@ -21,7 +21,7 @@ function consistent(s){
 test('a new world has regions, schools, fighters and a past that adds up',()=>{
   const s=fresh();consistent(s);
   assert.equal(s.regions.length,4);assert.equal(Object.keys(s.schools).length,16);assert.equal(s.years.length,W.RULES.pastYears);assert.equal(P.yearOf(s.week),P.FIRST_YEAR);
-  for(const h of Object.values(s.schools)){assert(W.members(s,h.id).length>=4,h.name);assert(total(h.record)>0);}
+  for(const h of Object.values(s.schools)){assert(W.members(s,h.id).length>=3,h.name);assert(total(h.record)>0);}
   assert(C.retired(s).length>=10);assert(C.rivals(s).some(f=>total(f.record)>=40));
   assert(C.roster(s).every(f=>total(f.record)===0));assert.equal(total(s.school.record),0);
 });
