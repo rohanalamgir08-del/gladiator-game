@@ -108,7 +108,7 @@
   function retireChance(f){
     const r=f.record;
     if(f.age>=40)return 1;
-    if(f.age<31)return f.age>=25&&bouts(f)>=15&&r.loss>r.win*1.6?.3:0; // Some never break through.
+    if(f.age<31)return f.age>=25&&bouts(f)>=15&&r.loss>r.win*1.6?.15:0; // Some never break through.
     const fading=f.peak-E.overall(f),form=f.recent.filter(x=>x[2]==='win').length/Math.max(1,f.recent.length);
     return clamp(LAST_SEASON[f.age]*(1+fading*.06)*(form>=.6?.6:1),0,1);
   }
