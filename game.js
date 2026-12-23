@@ -7,7 +7,7 @@ let worldView=V.start(),ranksView=Ranks.start(),marketView=S.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
 let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
-try{if(C.saved(localStorage))save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
+try{if(C.saved(localStorage))save=C.load(localStorage);}catch{canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
 let mapView=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function persist(){
@@ -117,7 +117,7 @@ function renderHall(){
   $('weekNote').textContent=tie?'Your Schools Cup tie is this week. Finish it before next week.':due?due+' booked match'+(due===1?'':'es')+' to complete or cancel before next week.':'No match is waiting. Find one below, or move to the next week.';
   $('advance').disabled=due>0||tie;$('advance').title=tie?'Finish your Schools Cup tie first':due?'Finish this week’s matches first':'';
   $('summary').innerHTML=[['To spend',S.coin(M.spare(save))],['Wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['Supporters',S.mood(save.school.fans)],['Ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
-  $('rosterCount').textContent=roster.length+' of '+C.RULES.rosterMax+' places filled';
+  $('rosterCount').textContent=C.places(save);
   $('roster').innerHTML=roster.map(base=>{const a=f(base.id),up=C.upcoming(save,a.id)[0],completed=save.bookings.find(b=>b.fighterId===a.id&&b.week===save.week&&b.status==='completed');
     return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a,'<div class="record">'+record(a.id)+' · '+readiness(a.id)+'</div>',true)+'<div class="muted card-line">'+R.levelBadge(a)+' '+(Belt.tag(save,a)?Belt.tag(save,a)+' ':'')+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted card-line">'+S.morale(a)+' · '+a.xp+' XP · '+(a.goal?.length===3?'Goal: ':'')+esc(T.goalStatus(a).title)+'</div></button>';
   }).join('');
@@ -322,7 +322,7 @@ const careerLine=s=>'Year '+P.yearOf(s.week)+', week '+P.weekOfYear(s.week)+' ·
 const putAside=swap=>Shelf.put(save.school.name,careerLine(save),JSON.stringify(save),swap);
 function openStart(){
   document.body.classList.remove('at-home','on-fighter');scene.run(false);$('hall').hidden=true;$('start').hidden=false;window.scrollTo(0,0);
-  StartView.mount($('start'),{onCancel:save&&(()=>enter(save)),onBegin:async made=>{
+  StartView.mount($('start'),{warning:canSave?'':storageWarning,onCancel:save&&(()=>enter(save)),onBegin:async made=>{
     if(save&&canSave){
       try{await putAside();}catch(err){throw Error('Your current career could not be put aside, so nothing was changed. '+(err?.message||''));}
     }

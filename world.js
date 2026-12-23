@@ -6,7 +6,7 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest){
   'use strict';
-  const RULES={schoolsPerRegion:4,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:72,spread:13,least:48,most:99,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,least:3,most:4,from:74,oldest:30,pace:4,wait:3,name:20,floor:4},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:72,spread:13,least:48,most:99,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,least:3,most:4,from:74,oldest:30,pace:4,wait:3,name:20,floor:4},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
   // forget: how much of a school's distance from the average is lost every year.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
@@ -346,9 +346,9 @@
     }
   }
   function shop(s,home,market){
-    let best=null,high=-Infinity;
+    let best=null,high=-Infinity;const all=members(s,home.id);
     for(const f of market){
-      if(f.schoolId||!House.canSign(s,home,f))continue;
+      if(f.schoolId||!House.canSign(s,home,f,all))continue;
       const score=House.score(s,home,f,random(s)*8);
       if(score>high){high=score;best=f;}
     }
@@ -356,18 +356,19 @@
   }
   function recruit(s){
     settleBids(s);court(s);tempt(s);
-    const free=actives(s).filter(f=>!f.schoolId&&f.retireWeek===null),market=free.filter(f=>f.freeSince<s.week&&!f.bid);
+    const free=actives(s).filter(f=>!f.schoolId&&f.retireWeek===null),market=free.filter(f=>f.freeSince<s.week&&!f.bid),count={};
+    for(const f of actives(s))if(f.schoolId)count[f.schoolId]=(count[f.schoolId]||0)+1;
     for(const home of shuffle(s,Object.values(s.schools))){
-      const few=()=>members(s,home.id).length<RULES.playerFloor; // Too few to go on with: it looks until it has enough.
-      if(!few()&&(random(s)>=.09||members(s,home.id).length>=home.size))continue;
+      let n=count[home.id]||0;const few=()=>n<RULES.playerFloor; // Too few to go on with: it looks until it has enough.
+      if(!few()&&(random(s)>=.09||n>=home.size))continue;
       do{
         const pick=random(s)<(House.taste(home)?.market??.65)?shop(s,home,market.filter(f=>!f.schoolId&&!f.bid)):null;
         if(pick){
           if(openly(pick)&&!few()&&s.books){Interest.offer(s,home,pick,s.week+1,roll(s));continue;}
-          sign(s,pick,home,between(s,1,3));          tellSigned(s,pick,home);
+          sign(s,pick,home,between(s,1,3));n++;tellSigned(s,pick,home);
           continue;
         }
-        const f=newcomer(s,home);s.yearDebuts++;
+        const f=newcomer(s,home);n++;s.yearDebuts++;
         if(f.potential>=90)news(s,'Word spreads of a gifted newcomer: '+f.name+', '+f.age+', of '+home.name+'.',[f.id]);
       }while(few());
     }

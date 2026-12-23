@@ -3,13 +3,13 @@ An original fictional gladiator school management game. The exhibitions are non-
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and stars of all sixteen schools of that world, the School of the Ember and a new school of your own. School, then Money and contracts, can put a career aside and start another.
+1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and stars of all twenty schools of that world, and a new school of your own. School, then Money and contracts, can put a career aside and start another.
    You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, see which free agents want to join you at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has six parts: School, Fighters, Matches, Recruit, Rankings and World. Select any fighter to open their page, with Profile and Upgrades. Profile shows their Elo over time, rivals, fight history and how their matches end; rivals and free agents have the same page. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on Fights: pick a week, see what is booked and who is free, and press Find a match to choose an opponent. Each opponent shows how likely a win is, the prize and the level. Big events lists what is ahead, with a line on what it means, and leads to the titles, the tournaments and the Schools Cup. Map shows every event by region, who can go and why others cannot. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
 4. Complete or cancel all current-week bookings, then press Next week. The school then shows what happened. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
-5. Rankings lists every fighter by Elo (everyone, one class or one region), every school, and where your own fighters stand. World has News, Schools (16 rivals in four regions), Fighters (filter and sort everyone active) and History (ages, legends, every year, and what is told of the time before the records). Names open full profiles: season by season results, rivalries and latest matches.
+5. Rankings lists every fighter by Elo (everyone, one class or one region), every school, and where your own fighters stand. World has News, Schools (all twenty, five in each region), Fighters (filter and sort everyone active) and History (ages, legends, every year, and what is told of the time before the records). Names open full profiles: season by season results, rivalries and latest matches.
 6. Each win earns 20 XP, a draw or loss 10. A fighter's Upgrades page has a picture for the body and for each skill they train. Tap one to see its tree, and tap anything in it to see what it does, what it needs and its price. A green edge means there is enough XP for it. The faces at the top switch between fighters. Fighters, then Training, lists the whole school with goals. Fighters also grow a little by themselves while young and fade from about 31.
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
@@ -93,7 +93,7 @@ Tuned by simulation: close matches between the starting fighters go to the judge
 Recovery is an abstract readiness cooldown, not a persistent injury system: 1–3 weeks based on final condition, stamina and endurance. Each fighter may compete once per week. Both opponents receive records, readiness and popularity changes. Opportunities rotate among the active opponents and are stored in the save; if an opponent leaves the pool, only their own open offers get a replacement. Each week offers one opponent well below one of your fighters, one a little below and one about level. A signature defence steadies stamina and momentum as well as raising guard.
 
 ## The living world
-A new career generates four regions, 16 rival schools and their fighters from one stored seed, then plays 30 years of matches with the same weekly rules used afterwards, so every record in the past was really fought. Everybody in the first generation starts young, so nobody has unexplained results.
+A new career generates four regions, twenty schools and their fighters from one stored seed, then plays 30 years of matches with the same weekly rules used afterwards, so every record in the past was really fought. Everybody in the first generation starts young, so nobody has unexplained results.
 
 Each week rivals who are ready may fight someone near their level, usually from their own region and sometimes an old foe. Fighters on your calendar for coming weeks rest, so they stay available. Rivals earn XP as you do, plus a little coaching from better schools, and spend them by the same rules on attributes, skills and techniques; aggressive and careful traits steer which technique they learn first. Schools gain or lose level at the end of a year depending on results.
 
@@ -107,11 +107,11 @@ All of these numbers are first guesses, tuned by simulation:
 Region names follow the design outline; Vespera and Nerath from earlier versions became Thessara and Vardania.
 
 ### Schools, history and ways to begin (provisional)
-- **Schools.** 24 established schools have a fixed name, town, founding story, favoured class and old grudge (`SCHOOLS` in world-data.js). A world opens four in every region. Who is rich, ruined or champion, and every fighter, comes from the simulated years.
+- **Schools.** 24 established schools have a fixed name, town, founding story, favoured class and old grudge (`SCHOOLS` in world-data.js). A world opens five of the six in every region, so two of the three pairs of old enemies are always there. Who is rich, ruined or champion, and every fighter, comes from the simulated years.
 - **History.** Everything after year 270 is taken from results. An age is the school with the most leading years, championships and tournaments in ten years; a legend needs 45 points for wins, titles, defenses, tournaments and streaks. Only the stories in `LEGENDS` and `SCHOOLS`, which are set before the records begin, are written by hand.
 - **Fighters.** Each class has three builds (`BUILDS` in engine.js) that raise and lower attributes and shift how a fighter chooses between attacking, demanding actions and guarding. Nine backgrounds set the starting age, first skills and likely traits. At equal overall, builds won about 38 to 60% of simulated matches. The starting eight have neither.
 - **Legacy fighters.** About one newcomer in thirty is a child, grandchild or younger sibling of a former fighter of the same region who won a title or 40 matches (`legacy` in world.js), at most two for each. They bring a family name, a story and a little early popularity. Potential is drawn as for everybody else.
-- **Ways to begin** (`TWISTS` and `terms` in starts.js). What a school hands over follows from what it is. Its purse sets the first budget (a year of wages plus 250, 500, 900, 1,200 or 1,500 dn) and the treasury, its supporters keep their mood, and the facilities come from its trainers and its best days. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
+- **Ways to begin** (`TWISTS` and `terms` in starts.js). What a school hands over follows from what it is. Its purse sets the first budget (a year of wages plus 250, 500, 900, 1,200 or 1,500 dn) and the treasury, its supporters keep their mood, and the facilities come from its trainers and its best days. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember, where careers once began, is no longer offered. Careers there go on as before.
 - **Kinds of start.** Rich and disliked, One brilliant prospect, Loved and broke, A crown it cannot afford, The last of the old guard, A house full of beginners, In the shadow of an enemy, One class above all, and Everything but a name. A school takes the strongest that fits, and each sets its own first aim.
 - **Stars of a school** (`ratings` in history.js). They show a school's place among the others, so every world has one 5-star school and a ladder down to 1 (`LADDER`). A new school starts at half a star. The place comes from eight parts: its five best fighters 27% (an empty place counts as 50 overall), its best fighter 17%, honours of the last five years 13%, its two most promising fighters of 25 or younger 12%, fame 12%, trainers 8%, purse 6% and supporters 5%. The stars decide nothing. This scale is separate from the one for fighters. The select screen says what kind of career a school offers (Stay on top, Chase the top, Break out of the middle, Rebuild or Start from the bottom), shows every part as a number from 0 to 99, and names up to three notable fighters with a reason (`notables`).
 - **First aims.** Each start sets one, shown on the school page. Nothing ends if it is missed, but supporters of a powerhouse lose patience after every year outside the three leading schools until it has kept its place for five.
@@ -144,12 +144,14 @@ All numbers are first guesses, checked in simulated careers. They sit at the top
 - **Grudges** grow from repeat meetings: Rivals after two, Bitter rivals after three and Sworn enemies after five, the last two only if each has won. Crowd takings rise by 25% per level, and both fighters gain a little extra popularity. The calendar brings back old opponents of a similar standard more often; about one match in five is a grudge match. A grudge does not change how the two fight.
 
 ## Circuits and events (provisional)
+World places stretch with the world (`top` in circuits.js, `size` in economy.js). The table is for twenty schools; careers with 16 keep the top 80, 40 and 24 they began with.
+
 | Circuit | To qualify | Opponents around | Prize | Crowd | XP | Winner's extra popularity |
 |---|---|---|---|---|---|---|
 | Local | Open to everybody | 60 overall | ×0.7 | ×0.5 | ×1 | 0 |
-| Provincial | 5 career wins, top 80 in the world, 62 overall | 69 | ×1 | ×0.7 | ×1.3 | +1 |
-| Grand | 13 career wins, top 40, 70 overall | 76 | ×1.4 | ×1 | ×1.7 | +2 |
-| Imperial | 23 career wins, top 24, 76 overall | 83 | ×2.2 | ×1.6 | ×2.2 | +3 |
+| Provincial | 5 career wins, top 100 in the world, 62 overall | 69 | ×1 | ×0.7 | ×1.3 | +1 |
+| Grand | 13 career wins, top 50, 70 overall | 76 | ×1.4 | ×1 | ×1.7 | +2 |
+| Imperial | 23 career wins, top 30, 76 overall | 83 | ×2.2 | ×1.6 | ×2.2 | +3 |
 
 - Each fighter climbs alone, and keeps a level for good (`circuit` on the fighter). Rivals climb by the same rules, checked every week, in the simulated past too. Lower events stay open. There are no travel costs and every region is open from the start.
 - Each week has eight events: a local one in every region, two provincial and one grand, which take turns between regions, and an imperial one in Aurelia. Local rings stand in the towns of the save's own schools; the great arenas in towns without one.
@@ -204,6 +206,8 @@ The current career is in localStorage. Up to five others can be put aside in Ind
 Builds, backgrounds, legacy fighters, school stories and aims were added within version 5. Older careers keep their schools and fighters as they are; the new kinds of fighters arrive with the next newcomers, and there is no first aim. History shows the years they have.
 
 The character of schools was added within version 5 too. In an older career every rival is given one that fits its place, established schools get their own tradition, and nothing the player has changes. The first aim stays as it was.
+
+Worlds had 16 schools before they had twenty, and a school had 15 places before it had 10. An older career keeps its 16 schools and everybody in its roster; nobody new can join while 10 or more are there.
 
 Version 4 careers upgrade to `bronze-banner-career-v5` and the old save is kept. Fighters, records, bookings and history are unchanged. Everyone gets a contract, ranking points are estimated from known results, and a roster too strong for the wage limit gets cheaper first contracts so nobody is lost.
 

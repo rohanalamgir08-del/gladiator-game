@@ -52,13 +52,13 @@
     nursery:{name:'A house full of beginners',when:(s,x)=>share(x,f=>f.age<=22)>=.5?3+share(x,f=>f.age<=22)*4:0,
       text:(s,x)=>H.plural(x.people.filter(f=>f.age<=22).length,'fighter')+' of '+x.people.length+' are 22 or younger. Few of them can win anything yet, and nobody knows which of them will.',
       aim:{title:'Grow up together',text:()=>'Have '+READY+' fighters at '+RISEN+' overall at the same time.',now:s=>plenty(s,f=>E.overall(f)>=RISEN)+' of '+READY+' now',done:s=>plenty(s,f=>E.overall(f)>=RISEN)>=READY}},
-    shadow:{name:'In the shadow of an enemy',when:(s,x)=>{const o=S.foe(s,x.h);return o&&M.schoolRank(s,o)+5<=x.rank?4+(x.rank-M.schoolRank(s,o))/6:0;},
+    shadow:{name:'In the shadow of an enemy',when:(s,x)=>{const o=S.foe(s,x.h);return o&&(x.rank-M.schoolRank(s,o))/M.size(s)>=5?4+(x.rank-M.schoolRank(s,o))/M.size(s)/6:0;},
       text:(s,x)=>S.foe(s,x.h).name+' is their oldest enemy, and stands far above them. Every defeat there is remembered for years.',
       aim:{title:'Out of the shadow',text:s=>'Beat fighters of '+(S.find(s,s.start.foe)?.name||'your enemy')+' '+REVENGE+' times.',now:s=>(s.start.beaten||0)+' of '+REVENGE,done:s=>(s.start.beaten||0)>=REVENGE}},
     pure:{name:'One class above all',when:(s,x)=>x.h.taste==='loyal'&&share(x,f=>f.loadout===x.h.favours)>=.6?4:0,
       text:(s,x)=>'Almost everybody here is a '+E.CLASSES[x.h.favours].name+'. Any opponent knows what is coming, and the supporters would not have it otherwise.',
       aim:{title:'Rule your class',text:s=>'Win the '+B.name(s.school.favours)+'.',now:()=>'Not yet',done:s=>crowned(s,r=>r.key===s.school.favours)}},
-    hollow:{name:'Everything but a name',when:(s,x)=>x.h.wealth>=4&&!x.reigns.length?5:x.h.wealth>=4&&x.rank>=9?4:0,
+    hollow:{name:'Everything but a name',when:(s,x)=>x.h.wealth>=4&&!x.reigns.length?5:x.h.wealth>=4&&x.place>=9?4:0,
       text:(s,x)=>'A fine yard, a full chest, and '+(x.reigns.length?'nothing lately to show for it.':'not one champion in all the years of the records.'),
       aim:{title:'Something to show for it',text:()=>'Win any of the seven championships.',now:()=>'No champion yet',done:s=>crowned(s)}}
   };
@@ -71,8 +71,8 @@
      Something to work towards. Nothing ends when it is reached or missed, except that the
      supporters of a powerhouse lose patience after every year outside the leading schools. */
   const TOP=3,IMPATIENCE=15;
-  const rank=s=>M.schoolRank(s,s.school);
-  const reach=(title,place)=>({title,text:'Bring the school up to number '+place+' by reputation.',now:s=>'Number '+rank(s)+' now, number '+s.start.rank+' when you began',done:s=>rank(s)<=place});
+  const rank=s=>M.schoolRank(s,s.school),among=(s,place)=>Math.floor(place*M.size(s)); // A place among sixteen schools, in a world of this size.
+  const reach=(title,place)=>({title,text:s=>'Bring the school up to number '+among(s,place)+' by reputation.',now:s=>'Number '+rank(s)+' now, number '+s.start.rank+' when you began',done:s=>rank(s)<=among(s,place)});
   const champion=(title,text)=>({title,text,now:()=>'No champion yet',done:s=>crowned(s)});
   const AIMS={
     ember:champion('Raise a champion','Win any of the seven championships with one of your fighters.'),
@@ -82,7 +82,7 @@
     underdog:champion('A champion from the provinces','Win any of the seven championships, far from the marble of the capital.'),
     steady:reach('Out of the middle',TOP),
     contender:{title:'Take the last step',text:'Be the leading school of a whole year, with the best results of all.',now:s=>'Number '+rank(s)+' by reputation',done:s=>s.years.some(y=>y.year>=P.yearOf(s.start.week)&&y.school[0]===s.school.id)},
-    powerhouse:{title:'Keep the dynasty',text:'End five years among the '+TOP+' leading schools. Supporters lose patience after every year outside them.',now:s=>s.start.kept+' of 5 years · number '+rank(s)+' now',done:s=>s.start.kept>=5}
+    powerhouse:{title:'Keep the dynasty',text:s=>'End five years among the '+among(s,TOP)+' leading schools. Supporters lose patience after every year outside them.',now:s=>s.start.kept+' of 5 years · number '+rank(s)+' now',done:s=>s.start.kept>=5}
   };
   // Careers from before twists have none.
   const chosen=start=>TWISTS[start.twist]?.aim||AIMS[start.kind];
@@ -96,7 +96,7 @@
     if(!s.start||s.start.done)return [];
     const lines=[];
     if(chosen(s.start)===AIMS.powerhouse&&P.weekOfYear(s.week)===1){
-      if(rank(s)<=TOP)s.start.kept++;
+      if(rank(s)<=among(s,TOP))s.start.kept++;
       else{s.school.fans=P.clamp(s.school.fans-IMPATIENCE,5,100);lines.push('The year ends with '+s.school.name+' at number '+rank(s)+'. The supporters expected better.');}
     }
     const a=chosen(s.start);if(a.done(s)){s.start.done=s.week;lines.push('You have done what you set out to do: '+a.title.toLowerCase()+'.');}

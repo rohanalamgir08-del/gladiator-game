@@ -73,7 +73,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // An unreadable save must be left alone.
  const broken=await browser.newContext().then(c=>c.newPage());await broken.goto(url);
  await broken.evaluate(()=>localStorage.setItem('bronze-banner-career-v5','{"version":5}'));await broken.reload();
- assert.equal(await broken.locator('#roster .fighter-card').count(),8);
+ await broken.locator('.tile').first().waitFor();assert.match(await broken.locator('#startPage [role=alert]').textContent(),/will not overwrite/);await broken.locator('.chosen [data-begin]').click();await broken.locator('#hall').waitFor();assert.match(await broken.locator('#saveStatus').textContent(),/will not overwrite/);
  assert.equal(await broken.evaluate(()=>localStorage.getItem('bronze-banner-career-v5')),'{"version":5}');
  console.log('Browser smoke passed: booking, double-book prevention, reload, live match/finish, records, training, release and return, legacy migration, unreadable save, 320/390/768/1440px layouts.');
  }finally{await browser.close();}

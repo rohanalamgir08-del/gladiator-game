@@ -16,7 +16,7 @@ test('your own fighters are all shown, with what a place still needs',()=>{
 });
 test('a school stands by its five best fighters, and empty places count as beginners',()=>{
   const s=fresh(),list=M.schoolRankings(s),elo=list.map(h=>M.schoolElo(s,h));
-  assert.equal(list.length,17);assert(elo.every((x,i)=>!i||x<=elo[i-1]));
+  assert.equal(list.length,21);assert(elo.every((x,i)=>!i||x<=elo[i-1]));
   const best=M.best(s,list[0]);assert(best.length<=M.TEAM&&best.every(f=>f.schoolId===list[0].id));
   while(C.roster(s).length>1)C.release(s,C.roster(s)[0].id);C.roster(s)[0].rating=2000;assert.equal(M.schoolElo(s,s.school),1600);
 });

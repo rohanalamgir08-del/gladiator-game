@@ -10,27 +10,29 @@
      ready     added to a newcomer's starting attributes
      promise   added to a newcomer's potential
      arenas    where its events are held; {town} is a town with a school. See circuits.js
-     lean      attributes that run a little higher there */
+     lean      attributes that run a little higher there
+     towns     six with an established school, then towns for the great arenas and for a school of the player's */
   const REGIONS=[
     {id:'Aurelia',desc:'The imperial capital and its prestigious old schools.',standing:1,ready:1,promise:0,lean:['power','iq'],arenas:{local:'{town} Court',provincial:'Laurel Grounds',grand:'Marble Crown',imperial:'Imperial Arena'},
-      towns:list('Aurel Castra Portia Velium Marcella Ostara'),
+      towns:list('Aurel Castra Portia Velium Marcella Ostara Lavinia Tiburna Cornelia Falerna'),
       first:list('Cassia Marcus Livia Titus Octavia Lucan Valeria Septim Aelius Junia Corvin Flavia Decimus Silvia Rufus Marcia Varro Tullia Galen Sabina Quintus Claudia Brutus Vesta'),
       last:list('Valerius Corvo Aurel Marcellan Drusus Serrano Gallus Varian Crestus Albin Lucarno Severan Maro Tiberan Vitalis Ferro Castellan Lentul Pontius Regulan Horatian Sabel Vero Calvus')},
     {id:'Sareth',desc:'A southern trading land, proud of its paired blades, nets and unusual arms.',standing:0,ready:0,promise:0,lean:['speed','dexterity'],arenas:{local:'{town} Market Ring',provincial:'Salt Bowl',grand:'Arena of Sails'},
-      towns:list('Sarat Quayra Meshar Zahir Olbana Tamrit'),
+      towns:list('Sarat Quayra Meshar Zahir Olbana Tamrit Nahira Kessab Dumar Safra'),
       first:list('Zaira Amun Nadir Selma Kasim Imani Tariq Neferu Jabari Samira Idris Layth Ashar Yasmen Omari Dalila Rashad Zuri Khepri Farah Menes Halima Sefu Anit'),
       last:list('Quay Saffran Dune Amberly Zahar Meshari Saltmar Oryx Taminder Palmyr Sirocco Halcyon Nazar Coppersmith Jessamy Marid Tamar Khalan Ibex Lotan Basar Sunder Oud Rahal')},
     {id:'Vardania',desc:'A hard frontier province whose raw talents are often overlooked.',standing:-1,ready:-3,promise:3,lean:['strength','endurance'],arenas:{local:'{town} Palisade',provincial:'Timber Ring',grand:'Winter Fort'},
-      towns:list('Varhold Brannoc Stonmark Grauven Ulfgard Tarnwick'),
+      towns:list('Varhold Brannoc Stonmark Grauven Ulfgard Tarnwick Eisholt Rudnark Falkmoor Hollen'),
       first:list('Brann Hilda Torvald Sigrun Osric Ragna Wulfric Edda Garrik Yrsa Halvar Freya Ansgar Runa Eskil Thyra Bryn Gunnar Astrid Leif Ingrid Oswin Greta Conall'),
       last:list('Stonehand Frost Greywolf Ironwood Harrow Winterborn Thane Ravensmoor Oakshield Hearth Blackwater Hollin Marrow Boarson Cairn Fell Stormcrow Highmoor Ashdown Tarn Longstride Wulfgar Birch Kell')},
     {id:'Thessara',desc:'An eastern land known for patient, technical schools.',standing:0,ready:0,promise:1,lean:['dexterity','iq'],arenas:{local:'{town} Steps',provincial:'Olive Terrace',grand:'Bowl of Echoes'},
-      towns:list('Thessa Korinna Delphara Myrene Ephyra Nikaia'),
+      towns:list('Thessa Korinna Delphara Myrene Ephyra Nikaia Kalydra Argessa Pylora Leukas'),
       first:list('Lysander Thea Nikos Daphne Andros Phoebe Kleon Xanthe Damon Ariadne Pyrros Kalliope Leandros Ione Theron Melina Stavros Eudora Linos Zoe Hektor Galatea Orestes Myrto'),
       last:list('Kallis Therakis Lyros Argyros Petrakos Myron Xenakis Doukas Kyrios Selinos Alkaios Pallas Melanthos Delios Euandros Phaidros Kastor Lykos Nereus Zephyros Theodorou Aetos Damaris Philon')}
   ];
   /* The established schools. Name, home, founding story and tradition are the same in every world;
-     each world opens four from every region, and the simulated years decide who is rich, ruined or champion.
+     each world leaves one out of every region, so two of its three pairs of old enemies are always there, and
+     the simulated years decide who is rich, ruined or champion.
      favours is the class a school likes to raise, and foe the school it has never forgiven. */
   const school=(id,name,region,town,founded,favours,foe,story)=>({id:'s-'+id,name,region,town,founded,favours,foe:'s-'+foe,story});
   const SCHOOLS=[

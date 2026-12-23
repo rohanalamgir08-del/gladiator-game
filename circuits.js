@@ -12,7 +12,8 @@
   else root.Circuits=factory(root.Arena,root.People,root.Economy,root.WorldData);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,D){
   'use strict';
-  /* wins, top, overall   career wins, world ranking place and overall needed to qualify
+  /* wins, top, overall   career wins, world ranking place and overall needed to qualify. top is for a
+                 world of sixteen schools; see top()
      prize,crowd multiply the usual pay for a match against that opponent
      standard    overall that opponents at this level are chosen around
      xp          multiplies the XP a match teaches, for both sides
@@ -35,21 +36,23 @@
   const reached=f=>f.circuit??0;
 
   /* ---- Qualifying ---- */
+  // The world ranking place a level asks for. A bigger world has more fighters in the same share of the ranking.
+  const top=(s,n)=>Math.round(LEVELS[n].top*M.size(s));
   // What a fighter needs for a level, and how far along they are. place is their world ranking, 0 if unranked.
-  function needs(f,n,place){
-    const x=LEVELS[n],list=[];
+  function needs(s,f,n,place){
+    const x=LEVELS[n],most=top(s,n),list=[];
     if(x.wins)list.push({text:x.wins+' career wins',ok:f.record.win>=x.wins,now:'has '+f.record.win});
-    if(x.top)list.push({text:'Top '+x.top+' in the world',ok:place>0&&place<=x.top,now:place?'is #'+place:'unranked, needs '+M.RANKED_BOUTS+' matches'});
+    if(most)list.push({text:'Top '+most+' in the world',ok:place>0&&place<=most,now:place?'is #'+place:'unranked, needs '+M.RANKED_BOUTS+' matches'});
     if(x.overall)list.push({text:x.overall+' overall',ok:E.overall(f)>=x.overall,now:'has '+E.overall(f)});
     return list;
   }
-  const missing=(f,n,place)=>needs(f,n,place).filter(x=>!x.ok);
+  const missing=(s,f,n,place)=>needs(s,f,n,place).filter(x=>!x.ok);
   // Moves everybody in people up as far as they qualify. Returns those who moved.
   function review(s,people=Object.values(s.fighters).filter(f=>f.status==='active')){
     const places=new Map(M.rankings(s).map((f,i)=>[f.id,i+1])),up=[];
     for(const f of people){
       const was=reached(f);f.circuit=was;
-      while(f.circuit<LEVELS.length-1&&!missing(f,f.circuit+1,places.get(f.id)||0).length)f.circuit++;
+      while(f.circuit<LEVELS.length-1&&!missing(s,f,f.circuit+1,places.get(f.id)||0).length)f.circuit++;
       if(f.circuit>was)up.push(f);
     }
     return up;
@@ -57,7 +60,7 @@
   // Why a fighter may not enter an event, or ''.
   function entryError(s,f,event){
     const n=event.circuit;if(!LEVELS[n]||reached(f)>=n)return '';
-    return LEVELS[n].name+' events need '+missing(f,n,M.rank(s,f)).map(x=>x.text[0].toLowerCase()+x.text.slice(1)+' ('+x.now+')').join(' and ')+'.';
+    return LEVELS[n].name+' events need '+missing(s,f,n,M.rank(s,f)).map(x=>x.text[0].toLowerCase()+x.text.slice(1)+' ('+x.now+')').join(' and ')+'.';
   }
 
   /* ---- Where and when ----
@@ -90,5 +93,5 @@
   const prize=(event,opponent,result='win')=>Math.round(M.prize(opponent,result)*level(event).prize);
   const fame=(event,result)=>result==='win'?level(event).fame:Math.floor(level(event).fame/2);
   const xp=(event,result)=>Math.round(P.XP[result]*level(event).xp);
-  return {LEVELS,CAPITAL,EXHIBITION,SLOTS,OWN_RING,level,reached,needs,missing,review,entryError,slate,arenas,event,prize,fame,xp};
+  return {LEVELS,CAPITAL,EXHIBITION,SLOTS,OWN_RING,level,reached,top,needs,missing,review,entryError,slate,arenas,event,prize,fame,xp};
 });
