@@ -357,12 +357,32 @@ function arenaBack(W,H,time){
   if(time!=='day')darken(p,time,{fires,lights:[...fires.map(f=>[f[0],f[1],34,.75]),[W/2,H*.86,Math.max(W*.42,90),1.15]]});
   return p;
 }
-// The same arena with both fighters in it. places: {x, joints} for each.
+// Outside the main gate, where free agents wait to be seen: the wall of the school, its gate and the scouts' tower.
+function gate(W,H,time){
+  const p=new Px(W,H),hz=Math.round(H*.5),sy=Math.round(H*.72);
+  backdrop(p,W,H,hz);
+  for(let x=20;x<W;x+=61+Math.round(hash(x,1,3)*30))cypress(p,x,hz+6,24+Math.round(hash(x,2,3)*10));
+  const top=Math.round(H*.4),doors=[],fires=[];
+  box(p,0,top,W,sy-top,C.wall1);for(let y=top;y<sy;y++)for(let x=0;x<W;x++)if(hash(x,y,4)>.94)p.set(x,y,C.wall2);
+  box(p,0,top,W,2,C.roof2);box(p,0,top+2,W,1,C.dark);veil(p,0,top+3,W,3,.3);box(p,0,sy-9,W,9,C.dado1);box(p,0,sy-10,W,1,C.gold);
+  for(let x=0;x<W;x+=4)p.set(x,top,C.roof0);
+  for(let x=46,i=0;x<W-20;x+=92,i++){
+    if(i%3===0){arch(p,x-11,sy-31,22,31,C.dark2,C.gold);doors.push([x-11,sy-31,22,31]);for(const s of[-17,16]){box(p,x+s-2,top+7,6,13,C.red);box(p,x+s-2,top+7,6,1,C.gold);}}
+    else if(i%3===1)tower(p,x-12,sy,24,Math.round(H*.44));
+    else{for(const s of[-14,-1,12])column(p,x+s,top+4,sy-top-14);amphora(p,x+7,sy);}
+    fires.push([x+46,top+14]);
+  }
+  for(let y=sy;y<H;y++)for(let x=0;x<W;x++){const n=fbm(x*.04,y*.13,14);p.set(x,y,n>.62?C.sand2:n<.33?C.pale:C.sand);}
+  veil(p,0,sy,W,3,.3);
+  if(time!=='day')darken(p,time,{horizon:hz-14,windows:doors,fires,lights:fires.flatMap(f=>[[f[0],f[1],44,.9],[f[0],H-6,60,.9]])});
+  return p;
+}
+// The same arena with everybody in it. places: {x, joints, dir} for each; without dir the first faces the others.
 function arenaFrame(back,fighters,places){
   const p=new Px(back.w,back.h),ground=back.h-6;p.d.set(back.d);
   places.forEach(({x})=>veil(p,x-15,ground-1,30,3,.3));
   // Whoever is on the ground is drawn first, so the other stands in front.
-  places.map((_,i)=>i).sort((a,b)=>(places[b].joints===POSE.down)-(places[a].joints===POSE.down)).forEach(i=>figure(p,look(fighters[i]),Math.round(places[i].x),ground,i?-1:1,places[i].joints));
+  places.map((_,i)=>i).sort((a,b)=>(places[b].joints===POSE.down)-(places[a].joints===POSE.down)).forEach(i=>figure(p,look(fighters[i]),Math.round(places[i].x),ground,places[i].dir||(i?-1:1),places[i].joints));
   return p;
 }
 // A still picture of one or two fighters. poses: one name from POSE for each. One fighter alone stands in the middle.
@@ -384,5 +404,5 @@ function portraitURL(f){
   return portraits.get(key);
 }
 // kit: the drawing tools, for map-art.js.
-return {portraitURL,school,arena,arenaBack,arenaFrame,POSE,mix,near,shift,look,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken}};
+return {portraitURL,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken}};
 })();
