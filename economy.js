@@ -155,18 +155,6 @@
     return {years,wage:pay,fee,until,error};
   }
   const severance=f=>f.contract?f.contract.wage*RULES.severanceWeeks:0;
-  // Rival schools that would take this free agent today.
-  function suitors(s,f){
-    if(f.schoolId||f.status!=='active'||f.retireWeek!==null)return [];
-    return Object.values(s.schools).filter(h=>canSign(s,h,f));
-  }
-  function canSign(s,home,f){
-    if(refusal(f,home))return false;
-    let count=0,total=wage(f);
-    for(const x of Object.values(s.fighters))if(x.status==='active'&&x.schoolId===home.id){count++;total+=x.contract?.wage||0;}
-    return count<home.size&&total<=RULES.wageLimit;
-  }
-
   /* ---- Match income ---- */
   // Prize for beating an opponent; a draw pays half and a loss a quarter.
   const prize=(opponent,result='win')=>Math.round(clamp(18+(opponent.rating-START_RATING)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
@@ -184,5 +172,5 @@
   }
   const patronage=s=>Math.round(14+s.school.reputation*.3);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,suitors,canSign,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

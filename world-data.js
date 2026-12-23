@@ -88,5 +88,13 @@
   const CLASS_LEAN={bulwark:['resilience','endurance'],vanguard:['speed','iq'],thraex:['dexterity','speed'],secutor:['endurance','speed'],dimachaerus:['power','strength'],hoplomachus:['dexterity','endurance']};
   // The path in each discipline that suits an aggressive fighter. The other suits a careful one.
   const BOLD_PATHS=['firstin','answering','faststart','opening','closering','rolling','press','drivepoint','flurry','haulin','moving'];
-  return {REGIONS,SCHOOLS,LEGENDS,BACKGROUNDS,CLASS_LEAN,BOLD_PATHS};
+  /* The character of every school, which follows from its story: its taste (see TASTES in schools.js), and
+     how warmly the public thinks of it when nothing special has happened, 0 to 100. */
+  const CHARACTER=Object.fromEntries(Object.entries({
+    laurel:['youth',64],lion:['show',26],bronzegate:['loyal',36],barracks:['proven',50],dawn:['clever',60],ironoath:['local',62],
+    blacksail:['loyal',46],tide:['youth',60],twomoons:['show',66],scorpion:['proven',28],salt:['local',68],lantern:['outcast',62],
+    redyard:['youth',70],wolf:['local',62],boar:['strong',48],quarry:['outcast',38],frost:['loyal',32],spear:['proven',58],
+    marble:['clever',36],serpent:['outcast',44],falcon:['youth',54],thorn:['show',32],longhall:['loyal',60],bull:['strong',68]
+  }).map(([id,[taste,warmth]])=>['s-'+id,{taste,warmth}]));
+  return {REGIONS,SCHOOLS,CHARACTER,LEGENDS,BACKGROUNDS,CLASS_LEAN,BOLD_PATHS};
 });
