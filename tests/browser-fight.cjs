@@ -11,6 +11,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    await openView(page,'calendarView');await page.locator('#choose-1-0').selectOption('cassian');await page.locator('[data-book="1-0"]').click();
    await page.locator('[data-play="1-0"]').click();await page.locator('[data-go]').click();
    const canvas=page.locator('#arenaScene canvas'),picture=()=>canvas.evaluate(c=>c.toDataURL()),moving=reducedMotion==='no-preference';
+   // On a phone the fighters, their bars and the newest line are on screen together.
+   assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('feed').getBoundingClientRect().bottom<=innerHeight),'fits a phone');
    // Between actions the fighters keep moving, unless the viewer asked for less motion.
    const first=await picture();await page.clock.runFor(200);assert.equal(await picture()!==first,moving,'idle '+reducedMotion);
    // Different actions give different pictures, and damage is shown on the fighter who took it.

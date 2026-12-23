@@ -343,7 +343,7 @@ function cornerBreak(){
   $('corner').scrollIntoView();
 }
 // On a phone, start at the meters so the newest commentary line is on screen.
-function showFight(){if(innerWidth<=540)$('fighters').scrollIntoView();else window.scrollTo(0,0);}
+function showFight(){if(innerWidth<=540)$('arenaScene').scrollIntoView();else window.scrollTo(0,0);}
 function leaveArena(){match=null;arenaView.run(false);$('arena').hidden=true;$('hall').hidden=false;view='calendarView';renderHall();window.scrollTo(0,0);}
 function startMatch(id,instant){
   if(match&&!match.done)return;

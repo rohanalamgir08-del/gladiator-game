@@ -71,7 +71,7 @@ const ArenaView=(function(A){
         if(act&&MOVES[act.type]){apart=false;script={moves:MOVES[act.type],fighter:act.fighter};began=performance.now();}
         if(loss){
           pop.textContent='−'+loss.amount;pop.className='arena-pop '+(loss.fighter?'ours':'theirs')+(['heavy','knockdown'].includes(act?.type)?' loud':'');
-          pop.style.left=50+(loss.fighter?1:-1)*Math.min(14,GAP*100/width())+'%';void pop.offsetWidth;pop.classList.add('go');
+          pop.style.left=50+(loss.fighter?1:-1)*Math.min(20,(GAP+14)*100/width())+'%';void pop.offsetWidth;pop.classList.add('go');
           if(act?.type==='knockdown')shake('slam');else if(act?.type==='heavy')shake('jolt');
         }
         if(!timer)draw();
