@@ -61,3 +61,8 @@ test('post-fight condition and pressure claims are independent, including ties',
   a.stats.pressure=b.stats.pressure;assert(!E.factors(m).join(' ').includes('applied more pressure'));
   a.condition=b.condition;assert(!E.factors(m).join(' ').includes('retained more condition'));
 });
+
+
+test('provisional star bands handle every threshold',()=>{
+  for(const [value,expected] of [[0,1],[49,1],[50,1.5],[54,1.5],[55,2],[59,2],[60,2.5],[64,2.5],[65,3],[69,3],[70,3.5],[74,3.5],[75,4],[79,4],[80,4.5],[89,4.5],[90,5],[99,5],[100,5]]) assert.equal(E.starRating(value),expected, String(value));
+});

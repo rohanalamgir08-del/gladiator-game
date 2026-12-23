@@ -18,7 +18,7 @@ const record=id=>{const r=C.record(save,id);return r.win+'W · '+r.loss+'L · '+
 const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):'Ready';
 const classes=Object.keys(E.CLASSES);
 function top(a){
-  const c=E.CLASSES[a.loadout],stars=Math.round(E.overall(a)/10)/2;
+  const c=E.CLASSES[a.loadout],stars=E.starRating(E.overall(a));
   return '<div class="fighter-top"><span class="portrait '+c.color+'" aria-hidden="true">'+['▣','◈','▱','◆','✦','⬡'][classes.indexOf(a.loadout)]+'</span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+'</div><div class="stars" aria-label="'+stars+' out of 5 stars">'+ '★'.repeat(Math.floor(stars))+(stars%1?'½':'')+' <span>'+stars+'/5</span></div></div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
 }
 const traits=a=>a.traits.map(t=>'<span class="trait" title="'+esc(E.TRAITS[t].desc)+'">'+E.TRAITS[t].name+'</span>').join(' ');

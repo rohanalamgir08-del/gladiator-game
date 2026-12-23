@@ -83,6 +83,8 @@
   const has=(f,t)=>Array.isArray(f.traits)?f.traits.includes(t):f.trait===t;
   const proficiency=(f,k)=>Math.min(100,(f.skills?.[k]??60)+(has(f,'specialist')&&CLASSES[f.loadout].skills[0]===k?8:0));
   const clamp=(n,min=0,max=100)=>Math.max(min,Math.min(max,n));
+  // Provisional display-only star bands; overall and the simulation remain unchanged.
+  const starRating=overall=>overall>=90?5:overall>=80?4.5:overall>=75?4:overall>=70?3.5:overall>=65?3:overall>=60?2.5:overall>=55?2:overall>=50?1.5:1;
   const overall=f=>Math.round(Object.values(f.attrs).reduce((a,b)=>a+b,0)/Object.keys(ATTRS).length);
   const level=(f,t)=>clamp(f.techniques?.[t.id]??(t.requires?0:1),0,3);
   function nextTechnique(f,t){
@@ -206,5 +208,5 @@
     for(const s of m.sides){const entries=Object.entries(s.stats.techniques).sort((a,b)=>b[1].attempts-a[1].attempts);if(entries.length){const [id,v]=entries[0];const t=TECHNIQUES[s.fighter.loadout].find(x=>x.id===id);lines.push(s.fighter.name+' most-used technique: '+t.name+' ('+v.attempts+' uses, '+v.success+' successful).');}}
     return lines;
   }
-  return {RULES,ATTRS,DISCIPLINES,UNIVERSAL,CLASSES,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,nextTechnique,ROSTER,OPPONENTS,overall,createMatch,step,run,factors};
+  return {RULES,ATTRS,DISCIPLINES,UNIVERSAL,CLASSES,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,nextTechnique,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
 });
