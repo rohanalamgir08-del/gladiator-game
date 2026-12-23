@@ -114,3 +114,9 @@ test('version 3 saves keep the whole career and gain a world around it',()=>{
   C.persist(s,store);assert.equal(store.getItem(C.SAVE_V3),raw);assert.deepEqual(C.load(store),s);
   C.advance(s);play(s,'31-0');assert.equal(C.advance(s),32);
 });
+test('history keeps the round, time and cards; matches from before rounds still read as they did',()=>{
+  const s=fresh();C.book(s,'cassian','1-0');const m=play(s,'1-0'),h=s.history[0];
+  assert.equal(h.method,m.method);assert.equal(h.round,m.round);assert.equal(h.cards.length,m.rounds.length);assert.match(h.time,/^[0-3]:\d\d$/);
+  s.history.push({id:'0-0',week:0,fighterId:'tavia',opponentId:'cassian',fighter:'Tavia Soren',opponent:'Cassian Vale',outcome:'win',reason:'Time limit decision',turns:30});
+  const store=storage();C.persist(s,store);const old=C.load(store).history.at(-1);assert.equal(E.ending(old),'Time limit decision');
+});
