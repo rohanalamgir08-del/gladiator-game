@@ -23,7 +23,7 @@
 /* Commentary: prose first, the numbers small beside it. */
 .say small{color:var(--muted);font-weight:400;font-size:12px;white-space:nowrap}.say.score{color:var(--cream)}.say.big{color:var(--gold);font-weight:700}.say.edge{color:var(--jade)}.say.story{font-style:italic;color:#c9d0ee}.say.end{color:var(--gold);font-weight:700;font-size:16px}.feed .say{margin:4px 0}
 @media(max-width:540px){.feed{height:340px}}@media(max-width:380px){.tree-tabs button{font-size:11px;padding:6px 2px}}
-#membership{margin:20px 0}
+#membership{margin:20px 0}.selection>h3:first-child{margin-top:0}
 /* World screen and weekly digest. */
 .digest{border-left:3px solid var(--jade);background:#1b222c;padding:10px 14px;margin-bottom:14px;font-size:14px}.digest h3{margin:0 0 4px;font-size:15px;color:var(--cream)}.digest ul{margin:0;padding-left:18px}
 .world-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:16px}.world-tabs button{padding:8px 4px;font-size:14px}.world-tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#352e28}
@@ -35,3 +35,12 @@
 @media(max-width:540px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.row-side{min-width:44px}.world-row{gap:6px;padding:9px 8px}}
 .say.bell{color:var(--cream);background:#2b3340;border-left:3px solid var(--gold);padding:8px 10px;font-weight:700}.feed .say.bell{margin:10px 0}.rounds td{white-space:nowrap}
 .rounds th:first-child{width:34%}
+/* Stars, contracts, market and school screens. */
+.star-bar{position:relative;display:inline-block;color:#3d4753!important;font-size:15px!important;line-height:1.2;letter-spacing:0}.star-bar i{position:absolute;left:0;top:0;overflow:hidden;font-style:normal;white-space:nowrap}.star-bar .could{color:#8f8468}.star-bar .unsure{color:#64798c}.star-bar .now{color:var(--gold)}
+.unmet{color:#f1b48f}.trait.hidden-trait{background:#3a3150;color:#d8caf5;border-color:#7c68a8}
+.terms,.facilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.term{background:#1b222c;border:1px solid var(--edge);padding:10px;display:flex;flex-direction:column;gap:3px;font-size:13px;overflow-wrap:anywhere}.term strong{color:var(--gold);font-size:15px}.term small{color:var(--muted)}.term small.unmet{color:#f1b48f}.term button{margin-top:auto;padding:8px 4px}
+.facilities p{font-size:13px;margin:8px 0}.facilities .muted{font-size:13px}.facilities button{width:100%}.facilities .tree-mastery{margin-top:6px}
+#school h3{color:var(--gold);margin:20px 0 6px;font-size:17px}#school .meter{margin:0 0 10px}.total th,.total td{border-top:2px solid var(--edge);color:var(--cream);font-weight:700}
+.rank-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.rank-tabs button{padding:4px 10px;font-size:13px;min-height:36px}.rank-tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#352e28}.rank-place{min-width:28px;text-align:right;font:700 16px ui-monospace,monospace;color:var(--cream)}.world-row.mine{border-left:3px solid var(--gold)}.world-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.world-row small.unmet{color:#f1b48f}.digest .link{padding:2px 0}
+@media(max-width:540px){.world-tabs button{font-size:12px;padding:8px 2px}.facilities{grid-template-columns:1fr}.term{padding:8px 6px;font-size:12px}.career-nav button{min-width:calc(33.3% - 6px);padding:8px 4px;font-size:14px}}

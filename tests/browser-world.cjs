@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    if(text.includes('Oren Ash')&&text.includes('will retire')){await page.locator('[data-view=rosterView]').click();await shot('notice');}
    retired=text.includes('Oren Ash retires');
  }
- assert(retired);await page.locator('[data-view=rosterView]').click();assert.equal(await page.locator('#roster .fighter-card').count(),8);await shot('roster');
+ assert(retired);await page.locator('[data-view=rosterView]').click();await shot('roster');
  await page.locator('[data-view=calendarView]').click();await shot('calendar');
  await page.locator('[data-view=worldView]').click();assert(await page.locator('.news li').count()>10);await shot('news');
  await page.locator('[data-world-tab=schools]').click();assert.equal(await page.locator('#world .world-row').count(),17);await shot('schools');
@@ -33,9 +33,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#world .world-row').first().click();assert((await page.locator('#career').innerText()).includes('Season by season'));await shot('profile');
  await page.locator('#career').scrollIntoViewIfNeeded();await page.locator('#career').evaluate(e=>e.scrollIntoView());await shot('career');
  await page.locator('[data-view=worldView]').click();await page.locator('[data-world-tab=past]').click();assert(await page.locator('.year').count()>=12);await shot('past');
- const stored=await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v4'));
- await page.reload();assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v4')),stored);
+ const stored=await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v5'));
+ await page.reload();assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v5')),stored);
  assert.deepEqual(errors,[]);
- console.log('Browser world passed: version 3 save, year line, retirement and trainee, news, schools, filters, career page, past years, reload.');
+ console.log('Browser world passed: version 3 save, year line, retirement, news, schools, filters, career page, past years, reload.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

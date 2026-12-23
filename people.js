@@ -29,9 +29,21 @@
      streak       wins in a row now; bestStreak is the longest
      peak         highest overall reached
      plan, goal   what a fighter outside the player's school is training towards
-     contract and hiddenTraits are reserved and used by no rule yet. */
+     contract     {wage per week, until: last year it covers}, or null when unattached
+     hiddenTraits traits from HIDDEN, seen only once scouted
+     scouted      the player knows this fighter's exact potential and hidden trait
+     freeSince    week a fighter without a school came onto the market
+     rating       ranking points; null only while an old save is being upgraded */
+  // Kept apart from the match traits in engine.js: these shape a career, not a fight.
+  const HIDDEN={
+    loyal:{name:'Loyal',desc:'Asks for a fifth less to renew.'},
+    ambitious:{name:'Ambitious',desc:'Asks for a fifth more to renew until your reputation is 60, and leaves a school that falls behind.'},
+    restless:{name:'Restless',desc:'Renews for only one year at a time.'},
+    late:{name:'Late Bloomer',desc:'Keeps improving about three years longer.'},
+    hardy:{name:'Hardy',desc:'Never needs more than two weeks to recover.'}
+  };
   function normalize(f){
-    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,points:0,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,...f};
+    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,points:0,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,...f};
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moves=(f.moves||[]).map(m=>({...m}));
     out.seasons=(f.seasons||[]).map(x=>[...x]);out.recent=(f.recent||[]).map(x=>[...x]);
@@ -77,6 +89,8 @@
   // Overall gained or lost in a year, by age, before potential is considered.
   const RATES=[[20,3.2],[23,2.6],[26,1.8],[28,1],[30,.3],[31,-.3],[32,-.8],[33,-1.3],[34,-1.9],[35,-2.6]];
   const yearlyRate=age=>(RATES.find(([limit])=>age<=limit)||[0,-3.4])[1];
+  // A late bloomer grows like somebody three years younger, then ages like anyone else.
+  const rateFor=f=>yearlyRate(f.hiddenTraits.includes('late')&&f.age<=32?f.age-3:f.age);
   const stage=f=>f.status==='retired'?'Retired':f.retireWeek!==null?'Final season':f.age<=23?'Rising':f.age<=30?'Prime':'Declining';
   // Legs go first; reading a fight does not fade.
   const FADES={speed:3,endurance:2,power:2,resilience:1.5,strength:1.5,dexterity:1,iq:0};
@@ -87,7 +101,7 @@
   }
   // One week of natural change. Growth slows as a fighter nears potential. Returns {attribute: change}.
   function grow(f,rng){
-    const attributes=Object.keys(E.ATTRS).length,rate=yearlyRate(f.age),changes={};
+    const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),changes={};
     const speed=rate>0?rate*clamp(room(f)/attributes/10,.15,1.2):rate;
     for(let n=Math.floor(Math.abs(speed)*attributes/YEAR_WEEKS+rng());n>0;n--){
       if(rate>0){
@@ -133,5 +147,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {YEAR_WEEKS,FIRST_YEAR,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,applyResult,meetings,isRivalry,rivalries,retire};
+  return {HIDDEN,YEAR_WEEKS,FIRST_YEAR,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,applyResult,meetings,isRivalry,rivalries,retire};
 });

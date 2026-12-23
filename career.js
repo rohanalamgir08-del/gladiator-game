@@ -1,13 +1,16 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'));
-  else root.Career=factory(root.Arena,root.People,root.World);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M){
   'use strict';
-  const SAVE='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
+  const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,offersPerWeek:3,rosterMax:15,detailedHistory:60};
   const VENUES=['Sand Court','Ember Circle','Laurel Grounds'];
   const HOME={id:'ember',name:'School of the Ember',region:'Aurelia'};
+  const START_REPUTATION=35;
+  // Years on the first contracts of the starting eight, in roster order.
+  const FIRST_YEARS=[2,3,1,2,1,2,3,1];
   const {empty,clamp,normalize}=P;
 
   /* ---- Fighter records ----
@@ -30,14 +33,41 @@
   /* ---- Saves ---- */
   // The starting eight and their school, before the wider world exists.
   function bare(week=1,seed=Math.floor(Math.random()*4294967296)|0){
-    const s={version:4,week,seed,nextId:1,school:{...HOME,record:empty(),season:empty()},fighters:{},offers:[],bookings:[],history:[],digest:[],legacyImported:false};
+    const s={version:5,week,seed,nextId:1,school:{...HOME,record:empty(),season:empty()},fighters:{},offers:[],bookings:[],history:[],digest:[],legacyImported:false};
+    openAccounts(s);
     for(const f of E.ROSTER)s.fighters[f.id]=normalize({...f,birthWeek:birthWeek(f.id),schoolId:HOME.id,moves:[{week:1,type:'joined',schoolId:HOME.id}]});
     return s;
+  }
+  function openAccounts(s){
+    Object.assign(s.school,{money:0,treasury:300,fans:50,reputation:START_REPUTATION,reports:M.RULES.reportsMax,facilities:M.startFacilities()});
+    s.books=M.newBooks();M.pay(s,'allotment',M.RULES.firstBudget);
+  }
+  /* Give rankings, contracts and market standing to anybody who lacks them: the starting
+     eight in a new career, and everybody in a save from before contracts existed. */
+  function settleIn(s){
+    const people=everyone(s),fresh=people.filter(f=>f.rating===null),year=P.yearOf(s.week);
+    for(const f of fresh)f.rating=M.START_RATING;
+    // Estimate ranking points from known results, repeatedly, so the strength of each opponent counts.
+    for(let i=0;i<8;i++){
+      const next=fresh.map(f=>{
+        let n=0,sum=0;
+        for(const [id,m] of Object.entries(f.met)){const k=m[0]+m[1]+m[2];n+=k;sum+=k*s.fighters[id].rating+(m[0]-m[1])*300;}
+        return Math.round((sum+M.START_RATING*6)/(n+6));
+      });
+      fresh.forEach((f,i)=>{f.rating=next[i];});
+    }
+    for(const f of people)if(f.status==='active'&&!f.schoolId)f.freeSince??=s.week;
+    const signed=people.filter(f=>f.status==='active'&&f.schoolId&&!f.contract),mine=signed.filter(f=>f.schoolId===s.school.id);
+    for(const f of signed)f.contract={wage:M.wage(f),until:year+W.between(s,0,2)};
+    mine.forEach((f,i)=>{f.scouted=true;f.contract.until=year+FIRST_YEARS[i%8]-(fresh.length<people.length||P.weekOfYear(s.week)===1?1:0);});
+    // A strong roster from before the wage limit keeps its fighters: their first contracts are cheaper to fit.
+    const total=M.wages(s,s.school.id),most=M.RULES.wageLimit*.85;
+    if(total>most)for(const f of mine)f.contract.wage=Math.max(2,Math.floor(f.contract.wage*most/total));
   }
   // A fixed, spread-out birthday for fighters who were created without one.
   const birthWeek=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7)%P.YEAR_WEEKS+1;
   // A given seed always produces the same world.
-  function fresh(seed){const s=W.generate(bare(1,seed));fillOffers(s);return s;}
+  function fresh(seed){const s=W.generate(bare(1,seed));settleIn(s);fillOffers(s);return s;}
   // Version 1 (exhibition prototype) to version 2 (differences from the starting fighters).
   function upgradeV1(old){
     const s={version:2,week:1,records:{},training:{},upgrades:{},skills:{},techniques:{},ready:{},popularity:{},bookings:[],history:[],legacyImported:false};
@@ -85,7 +115,8 @@
   const RENAMED={Vespera:'Thessara',Nerath:'Vardania'};
   function upgradeV3(old){
     const {offerCursor,...rest}=old;
-    const s={...bare(old.week),...rest,version:4,school:{...HOME,...old.school,season:empty()},fighters:{}};
+    const s={...bare(old.week),...rest,version:5,school:{...HOME,...old.school,season:empty()},fighters:{}};
+    openAccounts(s);
     for(const [id,f] of Object.entries(old.fighters)){
       const a=s.fighters[id]=normalize({...f,birthWeek:birthWeek(id),region:RENAMED[f.region]||f.region});
       a.potential=Math.max(a.potential,E.overall(a)); // Potential now limits growth, so it can never be below what was already reached.
@@ -103,6 +134,16 @@
     }
     W.generate(s);
     for(const f of everyone(s))if(f.status==='active'&&!f.schoolId&&!formerMember(s,f.id))W.place(s,f);
+    settleIn(s);fillOffers(s);return s;
+  }
+  // Version 4 to version 5 (contracts, money, reputation and rankings).
+  function upgradeV4(s){
+    s.version=5;openAccounts(s);
+    s.school.reputation=clamp(START_REPUTATION+(s.school.record.win-s.school.record.loss)*.3,20,60);
+    for(const h of Object.values(s.schools))h.reputation=20+h.level*10;
+    for(const f of everyone(s))if(f.status==='active'&&!f.hiddenTraits.length)f.hiddenTraits=W.hiddenTraits(s);
+    settleIn(s);
+    for(let i=0;i<W.RULES.prospects;i++)W.newcomer(s,{region:s.regions[i%s.regions.length].id});
     fillOffers(s);return s;
   }
   const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -111,11 +152,14 @@
     const raw=storage.getItem(SAVE);
     if(raw){
       const s=JSON.parse(raw);
-      checkCareer(s,4);
-      check(Number.isInteger(s.seed)&&isObject(s.schools)&&isObject(s.school.season)&&['regions','years','news','digest'].every(k=>Array.isArray(s[k])));
-      check(everyone(s).every(f=>f.schoolId===null||W.school(s,f.schoolId)));
-      return s;
+      checkCareer(s,5);
+      checkWorld(s);
+      check(['money','treasury','fans','reputation','reports'].every(k=>Number.isFinite(s.school[k]))&&isObject(s.school.facilities)&&Object.keys(M.FACILITIES).every(k=>Number.isInteger(s.school.facilities[k])));
+      check(isObject(s.books)&&Object.keys(M.newBooks()).every(k=>isObject(s.books[k])));
+      settleIn(s);return s;
     }
+    const v4=storage.getItem(SAVE_V4);
+    if(v4){const s=JSON.parse(v4);checkCareer(s,4);checkWorld(s);return upgradeV4(s);}
     const v3=storage.getItem(SAVE_V3);
     if(v3){const s=JSON.parse(v3);checkCareer(s,3);return upgradeV3(s);}
     const v2=storage.getItem(SAVE_V2);
@@ -125,6 +169,10 @@
       return upgradeV3(upgradeV2(s));
     }
     const v1=storage.getItem(LEGACY);return v1?upgradeV3(upgradeV2(upgradeV1(JSON.parse(v1)))):fresh();
+  }
+  function checkWorld(s){
+    check(Number.isInteger(s.seed)&&isObject(s.schools)&&isObject(s.school.season)&&['regions','years','news','digest'].every(k=>Array.isArray(s[k])));
+    check(everyone(s).every(f=>f.schoolId===null||W.school(s,f.schoolId)));
   }
   // Checks shared by whole-fighter saves; also fills in missing fighter fields.
   function checkCareer(s,version){
@@ -143,9 +191,9 @@
     if(!spec.name?.trim())throw Error('A fighter needs a name.');
     if(!Object.hasOwn(E.CLASSES,spec.loadout))throw Error('Unknown class.');
     if(!Object.keys(E.ATTRS).every(k=>spec.attrs?.[k]>=0&&spec.attrs[k]<=99))throw Error('A fighter needs all seven attributes, from 0 to 99.');
-    if(![...(spec.traits||[]),...(spec.hiddenTraits||[])].every(t=>Object.hasOwn(E.TRAITS,t)))throw Error('Unknown trait.');
+    if(!(spec.traits||[]).every(t=>Object.hasOwn(E.TRAITS,t))||!(spec.hiddenTraits||[]).every(t=>Object.hasOwn(P.HIDDEN,t)))throw Error('Unknown trait.');
     const id='f-'+s.nextId++;
-    s.fighters[id]=normalize({readyWeek:s.week,birthWeek:birthWeek(id),...spec,id,schoolId:null,status:'active',moves:[]});
+    s.fighters[id]=normalize({readyWeek:s.week,birthWeek:birthWeek(id),rating:M.START_RATING,freeSince:s.week,...spec,id,schoolId:null,status:'active',moves:[]});
     fillOffers(s);return id;
   }
   function joinError(s,id){
@@ -159,18 +207,44 @@
   }
   // Pending matches are called off; finished ones and all history stay.
   function dropBookings(s,id){s.bookings=s.bookings.filter(b=>!(active(b)&&(b.fighterId===id||b.opponentId===id)));}
-  function move(s,id,type,schoolId){entry(s,id).moves.push({week:s.week,type,schoolId});}
-  function join(s,id){
+  // Brings somebody in without a fee. Players sign fighters with sign, below.
+  function join(s,id,years=1,wage=undefined){
     const error=joinError(s,id);if(error)throw Error(error);
-    dropBookings(s,id);entry(s,id).schoolId=s.school.id;move(s,id,'joined',s.school.id);fillOffers(s);
+    const f=entry(s,id);dropBookings(s,id);W.sign(s,f,s.school,years,wage);f.scouted=true;fillOffers(s);
   }
+
+  /* ---- Contracts and scouting ---- */
+  const terms=(s,id,years)=>{const f=entry(s,id),t=M.terms(s,f,years);return {...t,error:(inSchool(s,id)?'':joinError(s,id))||t.error};};
+  function sign(s,id,years){
+    if(!Object.hasOwn({1:1,2:1,3:1},years))throw Error('Choose one, two or three years.');
+    const t=terms(s,id,years),f=entry(s,id);if(t.error)throw Error(t.error);
+    if(t.fee)M.pay(s,'fees',-t.fee);
+    if(inSchool(s,id))f.contract={wage:t.wage,until:t.until};
+    else{join(s,id);f.contract={wage:t.wage,until:t.until};}
+    return t;
+  }
+  function scoutError(s,id){
+    const f=entry(s,id);
+    if(M.known(s,f))return 'Already known.';
+    return s.school.reports<1?'No scouting reports left. A new one arrives every '+M.RULES.reportEvery+' weeks.':'';
+  }
+  function scout(s,id){
+    const error=scoutError(s,id);if(error)throw Error(error);
+    s.school.reports--;entry(s,id).scouted=true;return fighter(s,id);
+  }
+  const market=s=>everyone(s).filter(f=>f.status==='active'&&!f.schoolId&&f.retireWeek===null);
+  const talks=s=>roster(s).filter(f=>f.retireWeek===null&&M.inTalks(s,f));
+  // Those who will leave if the week is advanced now.
+  const lastChance=s=>P.weekOfYear(s.week)===P.YEAR_WEEKS?talks(s):[];
+  const upgradeFacility=(s,key)=>M.upgrade(s,key);
   function releaseError(s,id){
     if(!inSchool(s,id))return 'Not a school fighter.';
     return roster(s).length<2?'Your school needs at least one fighter.':'';
   }
   function release(s,id){
     const error=releaseError(s,id);if(error)throw Error(error);
-    dropBookings(s,id);const f=entry(s,id);f.schoolId=null;f.contract=null;move(s,id,'left',s.school.id);fillOffers(s);
+    dropBookings(s,id);const f=entry(s,id),cost=M.severance(f);if(cost)M.pay(s,'severance',-cost);
+    W.leave(s,f);fillOffers(s);
   }
   function retire(s,id){
     const f=entry(s,id);if(f.status!=='active')throw Error('This fighter has already retired.');
@@ -213,6 +287,7 @@
     if(!Object.hasOwn(s.fighters,id)||!inSchool(s,id))return 'Choose a school fighter.';
     if(!offer||offer.week<s.week||offer.week>=s.week+RULES.horizon||s.bookings.some(b=>b.id===offer.id))return 'Opportunity unavailable.';
     if(!staysUntil(entry(s,id),offer.week))return 'Fighter retires before then.';
+    if(entry(s,id).retireWeek===null&&entry(s,id).contract.until<P.yearOf(offer.week))return 'Contract ends before then.';
     if(readyWeek(s,id)>offer.week)return 'Fighter recovering until week '+readyWeek(s,id)+'.';
     if(readyWeek(s,offer.opponentId)>offer.week)return 'Opponent recovering.';
     if(s.bookings.some(b=>b.week===offer.week&&b.status!=='cancelled'&&b.status!=='missed'&&[b.fighterId,b.opponentId].some(x=>x===id||x===offer.opponentId)))return 'Already has a match that week.';
@@ -228,10 +303,34 @@
     if(due(s).length)throw Error('Complete or cancel this week’s matches first.');
     // Finished bookings are kept in the match history, so the calendar only needs recent ones.
     s.bookings=s.bookings.filter(b=>b.status!=='completed'||b.week>=s.week);
-    s.digest=W.step(s);
+    closeWeek(s);s.digest=W.step(s);openWeek(s);
     // A later booking can become incompatible with recovery after an earlier match.
     for(const b of due(s))if(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week)b.status='missed';
     fillOffers(s);return s.week;
+  }
+  // Wages and patrons are settled for the week that is ending.
+  function closeWeek(s){
+    const home=s.school,wages=M.wages(s,home.id),fought=s.history[0]?.week===s.week;
+    M.pay(s,'patrons',M.patronage(s));
+    if(wages)M.pay(s,'wages',-wages);
+    // Strong feelings cool with time, and a school that does not compete is forgotten.
+    home.fans=clamp(home.fans+(50-home.fans)*.02-(fought?0:1.5),5,100);
+    if(s.week%M.RULES.reportEvery===0)home.reports=Math.min(M.RULES.reportsMax,home.reports+1);
+  }
+  function openWeek(s){
+    s.books.lastWeek=s.books.week;s.books.week={};
+    if(P.weekOfYear(s.week)===1){
+      const budget=M.newYear(s),kept=s.books.year.carried||0;
+      W.news(s,'The school grants you a budget of '+budget.toLocaleString('en-US')+' dn for year '+P.yearOf(s.week)+(kept>0?', on top of '+kept.toLocaleString('en-US')+' kept from last year':'')+'.',[],true);
+    }
+    if(s.school.money<-M.RULES.debtLimit){
+      // Nobody is stuck in debt: a patron clears it, but the best-paid fighter leaves with them.
+      const f=roster(s).sort((a,b)=>b.contract.wage-a.contract.wage)[0],leaves=roster(s).length>W.RULES.playerFloor;
+      M.pay(s,'relief',-s.school.money);s.school.fans=Math.max(5,s.school.fans-15);
+      if(leaves){dropBookings(s,f.id);W.leave(s,f);}
+      W.news(s,'A patron settles your school’s debts.'+(leaves?' In return, '+f.name+' leaves for the open market.':'')+' Supporters are unhappy.',leaves?[f.id]:[],true);
+    }
+    W.fillFloor(s);for(const f of roster(s))f.scouted=true;
   }
   function matchup(s,id){
     const b=s.bookings.find(b=>b.id===id&&active(b));
@@ -241,17 +340,19 @@
   function complete(s,id,match){
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
-    const outcome=W.settle(s,match),earned=outcome==='win'?2:1;
+    const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},outcome=W.settle(s,match),earned=outcome==='win'?2:1;
+    // The prize is the one shown on the calendar, from before the result moved the rankings.
+    const income=M.matchIncome(s,entry(s,b.fighterId),before,outcome);
     b.status='completed';b.outcome=outcome;
     const row={id:b.id,week:s.week,venue:b.venue,fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
-    return {outcome,earned,row};
+    return {outcome,earned,row,income};
   }
   function train(s,id,kind,key){
     if(!Object.hasOwn(s.fighters,id)||!inSchool(s,id))throw Error('Not a school fighter.');
     P.train(entry(s,id),kind,key);
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&b.fighterId===id).sort((a,b)=>a.week-b.week);
-  return {SAVE,SAVE_V3,SAVE_V2,LEGACY,RULES,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,release,releaseError,retire,formerMember,fighter,record,points,readyWeek,popularity,offers,eligibility,book,cancel,due,advance,matchup,recovery:W.recovery,complete,train,upcoming};
+  return {SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,points,readyWeek,popularity,offers,eligibility,book,cancel,due,advance,matchup,recovery:W.recovery,complete,train,upcoming};
 });
