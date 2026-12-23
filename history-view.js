@@ -15,8 +15,8 @@
   function ages(s){
     const all=H.ages(s);
     if(!all.length)return '<p class="muted">An age is named after ten years of records.</p>';
-    return '<p class="muted">The school that stood above the rest in every ten years, by leading years, championships and tournaments.</p>'+[...all].reverse().map(a=>{
-      const deeds=[a.led?'led '+plural(a.led,'year'):'',a.reigns?'crowned '+plural(a.reigns,'champion'):'',a.cups?'won '+plural(a.cups,'tournament'):''].filter(Boolean);
+    return '<p class="muted">The school that stood above the rest in every ten years, by leading years, championships, Schools Cups and tournaments.</p>'+[...all].reverse().map(a=>{
+      const deeds=[a.led?'led '+plural(a.led,'year'):'',a.reigns?'crowned '+plural(a.reigns,'champion'):'',a.schoolsCups?'won '+plural(a.schoolsCups,'Schools Cup'):'',a.cups?'won '+plural(a.cups,'tournament'):''].filter(Boolean);
       const lore=D.SCHOOLS.find(x=>x.id===a.id);
       return '<article class="age"><span class="age-years">'+a.from+'–'+a.to+'</span><div><h3>The age of '+house(s,a.id)+'</h3><p>It '+list(deeds)+'.'+(a.star?' Its brightest name was '+person(s,a.star.id)+', '+B.champion(a.star.key)+(a.star.defenses?' through '+plural(a.star.defenses,'defense'):'')+'.':'')+'</p>'+(lore?'<p class="muted">Home: '+esc(lore.town)+', '+esc(lore.region)+'.</p>':'')+'</div></article>';
     }).join('');
@@ -35,6 +35,7 @@
         'Leading school: '+house(s,y.school[0])+' '+line(y.school),
         'Best season: '+person(s,y.best[0])+' '+line(y.best),
         ...x.crowned.map(r=>'New '+B.champion(r.key)+': '+person(s,r.id)),
+        ...(x.schoolsCup?['Schools Cup: '+house(s,x.schoolsCup.school)]:[]),
         ...(x.cups.length?['Tournaments: '+x.cups.map(c=>person(s,c.id)+' ('+T.name(c.key).replace(' Tournament','')+')').join(', ')]:[]),
         ...x.farewells.slice(0,3).map(k=>'Farewell: '+person(s,k.f.id)+', '+W.total(k.f.record))];
       return '<details class="year"><summary><strong>'+y.year+'</strong><span>'+esc(H.headline(s,y.year,known))+'</span></summary><p>'+rows.join('<br>')+'<br><span class="muted">'+plural(y.debuts,'newcomer')+' · '+plural(y.retired,'retirement')+'</span></p></details>';

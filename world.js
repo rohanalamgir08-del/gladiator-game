@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup){
   'use strict';
   const RULES={schoolsPerRegion:4,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:72,spread:13,least:48,most:99,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
   // forget: how much of a school's distance from the average is lost every year.
@@ -36,8 +36,8 @@
   /* ---- News ---- */
   function news(s,text,ids=[],own=false){s.news.unshift({week:s.week,text,ids,own});s.news.length=Math.min(RULES.news,s.news.length);}
 
-  // Lines from titles.js.
-  const tell=(s,lines)=>{for(const {text,ids} of lines)news(s,text,ids,ids.some(id=>isOwn(s,s.fighters[id])));};
+  // Lines from titles.js, tournaments.js and cup.js. own marks news of the player's school that names no fighter.
+  const tell=(s,lines)=>{for(const {text,ids,own} of lines)news(s,text,ids,!!own||ids.some(id=>isOwn(s,s.fighters[id])));};
 
   /* ---- Making people ---- */
   function newName(s,region,family){
@@ -198,16 +198,27 @@
   const LONGEST_RECOVERY=3;
   // Share of matches won, held near a half until there are enough of them to mean something.
   const standing=f=>(f.record.win+3)/(f.record.win+f.record.loss+6);
+  // The Cup ties of the week. The player's own has been fought by now; see advance in career.js.
+  function cupDay(s){
+    for(const x of Cup.due(s)){
+      Cup.nameTeams(s,x.tie,roll(s),true);tell(s,Cup.settleEmpty(s,x));
+      for(let pair;pair=Cup.nextPair(x.tie);){
+        const m=E.run(E.createMatch(...pair.map(id=>s.fighters[id]).map(f=>Cup.tired(s,f)?{...f,start:RULES.tired}:f),roll(s)));s.yearBouts++;
+        settle(s,m,Cup.at(s,x.round,x.tie));tell(s,Cup.record(s,x,m.winner));
+      }
+    }
+  }
   function matchDay(s){
     for(const {t,round,bout} of Tour.due(s)){
       const [a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>f.readyWeek>s.week?{...f,start:RULES.tired}:f),roll(s)));s.yearBouts++;
       settle(s,m,Tour.at(s,t,round));tell(s,Tour.decide(s,t.key,bout,m.winner===null?null:[a,b][m.winner].id).lines);
     }
+    cupDay(s);
     for(const k of Belt.due(s)){
       const {a,b}=s.titles[k].bout,m=E.run(E.createMatch(s.fighters[a],s.fighters[b],roll(s)));s.yearBouts++;
       settle(s,m,s.titles[k].bout.at);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
     }
-    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)]));
+    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)],[...Cup.resting(s,LONGEST_RECOVERY)]));
     const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&f.readyWeek<=s.week&&random(s)<RULES.matchChance));
     /* Promoters do not look for a coin toss. They keep fighters of one generation together, build up those
        who win against those who have lost more, and only refuse a hopeless mismatch. Champions and
@@ -348,7 +359,7 @@
     if(P.weekOfYear(s.week)===1)closeYear(s,P.yearOf(s.week-1));
     birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);
     recruit(s);
-    tell(s,Tour.begin(s));tell(s,Belt.open(s,(id,week)=>Tour.playing(s,id,week)));
+    tell(s,Cup.tidy(s));tell(s,Cup.begin(s,roll(s)));tell(s,Tour.begin(s));tell(s,Belt.open(s,(id,week)=>Tour.playing(s,id,week)));
     return changes;
   }
 
@@ -358,7 +369,7 @@
      lived through, so a page can show them go by; generate does it all at once. */
   function* past(s){
     const now=s.week,waiting=s.fighters,offers=s.offers,bookings=s.bookings;
-    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},titles:Belt.start(),tours:Tour.start(),years:[],news:[],yearBouts:0,yearDebuts:0});
+    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},titles:Belt.start(),tours:Tour.start(),cup:Cup.start(),years:[],news:[],yearBouts:0,yearDebuts:0});
     s.school.region??='Aurelia';s.school.season=P.empty();
     s.regions=D.REGIONS.map(r=>({id:r.id,desc:r.desc,classes:r.id==='Sareth'?shuffle(s,['vanguard','dimachaerus']):shuffle(s,Object.keys(E.CLASSES)).slice(0,2)}));
     s.week=1+P.YEAR_WEEKS*(Math.floor((now-1)/P.YEAR_WEEKS)-RULES.pastYears);
