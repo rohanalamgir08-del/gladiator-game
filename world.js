@@ -6,10 +6,12 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House){
   'use strict';
-  const RULES={schoolsPerRegion:4,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:4,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,pairing:{rating:.15,most:14,age:1.2,record:20,luck:5},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
   // forget: how much of a school's distance from the average is lost every year.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
+  // pairing: how rivals find each other. Points per year of age and per point of overall between them, the
+  // most overall that may lie between them, and what a full difference in record takes off. See matchDay.
   // tired: how a fighter who has not recovered begins a tournament match.
   const {clamp}=P;
   const everyone=s=>Object.values(s.fighters);
@@ -192,6 +194,8 @@
   // Rivals fight each other. The player's fighters only fight when booked. Opponents with a booking
   // rest, and so do those in events so close that recovery from a match now could rule them out.
   const LONGEST_RECOVERY=3;
+  // Share of matches won, held near a half until there are enough of them to mean something.
+  const standing=f=>(f.record.win+3)/(f.record.win+f.record.loss+6);
   function matchDay(s){
     for(const {t,round,bout} of Tour.due(s)){
       const [a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>f.readyWeek>s.week?{...f,start:RULES.tired}:f),roll(s)));s.yearBouts++;
@@ -203,12 +207,17 @@
     }
     const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)]));
     const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&f.readyWeek<=s.week&&random(s)<RULES.matchChance));
+    /* Promoters do not look for a coin toss. They keep fighters of one generation together, build up those
+       who win against those who have lost more, and only refuse a hopeless mismatch. Champions and
+       contenders still meet their equals, in title matches and tournaments. */
+    const {pairing}=RULES;
     const ratings=new Map(free.map(f=>[f.id,E.overall(f)]));
     while(free.length>1){
-      const a=free.pop();let best=-1,low=16; // Above this, the two are too badly matched to meet.
+      const a=free.pop();let best=-1,low=16; // Above this, nobody suits.
       free.forEach((b,i)=>{
-        if(a.schoolId&&a.schoolId===b.schoolId)return;
-        const score=Math.abs(ratings.get(a.id)-ratings.get(b.id))+(a.region===b.region?0:5)-(P.meetings(a,b.id)>=2?3:0)+(a.recent.slice(0,2).some(r=>r[1]===b.id)?12:0)+random(s)*5;
+        const gap=Math.abs(ratings.get(a.id)-ratings.get(b.id));
+        if(a.schoolId&&a.schoolId===b.schoolId||gap>pairing.most)return;
+        const score=gap*pairing.rating+Math.min(12,Math.abs(a.age-b.age)*pairing.age)-Math.abs(standing(a)-standing(b))*pairing.record+(a.region===b.region?0:5)-(P.meetings(a,b.id)>=2?3:0)-House.pull(s,school(s,a.schoolId),school(s,b.schoolId))+(a.recent.slice(0,2).some(r=>r[1]===b.id)?12:0)+random(s)*pairing.luck;
         if(score<low){low=score;best=i;}
       });
       if(best<0)continue;

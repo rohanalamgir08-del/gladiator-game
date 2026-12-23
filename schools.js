@@ -55,7 +55,7 @@
   const bent=h=>({loyal:{loadout:h.favours},strong:{up:STRONG},clever:{up:CLEVER}}[h.taste]||{});
 
   /* ---- Purse and public ---- */
-  const PURSES=['Poor','Modest','Comfortable','Wealthy','Rich'],LIMITS=[80,95,110,120,120];
+  const PURSES=['Poor','Modest','Comfortable','Wealthy','Rich'],LIMITS=[95,105,115,120,120];
   const purse=h=>PURSES[(h.wealth||3)-1];
   // The most a rival pays in weekly wages. The player's limit is that of a rich school.
   const limit=(s,h)=>isOwn(s,h)?M.RULES.wageLimit:LIMITS[(h.wealth||3)-1];
