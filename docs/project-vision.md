@@ -12,3 +12,7 @@ The first milestone is a small playable match simulation and roster. Later miles
 - Universal and equipment-specific numerical disciplines; discrete locked/learned/practiced/mastered techniques. Multiple traits affect applicable systems.
 - Profiles show current/potential ability, popularity, age and fictional region. Potential and ages are provisional until progression and aging systems mature.
 - World simulation, recruitment, contracts, championships, complete graphical trees and final art remain later phases.
+
+## Living world
+Done: generated regions, schools and fighters, a simulated past, weekly rival training and matches, aging, decline, retirement, rivalries and yearly records. README.md lists the provisional numbers.
+Next: free agency, contracts, scouting and money; then circuits, rankings, championships and the Schools Cup; then almanac, awards, legacy fighters, customization and pixel art. `contract`, `hiddenTraits`, school `level`, `seasons` and `years` are there for those phases.

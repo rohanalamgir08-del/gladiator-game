@@ -10,9 +10,9 @@
   const UNIVERSAL=['footwork','defense','conditioning','awareness','control'];
   // Legacy class IDs remain stable to preserve old techniques and saves.
   const CLASSES={
-    bulwark:{name:'Murmillo',equipment:'Bronze blade · Tower shield · Heavy armor',desc:'Defensive specialist; protection costs stamina.',armor:1,block:.09,burden:2,impact:1,accuracy:0,color:'bronze',skills:['sword','shield','armor']},
-    vanguard:{name:'Retiarius',equipment:'Trident · Net · Light armor',desc:'Mobile, efficient scoring and control; limited protection.',armor:0,block:0,burden:0,impact:0,accuracy:.05,color:'jade',skills:['polearm','net']},
-    thraex:{name:'Thraex',equipment:'Curved blade · Small shield',desc:'Technical versatility and balanced scoring.',armor:0,block:.045,burden:1,impact:0,accuracy:.04,color:'bronze',skills:['sword','shield']},
+    bulwark:{name:'Murmillo',equipment:'Bronze blade · Tower shield · Heavy armor',desc:'Defensive specialist; protection costs stamina.',armor:1,block:.06,burden:2,impact:1,accuracy:0,color:'bronze',skills:['sword','shield','armor']},
+    vanguard:{name:'Retiarius',equipment:'Trident · Net · Light armor',desc:'Mobile, efficient scoring and control; limited protection.',armor:1,block:0,burden:0,impact:0,accuracy:.03,color:'jade',skills:['polearm','net']},
+    thraex:{name:'Thraex',equipment:'Curved blade · Small shield',desc:'Technical versatility and balanced scoring.',armor:0,block:.045,burden:1,impact:1,accuracy:.04,color:'bronze',skills:['sword','shield']},
     secutor:{name:'Secutor',equipment:'Short blade · Shield · Heavy armor',desc:'Sustained scoring pressure; heavier equipment.',armor:1,block:.065,burden:2,impact:1,accuracy:.015,color:'bronze',skills:['sword','shield','armor']},
     dimachaerus:{name:'Dimachaerus',equipment:'Paired blades · Light armor',desc:'Offensive tempo; high scoring potential with little protection.',armor:0,block:0,burden:1,impact:2,accuracy:.015,color:'jade',skills:['dual']},
     hoplomachus:{name:'Hoplomachus',equipment:'Spear · Round shield',desc:'Balanced reach and guard; steady scoring opportunities.',armor:0,block:.055,burden:1,impact:0,accuracy:.05,color:'jade',skills:['polearm','shield']}
@@ -34,12 +34,12 @@
     bulwark:[
       {id:'bronze',name:'Bronze Rhythm',family:'Shield discipline',skill:'sword',desc:'Reliable scoring with modest stamina cost.',cost:7,accuracy:.07,impact:5,weight:34},
       {id:'anchor',name:'Anchor',family:'Arena control',skill:'control',desc:'Costly scoring that builds momentum.',cost:11,accuracy:-.04,impact:8,weight:16,momentum:12},
-      {id:'citadel',name:'Citadel',family:'Shield discipline',skill:'shield',desc:'Improves guard for the exchange.',cost:5,weight:15,defense:.24,requires:'bronze',minSkill:60}
+      {id:'citadel',name:'Citadel',family:'Shield discipline',skill:'shield',desc:'Firm guard that also steadies breath and momentum.',cost:2,weight:15,defense:.24,requires:'bronze',minSkill:60}
     ],
     vanguard:[
       {id:'spark',name:'Silver Spark',family:'Polearm discipline',skill:'polearm',desc:'Efficient scoring that favors precision.',cost:6,accuracy:.12,impact:4,weight:34},
       {id:'tide',name:'Turning Tide',family:'Arena control',skill:'net',desc:'Variable scoring that recovers momentum.',cost:10,accuracy:.02,impact:7,weight:16,momentum:14},
-      {id:'drift',name:'Ember Drift',family:'Polearm discipline',skill:'footwork',desc:'Defensive option with modest stamina cost.',cost:4,weight:15,defense:.19,requires:'spark',minSkill:60}
+      {id:'drift',name:'Ember Drift',family:'Polearm discipline',skill:'footwork',desc:'Evasive guard that also steadies breath and momentum.',cost:2,weight:15,defense:.19,requires:'spark',minSkill:60}
     ]
   };
   for(const [key,ids,names,skills,mods] of [
@@ -51,7 +51,7 @@
     TECHNIQUES[key]=[
       {id:ids[0],name:names[0],family:DISCIPLINES[skills[0]],skill:skills[0],desc:'Reliable scoring option.',cost:7,accuracy:mods[0],impact:mods[1],weight:34},
       {id:ids[1],name:names[1],family:DISCIPLINES[skills[1]],skill:skills[1],desc:'Demanding scoring option that builds momentum.',cost:11,accuracy:mods[2],impact:mods[3],weight:16,momentum:12},
-      {id:ids[2],name:names[2],family:DISCIPLINES[skills[2]],skill:skills[2],desc:'Guard-focused option.',cost:5,weight:15,defense:mods[4],requires:ids[0],minSkill:60}
+      {id:ids[2],name:names[2],family:DISCIPLINES[skills[2]],skill:skills[2],desc:'Firm guard that also steadies breath and momentum.',cost:2,weight:15,defense:mods[4],requires:ids[0],minSkill:60}
     ];
   }
   const fighter=(id,name,loadout,values,traits,levels,age,region,potential,popularity)=>{
@@ -61,23 +61,23 @@
   };
   const ROSTER=[
     fighter('cassian','Cassian Vale','bulwark',[77,45,69,81,76,65,65],['steady','veteran'],[2,1,0],27,'Aurelia',84,18),
-    fighter('tavia','Tavia Soren','vanguard',[56,79,75,57,58,80,80],['adaptive','prodigy'],[2,2,0],23,'Vespera',91,15),
+    fighter('tavia','Tavia Soren','vanguard',[56,79,75,57,58,80,80],['adaptive','prodigy'],[2,2,0],23,'Thessara',91,15),
     fighter('maro','Maro Sen','bulwark',[70,53,76,74,73,56,56],['driven','showman'],[1,2,0],25,'Aurelia',83,24),
-    fighter('lyra','Lyra Venn','vanguard',[63,83,72,49,54,69,69],['patient','quick'],[2,1,1],22,'Nerath',90,12),
-    fighter('sila','Sila Rook','thraex',[65,70,67,62,64,75,73],['adaptive','specialist'],[1,1,0],24,'Vespera',88,9),
-    fighter('oren','Oren Ash','secutor',[75,55,81,75,78,61,65],['driven','steady'],[2,1,0],28,'Nerath',85,14),
+    fighter('lyra','Lyra Venn','vanguard',[63,83,72,49,54,69,69],['patient','quick'],[2,1,1],22,'Vardania',90,12),
+    fighter('sila','Sila Rook','thraex',[65,70,67,62,64,75,73],['adaptive','specialist'],[1,1,0],24,'Thessara',88,9),
+    fighter('oren','Oren Ash','secutor',[75,55,81,75,78,61,65],['driven','steady'],[2,1,0],28,'Vardania',85,14),
     fighter('vira','Vira Sol','dimachaerus',[78,74,65,51,65,72,60],['impulsive','showman'],[1,2,0],23,'Aurelia',89,19),
-    fighter('renn','Renn Ilex','hoplomachus',[65,67,73,69,66,70,75],['patient','quick'],[2,1,0],26,'Vespera',86,10)
+    fighter('renn','Renn Ilex','hoplomachus',[65,67,73,69,66,70,75],['patient','quick'],[2,1,0],26,'Thessara',86,10)
   ];
   const OPPONENTS=[
-    fighter('daro','Daro Flint','bulwark',[73,49,70,76,74,65,65],['patient','steady'],[2,1,1],28,'Nerath',84,20),
-    fighter('nias','Nias Kestrel','vanguard',[59,78,72,52,56,77,77],['driven','showman'],[2,2,0],24,'Vespera',87,17),
+    fighter('daro','Daro Flint','bulwark',[73,49,70,76,74,65,65],['patient','steady'],[2,1,1],28,'Vardania',84,20),
+    fighter('nias','Nias Kestrel','vanguard',[59,78,72,52,56,77,77],['driven','showman'],[2,2,0],24,'Thessara',87,17),
     fighter('aelia','Aelia Crest','bulwark',[81,58,76,82,80,79,79],['adaptive','veteran'],[3,2,2],30,'Aurelia',92,30)
   ];
   const names=['Cato Reed','Nera Quill','Ivo Stone','Mira Dusk','Soren Pike','Vale Moss','Aris Thorn','Leto Wren','Iria Dawn','Juno Fenn','Pavo Lark','Kira Sable','Nico Glen','Rhea Flint','Taro Linn','Ena Brook','Dion Hale'];
   names.forEach((name,i)=>{
     const keys=Object.keys(CLASSES), types=Object.keys(TRAITS), base=53+(i*7)%24;
-    OPPONENTS.push(fighter('rival-'+(i+1),name,keys[(i+2)%6],Array.from({length:7},(_,j)=>Math.max(40,Math.min(88,base+((i*3+j*7)%21)-10))),[types[i%types.length],types[(i+3)%types.length]],[1+i%2,1,0],22+i%9,['Aurelia','Vespera','Nerath'][i%3],Math.min(96,base+18),8+i%20));
+    OPPONENTS.push(fighter('rival-'+(i+1),name,keys[(i+2)%6],Array.from({length:7},(_,j)=>Math.max(40,Math.min(88,base+((i*3+j*7)%21)-10))),[types[i%types.length],types[(i+3)%types.length]],[1+i%2,1,0],22+i%9,['Aurelia','Thessara','Vardania'][i%3],Math.min(96,base+18),8+i%20));
   });
   const has=(f,t)=>Array.isArray(f.traits)?f.traits.includes(t):f.trait===t;
   const proficiency=(f,k)=>Math.min(100,(f.skills?.[k]??60)+(has(f,'specialist')&&CLASSES[f.loadout].skills[0]===k?8:0));
@@ -132,6 +132,8 @@
   const costFor=(f,act,thrift=0)=>Math.max(2,Math.round(act.cost-thrift+CLASSES[f.loadout].burden-f.attrs.endurance*.034-proficiency(f,'conditioning')*.010-(f.attrs.strength-60)*CLASSES[f.loadout].burden*.012-(level(f,act)-1)+(has(f,'driven')?1:0)));
   const recover={id:'rest',name:'Regroup'};
   const guard={id:'guard',name:'Guard',defense:.17,cost:0};
+  // A signature defence mostly takes the place of the basic guard, not of attacks.
+  const GUARD_LEFT=.15;
   function pickAction(s,d,rng){
     const f=s.fighter,a=f.attrs,c=CLASSES[f.loadout],tr=trait(s);
     const style=k=>s.known.reduce((x,{t})=>x*(t.style?.[k]||1),1),attack=style('attack'),demanding=style('demand');
@@ -141,7 +143,7 @@
       return t.weight*(1+.15*(n-1))*(demand&&f.loadout==='secutor'?1.18:1)*(demand&&f.loadout==='dimachaerus'?1.28:1)*(t.defense&&f.loadout==='hoplomachus'?1.22:1)*(.75+proficiency(f,t.skill)/240)*(demand&&s.stamina<45?1-(a.iq/100)*.4:1)*(demand?tr.tempo:1)*(t.defense&&has(f,'patient')?1.8:1)*(has(f,'adaptive')&&demand&&s.momentum<45?1.6:1)*(demand&&s.stamina<35?.35:1)*(t.defense?1:attack)*(demand?demanding:1);
     });
     options.push(guard,recover);
-    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1)*style('guard'),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.5:1));
+    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1)*style('guard')*(options.some(t=>t.defense&&t!==guard)?GUARD_LEFT:1),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.5:1));
     if(s.stamina<8)return recover;
     let x=rng()*weights.reduce((a,b)=>a+b,0);
     for(let i=0;i<weights.length;i++){x-=weights[i];if(x<0)return options[i];}
@@ -192,7 +194,8 @@
     for(const i of order){
       const act=actions[i],s=m.sides[i],f=s.fighter;
       if(!act.defense||act.id==='guard')continue;
-      s.stamina=clamp(s.stamina-costFor(f,act));
+      // It also steadies the fighter, so a turn spent defending is not simply a turn lost.
+      s.stamina=clamp(s.stamina-costFor(f,act)+3+2*level(f,act));s.momentum=clamp(s.momentum+4+2*level(f,act));
       const use=s.stats.techniques[act.id]??={attempts:0,success:0};use.attempts++;use.success++;
       beats.push({type:'defend',fighter:i,technique:act.id});
     }

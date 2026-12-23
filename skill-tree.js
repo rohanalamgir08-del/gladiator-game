@@ -1,8 +1,8 @@
 /* Connected progression view. Uses the same career training rules as other controls. */
 (function(root,factory){
-  if(typeof module==='object' && module.exports)module.exports=factory(require('./engine.js'));
-  else root.SkillTree=factory(root.Arena);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E){
+  if(typeof module==='object' && module.exports)module.exports=factory(require('./engine.js'),require('./people.js'));
+  else root.SkillTree=factory(root.Arena,root.People);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function branches(f){
@@ -10,8 +10,8 @@
     return {primary,alternate,advanced,skills:[...new Set(all.map(t=>t.skill))]};
   }
   function skillNode(f,key,points,required){
-    const v=f.skills[key],effective=E.proficiency(f,key),inc=Math.min(99-v,E.has(f,'prodigy')?2:1);
-    return '<article class="tree-node tree-skill"><span class="tree-type">Discipline</span><strong>'+esc(E.DISCIPLINES[key])+'</strong><span class="tree-value">'+v+' / 99'+(effective>v?' · +'+(effective-v)+' bonus':'')+'</span><div class="tree-progress" role="progressbar" aria-label="'+esc(E.DISCIPLINES[key])+'" aria-valuenow="'+v+'" aria-valuemin="0" aria-valuemax="99"><i style="width:'+(v/99*100)+'%"></i></div>'+(required===undefined?'':'<span class="tree-requirement '+(effective>=required?'met':'unmet')+'">'+(effective>=required?'Requirement met':'Requirement not met')+' · '+effective+'/'+required+'</span>')+'<button data-kind="skill" data-key="'+esc(key)+'" '+(v>=99||points<1?'disabled':'')+'>'+ (v>=99?'Maximum':'+'+inc+' proficiency · 1 pt')+'</button></article>';
+    const v=f.skills[key],effective=E.proficiency(f,key),next=P.quote(f,'skill',key),cap=Math.max(v,P.skillCap(f));
+    return '<article class="tree-node tree-skill"><span class="tree-type">Discipline</span><strong>'+esc(E.DISCIPLINES[key])+'</strong><span class="tree-value">'+v+' / '+cap+(effective>v?' · +'+(effective-v)+' bonus':'')+'</span><div class="tree-progress" role="progressbar" aria-label="'+esc(E.DISCIPLINES[key])+'" aria-valuenow="'+v+'" aria-valuemin="0" aria-valuemax="99"><i style="width:'+(v/99*100)+'%"></i></div>'+(required===undefined?'':'<span class="tree-requirement '+(effective>=required?'met':'unmet')+'">'+(effective>=required?'Requirement met':'Requirement not met')+' · '+effective+'/'+required+'</span>')+'<button data-kind="skill" data-key="'+esc(key)+'" '+(next.error||points<1?'disabled':'')+'>'+ (next.error?'Limit reached':'+'+next.amount+' proficiency · 1 pt')+'</button></article>';
   }
   // A path is a permanent either/or choice, so its first purchase asks twice.
   function techniqueNode(f,t,points,confirming){

@@ -21,40 +21,46 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').innerText(),'Week 2');
  await page.locator('[data-view=rosterView]').click();await page.locator('[data-profile=cassian]').click();
  assert.equal(await page.locator('#history .history-row').count(),1);
+ const power=await page.locator('[data-kind=attribute][data-key=power] strong').innerText(),next=power.split(' → ')[1];
  await page.locator('[data-kind=attribute][data-key=power]').click();
  await page.reload();
  await page.locator('[data-profile=cassian]').click();
- assert((await page.locator('#profile').innerText()).includes('78'));
- await page.locator('#profileSelect').selectOption('daro');assert.equal(await page.locator('#history .history-row').count(),1);assert(await page.locator('#development').isHidden());
+ assert((await page.locator('#profile').innerText()).includes('Power\n'+next));
+ await page.locator('#history .history-row').first().waitFor();await page.locator('#career .history-row [data-profile]').first().click();assert.equal(await page.locator('#history .history-row').count(),1);assert(await page.locator('#development').isHidden());
  // Release with a second look, then invite back.
  await page.locator('#profileSelect').selectOption('tavia');await page.locator('#askRelease').click();
  await page.locator('#keepFighter').click();await page.locator('#askRelease').click();await page.locator('#confirmRelease').click();
  assert(await page.locator('#development').isHidden());await page.reload();
  assert.equal(await page.locator('#roster .fighter-card').count(),7);
- await page.locator('[data-view=rivalsView]').click();assert.equal(await page.locator('#rivalCount').innerText(),'21 active rivals');
- await page.locator('#rivals [data-profile=tavia]').click();assert((await page.locator('#history').innerText()).includes('Left School of the Ember'));
+ await page.locator('[data-view=worldView]').click();await page.locator('[data-world-tab=fighters]').click();
+ for(;await page.locator('#world [data-more]').count();)await page.locator('#world [data-more]').click();
+ await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#history').innerText()).includes('Left School of the Ember'));
  await page.locator('#inviteBack').click();assert(await page.locator('#development').isVisible());
  await page.locator('[data-view=rosterView]').click();assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
-   for(const view of ['rosterView','calendarView','profileView','rivalsView']){
+   for(const view of ['rosterView','calendarView','profileView','worldView']){
      await page.locator('[data-view='+view+']').click();
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);
+   }
+   for(const tab of ['news','schools','fighters','past']){
+     await page.locator('[data-world-tab='+tab+']').click();
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in world '+tab);
    }
  }
  assert.deepEqual(errors,[]);
  // Separate browser context: verify actual browser localStorage migration.
  const legacy=await browser.newPage();await legacy.goto(url);
- await legacy.evaluate(()=>{localStorage.removeItem('bronze-banner-career-v3');localStorage.setItem('bronze-banner-phase1-v1',JSON.stringify({version:1,records:{cassian:{win:3,loss:2,draw:0}},training:{cassian:8},upgrades:{cassian:{power:2}},techniques:{cassian:{bronze:3}},history:[]}));});
+ await legacy.evaluate(()=>{localStorage.removeItem('bronze-banner-career-v4');localStorage.setItem('bronze-banner-phase1-v1',JSON.stringify({version:1,records:{cassian:{win:3,loss:2,draw:0}},training:{cassian:8},upgrades:{cassian:{power:2}},techniques:{cassian:{bronze:3}},history:[]}));});
  await legacy.reload();await legacy.locator('[data-profile=cassian]').click();
  assert((await legacy.locator('#profile').innerText()).includes('3W · 2L · 0D'));
  assert((await legacy.locator('#profile').innerText()).includes('Bronze Rhythm · Mastered'));
  assert.equal(await legacy.locator('#trainingBalance').innerText(),'8 points');
  // An unreadable save must be left alone.
  const broken=await browser.newContext().then(c=>c.newPage());await broken.goto(url);
- await broken.evaluate(()=>localStorage.setItem('bronze-banner-career-v3','{"version":3}'));await broken.reload();
+ await broken.evaluate(()=>localStorage.setItem('bronze-banner-career-v4','{"version":4}'));await broken.reload();
  assert.equal(await broken.locator('#roster .fighter-card').count(),8);
- assert.equal(await broken.evaluate(()=>localStorage.getItem('bronze-banner-career-v3')),'{"version":3}');
+ assert.equal(await broken.evaluate(()=>localStorage.getItem('bronze-banner-career-v4')),'{"version":4}');
  console.log('Browser smoke passed: booking, double-book prevention, reload, live match/finish, records, training, release and return, legacy migration, unreadable save, 320/390/768/1440px layouts.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
