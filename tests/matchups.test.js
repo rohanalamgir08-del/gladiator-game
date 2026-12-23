@@ -32,5 +32,5 @@ test('no trait is a burden in a fight',()=>{
 });
 test('the class box names its matchups and why',()=>{
   const text=I.about('class:thraex').lines.map(x=>x[1]).join('. ');
-  assert.match(text,/Strong against Murmillo: the curved blade.*Strong against Secutor/);assert.match(text,/Weak against Retiarius.*Weak against Hoplomachus/);
+  assert.match(text,/Strong against Murmillo: the curved blade.*Strong against Secutor/);assert.match(text,/Weak against Retiarius and Hoplomachus/);
 });

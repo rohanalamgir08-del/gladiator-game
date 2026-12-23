@@ -35,8 +35,7 @@
   function classLines(id){
     const c=E.CLASSES[id],lines=[],add=(good,text)=>lines.push([good,text]);
     for(const [k,why] of Object.entries(E.BEATS[id]))add(true,'Strong against '+E.CLASSES[k].name+': '+why.toLowerCase());
-    for(const k of Object.keys(E.BEATS))if(E.BEATS[k][id])add(false,'Weak against '+E.CLASSES[k].name+': '+E.BEATS[k][id].toLowerCase());
-    add(true,'Fights better when '+attributes(c.lean)+' are the best attributes');
+    add(false,'Weak against '+and(Object.keys(E.BEATS).filter(k=>E.BEATS[k][id]).map(k=>E.CLASSES[k].name)));
     if(c.block)add(true,percent(c.block)+' better chance to block');
     if(c.armor)add(true,'Armor takes '+c.armor+' off the force of every hit');
     if(c.accuracy)add(true,percent(c.accuracy)+' better chance to land attacks');
@@ -45,7 +44,7 @@
     if(!c.armor)add(false,'No armor to soften hits');
     add(!c.burden,c.burden?'Gear makes every move cost about '+c.burden+' more stamina':'Light gear adds no stamina cost');
     if(E.CLASS_STYLE[id])add(null,E.CLASS_STYLE[id].desc);
-    add(true,attributes(c.lean)+' cost '+-T.PERCENT.classAttribute+'% less XP');
+    add(true,'Fights better with high '+attributes(c.lean)+', which cost '+-T.PERCENT.classAttribute+'% less XP');
     add(true,E.DISCIPLINES[E.FOCUS[id][0]]+' costs '+-T.PERCENT.classSkill+'% less XP');
     return lines;
   }
@@ -89,7 +88,7 @@
     const find=e=>e.target.closest?.('[data-info]');
     document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||held)return;const t=find(e);if(t)open(t);else if(!e.target.closest?.('#info'))close();});
     document.addEventListener('click',e=>{
-      if(e.target.closest?.('#info'))return;
+      if(e.target.closest?.('#info'))return close(); // On a phone it can cover the word that opened it.
       const t=find(e);if(!t||t.tagName!=='BUTTON')return close();
       if(held&&at===t)return close();
       open(t);held=true;
