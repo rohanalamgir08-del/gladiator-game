@@ -57,27 +57,29 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
         '<fieldset class="crests"><legend>Emblem</legend>'+Object.keys(Emblem.OWN).map(k=>'<button data-crest="'+k+'" aria-pressed="'+(k===own.emblem)+'" aria-label="'+k[0].toUpperCase()+k.slice(1)+'">'+Emblem.html({id:'own',region:own.region,emblem:k})+'</button>').join('')+'</fieldset><label for="ownRegion">Region</label><select id="ownRegion">'+options(D.REGIONS.map(x=>x.id),own.region)+'</select><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p><label for="ownTown">Town</label><select id="ownTown">'+options(C.freeTowns(s,own.region),own.town)+'</select>'+
         '<h3>What you begin with</h3><p>'+n.beginners+' beginners of '+n.ages[0]+' to '+n.ages[1]+' from your region, and up to '+n.hands+' experienced hands nobody else has signed. You meet them when the gates open.</p><div class="profile-stats">'+stat('Reputation',Starts.NEW.reputation)+money(null).replace('First budget','Budget besides wages').replace(stat('After a year of wages',S.coin(Starts.NEW.extra)),'')+'</div>'+aim('own')+'<button class="primary" data-begin>Open the gates</button>';
     };
-    /* The select screen: the chosen school on top with its emblem, overall and what that is made of, and a tile
-       for every school below, one row for each region. */
+    /* The select screen: a tile for every school, one row for each region. The chosen school opens right under
+       its row, with its stars and best-known fighters. */
     const school=id=>id==='own'?{id,region:own.region,emblem:own.emblem}:id==='ember'?ember.school:s.schools[id];
     const title=id=>id==='own'?(own.name.trim()||OTHERS.own[0]):school(id).name;
-    const tile=id=>'<button class="tile" data-pick="'+esc(id)+'" aria-pressed="'+(id===open)+'" aria-label="'+esc(title(id))+(ratings[id]?', '+ratings[id].overall+' overall':'')+'">'+Emblem.html(school(id))+'<strong>'+(ratings[id]?.overall??'New')+'</strong></button>';
-    const tiles=()=>s.regions.map(r=>'<h3>'+esc(r.id)+'</h3><div class="tiles">'+Object.keys(s.schools).filter(id=>s.schools[id].region===r.id).sort((a,b)=>ratings[b].overall-ratings[a].overall).map(tile).join('')+'</div>').join('')+'<h3>Start fresh</h3><div class="tiles">'+Object.keys(OTHERS).map(tile).join('')+'</div>';
+    const tile=id=>'<button class="tile" data-pick="'+esc(id)+'" aria-pressed="'+(id===open)+'" aria-label="'+esc(title(id))+(ratings[id]?', '+ratings[id].stars+' out of 5 stars':'')+'">'+Emblem.html(school(id))+(ratings[id]?HV.stars(ratings[id].stars):'<strong>New</strong>')+'</button>';
+    const row=(name,ids)=>'<h3>'+name+'</h3><div class="tiles">'+ids.map(tile).join('')+'</div>'+(ids.includes(open)?'<div class="chosen" aria-live="polite">'+chosen()+'</div>':'');
+    const rows=()=>[...s.regions.map(r=>[esc(r.id),Object.keys(s.schools).filter(id=>s.schools[id].region===r.id).sort((a,b)=>ratings[b].score-ratings[a].score)]),['Start fresh',Object.keys(OTHERS)]];
     function chosen(){
-      const rating=ratings[open],t=picked&&special(picked);
-      return '<h2>'+esc(title(open))+'</h2><p class="pitch">'+(picked?'<strong>'+(t?.name||H.KINDS[H.kind(picked)])+'</strong><br>'+esc(H.situation(picked))+'.':OTHERS[open][1])+'</p>'+(rating?HV.ratings(rating.parts):'');
+      const world=open==='ember'?ember:s,t=picked&&special(picked);
+      return '<h2>'+esc(title(open))+'</h2><p class="pitch">'+(picked?'<strong>'+(t?.name||H.KINDS[H.kind(picked)])+'</strong><br>'+esc(H.situation(picked))+'.':OTHERS[open][1])+'</p>'+(open==='own'?'':'<div class="notables">'+H.notables(world,picked||H.school(world,world.school)).map(({f,why})=>'<div>'+face(f)+'<b>'+E.overall(f)+'</b><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+', '+f.age+'</small><small class="why">'+why+'</small></div>').join('')+'</div>')+'<div class="start-act"><button data-inside>'+(open==='own'?'Set it up':'Look inside')+'</button>'+(open==='own'?'':'<button class="primary" data-begin>Choose</button>')+'</div>';
     }
     const detail=()=>open==='own'?ownCard():open==='ember'?emberCard():schoolCard(picked);
     function choose(){
-      ember=C.begin(structuredClone(s),{kind:'ember'});ratings={ember:H.rating(ember,ember.school)};for(const h of Object.values(s.schools))ratings[h.id]=H.rating(s,h,Starts.terms(H.school(s,h)));
-      open=Object.keys(s.schools).sort((a,b)=>ratings[b].overall-ratings[a].overall)[0];
+      ember=C.begin(structuredClone(s),{kind:'ember'});ratings={ember:H.rating(ember,ember.school)};for(const h of Object.values(s.schools)){const x=H.school(s,h);ratings[h.id]=H.rating(s,h,Starts.terms(x),x);}
+      open=rows()[0][1][0];
       const draw=focus=>{
         picked=s.schools[open]?H.school(s,s.schools[open]):null;sign('');scene.redraw();
-        stage.innerHTML=Emblem.html(school(open),'big')+(ratings[open]?'<p class="school-overall"><strong>'+ratings[open].overall+'</strong> overall</p>':'');
-        page.innerHTML='<div class="start-grid'+(inside?' inside':'')+'"><section class="select"><h1>Choose your school</h1><div class="chosen" aria-live="polite">'+chosen()+'<div class="start-act"><button data-inside>'+(open==='own'?'Set it up':'Look inside')+'</button>'+(open==='own'?'':'<button class="primary" data-begin>Choose</button>')+'</div></div>'+tiles()+'<p class="muted start-age">It is year '+P.yearOf(s.week)+', and the records go back '+W.RULES.pastYears+' years. '+age()+'</p><div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>Back to my career</button>':'')+'</div></section><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice"><button class="start-back" data-out>← All schools</button><h2>'+esc(title(open))+'</h2>'+detail()+'</section>'+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</div>';
+        stage.innerHTML=Emblem.html(school(open),'big')+(ratings[open]?'<p class="school-stars">'+HV.stars(ratings[open].stars)+'</p>':'');
+        page.innerHTML='<div class="start-grid'+(inside?' inside':'')+'"><section class="select"><h1>Choose your school</h1>'+rows().map(r=>row(...r)).join('')+'<p class="muted start-age">It is year '+P.yearOf(s.week)+', and the records go back '+W.RULES.pastYears+' years. '+age()+'</p><div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>Back to my career</button>':'')+'</div></section><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice"><button class="start-back" data-out>← All schools</button><h2>'+esc(title(open))+'</h2>'+(ratings[open]?HV.ratings(ratings[open].parts):'')+detail()+'</section>'+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</div>';
         const on=(sel,fn)=>page.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
         const turnPage=to=>{inside=to;error='';draw(to?'#startDetail':'[data-pick][aria-pressed=true]');box.scrollIntoView();};
-        on('[data-pick]',b=>{open=b.dataset.pick;error='';draw('[data-pick="'+open+'"]');});
+        // The tile stays under the finger while the row that was open above it closes.
+        on('[data-pick]',b=>{const was=b.getBoundingClientRect().top;open=b.dataset.pick;error='';draw('[data-pick="'+open+'"]');window.scrollBy(0,page.querySelector('[data-pick="'+open+'"]').getBoundingClientRect().top-was);});
         on('[data-inside]',()=>turnPage(true));on('[data-out]',()=>turnPage(false));
         on('[data-crest]',b=>{own.emblem=b.dataset.crest;draw('[data-crest='+own.emblem+']');});
         on('[data-again]',raise);on('[data-cancel]',()=>{stop();onCancel();});on('[data-begin]',begin);

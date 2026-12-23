@@ -43,15 +43,40 @@
     if(x.rank>=RULES.low)return 'struggling';
     return x.rank<=RULES.top*2?'contender':'steady';
   }
-  /* The overall of a school, on the same scale as a fighter's: six parts from 0 to 99 and their weights. Nothing
-     in the game is decided by it. The player's own school has a yard and a treasury in place of a level and a purse;
-     hands is what a school would hand over (terms in starts.js), to rate it as if it were taken over. */
-  const PARTS={fighters:['Fighters',.42],future:['Prospects',.13],fame:['Fame',.15],yard:['Trainers',.1],purse:['Purse',.1],fans:['Supporters',.1]};
-  function rating(s,h,hands=h===s.school?h:null){
-    const people=members(s,h),best=(list,n)=>{const top=list.sort((a,b)=>b-a).slice(0,n);return top.length?top.reduce((a,b)=>a+b,0)/top.length:40;},step=n=>35+n*12,part=n=>30+n*.65;
-    const parts={fighters:best(people.map(E.overall),5),future:best(people.filter(f=>f.age<=25).map(f=>f.potential),3),fame:part(h.reputation),yard:step(hands?hands.facilities.training:h.level),purse:step(hands?P.clamp(1+hands.treasury/700,1,5):h.wealth),fans:part((hands||h).fans)};
-    for(const k in parts)parts[k]=P.clamp(Math.round(parts[k]),0,99);
-    return {overall:Math.round(Object.entries(PARTS).reduce((a,[k,[,weight]])=>a+parts[k]*weight,0)),parts};
+  /* The stars of a school, half a star to five. Eight parts from 0 to 1, each with its weight: a great fighter
+     lifts a modest school, and a good roster is not enough without results. Each range is where schools really
+     are, so that the scale is used from end to end. Nothing in the game is decided by it. The player's own school
+     has a yard and a treasury in place of a level and a purse; hands is what a school would hand over (terms in
+     starts.js), to rate it as if it were taken over. */
+  const PARTS={fighters:['Fighters',.27],star:['Best fighter',.17],honours:['Honours',.13],future:['Prospects',.12],fame:['Fame',.12],yard:['Trainers',.08],purse:['Purse',.06],fans:['Supporters',.05]};
+  const STARS={middle:.53,at:3,spread:8},HONOUR_YEARS=5; // A sum of middle gives that many stars, and spread is the stars from 0 to 1.
+  const within=(v,low,high)=>P.clamp((v-low)/(high-low),0,1);
+  function rating(s,h,hands=h===s.school?h:null,x=school(s,h)){
+    const mean=list=>list.length?list.reduce((a,b)=>a+b,0)/list.length:0,since=P.yearOf(s.week)-HONOUR_YEARS;
+    const parts={
+      fighters:within(mean(x.people.slice(0,5).map(E.overall)),58,80),
+      star:within(x.people.length?E.overall(x.people[0]):0,66,90),
+      // Champions count most, then years as the leading school, then titles and tournaments won lately.
+      honours:P.clamp((x.champions.length*3+x.led.filter(y=>y>=since).length*2+x.reigns.filter(r=>r.to===null||P.yearOf(r.to)>=since).length+x.cups.filter(c=>c.year>=since).length)/10,0,1),
+      future:within(mean(x.people.filter(f=>f.age<=25).map(f=>f.potential).sort((a,b)=>b-a).slice(0,2)),62,92),
+      fame:within(h.reputation,10,70),yard:(hands?hands.facilities.training:h.level)/5,purse:(hands?P.clamp(1+hands.treasury/700,1,5):h.wealth)/5,fans:within((hands||h).fans,10,85)};
+    const score=Object.entries(PARTS).reduce((a,[k,[,weight]])=>a+parts[k]*weight,0);
+    return {score,parts,stars:P.clamp(Math.round((STARS.at+(score-STARS.middle)*STARS.spread)*2)/2,.5,5)};
+  }
+  /* Up to three fighters worth knowing before anybody else, and why: champions, the best, the most promising,
+     and a former champion. Somebody far above the rest carries the school. */
+  const CARRIES=10,AHEAD=5,PROMISING=80,CONTENDER=80;
+  function notables(s,x){
+    const [best,...rest]=x.people,out=[],add=(f,why)=>{if(f&&out.length<3&&!out.some(o=>o.f===f))out.push({f,why});};if(!best)return out;
+    const others=rest.slice(0,4).reduce((a,f)=>a+E.overall(f),0)/Math.min(4,rest.length||1),alone=rest.length&&E.overall(best)-others>=CARRIES&&E.overall(best)-E.overall(rest[0])>=AHEAD;
+    const reign=f=>B.held(s,f.id)[0],past=f=>B.reigns(s,r=>r.id===f.id)[0];
+    if(reign(best)||alone)add(best,reign(best)?B.champion(reign(best)):'Carries the school');
+    for(const f of x.champions.slice(0,2))add(f,B.champion(reign(f)));
+    add(best,'Best in the school');
+    add(rest.filter(f=>f.age<=23&&f.potential>=PROMISING).sort((a,b)=>b.potential-a.potential)[0],'Great future');
+    add(rest.find(f=>!reign(f)&&past(f)),'Former champion');
+    for(const f of rest)add(f,f.age>=32?'Old hand':f.record.win>=20&&f.record.win>f.record.loss*1.5?'Winning record':E.overall(f)>=CONTENDER?'Contender':f.age<=21?'Still learning':'Regular');
+    return out;
   }
   // Its situation in one line, for a list of schools: purse, public, place, and what stands out on the roster.
   const PLACES={powerhouse:'at the top',contender:'close to the top',steady:'in the middle',underdog:'far from the capital',fallen:'long past its best days',struggling:'near the bottom'};
@@ -113,5 +138,5 @@
     }
     return out;
   }
-  return {PARTS,rating,situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
+  return {PARTS,rating,notables,situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });

@@ -46,12 +46,14 @@
 
   /* ---- One school ---- */
   const emblem=(h,size)=>Emblem?Emblem.html(h,size):''; // Tests run without a canvas.
-  // Emblem, name and overall of a school, and what the overall is made of.
+  const stars=n=>'<span class="star-bar" role="img" aria-label="'+n+' out of 5 stars"><i class="now" style="width:'+n*20+'%">★★★★★</i>★★★★★</span>';
+  // Emblem, name and stars of a school, and what the stars are made of.
   function crest(s,h,line=''){
-    const {overall,parts}=H.rating(s,h);
-    return '<div class="crest">'+emblem(h,'mid')+'<div class="row-main"><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p></div><p class="school-overall"><strong>'+overall+'</strong> overall</p></div>'+ratings(parts);
+    const r=H.rating(s,h);
+    return '<div class="crest">'+emblem(h,'mid')+'<div><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p>'+stars(r.stars)+'</div></div>'+ratings(r.parts);
   }
-  const ratings=parts=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="meter" aria-hidden="true"><i style="width:'+parts[k]+'%"></i></span>'+parts[k]+'</dd></div>').join('')+'</dl>';
+  const ratings=parts=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="sr-only">'+Math.round(parts[k]*100)+' of 100</span><span class="meter" aria-hidden="true"><i style="width:'+Math.max(4,parts[k]*100)+'%"></i></span></dd></div>').join('')+'</dl>';
+
   // What a school is like and wants, in the words of the rules it follows. See schools.js.
   function character(s,h){
     const mine=h===s.school,taste=House.taste(h),a=House.ambition(h),row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
@@ -84,5 +86,5 @@
       (family.length?'<p class="legacy">In the family: '+family.map(x=>person(s,x.id)+' <span class="muted">('+W.RELATION[x.kin.relation]+')</span>').join(', ')+'</p>':'')+
       (style?'<p class="origin"><strong>'+style.name+'.</strong> '+esc(style.desc)+'</p>':'');
   }
-  return {PAGES,page,school,crest,ratings,emblem,build,origins};
+  return {PAGES,page,school,crest,ratings,stars,emblem,build,origins};
 });

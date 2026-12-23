@@ -46,14 +46,23 @@ test('history names only what the records show',()=>{
   for(const past of Object.keys(HV.PAGES))clean(V.render(s,{...V.start(),tab:'past',past}));
   const mean=Object.values(s.schools).reduce((a,h)=>a+h.reputation,0)/16;assert(mean>35&&mean<58,'reputation is a place among the schools: '+mean);
 });
-test('the overall of a school follows from its parts and tells schools apart',()=>{
-  const s=world(),of=()=>schools(s).map(x=>H.rating(s,x.h)),before=of();assert.equal(Object.values(H.PARTS).reduce((a,[,n])=>a+n,0).toFixed(6),'1.000000');
-  for(const {overall,parts} of before){assert.deepEqual(Object.keys(parts),Object.keys(H.PARTS));for(const n of [overall,...Object.values(parts)])assert(Number.isInteger(n)&&n>=0&&n<=99);}
-  const all=before.map(x=>x.overall);assert(Math.max(...all)-Math.min(...all)>=8,all.join());
-  const h=schools(s)[0].h,was=H.rating(s,h).overall;for(const f of W.members(s,h.id))for(const k in f.attrs)f.attrs[k]=95;assert(H.rating(s,h).overall>was+5);
+test('the stars of a school use the whole scale and follow from its parts',()=>{
+  assert.equal(Object.values(H.PARTS).reduce((a,[,n])=>a+n,0).toFixed(6),'1.000000');
+  const s=world(),before=schools(s).map(x=>H.rating(s,x.h)),stars=before.map(x=>x.stars);
+  for(const {stars,parts} of before){assert(stars>=.5&&stars<=5&&stars*2%1===0);assert.deepEqual(Object.keys(parts).sort(),Object.keys(H.PARTS).sort());for(const n of Object.values(parts))assert(n>=0&&n<=1);}
+  assert(Math.max(...stars)-Math.min(...stars)>=2,stars.join());assert(new Set(stars).size>=4,stars.join());
+  // One great fighter lifts a weak school, but does not make it a leading one.
+  const weak=schools(s).sort((a,b)=>H.rating(s,a.h).score-H.rating(s,b.h).score)[0],was=H.rating(s,weak.h);for(const k in weak.people.at(-1).attrs)weak.people.at(-1).attrs[k]=95;
+  const now=H.rating(s,weak.h),top=H.notables(s,H.school(s,weak.h))[0];assert(now.stars>was.stars&&now.stars<Math.max(...stars));assert.equal(top.f,weak.people.at(-1));assert.equal(top.why,'Carries the school');
   // What the select screen promises is what the player gets.
   for(const x of schools(world()).slice(0,8)){const t=world();assert.deepEqual(H.rating(take(t,x),t.school),H.rating(BASE,BASE.schools[x.h.id],Starts.terms(x)),x.h.name);}
-  const own=C.begin(world(),{kind:'own',name:'A',region:'Sareth',town:C.freeTowns(BASE,'Sareth')[0],emblem:'key'});assert.equal(own.school.emblem,'key');assert(H.rating(own,own.school).overall<Math.min(...all));
+  const own=C.begin(world(),{kind:'own',name:'A',region:'Sareth',town:C.freeTowns(BASE,'Sareth')[0],emblem:'key'});assert.equal(own.school.emblem,'key');assert(H.rating(own,own.school).stars<=1.5);
+});
+test('every school has notable fighters, each for a reason that is true',()=>{
+  for(const x of schools(world())){
+    const list=H.notables(BASE,x);assert.equal(list.length,Math.min(3,x.people.length),x.h.name);assert.equal(new Set(list.map(n=>n.f.id)).size,list.length);assert(list.some(n=>n.f.id===x.people[0].id)||x.champions.length>2);
+    for(const {f,why} of list){assert.equal(f.schoolId,x.h.id);assert.equal(/ Champion$/.test(why)&&why!=='Former champion',x.champions.some(c=>c.id===f.id),f.name+' '+why);if(why==='Great future')assert(f.age<=23&&f.potential>=80);}
+  }
 });
 test('every way to begin leads to a sound career that saves and moves on',()=>{
   const byPurse=schools(BASE).sort((a,b)=>a.h.wealth-b.h.wealth);

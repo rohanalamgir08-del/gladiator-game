@@ -13,12 +13,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Nothing is stored yet: the years go by, then the choice.
  await page.locator('.chronicle li').nth(3).waitFor();await shot('n-years');assert.equal(await save(),null);
  await page.locator('.tile').first().waitFor();assert.equal(await page.locator('.tile').count(),18);await shot('n-select',true);await fits('on the select screen');
- // Every school has an emblem of its own and an overall, and the chosen one shows what it is made of.
+ // Every school has an emblem of its own and stars, and the chosen one shows its notable fighters.
  const looks=await page.locator('.tile .emblem').evaluateAll(a=>a.map(e=>e.style.backgroundImage));assert(looks.every(x=>x.startsWith('url("data:image/png')));assert.equal(new Set(looks).size,18);
  const ids=await page.locator('.tile').evaluateAll(a=>a.map(e=>e.dataset.pick));assert.deepEqual(ids.slice(-2),['ember','own']);
  for(const id of ids.slice(0,-1)){
-   await pick(id);assert.equal(await page.locator('.tile[aria-pressed=true]').count(),1);const n=await text('.tile[aria-pressed=true] strong');assert.match(n,/^\d\d$/);assert.equal(await text('#startStage strong'),n);assert.equal(await page.locator('.chosen .parts dd').count(),6);
+   await pick(id);assert.equal(await page.locator('.tile[aria-pressed=true]').count(),1);const n=await page.locator('.tile[aria-pressed=true] .star-bar').getAttribute('aria-label');assert.match(n,/^[\d.]+ out of 5 stars$/);assert.equal(await page.locator('#startStage .star-bar').getAttribute('aria-label'),n);assert(await page.locator('.chosen .notables .why').count()>=2);
  }
+ // Stars stay readable on the chosen tile, also under the pointer.
+ await page.locator('.tile[aria-pressed=true]').hover();assert.notEqual(...await page.locator('.tile[aria-pressed=true]').evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e.querySelector('.now')).color]));
  for(const [n,id] of [ids[5],'ember'].entries()){await pick(id);await inside();assert.match(await text('#startDetail'),/Best fighters[^]*Your first aim/i);await shot('n-inside-'+n,true);await fits('inside a school');await back();}
  // A school of your own needs a name, which may hold anything.
  await pick('own');assert.equal(await page.locator('.chosen [data-begin]').count(),0);await inside();await page.locator('[data-crest=anvil]').click();await page.locator('#startDetail [data-begin]').click();assert.match(await text('#ownError'),/name/);
@@ -37,6 +39,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-delete]').click();await page.locator('[data-keep-career]').click();assert.equal(await page.locator('.career-row').count(),1);
  await page.locator('[data-delete][aria-label]').click();await page.locator('[data-delete].primary').click();await page.waitForFunction(()=>!document.querySelector('.career-row'));
  assert.deepEqual(errors,[]);
- console.log('Browser start passed: years before, select screen, emblems, overalls, own school, takeover, reload, two careers, switching, deleting, sizes.');
+ console.log('Browser start passed: years before, select screen, emblems, stars, notable fighters, own school, takeover, reload, two careers, switching, deleting, sizes.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
