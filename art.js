@@ -310,6 +310,56 @@ function ludus(W,H,t=0,lv={}){
   for(let i=0;i<3;i++){const bx=Math.round(W*.2+i*13+Math.sin(t*Math.PI/4)*1.5),by=Math.round(hz*.35+i*4+Math.sin(t*Math.PI/4+i)*2),f=(t+i)%2;p.set(bx,by,C.dark2);p.set(bx-1,by-f,C.dark2);p.set(bx+1,by-f,C.dark2);p.set(bx-2,by-f*2+1,C.dark2);p.set(bx+2,by-f*2+1,C.dark2);}
   return {p,spots};
 }
+/* The arena stage: crowd, wall and sand, without the fighters. */
+function stage(W,H){
+  const p=new Px(W,H),sy=Math.round(H*.56),crowd=[C.red,C.gold,C.white,C.water,C.leaf2,C.dado1,C.wall1,C.roof2];
+  for(let y=0;y<H*.1;y++)for(let x=0;x<W;x++)p.set(x,y,(x>>4)%2?C.dado1:C.wall2);
+  for(let x=0;x<W;x++){const sag=Math.round(Math.abs(Math.sin(x*Math.PI/32))*4);for(let y=0;y<sag;y++)p.set(x,Math.round(H*.1)+y,(x>>4)%2?C.dado0:C.wall0);}
+  const y0=Math.round(H*.1)+4,rows=5,rh=(sy-10-y0)/rows;
+  for(let y=y0;y<sy;y++)for(let x=0;x<W;x++)if(p.d[(y*W+x)*4+3]===0||y>y0)p.set(x,y,C.dark2);
+  for(let r=0;r<rows;r++){const y=Math.round(y0+r*rh+3);box(p,0,y+rh-3,W,2,r%2?C.stone0:C.wall0);for(let x=(r%2)*3;x<W;x+=6){const q=hash(x,r,12);if(q<.12)continue;const c=crowd[Math.floor(q*8)],s=[C.wall0,C.sand3,C.dark2][Math.floor(hash(x,r,5)*3)],b=Math.round(hash(x,r,8)*2);box(p,x+1,y+b,2,2,s===C.dark2?C.roof1:s);box(p,x,y+2+b,4,rh-4,c);veil(p,x+3,y+2+b,1,rh-4,.35);}veil(p,0,y-2,W,rh,.26-(r*.05));}
+  box(p,0,sy-11,W,11,C.dado1);box(p,0,sy-12,W,2,C.gold);box(p,0,sy-3,W,3,C.dado0);for(let x=8;x<W;x+=26){box(p,x,sy-8,12,1,C.gold);box(p,x,sy-6,12,1,C.gold);box(p,x,sy-8,1,3,C.gold);box(p,x+11,sy-8,1,3,C.gold);}
+  for(let y=sy;y<H;y++)for(let x=0;x<W;x++){const n=fbm(x*.04,y*.13,14);p.set(x,y,y<sy+5?C.sand3:n>.62?C.sand2:n<.33?C.pale:C.sand);}
+  veil(p,0,sy,W,3,.3);return p;
+}
+/* ---- Time of day ----
+   Recolours a finished daylight drawing, then lets torches light it in stepped pools. */
+const HOURS={
+  dusk:{ambient:[.86,.6,.62],sky:[[70,52,108],[246,152,92]],stars:.998},
+  night:{ambient:[.36,.34,.6],sky:[[22,20,48],[86,48,92]],stars:.992}
+};
+const TORCH=[1.02,.86,.62]; // How torchlight tints what it falls on.
+function darken(p,time,o){
+  const {w:W,h:H,d}=p,{ambient:am,sky,stars}=HOURS[time],{horizon=0,lights=[],windows=[],fires=[],flicker=0}=o;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;
+    if(y<horizon&&d[i+2]>d[i]*1.02&&d[i+2]>120){const t=y/horizon;for(let k=0;k<3;k++)d[i+k]=lerp(sky[0][k],sky[1][k],k<2?t*t:t);if(t<.75&&hash(x,y,91)>stars){d[i]=d[i+1]=235;d[i+2]=210;}continue;}
+    // Dark windows and arches are lit from inside.
+    if(d[i]===C.dark2[0]&&d[i+1]===C.dark2[1]&&windows.some(g=>x>=g[0]&&x<g[0]+g[2]&&y>=g[1]&&y<g[1]+g[3])){const q=hash(x>>3,y>>4,90);if(q>.3){[d[i],d[i+1],d[i+2]]=q>.7?[255,196,92]:[232,138,56];continue;}}
+    let l=0;for(const[a,c,r,k]of lights){const dx=x-a,dy=(y-c)*1.35,q=(dx*dx+dy*dy)/(r*r);if(q<1)l+=(1-Math.sqrt(q))**2*1.7*k;}
+    l=clamp(Math.round((l+BAYER[(y&3)*4+(x&3)]*.16)*5)/5);
+    for(let k=0;k<3;k++)d[i+k]*=am[k]+(TORCH[k]-am[k])*l;}
+  for(const[x,y]of fires){box(p,x-1,y+1,3,2,C.dark);p.set(x,y,C.white);p.set(x-1,y,C.gold);p.set(x+1,y,C.gold);p.set(x,y-1,C.gold);p.set(x+(flicker%2?1:-1),y-1,C.roof3);p.set(x,y-2-(flicker%2),C.roof3);}
+  return p;
+}
+// The school at a time of day: 'day', 'dusk' or 'night'.
+function school(W,H,t,levels,time){
+  const scene=ludus(W,H,t,levels);if(time==='day')return scene;
+  const at=k=>[scene.spots[k][0]*W,scene.spots[k][1]*H],tall=W/H<1.1,[yx,yb]=at('training'),[gx]=at('gate'),[ax,ay]=at('arena'),[bx,by]=at('barracks'),[ix,iy]=at('medical'),[tx,ty]=at('scouts');
+  const rx=tall?W*.46:W*.155,ry=tall?H*.098:H*.115,cy=yb-ry,flare=t%2?1:.94,fires=[[yx-rx*.9,cy-ry*.75],[yx+rx*.9,cy-ry*.75],[yx-rx*.55,yb+1],[yx+rx*.55,yb+1]].map(a=>a.map(Math.round));
+  darken(scene.p,time,{flicker:t,horizon:Math.round(tall?H*.19:H*.34),windows:[[ax-W*.32,ay-H*.4,W*.64,H*.4],[ix-W*.22,iy-60,W*.44,60]],fires,
+    lights:[...fires.map(f=>[f[0],f[1]+4,46*flare,.8]),[yx,cy,rx*1.1,.75],[gx,H-14,52*flare,1],[bx,by-6,44,.8],[ix,iy-6,44,.8],[ax,ay+2,tall?46:70,.7],[tx,ty,24,.7]]});
+  if(time==='night'){const mx=Math.round(W*(tall?.5:.36)),my=Math.round(H*(tall?.055:.1));for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++)if(i*i+j*j<38)scene.p.set(mx+i,my+j,(i-3)**2+(j+2)**2<24?[42,34,66]:[250,236,196]);}
+  return scene;
+}
+// The home arena during a match. poses: one name from POSE for each fighter.
+function arena(W,H,time,fighters,poses){
+  const p=stage(W,H),wall=H*.56,n=Math.max(2,Math.round(W/75)),fires=Array.from({length:n},(_,i)=>[Math.round((i+.5)*W/n),Math.round(wall-14)]);
+  if(time!=='day')darken(p,time,{fires,lights:[...fires.map(f=>[f[0],f[1],34,.75]),[W/2,H*.86,Math.max(W*.42,90),1.15]]});
+  const ground=H-6,gap=poses.includes('down')?26:19;
+  fighters.forEach((f,i)=>{const side=i?1:-1;veil(p,W/2+side*gap-15,ground-1,30,3,.3);figure(p,look(f),W/2+side*gap,ground,-side,POSE[poses[i]]);});
+  return p;
+}
+
 /* ---- What the rest of the game uses ---- */
 const portraits=new Map();
 // A portrait as an image address. Each one is drawn once.
@@ -318,5 +368,5 @@ function portraitURL(f){
   if(!portraits.has(key))portraits.set(key,portrait(F).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
-return {portraitURL,school:ludus,look};
+return {portraitURL,school,arena,look};
 })();

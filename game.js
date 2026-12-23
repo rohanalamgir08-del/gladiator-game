@@ -84,12 +84,13 @@ function stepFighter(by){
   notice();if(view==='trainingView')openTraining(next);else openProfile(next);
 }
 /* ---- The school grounds ---- */
-const scene=H.scene($('scene'),()=>save.school.facilities,spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
+const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
 function lookInto(change){Object.assign(home,change);renderHome();if(home.open)$('homePanel').focus({preventScroll:true});}
 function renderHome(){
   const box=$('homeView');
   if(!$('signs').children.length||$('signs').dataset.levels!==JSON.stringify(save.school.facilities)){$('signs').innerHTML=H.signs(save,home.place);$('signs').dataset.levels=JSON.stringify(save.school.facilities);scene.redraw();}
   document.querySelectorAll('#signs .sign').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===home.place));
+  $('scene').setAttribute('aria-label','Your gladiator school, '+{day:'by day',dusk:'at dusk',night:'at night'}[H.time(save)]);
   $('homePanel').classList.toggle('open',home.open);$('homePanel').classList.toggle('inside',!!home.place);
   $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save);
   $('weekStrip').innerHTML=H.strip(save);renderDigest();
@@ -230,6 +231,14 @@ function renderTraining(){
   on('[data-train-all]',()=>act(()=>C.trainAll(save),'[data-train-all]'));
   box.querySelectorAll('[data-auto]').forEach(x=>x.onchange=()=>act(()=>C.setAuto(save,training.fighter,x.checked),'[data-auto]'));
 }
+// The two fighters in the arena: at dusk while they fight, at night once the week's matches are done.
+let stance=['guard','guard'];
+function drawArena(poses=stance){
+  stance=poses;if(!match||$('arena').hidden)return;
+  const box=$('arenaScene'),unit=box.clientWidth<700?2:3,W=Math.ceil(box.clientWidth/unit),HIGH=78;
+  Art.arena(W,HIGH,H.fightTime(save,match.done),match.sides.map(s=>s.fighter),poses).to(box.querySelector('canvas')).style.width=W*unit+'px';
+  box.style.height=HIGH*unit+'px';
+}
 const METERS=['condition','stamina','momentum'];
 // shown is what the viewer has seen so far; it catches up with the match card by card.
 function renderMeters(){
@@ -338,7 +347,7 @@ function startMatch(id,instant){
   $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match);$('feed').replaceChildren(feedLine(narrator.intro()));renderMeters();showClock(E.RULES.roundSeconds);
+  narrator=Commentary.create(match);$('feed').replaceChildren(feedLine(narrator.intro()));renderMeters();showClock(E.RULES.roundSeconds);drawArena(['guard','guard']);
   window.scrollTo(0,0);
   if(instant)skip();else beforeMatch();
 }
@@ -368,6 +377,7 @@ function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
   const {outcome,earned,income,trained}=C.complete(save,bookingId,match);persist();
+  drawArena(match.winner===null?['rest','rest']:[0,1].map(i=>i===match.winner?'win':match.method==='knockout'?'down':'hurt'));
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
   const rows=[['Clean scores','landed'],['Significant strikes','significant'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
   $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+keyMoments()+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
@@ -389,6 +399,7 @@ $('advance').onclick=()=>action(()=>{
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
+addEventListener('resize',()=>drawArena());
 renderHall();persist();
 if(save.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
 })();
