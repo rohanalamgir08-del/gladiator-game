@@ -21,10 +21,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Following one fighter, with a warning when matches are close.
  await page.locator('[data-map=fighter]').selectOption('cassian');await page.locator('[data-map=week]').selectOption('2');const near=page.locator('#mapPanel [data-event]').first();await near.click();assert.match(await text('.event.open .entrants >> nth=0'),/Also booked in week 1/);
  await openView(page,'calendarView');assert.equal(await page.locator('.climber').count(),(await save()).fighters?await page.evaluate(()=>Career.roster(Career.load(localStorage)).length):0);await shot('schedule');
- await page.locator('#calendar [data-find=oren]').click();assert.equal(await page.locator('[data-map=fighter]').inputValue(),'oren');assert.match(await text('.climb >> nth=0'),/Oren Ash/);assert(!(await page.locator('#mapPanel .event').allInnerTexts()).some(x=>x.includes('Imperial')));
+ // A fighter's opponents: the list names the week's choices, and picking one books the match.
+ await page.locator('#calendar .ladder summary').click();await page.locator('#calendar [data-find=oren]').click();assert.match(await text('#picker h2'),/Who should Oren fight/);await shot('picker');await page.keyboard.press('Escape');assert(!await page.locator('#picker').isVisible());
+ await page.locator('[data-fight-week="3"]').click();await page.locator('[data-pick=oren]').click();const third=page.locator('#picker [data-book]').first(),foe=await third.getAttribute('data-book');await third.click();assert.equal((await save()).bookings.find(b=>b.id===foe).fighterId,'oren');await page.locator('#calendar [data-cancel="'+foe+'"]').click();assert(!(await save()).bookings.some(b=>b.id===foe));await page.locator('[data-fight-week="1"]').click();
+ await openView(page,'mapView');await page.locator('[data-map=fighter]').selectOption('oren');await page.locator('[data-map=week]').selectOption('');assert.match(await text('.climb >> nth=0'),/Oren Ash/);assert(!(await page.locator('#mapPanel .event').allInnerTexts()).some(x=>x.includes('Imperial')));
  for(const width of [320,390,768,1280]){
    await page.setViewportSize({width,height:844});
-   for(const view of ['mapView','calendarView']){await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}
+   for(const view of ['mapView','calendarView','eventsView']){await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}
    await openView.event(page,'2-0');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in an event');
    assert(await page.evaluate(()=>[...document.querySelectorAll('#mapSigns .sign')].every(b=>{const r=b.getBoundingClientRect(),m=document.getElementById('mapSigns').parentElement.getBoundingClientRect();return r.left>=m.left&&r.right<=m.right&&r.bottom<=m.bottom;})),width+' region names inside the map');
  }

@@ -42,7 +42,7 @@
   function elo(s,f){
     const ranked=M.isRanked(s,f),place=(only,label)=>[label,'#'+M.rank(s,f,only)],more=M.RANKED_BOUTS-P.bouts(f);
     return section('Elo','<div class="elo"><div class="elo-now"><strong>'+number(f.rating)+'</strong><span>'+(f.status==='retired'?'Final Elo':'Elo now')+'</span></div><div class="elo-peak"><strong>'+number(f.peakElo)+'</strong><span>Peak Elo</span></div>'+graph(f)+'</div>'+
-      (ranked?'<div class="places">'+tiles([place(undefined,'World'),place(x=>x.loadout===f.loadout,E.CLASSES[f.loadout].name),place(x=>x.region===f.region,esc(f.region))])+'</div>':f.status==='retired'?'':'<p class="muted">Not ranked. '+(more>0?plural(more,'more match','more matches')+' to get a place.':'One match brings the place back.')+'</p>'));
+      (ranked?'<div class="standing">'+tiles([place(undefined,'World'),place(x=>x.loadout===f.loadout,E.CLASSES[f.loadout].name),place(x=>x.region===f.region,esc(f.region))])+'</div>':f.status==='retired'?'':'<p class="muted">Not ranked. '+(more>0?plural(more,'more match','more matches')+' to get a place.':'One match brings the place back.')+'</p>'));
   }
   // Reading the line: the nearest match to a finger or the mouse.
   function wire(box){
@@ -79,7 +79,7 @@
       (r.prey?foe(s,r.prey,'Favourite opponent','win',feud(f,r.prey[0])+plural(r.prey[1][0],'win')+early(f,r.prey[1][3])):'')+
       (r.rival?foe(s,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
       (r.scores.length?'<h3>Unanswered losses</h3><p class="muted">Lost to them, and never beat them.</p>'+(f.status==='retired'?r.scores:active).slice(0,SCORES).map(x=>foe(s,x,'','',who(x[0]))).join('')+(f.status!=='retired'&&gone?'<p class="muted">'+(active.length?'And ':'')+plural(gone,'opponent')+' who retired first.</p>':''):'')+
-      (again.length>1?'<details class="more"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
+      (again.length>1?'<details class="unfold"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
     return section('Rivals',body||'<p class="muted">No rivals yet. They appear when the same two fighters meet again.</p>');
   }
 
@@ -105,7 +105,7 @@
   function matches(s,f){
     const all=fights(s,f),list=l=>'<ul class="fights">'+l.map(x=>fight(s,x)).join('')+'</ul>',total=P.bouts(f);
     const run=f.bestStreak>=3?'<p>Longest winning run: '+f.bestStreak+(f.streak>=3?' · Current run: '+f.streak:'')+'</p>':'';
-    return section('Fight history',all.length?run+list(all.slice(0,FIRST))+(all.length>FIRST?'<details class="more"><summary>Show '+plural(all.length-FIRST,'earlier match','earlier matches')+'</summary>'+list(all.slice(FIRST))+'</details>':'')+(total>all.length?'<p class="muted">The latest '+all.length+' of '+total+' matches.</p>':''):'<p class="muted">No matches yet.</p>','matches');
+    return section('Fight history',all.length?run+list(all.slice(0,FIRST))+(all.length>FIRST?'<details class="unfold"><summary>Show '+plural(all.length-FIRST,'earlier match','earlier matches')+'</summary>'+list(all.slice(FIRST))+'</details>':'')+(total>all.length?'<p class="muted">The latest '+all.length+' of '+total+' matches.</p>':''):'<p class="muted">No matches yet.</p>','matches');
   }
 
   /* ---- How matches end ---- */
@@ -122,7 +122,7 @@
   function seasons(f){
     const rows=[...f.seasons].reverse().map(x=>'<tr><th scope="row">'+(x[0]===null?'Earlier':x[0])+'</th><td>'+x[1]+'</td><td>'+x[2]+'</td><td>'+x[3]+'</td><td>'+x[4]+'</td></tr>');
     const table=list=>'<table class="result-table"><thead><tr><th scope="col">Year</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Drawn</th><th scope="col">Overall</th></tr></thead><tbody>'+list.join('')+'</tbody></table>';
-    return section('Season by season',rows.length?table(rows.slice(0,FIRST))+(rows.length>FIRST?'<details class="more"><summary>Show '+plural(rows.length-FIRST,'earlier year')+'</summary>'+table(rows.slice(FIRST))+'</details>':''):'');
+    return section('Season by season',rows.length?table(rows.slice(0,FIRST))+(rows.length>FIRST?'<details class="unfold"><summary>Show '+plural(rows.length-FIRST,'earlier year')+'</summary>'+table(rows.slice(FIRST))+'</details>':''):'');
   }
 
   /* ---- Abilities ---- */
@@ -131,7 +131,7 @@
     const more=k=>{const n=E.proficiency(f,k)-f.skills[k];return n>0?' <small>+'+n+'</small>':'';};
     const known=E.knownTechniques(f);
     return section('Attributes','<div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(E.ATTRS[k],v)).join('')+'</div>')+
-      section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(E.DISCIPLINES[k],v,more(k))).join('')+'</div>'+(known.length?'<details class="more"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
+      section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(E.DISCIPLINES[k],v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
   }
 
   function moves(s,f){
