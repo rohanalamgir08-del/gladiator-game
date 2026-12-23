@@ -3,32 +3,33 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#3a1622"><title>Bronze & Banner</title>
-<link rel="stylesheet" href="./style.css?v=11">
-<script defer src="./techniques.js?v=11"></script>
-<script defer src="./engine.js?v=11"></script>
-<script defer src="./world-data.js?v=11"></script>
-<script defer src="./development.js?v=11"></script>
-<script defer src="./people.js?v=11"></script>
-<script defer src="./morale.js?v=11"></script>
-<script defer src="./economy.js?v=11"></script>
-<script defer src="./circuits.js?v=11"></script>
-<script defer src="./titles.js?v=11"></script>
-<script defer src="./tournaments.js?v=11"></script>
-<script defer src="./world.js?v=11"></script>
-<script defer src="./dilemmas.js?v=11"></script>
-<script defer src="./career.js?v=11"></script>
-<script defer src="./art.js?v=11"></script>
-<script defer src="./map-art.js?v=11"></script>
-<script defer src="./training-view.js?v=11"></script>
-<script defer src="./commentary.js?v=11"></script>
-<script defer src="./world-view.js?v=11"></script>
-<script defer src="./school-view.js?v=11"></script>
-<script defer src="./title-view.js?v=11"></script>
-<script defer src="./tournament-view.js?v=11"></script>
-<script defer src="./map-view.js?v=11"></script>
-<script defer src="./plan-view.js?v=11"></script>
-<script defer src="./home-view.js?v=11"></script>
-<script defer src="./game.js?v=11"></script>
+<link rel="stylesheet" href="./style.css?v=13">
+<script defer src="./techniques.js?v=13"></script>
+<script defer src="./engine.js?v=13"></script>
+<script defer src="./world-data.js?v=13"></script>
+<script defer src="./development.js?v=13"></script>
+<script defer src="./people.js?v=13"></script>
+<script defer src="./morale.js?v=13"></script>
+<script defer src="./economy.js?v=13"></script>
+<script defer src="./circuits.js?v=13"></script>
+<script defer src="./titles.js?v=13"></script>
+<script defer src="./tournaments.js?v=13"></script>
+<script defer src="./world.js?v=13"></script>
+<script defer src="./dilemmas.js?v=13"></script>
+<script defer src="./career.js?v=13"></script>
+<script defer src="./art.js?v=13"></script>
+<script defer src="./map-art.js?v=13"></script>
+<script defer src="./arena-view.js?v=13"></script>
+<script defer src="./training-view.js?v=13"></script>
+<script defer src="./commentary.js?v=13"></script>
+<script defer src="./world-view.js?v=13"></script>
+<script defer src="./school-view.js?v=13"></script>
+<script defer src="./title-view.js?v=13"></script>
+<script defer src="./tournament-view.js?v=13"></script>
+<script defer src="./map-view.js?v=13"></script>
+<script defer src="./plan-view.js?v=13"></script>
+<script defer src="./home-view.js?v=13"></script>
+<script defer src="./game.js?v=13"></script>
 </head>
 <body>
 <main id="app">
@@ -46,12 +47,12 @@
 <section id="profileView" class="panel" hidden><div id="profile"></div><h2>Career</h2><div id="career"></div><h3>Matches on your calendar</h3><div id="history"></div></section>
 <section id="trainingView" class="panel" hidden></section>
 <section id="schoolView" class="panel" hidden><div class="section-head"><h2>Your school</h2></div><div id="school"></div></section>
-<section id="marketView" class="panel" hidden><div class="section-head"><h2>Free agents</h2></div><div id="market"></div></section>
+<section id="marketView" class="panel" hidden><div class="section-head"><h2>Free agents</h2><span>New fighters for your school</span></div><div id="market"></div></section>
 <section id="worldView" class="panel" hidden><div class="section-head"><h2>The world</h2></div><div id="world"></div></section>
 <nav class="gamenav" id="gamenav" aria-label="Main"></nav>
 </section>
 <section id="arena" hidden>
-<div class="arena-scene" id="arenaScene"><canvas role="img" aria-label="The two fighters in the arena"></canvas></div>
+<div class="arena-scene" id="arenaScene"><canvas role="img" aria-label="The two fighters in the arena"></canvas><b class="arena-pop" aria-hidden="true"></b></div>
 <div class="section-head arena-head"><div><p class="eyebrow" id="matchPlace"></p><h1 id="matchTitle">Exhibition match</h1></div><span id="turnCount" class="tag"></span></div>
 <div id="fighters" class="versus"></div>
 <section class="panel corner" id="corner" hidden tabindex="-1" aria-label="Fight plan"></section>

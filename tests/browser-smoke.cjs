@@ -10,9 +10,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(url);
  assert.equal(await page.locator('#roster .fighter-card').count(),8);
  // The school grounds: look into every building, upgrade one, close with Escape.
- for(const place of ['scouts','gate','barracks','medical','arena','training']){await page.locator('#signs [data-place='+place+']').click();assert(await page.locator('#homeInfo h2').isVisible(),place);await page.locator('#homeClose').click();}
+ for(const place of ['scouts','gate','barracks','medical','arena','training']){await page.locator('#signs [data-place='+place+']').click();await page.locator('#homeInfo h2').waitFor({state:'visible'});await page.locator('#homeClose').click();}
  await page.locator('#signs [data-place=training]').click();await page.locator('#homeInfo [data-upgrade=training]').click();
- assert.match(await page.locator('#notice').innerText(),/level 2/);assert((await page.locator('#signs [data-place=training]').innerText()).includes('2'));
+ assert.match(await page.locator('#notice').textContent(),/level 2/);assert((await page.locator('#signs [data-place=training]').textContent()).includes('2'));
  await page.keyboard.press('Escape');await page.locator('#homePanel').waitFor({state:'hidden'});
  assert(await page.evaluate(()=>document.getElementById('scene').toDataURL().length>5000));
  await openView(page,'mapView');await openView.enter(page,'1-0','cassian');
@@ -23,17 +23,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert.equal(await page.locator('#calendar [data-play="1-0"]').count(),1);
  await page.locator('#calendar [data-play="1-0"]').click();
  await page.locator('[data-go]').click();await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});
- assert((await page.locator('#result').innerText()).includes('Next available'));
+ assert((await page.locator('#result').textContent()).includes('Next available'));
  await page.locator('#back').click();
- await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').innerText(),'Week 2');
+ await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 2');
  await openView(page,'rosterView');await page.locator('#roster [data-profile=cassian]').click();
  assert.equal(await page.locator('#history .history-row').count(),1);
- const before=(await page.locator('#profile').innerText()).match(/Power\n(\d+)/)[1];
+ const before=(await page.locator('#profile').textContent()).match(/Power\s*(\d+)/)[1];
  await page.locator('[data-tab=attributes]').click();
  await page.locator('[data-train="attribute:power"]').click();
  await page.reload();await openView(page,'rosterView');
  await page.locator('#roster [data-profile=cassian]').click();
- assert((await page.locator('#profile').innerText()).includes('Power\n'+(Number(before)+1)));
+ assert(new RegExp('Power\\s*'+(Number(before)+1)).test(await page.locator('#profile').textContent()));
  await page.locator('#history .history-row').first().waitFor();await page.locator('#career .history-row [data-profile]').first().click();assert.equal(await page.locator('#history .history-row').count(),1);assert(await page.locator('#fighterTabs').isHidden());
  // Release with a second look, then sign back.
  await page.locator('#profileSelect').selectOption('tavia');await page.locator('#askRelease').click();
@@ -42,8 +42,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert.equal(await page.locator('#roster .fighter-card').count(),7);
  await openView(page,'worldView');await page.locator('[data-world-tab=fighters]').click();
  assert.equal(await page.locator('[data-world-tab=fighters]').getAttribute('aria-pressed'),'true');for(;await page.locator('#world [data-more]').count();)await page.locator('#world [data-more]').click();
- await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#history').innerText()).includes('Left School of the Ember'));
- await page.locator('[data-sign="1"]').click();assert.match(await page.locator('#notice').innerText(),/Tavia Soren joins your school/);assert(await page.locator('#fighterTabs').isVisible());
+ await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#history').textContent()).includes('Left School of the Ember'));
+ await page.locator('[data-sign="1"]').click();assert.match(await page.locator('#notice').textContent(),/Tavia Soren joins your school/);assert(await page.locator('#fighterTabs').isVisible());
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
@@ -61,9 +61,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const legacy=await browser.newPage();await legacy.goto(url);
  await legacy.evaluate(()=>{localStorage.removeItem('bronze-banner-career-v5');localStorage.setItem('bronze-banner-phase1-v1',JSON.stringify({version:1,records:{cassian:{win:3,loss:2,draw:0}},training:{cassian:8},upgrades:{cassian:{power:2}},techniques:{cassian:{bronze:3}},history:[]}));});
  await legacy.reload();await openView(legacy,'rosterView');await legacy.locator('#roster [data-profile=cassian]').click();
- assert((await legacy.locator('#fighterCard').innerText()).includes('3W · 2L · 0D'));
- assert((await legacy.locator('#profile').innerText()).includes('Bronze Rhythm · Mastered'));
- assert((await legacy.locator('#xpBalance').innerText()).includes('80 XP'));
+ assert((await legacy.locator('#fighterCard').textContent()).includes('3W · 2L · 0D'));
+ assert((await legacy.locator('#profile').textContent()).includes('Bronze Rhythm · Mastered'));
+ assert((await legacy.locator('#xpBalance').textContent()).includes('80 XP'));
  // An unreadable save must be left alone.
  const broken=await browser.newContext().then(c=>c.newPage());await broken.goto(url);
  await broken.evaluate(()=>localStorage.setItem('bronze-banner-career-v5','{"version":5}'));await broken.reload();

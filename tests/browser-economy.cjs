@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  const shot=async(name,fullPage=false)=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png'),fullPage});};
- const open=view=>openView(page,view),notice=()=>page.locator('#notice').innerText(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
+ const open=view=>openView(page,view),notice=()=>page.locator('#notice').textContent(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await shot('roster');
  // Find a prospect, scout and sign.
  await open('marketView');await shot('market');await page.locator('[data-market=group]').selectOption('possible');await page.locator('[data-market=sort]').selectOption('wage');
@@ -17,22 +17,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await open('rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),9);
  // Upgrade a facility and read the accounts.
  await open('schoolView');await shot('school',true);await page.locator('[data-upgrade=training]').click();assert.match(await notice(),/level 2/);
- assert((await page.locator('#school').innerText()).includes('Facility upgrades'));
+ assert((await page.locator('#school').textContent()).includes('Facility upgrades'));
  // A match pays a prize and a crowd.
  await openView.enter(page,'1-0','cassian');await shot('calendar');await page.locator('#mapPanel [data-sim="1-0"]').click();
- assert.match(await page.locator('#result').innerText(),/dn prize/);await page.locator('#back').click();
+ assert.match(await page.locator('#result').textContent(),/dn prize/);await page.locator('#back').click();
  // Play on to the end of the year: a warning, then unrenewed contracts end.
  for(let w=1;w<24;w++)await page.locator('#advance').click();
- assert.equal(await page.locator('#weekTitle').innerText(),'Week 24');await open('rosterView');assert((await page.locator('#digest').innerText()).includes('Contracts ending'));await shot('digest');
- await page.locator('#advance').click();assert.match(await notice(),/The year ends this week/);assert.equal(await page.locator('#weekTitle').innerText(),'Week 24');
+ assert.equal(await page.locator('#weekTitle').textContent(),'Week 24');await open('rosterView');assert((await page.locator('#digest').textContent()).includes('Contracts ending'));await shot('digest');
+ await page.locator('#advance').click();assert.match(await notice(),/The year ends this week/);assert.equal(await page.locator('#weekTitle').textContent(),'Week 24');
  await page.locator('#school [data-profile=maro]').click();await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('renewal');
  await page.locator('[data-sign]:not([disabled])').first().click();assert.match(await notice(),/Maro Sen renews/);
- await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').innerText(),'Week 25');
- const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId,null);assert.match(await page.locator('#digest').innerText(),/budget of/);
+ await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 25');
+ const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId,null);assert.match(await page.locator('#digest').textContent(),/budget of/);
  await open('worldView');await page.locator('[data-world-tab=rankings]').click();await shot('rankings');await page.locator('#world').evaluate(e=>e.scrollIntoView());await shot('rankings2');await page.locator('[data-list=secutor]').click();
  const classes=await page.locator('#world .row-main small').allTextContents();assert(classes.length>3&&classes.every(x=>x.includes('Secutor')));
- await page.locator('#world .world-row').first().click();assert.match(await page.locator('#profile').innerText(),/#1 Secutor/);await shot('profile');
- await page.reload();assert.equal(await page.locator('#weekTitle').innerText(),'Week 25');assert.deepEqual(errors,[]);
+ await page.locator('#world .world-row').first().click();assert.match(await page.locator('#profile').textContent(),/#1 Secutor/);await shot('profile');
+ await page.reload();assert.equal(await page.locator('#weekTitle').textContent(),'Week 25');assert.deepEqual(errors,[]);
  console.log('Browser economy passed: market, scouting, signing, facility, prize, year-end warning, renewal, departure, new budget, rankings, reload.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

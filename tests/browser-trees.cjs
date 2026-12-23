@@ -9,27 +9,27 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // A save from before discipline trees: only class techniques are stored.
  await page.evaluate(()=>{localStorage.clear();localStorage.setItem('bronze-banner-career-v2',JSON.stringify({version:2,week:5,records:{tavia:{win:3,loss:1,draw:0}},training:{tavia:30},upgrades:{},skills:{tavia:{net:2}},techniques:{tavia:{spark:3}},ready:{},popularity:{},bookings:[],history:[],legacyImported:false}));});
- await page.reload();assert.equal(await page.locator('#weekTitle').innerText(),'Week 5');
+ await page.reload();assert.equal(await page.locator('#weekTitle').textContent(),'Week 5');
  await openView(page,'rosterView');await page.locator('#roster [data-profile=tavia]').click();
- const profile=await page.locator('#profile').innerText();assert(profile.includes('Silver Spark · Mastered'));assert(profile.includes('Casting Hand · Mastered'));
- const xp=async()=>parseInt(await page.locator('#xpBalance').innerText(),10),node=id=>page.locator('[data-node="'+id+'"]');
+ const profile=await page.locator('#profile').textContent();assert(profile.includes('Silver Spark · Mastered'));assert(profile.includes('Casting Hand · Mastered'));
+ const xp=async()=>parseInt(await page.locator('#xpBalance').textContent(),10),node=id=>page.locator('[data-node="'+id+'"]');
  await openView(page,'trainingView');assert.equal(await page.locator('.training-row').count(),8);await shot('training-list');
  await page.locator('[data-open=tavia]').click();assert.equal(await xp(),300);await shot('training-map');
  // Buy a technique, then the other one of the same skill: neither closes the other.
  for(const id of ['technique:tangle','technique:haulin']){await node(id).click();await page.locator('[data-train="'+id+'"]').click();}
- const left=await xp();assert(left<300);assert(!(await node('technique:tangle').innerText()).includes('Closed'));
+ const left=await xp();assert(left<300);assert(!(await node('technique:tangle').textContent()).includes('Closed'));
  // The tapped node stays visible above the details.
  await node('technique:drivepoint').click();
  assert(await page.evaluate(()=>document.querySelector('.picked').getBoundingClientRect().bottom<=document.querySelector('.node-panel').getBoundingClientRect().top));await shot('training-panel');
  // A goal, trained from the roster list with one button.
  await page.locator('[data-goal]').click();await page.locator('#fighterBack').click();
- assert((await page.locator('[data-open=tavia]').innerText()).includes('Goal: Learn Driving Point'));
- await page.locator('[data-train-all]').click();assert((await page.locator('#notice').innerText()).includes('Driving Point learned, goal reached'));
+ assert((await page.locator('[data-open=tavia]').textContent()).includes('Goal: Learn Driving Point'));
+ await page.locator('[data-train-all]').click();assert((await page.locator('#notice').textContent()).includes('Driving Point learned, goal reached'));
  // Auto-train is a choice and is remembered.
  await page.locator('[data-open=tavia]').click();assert(!await page.locator('[data-auto]').isChecked());await page.locator('[data-auto]').check();const spent=await xp();assert(spent<left);
- await page.reload();await openView(page,'rosterView');await page.locator('#roster [data-profile=tavia]').click();assert((await page.locator('#profile').innerText()).includes('Tangle · '));
+ await page.reload();await openView(page,'rosterView');await page.locator('#roster [data-profile=tavia]').click();assert((await page.locator('#profile').textContent()).includes('Tangle · '));
  await page.locator('[data-tab=weapons]').click();assert(await page.locator('[data-auto]').isChecked());await page.locator('[data-auto]').uncheck();
- await page.locator('[data-step="1"]').click();assert((await page.locator('#fighterCard').innerText()).includes('Maro'));
+ await page.locator('[data-step="1"]').click();assert((await page.locator('#fighterCard').textContent()).includes('Maro'));
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
    for(let i=0;i<8;i++){

@@ -8,15 +8,20 @@
   const START={quick:50,heavy:20,defend:20,regroup:10}; // Where the sliders begin when switched to Custom.
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let advanced=false; // Stays as the player left it for the rest of the visit.
-  // Sliders are relative, so show what each one comes to out of 100.
-  function percents(shares){
-    const sum=Object.values(shares).reduce((a,b)=>a+b,0);
-    return Object.fromEntries(Object.keys(E.KINDS).map(k=>[k,sum?Math.round(shares[k]/sum*100):0]));
+  // Whole shares that add up to 100. With a key, that one takes the given value and the
+  // others split what is left in the same proportions as before.
+  function balance(shares,key,value){
+    const keys=Object.keys(E.KINDS).filter(k=>k!==key),left=100-(key?value:0),sum=keys.reduce((n,k)=>n+shares[k],0);
+    const exact=keys.map(k=>left*(sum?shares[k]/sum:1/keys.length)),out=exact.map(Math.floor);
+    // Rounding down leaves a few points over. They go to the largest remainders.
+    const spare=left-out.reduce((a,b)=>a+b,0);
+    keys.map((_,i)=>i).sort((a,b)=>(exact[b]-out[b])-(exact[a]-out[a])).slice(0,spare).forEach(i=>out[i]++);
+    return Object.fromEntries(Object.keys(E.KINDS).map(k=>[k,k===key?value:out[keys.indexOf(k)]]));
   }
   function summary(shares){
     if(!shares)return 'Auto';
-    const p=percents(shares),top=Object.keys(p).reduce((a,b)=>p[b]>p[a]?b:a);
-    return p[top]?E.KINDS[top]+' '+p[top]+'%':'All at zero: Auto';
+    const top=Object.keys(shares).reduce((a,b)=>shares[b]>shares[a]?b:a);
+    return E.KINDS[top]+' '+shares[top]+'%';
   }
   // One line naming a plan, for reports.
   function label(plan){
@@ -41,20 +46,22 @@
     return 'Our count of the rounds: '+won+' won, '+lost+' lost'+(level?', '+level+' level':'')+'. The judges may see it differently.';
   }
   function situation(key,shares){
-    const x=E.SITUATIONS[key],p=shares&&percents(shares);
+    const x=E.SITUATIONS[key];
     return '<fieldset class="orders" data-orders="'+key+'"><legend>'+x.name+'</legend><div class="orders-head"><span class="muted">'+x.desc+'</span><strong data-summary>'+summary(shares)+'</strong></div><div class="orders-mode"><button type="button" data-mode="auto" aria-pressed="'+!shares+'">Auto</button><button type="button" data-mode="custom" aria-pressed="'+!!shares+'">Custom</button></div>'+
-      (shares?Object.entries(E.KINDS).map(([k,name])=>'<label class="share"><span>'+name+'</span><input type="range" min="0" max="100" step="5" data-share="'+k+'" value="'+shares[k]+'"><output>'+p[k]+'%</output></label>').join(''):'')+'</fieldset>';
+      (shares?Object.entries(E.KINDS).map(([k,name])=>'<label class="share"><span>'+name+'</span><input type="range" min="0" max="100" step="1" data-share="'+k+'" value="'+shares[k]+'"><output>'+shares[k]+'%</output></label>').join(''):'')+'</fieldset>';
   }
   /* options: title, lines (HTML), fighter, plan, go (button text), onGo(plan), and optionally
      back (button text) with onBack(). */
   function mount(box,options){
     const plan=E.cleanPlan(options.plan),{fighter}=options;
+    // Older saves hold shares that need not add up to 100.
+    for(const k of Object.keys(plan.custom))plan.custom[k]=balance(plan.custom[k]);
     function draw(focus){
       const keeps=Math.round(E.discipline(fighter)*100);
       box.innerHTML='<h2>'+esc(options.title)+'</h2>'+options.lines+
         '<h3>Pace</h3><div class="paces" role="group" aria-label="Pace">'+Object.entries(E.PACES).map(([k,p])=>'<button type="button" data-pace="'+k+'" aria-pressed="'+(k===plan.pace)+'">'+p.name+'</button>').join('')+'</div><p class="pace-note">'+E.PACES[plan.pace].desc+'</p>'+
         '<button type="button" data-advanced aria-expanded="'+advanced+'">Advanced '+(advanced?'▴':'▾')+(Object.keys(plan.custom).length?' · '+Object.keys(plan.custom).length+' set':'')+'</button>'+
-        (advanced?'<p class="muted">Set how often to do what in each situation. Auto follows the pace. If several apply, the highest on this list counts. Repeating one move makes it easier to read.</p>'+Object.keys(E.SITUATIONS).map(k=>situation(k,plan.custom[k])).join(''):'')+
+        (advanced?'<p class="muted">Set how often to do what in each situation. Auto follows the pace. The four bars always add up to 100%, so moving one moves the rest. If several apply, the highest on this list counts. Repeating one move makes it easier to read.</p>'+Object.keys(E.SITUATIONS).map(k=>situation(k,plan.custom[k])).join(''):'')+
         '<p class="muted">With '+fighter.attrs.iq+' Combat IQ'+(E.has(fighter,'impulsive')?' and an Impulsive nature':'')+', '+esc(fighter.name)+' keeps to a plan about '+keeps+'% of the time.</p>'+
         '<button type="button" class="primary" data-go>'+esc(options.go)+'</button>'+(options.back?'<button type="button" class="back" data-back>'+esc(options.back)+'</button>':'');
       box.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>{plan.pace=b.dataset.pace;draw('[data-pace='+plan.pace+']');});
@@ -65,11 +72,17 @@
           if(b.dataset.mode==='auto')delete plan.custom[key];else plan.custom[key]??={...START};
           draw('[data-orders='+key+'] [data-mode='+b.dataset.mode+']');
         });
-        // Sliders update the numbers in place, so dragging is never interrupted by a redraw.
-        area.querySelectorAll('[data-share]').forEach(input=>input.oninput=()=>{
-          plan.custom[key][input.dataset.share]=+input.value;const p=percents(plan.custom[key]);
-          area.querySelectorAll('[data-share]').forEach(x=>{x.nextElementSibling.textContent=p[x.dataset.share]+'%';});
-          area.querySelector('[data-summary]').textContent=summary(plan.custom[key]);
+        // The four shares always add up to 100, so moving one slider moves the others. It works from the
+        // shares as they were when the drag began, so dragging back undoes it, and updates in place.
+        let start=plan.custom[key];
+        const inputs=area.querySelectorAll('[data-share]');
+        inputs.forEach(input=>{
+          input.oninput=()=>{
+            const shares=plan.custom[key]=balance(start,input.dataset.share,+input.value);
+            inputs.forEach(x=>{const v=shares[x.dataset.share];if(x!==input)x.value=v;x.nextElementSibling.textContent=v+'%';});
+            area.querySelector('[data-summary]').textContent=summary(shares);
+          };
+          input.onchange=()=>{start=plan.custom[key];};
         });
       });
       box.querySelector('[data-go]').onclick=()=>options.onGo(E.cleanPlan(plan));
@@ -78,5 +91,5 @@
     }
     draw();
   }
-  return {mount,history,shape,count,percents};
+  return {mount,history,shape,count,balance};
 });
