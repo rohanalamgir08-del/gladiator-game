@@ -1,0 +1,163 @@
+/* Dilemmas: a short choice every few weeks, at most one at a time. Each says what every answer
+   does before you choose, and nothing is left to chance afterwards. The last answer costs no
+   money and is taken when the player moves on without choosing.
+   save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
+   cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W){
+  'use strict';
+  const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
+  const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
+  const {clamp}=P;
+  const own=s=>M.own(s).filter(f=>f.retireWeek===null);
+  const isReady=(s,f)=>f.readyWeek<=s.week;
+  // Ready, with nothing booked in the next weeks, so time away disturbs no plans.
+  const isFree=(s,f)=>isReady(s,f)&&!Mood.booked(s,f);
+  const AWAY=2; // Weeks away for a feast or a visit home, this one included.
+  const away=(s,f)=>{f.readyWeek=s.week+AWAY;};
+  const fans=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);};
+  const hidden=(f,t)=>f.hiddenTraits.includes(t);
+  function choose(s,list,likely=()=>false){
+    if(!list.length)return null;
+    const weight=f=>likely(f)?4:1;let x=W.random(s)*list.reduce((a,f)=>a+weight(f),0);
+    return list.find(f=>(x-=weight(f))<0)||list[list.length-1];
+  }
+  const signed=n=>(n>0?'+':'−')+Math.abs(n);
+  // "Tavia: morale +5", with what the traits of this fighter make of it.
+  const first=f=>f.name.split(' ')[0];
+  const feel=(f,n)=>{const x=Mood.effect(f,n);return x?first(f)+'’s morale '+signed(x):'';};
+  const list=(...parts)=>{const t=parts.filter(Boolean).join(', ');return t?t[0].toUpperCase()+t.slice(1)+'.':'Nothing changes.';};
+  const dn=n=>n+' dn';
+  const costs=(s,n)=>M.spare(s)<n?'Not enough budget left after this year’s wages.':'';
+
+  /* Each kind: title; find(s, cal) returns what it is about, or null when it does not fit now;
+     text; options, in order, each {label, effect, error, run}. f and g are the fighters named by
+     d.fighterId and d.otherId. */
+  const KINDS={
+    star:{
+      title:'A patron wants a star',
+      find(s,cal){
+        const best=own(s).sort((a,b)=>b.popularity-a.popularity).slice(0,3).filter(f=>f.popularity>=20&&!isReady(s,f)&&f.readyWeek<=s.week+2&&!Mood.booked(s,f));
+        const f=choose(s,best);if(!f)return null;
+        const open=s.offers.filter(o=>o.week===s.week&&!cal.eligibility(s,f.id,o,true)).sort((a,b)=>Math.abs(E.overall(s.fighters[a.opponentId])-E.overall(f))-Math.abs(E.overall(s.fighters[b.opponentId])-E.overall(f)))[0];
+        return open?{fighterId:f.id,offerId:open.id,otherId:open.opponentId,fee:Math.round(30+f.popularity*.6)}:null;
+      },
+      text:(s,d,f,g)=>'A patron has promised guests a match with '+f.name+', who is still recovering. The opponent would be '+g.name+' ('+E.overall(g)+'), this week.',
+      options:(s,d,f,g,cal)=>[
+        {label:'Send '+first(f)+' out',effect:list(dn(d.fee)+' once the match is fought',first(f)+' begins with '+UNFIT.condition+' condition and '+UNFIT.stamina+' stamina','recovers a week longer',feel(f,-5)),
+          error:cal.eligibility(s,f.id,s.offers.find(o=>o.id===d.offerId),true),
+          run(){const ready=f.readyWeek;f.readyWeek=s.week;Object.assign(cal.book(s,f.id,d.offerId),{unfit:{fee:d.fee,ready}});Mood.shift(s,f,'unfit',-5);return f.name+' will fight '+g.name+' this week.';}},
+        {label:'Let them recover',effect:list(feel(f,5),'supporters −3'),run(){Mood.shift(s,f,'spared',5);fans(s,-3);return f.name+' stays in the infirmary.';}}
+      ]
+    },
+    bench:{
+      title:'A fighter wants a match',
+      find(s){const f=choose(s,own(s).filter(f=>isFree(s,f)&&f.promise===null&&Mood.waited(s,f)>=2),f=>E.has(f,'driven')||hidden(f,'ambitious'));return f&&{fighterId:f.id};},
+      text:(s,d,f)=>f.name+' has been ready to fight for '+Mood.waited(s,f)+' weeks and asks when the next match will be.',
+      options:(s,d,f)=>[
+        {label:'Promise a match by week '+(s.week+Mood.RULES.promiseWeeks),effect:list(feel(f,6)+' now','another '+signed(Mood.effect(f,Mood.RULES.kept))+' when they fight',signed(Mood.effect(f,Mood.RULES.broken))+' if you break it'),run(){Mood.promise(s,f);Mood.shift(s,f,'promise',6);return f.name+' will fight by week '+f.promise+'.';}},
+        {label:'Ask for patience',effect:list(feel(f,E.has(f,'patient')?-2:-5)),run(){Mood.shift(s,f,'patience',E.has(f,'patient')?-2:-5);return f.name+' will wait.';}}
+      ]
+    },
+    feast:{
+      title:'An invitation to a feast',
+      find(s){const f=choose(s,own(s).filter(f=>f.popularity>=15&&isFree(s,f)),f=>E.has(f,'showman'));return f&&{fighterId:f.id,fee:25+Math.round(f.popularity*.4)};},
+      text:(s,d,f)=>'A rich merchant wants '+f.name+' as the guest of honour at a long feast in the country.',
+      options:(s,d,f)=>[
+        {label:'Send '+first(f),effect:list('+'+dn(d.fee),first(f)+'’s popularity +6',E.has(f,'showman')?feel(f,5):'','cannot fight this week or next'),
+          error:isFree(s,f)?'':'Already has a match booked.',run(){M.pay(s,'choices',d.fee);f.popularity=Math.min(100,f.popularity+6);if(E.has(f,'showman'))Mood.shift(s,f,'feast',5);away(s,f);return f.name+' is away until week '+f.readyWeek+'.';}},
+        {label:'Politely decline',effect:list(E.has(f,'showman')?feel(f,-4):''),run(){if(E.has(f,'showman'))Mood.shift(s,f,'snub',-4);return f.name+' stays at the school.';}}
+      ]
+    },
+    bonus:{
+      title:'Someone is listening to offers',
+      find(s){const f=choose(s,own(s).filter(f=>!hidden(f,'loyal')&&f.contract&&f.morale<80&&E.overall(f)>=60),f=>hidden(f,'ambitious')||hidden(f,'restless'));return f&&{fighterId:f.id,fee:Math.max(20,f.contract.wage*5)};},
+      text:(s,d,f)=>'Another school has been praising '+f.name+' in public. '+first(f)+' asks for a bonus as a sign that you value them too.',
+      options:(s,d,f)=>[
+        {label:'Pay '+dn(d.fee),effect:list(feel(f,10)),error:costs(s,d.fee),run(){M.pay(s,'choices',-d.fee);Mood.shift(s,f,'bonus',10);return f.name+' is grateful.';}},
+        {label:'Refuse',effect:list(feel(f,hidden(f,'ambitious')?-11:-7)),run(){Mood.shift(s,f,'nobonus',hidden(f,'ambitious')?-11:-7);return f.name+' is disappointed.';}}
+      ]
+    },
+    quarrel:{
+      title:'A quarrel in the barracks',
+      find(s){const all=own(s).filter(f=>isReady(s,f)),f=choose(s,all,f=>E.has(f,'impulsive')),g=f&&choose(s,all.filter(x=>x!==f));return g?{fighterId:f.id,otherId:g.id}:null;},
+      text:(s,d,f,g)=>f.name+' and '+g.name+' blame each other for a broken training blade, and the whole barracks is watching.',
+      options:(s,d,f,g)=>[[f,g],[g,f]].map(([a,b])=>({label:'Side with '+first(a),effect:list(feel(a,5),feel(b,-7)),run(){Mood.shift(s,a,'backed',5);Mood.shift(s,b,'blamed',-7);return 'You side with '+a.name+'.';}})).concat(
+        {label:'Extra drills for both',effect:list(feel(f,-3),feel(g,-3),'both gain 10 XP'),run(){for(const x of [f,g]){Mood.shift(s,x,'drills',-3);x.xp+=10;}return f.name+' and '+g.name+' drill until sunset.';}})
+    },
+    challenge:{
+      title:'A public challenge',
+      find(s,cal){
+        const pairs=[];
+        for(const f of own(s))for(const id of Object.keys(f.met)){
+          const g=s.fighters[id];if(g.status!=='active'||g.schoolId===s.school.id||s.offers.some(o=>o.opponentId===id)||Math.abs(E.overall(f)-E.overall(g))>14)continue;
+          const open=s.offers.find(o=>o.week>s.week&&!cal.eligibility(s,f.id,{...o,opponentId:id}));
+          if(open)pairs.push({fighterId:f.id,otherId:id,offerId:open.id,week:open.week,heat:P.grudge(f,id)});
+        }
+        const most=Math.max(...pairs.map(p=>p.heat));
+        const p=choose(s,pairs.filter(p=>p.heat===most));return p&&{fighterId:p.fighterId,otherId:p.otherId,offerId:p.offerId,on:p.week};
+      },
+      text:(s,d,f,g)=>{const [w,l]=f.met[g.id]||[0,0];return g.name+' ('+E.overall(g)+') tells a full market square that '+f.name+' ('+E.overall(f)+') was lucky last time. '+first(f)+(w===l?' is level':w>l?' leads':' trails')+' '+w+'–'+l+' in their meetings.';},
+      options:(s,d,f,g,cal)=>[
+        {label:'Accept for week '+d.on,effect:list('a grudge match is booked','its crowd takings are '+Math.round(Math.min(3,P.grudge(f,g.id)+1)*M.GRUDGE_CROWD*100)+'% higher'),
+          error:cal.eligibility(s,f.id,{...s.offers.find(o=>o.id===d.offerId),opponentId:g.id}),
+          run(){s.offers.find(o=>o.id===d.offerId).opponentId=g.id;cal.book(s,f.id,d.offerId).challenge=true;return f.name+' will face '+g.name+' in week '+d.on+'.';}},
+        {label:'Ignore it',effect:list(feel(f,-4),'supporters −3'),run(){cal.backDown(s,f);return 'The square laughs, and then forgets.';}}
+      ]
+    },
+    openDay:{
+      title:'The town at your gate',
+      find:s=>s.school.fans<85?{fee:40}:null,
+      text:()=>'Townspeople ask to watch your fighters train for a day. You would have to pay for guards, benches and bread.',
+      options:(s,d)=>[
+        {label:'Open the gates for '+dn(d.fee),effect:list('supporters +8'),error:costs(s,d.fee),run(){M.pay(s,'choices',-d.fee);fans(s,8);return 'The yard is full of cheering children.';}},
+        {label:'Keep them closed',effect:list('supporters −3'),run(){fans(s,-3);return 'The crowd drifts away.';}}
+      ]
+    },
+    leave:{
+      title:'News from home',
+      find(s){const f=choose(s,own(s).filter(f=>isFree(s,f)));return f&&{fighterId:f.id};},
+      text:(s,d,f)=>'There is a wedding in '+f.name+'’s family, and '+first(f)+' asks for time away.',
+      options:(s,d,f)=>[
+        {label:'Let them go',effect:list(feel(f,8),'cannot fight this week or next'),error:isFree(s,f)?'':'Already has a match booked.',run(){Mood.shift(s,f,'leave',8);away(s,f);return f.name+' is away until week '+f.readyWeek+'.';}},
+        {label:'Keep them here',effect:list(feel(f,-7)),run(){Mood.shift(s,f,'noleave',-7);return f.name+' stays, unhappily.';}}
+      ]
+    }
+  };
+  const start=()=>({now:null,last:0,recent:[]});
+  // The open dilemma ready to show, or null. One about somebody who has since left is dropped.
+  function current(s,cal){
+    const d=s.dilemmas.now;if(!d)return null;
+    const k=Object.hasOwn(KINDS,d.kind)?KINDS[d.kind]:null,person=id=>Object.hasOwn(s.fighters,id||'')?s.fighters[id]:null,f=person(d.fighterId),g=person(d.otherId);
+    const gone=d.fighterId&&!own(s).includes(f)||d.otherId&&(d.kind==='quarrel'?!own(s).includes(g):g?.status!=='active');
+    const offer=d.offerId&&s.offers.find(o=>o.id===d.offerId);
+    if(!k||gone||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
+    return {kind:d.kind,title:k.title,text:k.text(s,d,f,g),people:[f,g].filter(Boolean).map(x=>x.id),options:k.options(s,d,f,g,cal)};
+  }
+  function answer(s,index,cal){
+    const d=current(s,cal),option=d?.options[index];
+    if(!option)throw Error('There is nothing to decide.');
+    if(option.error)throw Error(option.error);
+    s.dilemmas.now=null;return option.run();
+  }
+  // The week ends without an answer: the last option is taken. Returns a line of news, or ''.
+  function lapse(s,cal){
+    const d=current(s,cal);if(!d){s.dilemmas.now=null;return '';}
+    const last=d.options.length-1,{label}=d.options[last];
+    return d.title+': you gave no answer, so the choice was “'+label+'”. '+answer(s,last,cal);
+  }
+  // Perhaps brings a new dilemma at the start of a week.
+  function pose(s,cal){
+    const x=s.dilemmas;
+    if(x.now||s.week<RULES.first||x.last&&s.week-x.last<RULES.gap||W.random(s)>=RULES.chance)return;
+    const kinds=Object.keys(KINDS).filter(k=>!x.recent.includes(k));
+    while(kinds.length){
+      const kind=kinds.splice(Math.floor(W.random(s)*kinds.length),1)[0],found=KINDS[kind].find(s,cal);
+      if(!found)continue;
+      Object.assign(x,{now:{kind,...found},last:s.week,recent:[kind,...x.recent].slice(0,RULES.unlike)});return;
+    }
+  }
+  return {RULES,UNFIT,KINDS,start,current,answer,lapse,pose};
+});

@@ -122,3 +122,10 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 .paces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pace-note{margin:8px 0 12px;min-height:2.5em}.orders{border:2px solid var(--edge);background:var(--inset);margin:0 0 10px;padding:6px 12px 10px;min-width:0}.orders legend{padding:0 4px;font-size:22px}.orders-head{display:flex;justify-content:space-between;gap:10px}.orders-head strong{color:var(--gold);text-align:right}.orders-mode{display:flex;gap:6px;margin:6px 0}
 .share{display:grid;grid-template-columns:104px minmax(0,1fr) 46px;align-items:center;gap:8px;min-height:44px}.share input{width:100%;accent-color:var(--paint);min-height:32px}.share output{text-align:right;color:var(--gold)}
 @media(max-width:540px){.paces{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Morale, dilemmas and grudges */
+.morale{display:inline-flex;align-items:center;gap:5px;color:var(--ink);white-space:nowrap}.morale svg{width:18px;height:18px;padding:2px;background:var(--lit);fill:var(--ink);shape-rendering:crispEdges}.morale.good svg{background:#8cc07a}.morale.low{color:var(--red)}.morale.low svg{background:#f0a08a}
+.mood-log{list-style:none;margin:8px 0;padding:0}.mood-log li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--edge);padding:5px 0}.mood-log small{color:var(--muted)}.promise{border-left:5px solid var(--lit);padding-left:10px}
+.dilemma{border:3px solid var(--lit);background:#ffe9b8;padding:12px;margin:0 0 18px}.dilemma-text{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}.dilemma-text p{margin:0}.dilemma button{display:block;width:100%;text-align:left;margin-bottom:8px;padding:8px 12px}.dilemma button strong{display:block;font-size:22px}.dilemma button small{display:block;color:var(--muted)}.dilemma button small.unmet{color:var(--red)}.dilemma>.muted{margin:0}
+.home-panel:not(.inside) .dilemma h2{margin-right:40px}
+.grudge{border-left:5px solid var(--paint);background:#ffd9c4;padding:6px 10px;margin:8px 0}.grudge strong{display:block;color:var(--red);font-size:22px}

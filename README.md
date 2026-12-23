@@ -20,7 +20,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs` and `node tests/browser-plan.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs` and `node tests/browser-morale.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -28,6 +28,8 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - people.js: rules for one fighter, the same for the player and rivals: record format, growth, aging, retirement odds, results.
 - world-data.js: regions, towns, school and fighter names, class leanings.
 - world.js: world generation, the weekly step (rival matches, training, birthdays, newcomers, year end), news.
+- morale.js: what moves the morale of the player's fighters and what it changes.
+- dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
 - school-view.js: School and Market screens, contract panel and star display.
 - world-view.js: World screen and career pages.
@@ -96,8 +98,18 @@ All amounts, in denarii (dn), are first guesses, checked in simulated careers of
 - **Never stuck.** Debt past 150 is cleared by a patron, but the best-paid fighter leaves and supporters are unhappy. Trainees join a school that falls below four fighters.
 - **Rankings.** One Elo-style score from results, filtered into world, class and region lists. Upsets count most, scores drift a little towards 1,000 each year, and fighters idle for over eight weeks slip. It is separate from overall, stars, potential and popularity. School reputation (0 to 100) moves the same way when schools meet.
 
+## Morale, dilemmas and grudges
+All numbers are first guesses, checked in simulated careers. They sit at the top of morale.js and dilemmas.js, in FORM (engine.js), GRUDGE_CROWD (economy.js) and REMATCH (career.js).
+
+- **Morale** runs from 0 to 100 and starts at 60: Inspired from 80, Happy from 65, Content from 45, Unhappy from 25, then Bitter. Only your fighters have it. A win adds 5 and a loss takes 5, a little more in a grudge match. A fighter who has been ready for more than 5 weeks without a booking loses 2 a week (3 weeks if Driven or Ambitious, 8 if Patient), but never below 25 from waiting alone. A broken promise costs 18. Each week 6% of the distance back to 60 is made up.
+- **What it does.** Accuracy changes by at most 2 points either way: against an equal, about 53% wins at the top and 46% at the bottom. Inspired fighters renew for 10% less, unhappy ones ask 15% more, and bitter ones will not renew. Leaving the school resets it.
+- **Dilemmas** come at most every 4 weeks, in practice about four a year, one at a time. Each answer states its effects. Moving on without an answer takes the last one, which never costs money. A fighter sent out before recovering starts at 80 condition and 85 stamina.
+- **Grudges** grow from repeat meetings: Rivals after two, Bitter rivals after three and Sworn enemies after five, the last two only if each has won. Crowd takings rise by 25% per level, and both fighters gain a little extra popularity. The calendar brings back old opponents of a similar standard more often; about one match in five is a grudge match. A grudge does not change how the two fight.
+
 ## Saving and migration
 Version 4 careers upgrade to `bronze-banner-career-v5` and the old save is kept. Fighters, records, bookings and history are unchanged. Everyone gets a contract, ranking points are estimated from known results, and a roster too strong for the wage limit gets cheaper first contracts so nobody is lost.
+
+Morale and dilemmas were added within version 5: careers without them start neutral, and nothing else changes.
 
 Career data uses `bronze-banner-career-v5` localStorage. `fighters` holds one complete record per person, keyed by a permanent id: identity, class, current attributes, disciplines, techniques, traits, age, birthday, region, potential, popularity, match record, XP, training goal, `auto`, recovery, `schoolId` (null when unattached), `status` (active or retired), `moves` (joined, left, retired), `seasons` (one line per year; they always add up to the record), `recent`, `met` (results per opponent), streaks and peak overall. `contract` (weekly wage and last year), `hiddenTraits`, `scouted`, `freeSince` and `rating` serve contracts, scouting and rankings. Records are never deleted, so match history always resolves. The save also holds the school and its record, rival `schools`, `regions`, `years`, `news`, the random `seed`, week, offers, bookings and match history. Detailed statistics are kept for the 60 newest matches. Match rows and `recent` also keep how and in which round a match ended; results from before rounds existed lack this and show their old wording. A 40-year career takes about 0.7 MB. Missing fields are filled with defaults on load. In code, use `Career.sign`, `addFighter`, `join`, `release` and `retire` instead of editing the save directly.
 

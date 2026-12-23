@@ -1,8 +1,8 @@
 /* School and Market screens, and the contract panel on a profile. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'));
-  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'));
+  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const coin=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' dn';
@@ -17,6 +17,22 @@
     return '<span class="star-bar" role="img" aria-label="'+now+' out of 5 stars'+could+'"><i class="could'+(least===most?'':' unsure')+'" style="width:'+most*20+'%">★★★★★</i><i class="now" style="width:'+now*20+'%">★★★★★</i>★★★★★</span>'+(least===most?'':'<span aria-hidden="true">?</span>');
   }
   const potential=(s,f)=>{const [a,b]=M.potential(s,f);return a===b?String(a):a+' to '+b;};
+
+  /* ---- Morale: a face and a word, for the player's own fighters ---- */
+  const FACES={good:['.........','.##...##.','.##...##.','.........','.........','#.......#','##.....##','.#######.','..#####..'],even:['.........','.##...##.','.##...##.','.........','.........','.........','.#######.','.#######.','.........'],low:['.........','.##...##.','.##...##.','.........','.........','..#####..','.#######.','##.....##','#.......#']};
+  const pixels=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
+  function morale(f){
+    if(f.morale===null)return '';
+    const b=Mood.band(f);return '<span class="morale '+b.tone+'"><span class="sr-only">Morale: </span>'+pixels(FACES[b.tone])+b.name+'</span>';
+  }
+  // What it does now and what moved it lately.
+  function moralePanel(s,f){
+    const b=Mood.band(f),pay=Math.round((b.pay-1)*100),points=Math.round((f.morale-Mood.START)/E.FORM.range*E.FORM.accuracy*1000)/10;
+    const does=[Math.abs(points)>=.5?'Attacks are '+Math.abs(points)+' points '+(points>0?'more':'less')+' accurate':'No real effect in a fight',b.leaves?'will not renew a contract':pay?'asks for '+Math.abs(pay)+'% '+(pay>0?'more':'less')+' to renew':'normal wage to renew'];
+    return '<h2>Morale</h2><p>'+morale(f)+' <span class="muted">'+Math.round(f.morale)+' of 100</span></p><p class="muted">'+does.join('; ')+'.</p>'+
+      (f.promise!==null?'<p class="promise">You promised a match by week '+f.promise+'.</p>':'')+
+      (f.moraleLog.length?'<ul class="mood-log">'+f.moraleLog.map(([week,why,n])=>'<li><span>'+Mood.REASONS[why]+' <small>week '+week+'</small></span><strong class="'+(n>0?'win':'loss')+'">'+(n>0?'+':'−')+Math.abs(Math.round(n))+'</strong></li>').join('')+'</ul>':'<p class="muted">Matches, waiting and your choices move it.</p>');
+  }
 
   /* ---- Contract panel on a profile ---- */
   function contractLine(s,f){
@@ -91,5 +107,5 @@
       people.map(f=>'<button class="world-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+(f.retireWeek!==null?' · Final season':M.inTalks(s,f)?' · <b class="unmet">Renewal talks open</b>':'')+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>overall</small></span><span class="row-side"><strong>'+f.contract.wage+' dn</strong><small>a week</small></span><span class="row-side"><strong>'+f.contract.until+'</strong><small>ends</small></span></button>').join('')+
       ledger(s);
   }
-  return {stars,potential,contract,contractLine,market,school,start,coin,mood};
+  return {morale,moralePanel,stars,potential,contract,contractLine,market,school,start,coin,mood};
 });

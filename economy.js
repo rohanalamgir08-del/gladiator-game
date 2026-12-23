@@ -2,9 +2,9 @@
    player and every rival school. Works on a save; uses no randomness and no browser.
    Every number here is provisional and was tuned in long simulated careers. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'));
-  else root.Economy=factory(root.Arena,root.People);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./morale.js'));
+  else root.Economy=factory(root.Arena,root.People,root.Morale);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Mood){
   'use strict';
   const {clamp}=P;
   const RULES={
@@ -29,7 +29,7 @@
      The treasury is the school's own wealth: crowds and patrons fill it. Each year the school
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
-  const KINDS={carried:'Kept from last year',allotment:'Budget from the school',prizes:'Prize money',wages:'Wages',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
+  const KINDS={carried:'Kept from last year',allotment:'Budget from the school',prizes:'Prize money',choices:'Choices you made',wages:'Wages',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
   const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you'};
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){
@@ -125,12 +125,14 @@
   const hidden=(f,t)=>f.hiddenTraits.includes(t);
   /* Terms for the player: {years, wage, fee, until, error}. The price uses only what the
      player can see, so it never gives away hidden potential. Loyal, ambitious and restless
-     show themselves at renewal. */
+     show themselves at renewal, and so does morale. */
   function terms(s,f,years){
     const renewing=isOwn(s,f),home=s.school,year=P.yearOf(s.week),size=own(s).length;
     let pay=wage(f);
     if(renewing&&hidden(f,'loyal'))pay=Math.max(2,Math.round(pay*.8));
     if(renewing&&hidden(f,'ambitious')&&home.reputation<60)pay=Math.round(pay*1.2);
+    const mood=renewing?Mood.renewal(f):{pay:1,error:''};
+    pay=Math.max(2,Math.round(pay*mood.pay));
     const [low,high]=potential({...s,school:{}},{...f,scouted:false}),promise=f.age<=23?Math.max(0,(low+high)/2-E.overall(f)-12):0;
     let fee=Math.round((pay*(renewing?3:6)+(renewing?0:promise))*LENGTHS[years]);
     if(!renewing&&size<RULES.freeSigningBelow&&pay<=5)fee=0;
@@ -141,6 +143,7 @@
     if(f.status!=='active')error='This fighter has retired.';
     else if(f.retireWeek!==null)error='This fighter is about to retire.';
     else if(renewing&&!inTalks(s,f))error='Talks open in the last '+RULES.renewWeeks+' weeks of the contract.';
+    else if(mood.error)error=mood.error;
     else if(!renewing&&f.schoolId)error='Under contract with another school.';
     else if(renewing&&hidden(f,'restless')&&years>1)error='Will only agree to one year at a time.';
     else if(renewing?hidden(f,'ambitious')&&refusal(f,home):refusal(f,home))error=refusal(f,home);
@@ -164,10 +167,11 @@
   /* ---- Match income ---- */
   // Prize for beating an opponent; a draw pays half and a loss a quarter.
   const prize=(opponent,result='win')=>Math.round(clamp(18+(opponent.rating-START_RATING)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
-  // Famous fighters fill the seats, and happy supporters pay more.
-  const crowd=(s,f,opponent)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*(.5+s.school.fans/100)*(1+(level(s,'arena')-1)*.2));
-  function matchIncome(s,f,opponent,result){
-    const income={prize:prize(opponent,result),crowd:crowd(s,f,opponent)};
+  // Famous fighters fill the seats, happy supporters pay more, and a grudge (level 1 to 3) draws a bigger crowd.
+  const GRUDGE_CROWD=.25;
+  const crowd=(s,f,opponent,heat=0)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*(.5+s.school.fans/100)*(1+(level(s,'arena')-1)*.2)*(1+heat*GRUDGE_CROWD));
+  function matchIncome(s,f,opponent,result,heat=0){
+    const income={prize:prize(opponent,result),crowd:crowd(s,f,opponent,heat)};
     pay(s,'prizes',income.prize);pay(s,'crowd',income.crowd);
     // Winning over the last doubters is hard, and spoiled supporters take defeats badly.
     const fans=s.school.fans;
@@ -176,5 +180,5 @@
   }
   const patronage=s=>Math.round(14+s.school.reputation*.3);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,suitors,canSign,prize,crowd,matchIncome,patronage};
+    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,suitors,canSign,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });
