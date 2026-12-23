@@ -1,8 +1,8 @@
 /* School and Market screens, and the contract panel on a profile. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'));
-  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'),require('./interest.js'));
+  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView,root.Interest);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV,Interest){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const coin=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' dn';
@@ -42,8 +42,8 @@
   // Which rivals would sign a free agent, the keenest by name.
   const wanted=homes=>'Wanted by '+esc(homes[0].name)+(homes.length>1?' and '+(homes.length-1)+' more':'');
   // Three lengths side by side. Shown for free agents and during renewal talks.
-  function offers(s,f){
-    const own=C.inSchool(s,f.id),all=[1,2,3].map(n=>C.terms(s,f.id,n)),errors=all.map(t=>t.error);
+  function offers(s,f,how){
+    const own=C.inSchool(s,f.id),all=[1,2,3].map(n=>C.terms(s,f.id,n,how)),errors=all.map(t=>t.error);
     const shared=errors[0]&&errors.every(e=>e===errors[0])?errors[0]:'';
     return '<div class="terms">'+all.map(t=>'<div class="term"><strong>'+plural(t.years,'year')+'</strong><span>'+coin(t.wage)+' a week</span><span>'+(t.fee?coin(t.fee)+' to sign':'No signing fee')+'</span><small>To the end of year '+t.until+'</small>'+(t.error&&!shared?'<small class="unmet">'+esc(t.error)+'</small>':'')+'<button data-sign="'+t.years+'" '+(t.error?'disabled':'')+' aria-label="'+(own?'Renew':'Sign')+' for '+plural(t.years,'year')+'">'+(own?'Renew':'Sign')+'</button></div>').join('')+'</div>'+(shared?'<p class="unmet">'+esc(shared)+'</p>':'');
   }
@@ -53,22 +53,38 @@
     const error=C.scoutError(s,f.id);
     return '<p class="muted">Potential is an estimate, and there may be a hidden trait. Signing a fighter also reveals both.</p><button data-scout="'+esc(f.id)+'" '+(error?'disabled':'')+'>Scout · '+plural(Math.floor(s.school.reports),'report')+' left</button>'+(error?'<p class="muted">'+esc(error)+'</p>':'');
   }
-  function contract(s,f){
+  /* ---- What they think of the school ----
+     how is what the player has chosen to add: {extra, promise}, as in Career.terms. */
+  function interest(s,f,how){
+    const own=C.inSchool(s,f.id),t=C.terms(s,f.id,1,how),x=t.interest,{signs}=Interest.RULES,sure=x.total>=signs,need=t.need,offer=Interest.bid(s,f),near=E.overall(f);
+    const line=r=>'<li><span><strong>'+r.name+'</strong>'+(r.most?' <b class="most">Matters most</b>':'')+'<small>'+esc(r.text)+'.</small></span><strong class="'+(r.n>0?'win':r.n<0?'loss':'')+'">'+(r.n>0?'+':r.n<0?'−':'')+Math.abs(r.n)+'</strong></li>';
+    let html='<h3>'+(own?'Will they stay?':'Do they want to join?')+'</h3>'+(offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+coin(offer.wage)+' a week. '+(own?'They go there when the year ends, unless you agree on a new contract first.':'They sign there next week, unless you sign them first.')+'</p>':'')+
+      '<p>Interest <strong>'+x.total+'</strong> of 100. '+(sure?'<span class="win">Ready to '+(own?'renew':'sign')+'.</span>':'They '+(own?'renew':'sign')+' at '+signs+'.')+'</p><div class="meter interest" role="progressbar" aria-label="Interest" aria-valuenow="'+x.total+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+x.total+'%"></i><b style="left:'+signs+'%"></b></div><p class="muted">Everybody starts at '+Interest.RULES.starts+'. These reasons move it:</p><ul class="mood-log reasons">'+x.reasons.map(line).join('')+'</ul>';
+    if(!sure){const tip=Interest.advice(s,f,s.school,x);if(tip)html+='<p class="muted">'+esc(tip)+'</p>';}
+    if(!own&&(how.promise||!sure))html+='<label class="choice"><input type="checkbox" data-bargain="promise"'+(how.promise?' checked':'')+'> Promise a match within '+Mood.RULES.promiseWeeks+' weeks. Breaking it hurts morale badly.</label>';
+    if(need.error)return html+'<p class="unmet">'+esc(need.error)+'</p>';
+    if(!need.extra)return html;
+    const paid=C.terms(s,f.id,1,{...how,extra:true}),jealous=Interest.envious(s,f,paid.wage),left=Math.max(M.wages(s,s.school.id)-(own?f.contract.wage:0)+paid.wage,0);
+    html+='<label class="choice"><input type="checkbox" data-bargain="extra"'+(how.extra?' checked':'')+'> Pay '+coin(paid.wage)+' a week instead of '+coin(paid.usual)+' to win them over.</label>';
+    if(how.extra)html+='<div class="cost"><h4>What it costs you</h4><ul><li>Your wages rise to '+left+' of '+M.RULES.wageLimit+' dn a week until the contract ends.</li><li>'+(jealous.length?esc(jealous.map(j=>j.name).join(', '))+' earn'+(jealous.length===1?'s':'')+' less while being about as good or better. They lose morale and ask for more when they renew.':'No teammate has a reason to be jealous today. Anyone of '+(near-Interest.RULES.envy.near)+' overall or better who earns less will ask for more when they renew.')+'</li>'+(need.forced&&!own?'<li>They arrive unhappy, and will not renew until their morale is '+Interest.RULES.wonOver+'.</li>':'')+'<li>Letting them go early costs half of the wages left on the contract.</li></ul></div>';
+    return html;
+  }
+  function contract(s,f,how={}){
     const own=C.inSchool(s,f.id);
     if(f.status==='retired')return '';
     let html='<h2>Contract</h2><p>'+contractLine(s,f)+'.</p>';
     if(own){
       const talks=f.retireWeek===null&&M.inTalks(s,f);
-      html+=talks?'<p>Renewal talks are open. Without a new deal they leave when the year ends.</p>'+offers(s,f):f.retireWeek===null?'<p class="muted">Renewal talks open in week '+(P.YEAR_WEEKS-M.RULES.renewWeeks+1)+' of year '+f.contract.until+'.</p>':'';
+      html+=talks?'<p>Renewal talks are open. Without a new deal they leave when the year ends.</p>'+(f.contract.forced?'<p>They came only for the money, and renew only with a morale of '+Interest.RULES.wonOver+' or more.</p>':'')+(Interest.envies(s,f)?'<p>They ask for more because '+esc(Interest.envies(s,f).name)+' is paid so well.</p>':'')+(Interest.bid(s,f)?interest(s,f,how):'')+offers(s,f,how):f.retireWeek===null?'<p class="muted">Renewal talks open in week '+(P.YEAR_WEEKS-M.RULES.renewWeeks+1)+' of year '+f.contract.until+'.</p>':'';
     }else if(!f.schoolId){
-      const n=House.suitors(s,f);
-      html+='<p class="muted">'+(f.retireWeek!==null?'About to retire.':n.length?wanted(n)+'.':'No rival school can sign them at the moment.')+' Wages: '+M.wages(s,s.school.id)+' of '+M.RULES.wageLimit+' dn a week.</p>'+offers(s,f);
+      const n=House.suitors(s,f);if(f.retireWeek===null)html+=interest(s,f,how);
+      html+='<p class="muted">'+(f.retireWeek!==null?'About to retire.':n.length?wanted(n)+'.':'No rival school can sign them at the moment.')+' Wages: '+M.wages(s,s.school.id)+' of '+M.RULES.wageLimit+' dn a week.</p>'+offers(s,f,how);
     }
     return html+(own?'':scouting(s,f));
   }
 
   /* ---- Market ---- */
-  const GROUPS={all:['Everyone',()=>true],prospects:['Prospects (21 or younger)',f=>f.age<=21],proven:['Proven (75 or better)',f=>E.overall(f)>=75],possible:['Can sign now',(f,s)=>[1,2,3].some(n=>!C.terms(s,f.id,n).error)]};
+  const GROUPS={all:['Everyone',()=>true],willing:['Want to join you',(f,s)=>C.convinced(s,f)],persuade:['Would join for extra pay',(f,s)=>{const n=Interest.price(s,f,s.school);return n.extra>0;}],offered:['With a rival offer',(f,s)=>!!Interest.bid(s,f)],prospects:['Prospects (21 or younger)',f=>f.age<=21],proven:['Proven (75 or better)',f=>E.overall(f)>=75],possible:['Can sign now',(f,s)=>[1,2,3].some(n=>!C.terms(s,f.id,n).error)]};
   const middle=(s,f)=>M.potential(s,f).reduce((a,b)=>a+b)/2;
   const SORTS={overall:['Overall',(s,f)=>E.overall(f)],potential:['Potential',middle],wage:['Lowest wage',(s,f)=>-M.wage(f)],young:['Youngest',(s,f)=>-f.age]};
   const start=()=>({group:'all',loadout:'',sort:'overall'});
@@ -78,8 +94,8 @@
     const select=(key,label,entries)=>'<label>'+label+'<select data-market="'+key+'">'+options(entries,view[key])+'</select></label>';
     return '<p class="muted">'+coin(M.spare(s))+' free to spend after this year’s wages · wages '+M.wages(s,s.school.id)+' of '+M.RULES.wageLimit+' · '+C.roster(s).length+' of '+C.RULES.rosterMax+' places · '+plural(s.school.reports,'scouting report')+'</p><div class="filters">'+select('group','Show',Object.entries(GROUPS).map(([k,x])=>[k,x[0]]))+select('loadout','Class',[['','All classes'],...Object.entries(E.CLASSES).map(([k,c])=>[k,c.name])])+select('sort','Order by',Object.entries(SORTS).map(([k,x])=>[k,x[0]]))+'</div>'+
       (list.length?list.map(f=>{
-        const t=C.terms(s,f.id,1),n=House.suitors(s,f),blocked=M.refusal(f,s.school);
-        return '<button class="world-row market-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+' · '+total(f.record)+'</small><span class="stars">'+stars(s,f)+'</span><small class="'+(blocked?'unmet':'')+'">'+(blocked?esc(blocked):n.length?wanted(n):'No rival interest')+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>could reach<br>'+potential(s,f)+'</small></span><span class="row-side"><strong>'+t.wage+' dn</strong><small>a week<br>'+(t.fee?'+'+t.fee+' to sign':'no fee')+'</small></span></button>';
+        const t=C.terms(s,f.id,1),n=House.suitors(s,f),{interest:x,need}=t,offer=Interest.bid(s,f),blocked=x.total<Interest.RULES.signs;
+        return '<button class="world-row market-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+' · '+total(f.record)+'</small><span class="stars">'+stars(s,f)+'</span><small class="'+(blocked?'unmet':'')+'">'+'Interest '+x.total+' of '+Interest.RULES.signs+(blocked?need.error?', cannot be persuaded':', would join for '+Math.round(t.usual*(1+need.extra))+' dn':'')+'</small><small>'+(offer?'<b class="offered">'+esc(offer.home.name)+' offers '+offer.wage+' dn. Decide this week</b>':n.length?wanted(n):'No rival interest')+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>could reach<br>'+potential(s,f)+'</small></span><span class="row-side"><strong>'+t.wage+' dn</strong><small>a week<br>'+(t.fee?'+'+t.fee+' to sign':'no fee')+'</small></span></button>';
       }).join(''):'<p class="muted">Nobody matches. New prospects arrive through the year, and many contracts end when a new year begins.</p>')+
       '<p class="muted">Fees shown are for one year. Longer deals cost more to sign, but the wage stays the same as a fighter improves.</p>';
   }

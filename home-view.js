@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup,Interest){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -9,7 +9,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
   const facility=k=>Object.hasOwn(M.FACILITIES,k);
   const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
   const person=(s,f,note)=>'<button class="world-row" data-profile="'+esc(f.id)+'">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+note+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong></span></button>';
-  const goTo=(view,label,cls='')=>'<button class="'+cls+'" data-to="'+view+'">'+label+'</button>';
+  const goTo=(view,label,cls='',group='')=>'<button class="'+cls+'" data-to="'+view+'"'+(group?' data-group="'+group+'"':'')+'>'+label+'</button>';
 
   /* ---- One building ---- */
   function building(s,k){
@@ -17,11 +17,22 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
     return '<p class="level">Level '+n+' of '+M.MAX_LEVEL+'</p><p>'+x.effect(n)+'</p>'+(n>=M.MAX_LEVEL?'<p class="muted">Fully upgraded.</p>':'<p class="muted">Level '+(n+1)+': '+x.effect(n+1)+'</p><button class="primary" data-upgrade="'+k+'"'+(error?' disabled':'')+'>Upgrade for '+S.coin(M.COSTS[n+1])+'</button>'+(error?'<p class="unmet">'+esc(error)+'</p>':''));
   }
   const byPotential=(s,a,b)=>M.potential(s,b)[1]-M.potential(s,a)[1]||a.age-b.age;
+  // The tower when no free agent would come: who is closest, and what would change their mind.
+  function nobody(s){
+    const near=C.market(s).map(f=>({f,x:Interest.of(s,f,s.school)})).sort((a,b)=>b.x.total-a.x.total||E.overall(b.f)-E.overall(a.f))[0];
+    if(!near)return '<p>There are no free agents right now. New ones arrive through the year.</p>';
+    return '<p>Nobody wants to join you yet.</p><h3>Closest to saying yes</h3>'+person(s,near.f,'Interest '+near.x.total+' of '+Interest.RULES.signs)+'<p class="muted">'+esc(Interest.advice(s,near.f,s.school,near.x))+' New fighters also arrive through the year.</p>';
+  }
   const INSIDE={
     barracks:s=>'<p class="muted">'+C.places(s)+'</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join(''),
     scouts:s=>{
-      const list=C.market(s).filter(f=>!M.known(s,f)).sort((a,b)=>byPotential(s,a,b)).slice(0,LISTED);
-      return '<p>'+plural(Math.floor(s.school.reports),'scouting report')+' ready. A new one arrives every '+M.RULES.reportEvery+' weeks.</p><h3>Worth a closer look</h3>'+(list.map(f=>person(s,f,f.age+' · Could reach '+S.potential(s,f))).join('')||'<p class="muted">Every free agent is scouted.</p>')+goTo('marketView','See all free agents');
+      const all=C.willing(s).map(f=>({f,block:C.terms(s,f.id,1).error})).sort((a,b)=>!!a.block-!!b.block||byPotential(s,a.f,b.f)),list=all.slice(0,LISTED);
+      if(!list.length)return nobody(s)+goTo('marketView','See all free agents');
+      const shared=list.every(x=>x.block&&x.block===list[0].block)?list[0].block:''; // One reason for everybody is said once.
+      return '<p>'+(all.length===1?'1 free agent wants':all.length+' free agents want')+' to join you.'+(all.some(x=>x.block)&&!shared?' You can sign '+all.filter(x=>!x.block).length+' of them now.':'')+'</p>'+(shared?'<p class="unmet">'+esc(shared)+'</p>':'')+
+        list.map(({f,block})=>person(s,f,E.CLASSES[f.loadout].name+' · '+f.age+' · '+M.wage(f)+' dn a week</small><small>'+(M.known(s,f)?'Can reach ':'Could reach ')+S.potential(s,f)+(block&&!shared?'</small><small class="unmet">'+esc(block):''))).join('')+
+        (all.length>LISTED?goTo('marketView','See all '+all.length,'','willing'):'')+
+        '<p class="muted">'+(s.school.reports>=1?plural(Math.floor(s.school.reports),'scouting report')+' to use. Open a fighter to spend one and learn exactly how good they can become.':'No scouting reports left. A new one arrives every '+M.RULES.reportEvery+' weeks.')+'</p>';
     },
     gate:s=>{
       const list=signable(s).slice(0,LISTED);
@@ -97,4 +108,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,featured,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,TournamentView,CupView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,TournamentView,CupView,Interest);
