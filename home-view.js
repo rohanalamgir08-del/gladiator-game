@@ -57,30 +57,35 @@ const HomeView=(function(E,M,C,S,A,Mood){
   }
   function week(s){
     const due=C.due(s);
-    return dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>No match is booked for this week.</p>'+goTo('calendarView','Choose a match','primary'))+tasks(s);
+    return dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match','primary'))+tasks(s);
   }
   // The strip under the scene on a phone, where the panel is closed at first.
   function strip(s){
     const [b]=C.due(s),name=id=>esc(C.fighter(s,id).name.split(' ')[0]);
-    return '<button data-week><small>This week'+(C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('calendarView','Choose a match','primary'));
+    return '<button data-week><small>This week'+(C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('calendarView','Choose a match','primary'));
   }
   const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>'<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(facility(k)?' <b aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+'</button>').join('');
 
+  // The week sets the time of day: morning to plan, dusk once a match is waiting, night when the week's matches are done.
+  const time=s=>C.due(s).length?'dusk':s.bookings.some(b=>b.week===s.week&&b.status==='completed')?'night':'day';
+  // Fights are held at dusk. The last one of the week ends at night.
+  const fightTime=(s,over)=>over&&time(s)==='night'?'night':'dusk';
+
   /* ---- The drawing ----
-     Eight frames, each drawn once per size and level, then repeated while the scene is on screen. */
-  function scene(canvas,levels,placed){
+     Eight frames, each drawn once per size, level and time of day, then repeated while the scene is on screen. */
+  function scene(canvas,levels,hour,placed){
     const box=canvas.parentElement,FRAMES=8,still=matchMedia('(prefers-reduced-motion: reduce)');
     let frames=[],at=0,key='',size=null,timer=null;
     function draw(){
       const {clientWidth:w,clientHeight:h}=box;if(!w||!h)return;
-      const unit=w<700?2:3,W=Math.ceil(w/unit),H=Math.ceil(h/unit),now=[W,H,...Object.values(levels())].join();
+      const unit=w<700?2:3,W=Math.ceil(w/unit),H=Math.ceil(h/unit),now=[W,H,hour(),...Object.values(levels())].join();
       if(now!==key){key=now;frames=[];size=[W,H];canvas.style.width=W*unit+'px';canvas.style.height=H*unit+'px';}
-      if(!frames[at]){const x=A.school(...size,at,levels());frames[at]=x.p;placed(x.spots);}
+      if(!frames[at]){const x=A.school(...size,at,levels(),hour());frames[at]=x.p;placed(x.spots);}
       frames[at].to(canvas);
     }
     const tick=()=>{if(document.hidden||still.matches)return;at=(at+1)%FRAMES;draw();};
     new ResizeObserver(draw).observe(box);
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
-  return {place,week,strip,signs,scene};
+  return {place,week,strip,signs,time,fightTime,scene};
 })(Arena,Economy,Career,SchoolView,Art,Morale);
