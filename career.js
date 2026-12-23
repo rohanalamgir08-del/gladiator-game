@@ -185,7 +185,7 @@
     openAccounts(s);
     for(const [id,f] of Object.entries(old.fighters)){
       const a=s.fighters[id]=normalize({...f,birthWeek:birthWeek(id),region:RENAMED[f.region]||f.region});
-      P.revalue(a);a.potential=Math.max(a.potential,E.overall(a)); // Potential now limits growth, so it can never be below what was already reached.
+      P.revalue(a);a.potential=a.born=Math.max(a.potential,E.overall(a)); // Potential now limits growth, so it can never be below what was already reached.
       if(P.bouts(a))a.seasons=[[null,a.record.win,a.record.loss,a.record.draw,E.overall(a)]];
     }
     // Known meetings and recent results come from the stored matches.
@@ -269,7 +269,7 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos'];
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos'];
   const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
@@ -584,7 +584,7 @@
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
     const own=entry(s,b.fighterId),heat=grudge(s,b),seats=crowdHeat(s,b),mood=s.school.fans,foe=entry(s,b.opponentId).schoolId,met=[...own.met[b.opponentId]||[0,0,0]];
-    const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
+    const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},could=own.potential,outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
     // The prize is the one shown on the calendar, from before the result moved the rankings.
     const income=M.matchIncome(s,own,before,outcome,seats,Ring.prize(b,before,outcome),Ring.level(b).crowd);
     [[own,outcome],[rival,P.inverse(outcome)]].forEach(([f,result])=>{f.popularity=Math.min(100,f.popularity+heat+Ring.fame(b,result));});
@@ -608,7 +608,7 @@
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
-    return {outcome,earned,row,income,heat,grew,promoted,title,tour,cup,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    return {outcome,earned,row,income,heat,grew,moved:own.potential-could,promoted,title,tour,cup,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   function titleResult(s,b,match){
     const winner=match.winner===null?null:match.sides[match.winner].fighter.id===s.titles[b.title].bout.a?'a':'b',r=Belt.decide(s,b.title,winner);
