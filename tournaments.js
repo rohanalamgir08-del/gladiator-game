@@ -123,7 +123,7 @@
     const own=[bout.a,bout.b].filter(id=>isOwn(s,id)),round=t.rounds.length-1,lost=bout.winner===bout.a?bout.b:bout.a,w=s.fighters[bout.winner];
     if(round===2){
       t.winner=w.id;s.tours.past.unshift([t.year,key,w.id,w.schoolId,lost]);
-      w.popularity=Math.min(100,w.popularity+RULES.fame);
+      w.popularity=Math.min(100,w.popularity+RULES.fame);M.honour(s,w,'tournament',key==='imperial');
       const home=w.schoolId===s.school.id?s.school:s.schools[w.schoolId];if(home)home.reputation=P.clamp(home.reputation+RULES.reputation,0,100);
       const title=prizeTitle(key),shot=title&&s.titles[title].holder!==w.id&&w.status==='active';if(shot)s.titles[title].shot=w.id;
       lines.push({text:w.name+' wins the '+name(key)+(shot?' and earns the next match for the '+Belt.name(title):'')+'.',ids:[w.id,lost]});

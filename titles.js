@@ -150,10 +150,10 @@
   function decide(s,k,winner){
     const t=s.titles[k],b=t.bout,win=winner&&b[winner],lose=winner&&b[winner==='a'?'b':'a'],lines=[];let changed=false;
     t.bout=null;t.refused=false;
-    if(t.holder&&(!winner||win===t.holder)){t.defenses++;const x=s.fighters[t.holder];lines.push({text:x.name+(winner?' defends the ':' keeps the ')+name(k)+(winner?' against ':' after a draw with ')+s.fighters[t.holder===b.a?b.b:b.a].name+'.',ids:[b.a,b.b]});}
+    if(t.holder&&(!winner||win===t.holder)){t.defenses++;const x=s.fighters[t.holder];if(winner)M.honour(s,x,'defense',k===GRAND);lines.push({text:x.name+(winner?' defends the ':' keeps the ')+name(k)+(winner?' against ':' after a draw with ')+s.fighters[t.holder===b.a?b.b:b.a].name+'.',ids:[b.a,b.b]});}
     else if(winner){
       const old=t.holder&&s.fighters[t.holder];endReign(s,k,'lost');
-      Object.assign(t,{holder:win,since:s.week,defenses:0});changed=true;
+      Object.assign(t,{holder:win,since:s.week,defenses:0});changed=true;M.honour(s,s.fighters[win],'title',k===GRAND);
       lines.push({text:s.fighters[win].name+' is the new '+champion(k)+(old?', beating '+old.name:'')+'.',ids:[b.a,b.b]});
     }else lines.push({text:both(s,b)+' draw, and the '+name(k)+' stays vacant.',ids:[b.a,b.b]});
     for(const id of winner?[lose]:[b.a,b.b].filter(id=>id!==t.holder))s.fighters[id].titleWait=RULES.winsBack;

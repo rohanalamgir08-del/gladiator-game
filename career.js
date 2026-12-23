@@ -69,11 +69,13 @@
     for(let i=0;i<8;i++){
       const next=fresh.map(f=>{
         let n=0,sum=0;
-        for(const [id,m] of Object.entries(f.met)){const k=m[0]+m[1]+m[2];n+=k;sum+=k*s.fighters[id].rating+(m[0]-m[1])*300;}
+        for(const [id,m] of Object.entries(f.met)){const k=m[0]+m[1]+m[2];n+=k;sum+=k*s.fighters[id].rating+(m[0]-m[1])*1300;}
         return Math.round((sum+M.START_RATING*6)/(n+6));
       });
       fresh.forEach((f,i)=>{f.rating=next[i];});
     }
+    for(const f of people){M.estimateLine(f);f.peakElo??=f.rating;}
+    s.elo=1;
     for(const f of people)if(f.status==='active'&&!f.schoolId)f.freeSince??=s.week;
     const signed=people.filter(f=>f.status==='active'&&f.schoolId&&!f.contract),mine=signed.filter(f=>f.schoolId===s.school.id);
     for(const f of signed)f.contract={wage:M.wage(f),until:year+W.between(s,0,2)};
@@ -223,6 +225,8 @@
       check(s.titles===undefined||isObject(s.titles)&&Belt.KEYS.every(k=>isObject(s.titles[k])&&Array.isArray(s.titles[k].reigns)&&(s.titles[k].holder===null||Object.hasOwn(s.fighters,s.titles[k].holder))));
       check(s.tours===undefined||isObject(s.tours)&&Array.isArray(s.tours.now)&&Array.isArray(s.tours.past)&&s.tours.now.every(t=>isObject(t)&&Array.isArray(t.field)&&Array.isArray(t.rounds)&&t.field.every(id=>Object.hasOwn(s.fighters,id))));
       check(s.cup===undefined||isObject(s.cup)&&Array.isArray(s.cup.past)&&(s.cup.now===null||isObject(s.cup.now)&&Array.isArray(s.cup.now.rounds)&&s.cup.now.rounds.flat().every(t=>isObject(t)&&W.school(s,t.a)&&W.school(s,t.b)&&Array.isArray(t.bouts)&&Array.isArray(t.teams)&&t.teams.every(x=>x===null||Array.isArray(x)&&x.every(id=>id===null||Object.hasOwn(s.fighters,id))))));
+      // Saves from before Elo had its present scale.
+      if(!s.elo)for(const f of everyone(s))M.widen(f);
       if(settleIn(s))fillOffers(s);
       return s;
     }
@@ -251,7 +255,12 @@
     }
     check([...s.offers.map(o=>o.opponentId),...s.bookings.flatMap(b=>[b.fighterId,b.opponentId])].every(id=>Object.hasOwn(s.fighters,id)));
   }
-  const persist=(s,storage)=>storage.setItem(SAVE,JSON.stringify(s));
+  // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
+  // have is left out, and P.normalize fills it in again.
+  const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos'];
+  const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];return [id,x];}))});
+  const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   /* ---- Joining and leaving ---- */
   // Put a new person into the world. They start unattached; use join to bring them into the school.

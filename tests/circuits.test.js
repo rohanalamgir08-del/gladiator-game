@@ -4,7 +4,7 @@ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(
 const play=(s,id,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,id),()=>.4));if(winner!==undefined)m.winner=winner;return C.complete(s,id,m);};
 const at=(s,circuit,week)=>C.offers(s).find(o=>o.circuit===circuit&&(week===undefined||o.week===week));
 // Gives a fighter a record that adds up, a high overall, and enough points to lead the rankings.
-const proven=(s,id,wins)=>{const f=s.fighters[id];f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.rating=2000;for(const k in f.attrs)f.attrs[k]=80;f.peak=80;return f;};
+const proven=(s,id,wins)=>{const f=s.fighters[id];f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.rating=f.peakElo=3500;f.elos=[3500];for(const k in f.attrs)f.attrs[k]=80;f.peak=80;return f;};
 
 test('every week each region holds a local event, and all levels are held somewhere',()=>{
   const s=fresh(),towns=Object.fromEntries(D.REGIONS.map(r=>[r.id,r.towns]));
@@ -52,7 +52,7 @@ test('higher circuits pay more, and the event decides the reward',()=>{
   const s=fresh(),foe=C.rivals(s)[0],pay=n=>Ring.prize({circuit:n},foe);
   assert(pay(0)<pay(1)&&pay(1)<pay(2)&&pay(2)<pay(3));assert.equal(pay(Ring.EXHIBITION),M.prize(foe));
   proven(s,'cassian',28);Ring.review(s,[s.fighters.cassian]);const o=at(s,3,1),f=s.fighters.cassian,g=s.fighters[o.opponentId];f.traits=[];g.traits=[];
-  f.rating=1100;const fame=[f.popularity,g.popularity],expected=Ring.prize(o,g),money=s.school.money,points=[f.rating,g.rating];C.book(s,'cassian',o.id);const r=play(s,o.id,0);
+  f.rating=1930;const fame=[f.popularity,g.popularity],expected=Ring.prize(o,g),money=s.school.money,points=[f.rating,g.rating];C.book(s,'cassian',o.id);const r=play(s,o.id,0);
   assert.equal(r.income.prize,expected);assert.equal(s.school.money,money+expected);assert.equal(f.popularity,Math.min(100,fame[0]+3+Ring.LEVELS[3].fame+r.heat));
   assert(f.rating>=points[0]&&g.rating<points[1]);assert.equal(s.history[0].circuit,3);assert.equal(s.history[0].venue,'Imperial Arena');assert.equal(s.history[0].region,'Aurelia');
 });

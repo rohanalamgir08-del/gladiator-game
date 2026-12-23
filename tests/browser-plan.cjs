@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.clock.install();
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page,3);
  // The strongest opponent of the week, so the match lasts long enough to look at.
- const id=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem(Career.SAVE))||Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
+ const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
  await openView.enter(page,id,'cassian');await openView(page,'calendarView');
  // Leaving before the match starts keeps the booking.
  await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-back]').click();assert.equal(await page.locator('#calendar [data-play="'+id+'"]').count(),1);

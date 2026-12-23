@@ -7,14 +7,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const text=()=>page.locator('#homeInfo').textContent();
  // Loads the career after a change to it, and opens the tower.
  const tower=async(name,change)=>{
-  await page.evaluate(change=>{const s=JSON.parse(localStorage.getItem(Career.SAVE));new Function('s',change)(s);localStorage.setItem(Career.SAVE,JSON.stringify(s));},change);
+  await page.evaluate(change=>{const s=Career.load(localStorage);new Function('s',change)(s);localStorage.setItem(Career.SAVE,JSON.stringify(s));},change);
   await page.reload();await page.locator('#signs [data-place=scouts]').click();await page.locator('#homeInfo h2').waitFor({state:'visible'});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' is too wide');
   if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'tower-'+name+'.png')});
   if(process.env.SHOTS)await page.locator('#homeInfo').screenshot({path:path.join(process.env.SHOTS,'panel-'+name+'.png')});
  };
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
- const willing=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.getItem(Career.SAVE));return Career.willing(s).map(f=>f.id);});
+ const willing=()=>page.evaluate(()=>{const s=Career.load(localStorage);return Career.willing(s).map(f=>f.id);});
  await tower('normal','');const ids=await willing(),shown=await page.locator('#homeInfo [data-profile]').evaluateAll(list=>list.map(b=>b.dataset.profile));
  assert.equal(shown.length,5);assert(shown.every(id=>ids.includes(id)));assert((await text()).includes(ids.length+' free agents want to join you'));
  await page.locator('#homeInfo [data-group=willing]').click();assert.equal(await page.locator('[data-market=group]').inputValue(),'willing');assert.equal(await page.locator('#market .market-row').count(),ids.length);

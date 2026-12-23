@@ -76,29 +76,70 @@
   }
   const soonerChance=s=>(level(s,'medical')-1)*.15;
 
-  /* ---- Rankings: points move with results and with who they were against ---- */
-  const START_RATING=1000,RANKED_BOUTS=5;
+  /* ---- Rankings: Elo (f.rating) moves with results and with who they were against ---- */
+  const START_RATING=1500,RANKED_BOUTS=5;
+  /* spread   points of difference that make the stronger fighter a ten to one favourite
+     step     the most a match can move; first is for new fighters, who find their level faster
+     fade     share of the distance from the start that is lost every year, so old results count for less
+     idle     lost every week by a fighter who has not competed for eight
+     earned   added for what a fighter wins on top of the match itself: [any class, the grand or Imperial one];
+              less the higher they stand already, and nothing from most on */
+  const ELO={spread:900,step:72,first:120,early:10,fade:.05,idle:8,earned:{title:[200,240],defense:[100,140],tournament:[100,140]},most:2700};
+  // With these, a class champion stands at about 2,200, a contender at 1,700 to 2,100 and the best of an age at 2,600.
   const expected=(a,b,scale)=>1/(1+10**((b-a)/scale));
+  // Every change goes through here, so the best a fighter has stood is never missed.
+  function moveElo(f,by){f.rating+=by;f.peakElo=Math.max(f.peakElo??f.rating,f.rating);}
   function rate(a,b,winner){
-    const score=winner===null?.5:winner===0?1:0,surprise=score-expected(a.rating,b.rating,400);
-    const step=f=>P.bouts(f)<=10?40:24; // New fighters find their level faster.
-    const [up,down]=[Math.round(step(a)*surprise),Math.round(step(b)*surprise)];
-    a.rating+=up;b.rating-=down;
+    const score=winner===null?.5:winner===0?1:0,surprise=score-expected(a.rating,b.rating,ELO.spread);
+    const step=f=>P.bouts(f)<=ELO.early?ELO.first:ELO.step;
+    const moved=[Math.round(step(a)*surprise),-Math.round(step(b)*surprise)];
+    [a,b].forEach((f,i)=>{moveElo(f,moved[i]);f.elos.push(f.rating);f.recent[0]?.push(moved[i]||0);});
   }
-  // Old results count for less every year.
-  const fadeRating=f=>{f.rating=Math.round(f.rating+(START_RATING-f.rating)*.08);};
+  // A title, a defense or a tournament win, on top of the match that has just decided it.
+  function honour(s,f,kind,top){
+    const by=Math.round(ELO.earned[kind][top?1:0]*clamp((ELO.most-f.rating)/(ELO.most-START_RATING),0,1));moveElo(f,by);
+    if(f.recent[0]?.[0]===s.week&&f.recent[0].length>5){f.recent[0][5]+=by;f.elos[f.elos.length-1]=f.rating;}
+  }
+  const fadeRating=f=>{f.rating=Math.round(f.rating+(START_RATING-f.rating)*ELO.fade);};
   // A fighter who stops competing slips down the rankings.
-  const fadeIdle=(s,f)=>{if(f.rating>START_RATING&&f.recent.length&&f.recent[0][0]<s.week-8)f.rating=Math.max(START_RATING,f.rating-4);};
+  const fadeIdle=(s,f)=>{if(f.rating>START_RATING&&f.recent.length&&f.recent[0][0]<s.week-8)f.rating=Math.max(START_RATING,f.rating-ELO.idle);};
+  /* Prizes and wages were set for a narrower scale. merit brings Elo back to it (0 for a beginner, about 200
+     for a champion), so that bigger numbers for the player do not mean bigger bills. */
+  const MERIT=4.3,merit=f=>(f.rating-START_RATING)/MERIT;
+  /* ---- Careers from before the wider scale, or from before Elo was kept over time ---- */
+  // A line for a fighter whose matches were not followed: every season pulls towards how good its results
+  // were, and the whole is then tilted to end at the Elo they really have.
+  const AVERAGE=1600;
+  function estimateLine(f){
+    if(f.elos.length||!P.bouts(f))return;
+    let elo=START_RATING;
+    const line=f.seasons.filter(x=>x[1]+x[2]+x[3]).map(([,w,l,d])=>elo+=(AVERAGE+ELO.spread*Math.log10((w+d/2+1)/(l+d/2+1))-elo)*Math.min(.6,(w+l+d)*.08));
+    const off=f.rating-elo;
+    f.elos=line.map((x,i)=>Math.round(clamp(x+off*(i+1)/line.length,500,Math.max(ELO.most,f.rating))));
+    f.peakElo=Math.max(START_RATING,f.rating,...f.elos);
+  }
+  // From the old scale, which began at 1,000. The order stays, and so do prizes and wages.
+  function widen(f){if(f.rating!==null)f.rating=Math.round(START_RATING+(f.rating-1000)*MERIT);for(const r of f.recent)r.length=Math.min(5,r.length);}
+
   const isRanked=(s,f)=>f.status==='active'&&P.bouts(f)>=RANKED_BOUTS&&f.recent.length>0&&f.recent[0][0]>s.week-P.YEAR_WEEKS;
   // One score, many lists: pass a test to rank only a class or a region.
   const rankings=(s,only=()=>true)=>Object.values(s.fighters).filter(f=>isRanked(s,f)&&only(f)).sort((a,b)=>b.rating-a.rating||b.record.win-a.record.win);
   const rank=(s,f,only)=>rankings(s,only).findIndex(x=>x.id===f.id)+1; // 0 means unranked.
 
+  // A school's Elo is the average of its best fighters, and only for show. An empty place counts as a beginner.
+  const TEAM=5;
+  const best=(s,home)=>Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId===home.id).sort((a,b)=>b.rating-a.rating).slice(0,TEAM);
+  const schoolElo=(s,home)=>{const list=best(s,home);return Math.round((list.reduce((a,f)=>a+f.rating,0)+(TEAM-list.length)*START_RATING)/TEAM);};
+  function schoolRankings(s){
+    const elo=new Map([s.school,...Object.values(s.schools)].map(h=>[h,schoolElo(s,h)]));
+    return [...elo.keys()].sort((a,b)=>elo.get(b)-elo.get(a)||b.reputation-a.reputation);
+  }
+
   /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
   // fighters are the two who met: beating somebody much weaker impresses nobody.
   const REPUTATION={match:.8,fighters:.6};
   function shiftReputation(a,b,winner,fighters){
-    const byName=expected(a.reputation,b.reputation,50),byRank=fighters?expected(fighters[0].rating,fighters[1].rating,400):byName;
+    const byName=expected(a.reputation,b.reputation,50),byRank=fighters?expected(fighters[0].rating,fighters[1].rating,ELO.spread):byName;
     const score=winner===null?.5:winner===0?1:0,change=REPUTATION.match*(score-(byRank*REPUTATION.fighters+byName*(1-REPUTATION.fighters)));
     a.reputation=clamp(a.reputation+change,0,100);b.reputation=clamp(b.reputation-change,0,100);
   }
@@ -118,7 +159,7 @@
   const wages=(s,id)=>Object.values(s.fighters).reduce((a,f)=>a+(f.status==='active'&&f.schoolId===id&&f.contract?f.contract.wage:0),0);
   // The going weekly wage. Better, better known and higher ranked fighters ask for more.
   function wage(f){
-    const fame=1+f.popularity/250,standing=1+clamp((f.rating-1100)/1000,0,.35);
+    const fame=1+f.popularity/250,standing=1+clamp((merit(f)-100)/1000,0,.35);
     return Math.max(2,Math.round(4*Math.exp((E.overall(f)-60)*.075)*fame*standing));
   }
   // Reputation a school needs before this fighter listens.
@@ -165,7 +206,7 @@
   }
   /* ---- Match income ---- */
   // Prize for beating an opponent; a draw pays half and a loss a quarter.
-  const prize=(opponent,result='win')=>Math.round(clamp(18+(opponent.rating-START_RATING)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
+  const prize=(opponent,result='win')=>Math.round(clamp(18+merit(opponent)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
   // Famous fighters fill the seats, happy supporters pay more, and a grudge (level 1 to 3) draws a bigger crowd.
   const GRUDGE_CROWD=.25;
   const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*draw*(.5+s.school.fans/100)*(1+(level(s,'arena')-1)*.2)*(1+heat*GRUDGE_CROWD));
@@ -179,6 +220,6 @@
     return income;
   }
   const patronage=s=>Math.round(14+s.school.reputation*.3);
-  return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+  return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
+    rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });
