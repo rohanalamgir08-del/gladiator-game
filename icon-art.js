@@ -24,6 +24,11 @@ iq:['............','.bbbbbbbbbb.','.oaaaaaaaao.','..acccccca..','..aaaaaaaa..','
 counter:['............','...gggggg...','..gggggggg..','.gg......gg.','.gg......gg.','g.......gggg','.........gg.','ss..........','.sss....mm..','...sssmmm...','.....mm.....','............'],
 tire:['.....w......','.....w......','....www.....','....www.....','...wwwww....','..wwwwwww...','.wwawwwwww..','.wwawwwwww..','.wwaawwwww..','..wwwwwww...','...wwwww....','............'],
 fall:['............','...........r','.........rrr','..........r.','.bb.........','.bb..bb.....','....bbbb.bb.','bbbbbbbbbbbb','cccccccccccc','............','.o..oo..o.o.','............'],
+crown:['............','.g...gg...g.','.gg..gg..gg.','.ggg.gg.ggg.','.gggggggggg.','.gagggggggg.','.ggrggwwgrg.','.gggggggggg.','.oooooooooo.','............','............','............'],
+cup:['.gggggggggg.','gggaggggggog','g.gaggggog.g','g.gaggggog.g','.ggaggggogg.','...gagggo...','....gggo....','.....go.....','.....go.....','....gggo....','...gggggo...','...oooooo...'],
+banner:['.cccccccccc.','..rrrrrrrr..','..rrrggrrr..','..rrggggrr..','..rrrggrrr..','..rrrggrrr..','..rrggggrr..','..rrrrrrrr..','..rrrrrrrr..','..rrr..rrr..','..rr....rr..','..r......r..'],
+scroll:['............','.bbbbbbbbb..','.oaaaaaaaab.','..aaaaaaaa..','..acccccaa..','..aaaaaaaa..','..acccccca..','..aaaaaaaa..','..accccaaa..','..aaaaaaaao.','..bbbbbbbbb.','............'],
+heal:['............','....rrrr....','....rrrr....','....rrrr....','.rrrrrrrrrr.','.raarrrrrrr.','.rrrrrrrrrr.','.rrrrrrrrrr.','....rrrr....','....rrrr....','....rrrr....','............'],
 lock:['...bbbbbb...','..bb....bb..','..bb....bb..','..bb....bb..','.gggggggggg.','.gggggggggg.','.ggggkkgggg.','.ggggkkgggg.','.gggggkgggg.','.gggggkgggg.','.oooooooooo.','............']
 };
 const memo={};

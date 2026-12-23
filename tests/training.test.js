@@ -77,10 +77,10 @@ test('every training screen shows real prices and escapes names',()=>{
   const s=fresh(),f=give(s,'cassian',50);f.name='<b>&';C.setGoal(s,'cassian','press');
   const list=C.roster(s);
   assert(V.render(list,V.start()).includes('Goal: Learn Shield Press'));
-  for(const x of list)for(const tab of ['attributes','weapons','combat'])for(const look of ['tree','cards']){
+  for(const x of list)for(const tab of ['attributes','weapons','combat']){
     const nodes=tab==='attributes'?[null,...Object.keys(E.ATTRS).map(k=>'attribute:'+k)]:[null,...V.columns(x,tab).flatMap(c=>['skill:'+c.skill,...c.techniques.map(t=>'technique:'+t.id)])];
     for(const node of nodes){
-      const html=V.render(list,{...V.start(),fighter:x.id,node,look});assert(!/undefined|NaN|Infinity|<b>&/.test(html),x.name+' '+tab+' '+node);
+      const html=V.render(list,{...V.start(),fighter:x.id,node});assert(!/undefined|NaN|Infinity|<b>&/.test(html),x.name+' '+tab+' '+node);
       if(node){const step=node.split(':'),q=T.quote(x,...step);assert.equal(html.includes('data-train="'+node+'"'),!q.error);if(!q.error)assert(html.includes('>'+cost(x,...step)+' XP<'));}
     }
   }

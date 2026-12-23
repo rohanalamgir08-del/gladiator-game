@@ -1,0 +1,30 @@
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),C=require('../career'),B=require('../titles'),T=require('../tournaments'),F=require('../fights-view'),V=require('../events-view');
+const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),bad=/undefined|NaN|\bnull\b|\[object/;
+test('a week lists its matches, who is free and who is resting, each fighter once',()=>{
+  const s=fresh();s.fighters.vira.readyWeek=3;C.book(s,'cassian','1-0');
+  const html=F.page(s,F.start());assert(!bad.test(html));
+  assert.equal(html.match(/class="fight-card"/g).length,1);assert(html.includes('data-play="1-0"'));
+  assert(!html.includes('data-pick="cassian"'));assert(html.includes('data-pick="tavia"'));
+  assert(!html.includes('data-pick="vira"'));assert(html.includes('Back in 2 weeks'));
+  assert(F.page(s,{...F.start(),week:3}).includes('data-pick="vira"'));
+});
+test('the opponents offered are exactly the ones that can be booked',()=>{
+  const s=fresh();C.book(s,'cassian','1-0');
+  for(const f of C.roster(s))for(let w=1;w<=4;w++){
+    const ids=[...F.picker(s,f.id,w).matchAll(/data-book="([^"]+)"/g)].map(m=>m[1]).sort();
+    assert.deepEqual(ids,C.offers(s).filter(o=>o.week===w&&!C.eligibility(s,f.id,o)).map(o=>o.id).sort());
+  }
+  assert.match(F.picker(s,'cassian',2),/also has a match in week 1/);
+  s.fighters[s.offers[1].opponentId].name='<b>&';assert(!F.picker(s,'tavia',1).includes('<b>&'));
+});
+test('coming events are in order and name title offers, tournaments, the Cup, contracts and farewells',()=>{
+  const s=fresh();s.week=14;s.fighters.maro.retireWeek=20;
+  for(const f of C.roster(s))f.contract.until=f.id==='lyra'?P.yearOf(14):P.yearOf(14)+3;
+  s.titles.bulwark.bout={week:17,a:s.titles.bulwark.holder||C.rivals(s)[0].id,b:'cassian',vacant:false,answer:'asked',moved:0,at:B.place(s,'bulwark',17)};
+  const list=V.ahead(s),html=V.page(s);assert(!bad.test(html));
+  assert.deepEqual(list.map(x=>x.week),list.map(x=>x.week).sort((a,b)=>a-b));
+  const of=title=>list.find(x=>x.title.startsWith(title));
+  assert.equal(of('Title match offered').week,17);assert.equal(of('1 contract ending').week,25);assert.equal(of('Last matches').week,20);
+  assert.equal(of('Tournament places').week,T.nextDraw(s));
+  assert(V.short(s).match(/class="coming-row"/g).length<=3);
+});

@@ -45,8 +45,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
    for(let i=0;i<8;i++){
-     for(const tab of await page.locator('[data-look=tree]').click().then(()=>page.locator('[data-branch]').evaluateAll(list=>[...list.map(b=>b.dataset.branch),'cards']))){
-       if(tab==='cards'){await page.locator('[data-look=cards]').click();await page.locator('.up-all summary').click();}else await branch(tab);
+     for(const tab of await page.locator('[data-branch]').evaluateAll(list=>list.map(b=>b.dataset.branch))){
+       await branch(tab);
        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+tab);
        assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#trainingView button, #trainingView button strong')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText)),[],width+' clipped text in '+tab);
      }

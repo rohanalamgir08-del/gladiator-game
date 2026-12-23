@@ -15,12 +15,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const drawn=()=>page.locator('#tourScene canvas').evaluate(c=>new Set(c.getContext('2d').getImageData(0,0,c.width,c.height).data).size);assert(await drawn()>20);
  // The board shows one tournament at a time, and rows lead to the right one.
  await page.locator('#toursView .cups [data-tour=imperial]').click();assert.match(await text('#toursView .board-head'),/Imperial Tournament/);await page.locator('.entries .in',{hasText:'Tavia Soren'}).locator('[data-tour]').click();assert.match(await text('#toursView .board-head'),/Grand Tournament/);
- await page.locator('.entries .near [data-find]').first().click();assert(await page.locator('#mapView').isVisible());await openView(page,'toursView');
+ await page.locator('.entries .near [data-find]').first().click();assert(await page.locator('#calendarView').isVisible());if(await page.locator('#picker').isVisible())await page.keyboard.press('Escape');await openView(page,'toursView');
  await page.locator('#advance').click();
  await openView(page,'toursView');assert.match(await text('#toursView .tour-lead'),/week 11, in 3 weeks[^]*Cassian Vale is up next[^]*against/);assert.match(await text('#toursView .season .next'),/Quarterfinals/);
  assert.equal(await page.locator('#toursView .bracket .on .pair').count(),4);await page.locator('#toursView [data-round="1"]').click();assert.match(await text('#toursView .bracket .on'),/Semifinals[^]*Week 13[^]*Vale or /);await page.locator('#toursView [data-round="0"]').click();await shot('u-draw','#toursView .board');
  await page.locator('#toursView .tour-lead [data-train]').click();assert(await page.locator('#trainingView').isVisible());
- await openView(page,'homeView');await page.locator('[data-week]').click();await page.locator('#homeInfo .tour-note').waitFor();assert.match(await text('#homeInfo .tour-note'),/Cassian Vale[^]*quarterfinal in week 11/);await shot('u-note','#homeInfo .tour-note');await page.locator('#homeInfo .tour-note [data-to]').click();assert(await page.locator('#toursView').isVisible());
+ await openView(page,'homeView');await page.locator('[data-week]').click();await page.locator('#homeInfo .coming-short').waitFor();assert.match(await text('#homeInfo .coming-short'),/Tournament quarterfinal[^]*Cassian against[^]*3 weeks/);await shot('u-note','#homeInfo .coming-short');await page.locator('#homeInfo .coming-short [data-to=toursView]').first().click();assert(await page.locator('#toursView').isVisible());
  for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});for(const view of ['toursView','calendarView']){await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}}
  await openView(page,'toursView');assert.equal(await page.locator('#toursView .bracket section:visible').count(),3);await shot('u-wide','#toursView .board');await page.setViewportSize({width:390,height:844});
  // Withdrawing passes the place on.
@@ -32,7 +32,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   if(!led){await openView(page,'toursView');const go=page.locator('#toursView .tour-lead [data-sim]');if(await go.count()){assert.match(await text('#toursView .tour-lead'),/fights now[^]*Plan and watch the match/);await shot('u-now');await page.locator('#toursView .tour-lead [data-play]').click();await page.locator('[data-back]').click();assert(await page.locator('#toursView').isVisible());led=true;}}
   await openView(page,'calendarView');const now=page.locator('#calendar [data-sim]').first();
   if(await now.count()){
-   if(!reports){assert.match(await text('#calendar .opportunity'),/Tournament[^]*Quarterfinal of the[^]*Withdraw/);await shot('u-booked');}
+   if(!reports){assert.match(await text('#calendar .fight-card'),/Tournament[^]*Quarterfinal of the[^]*Withdraw/);await shot('u-booked');}
    await now.click();assert.match(await text('#result .promoted'),/decided|won/);assert.match(await page.locator('#matchPlace').textContent(),/FINAL|QUARTERFINAL/);if(!reports++)await shot('u-result','#result');await page.locator('#back').click();assert(await page.locator('#toursView').isVisible());
   }else await page.locator('#advance').click();
  }

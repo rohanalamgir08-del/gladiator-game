@@ -1,5 +1,5 @@
-/* Training screens: the whole roster at a glance, then one fighter's upgrades, in two
-   looks to compare. Builds HTML only; game.js wires the buttons. */
+/* Training screens: the whole roster at a glance, then one fighter's upgrades, as a
+   tree of pictures. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'));
   else root.TrainingView=factory(root.Arena,root.Development,Art,IconArt);
@@ -8,10 +8,12 @@
   // What each number does in a match, in plain words. Keep in step with engine.js.
   const ATTRIBUTE_HELP={power:'Hits harder.',speed:'Strikes first more often and is harder to hit.',endurance:'Tires more slowly, and rests for less time after a match.',resilience:'Blocks more and takes less damage from each hit.',strength:'Blocks more, hits a little harder and carries heavy gear better.',dexterity:'Lands more hits.',iq:'Lands more hits, and wastes fewer attacks when tired.'};
   const SKILL_HELP={footwork:'Strikes first more often and is harder to hit.',defense:'Guards more often and blocks more.',conditioning:'Tires more slowly, and gets breath back faster.',awareness:'Lands more hits.',control:'Hits harder.',sword:'Sword attacks land more often.',shield:'Blocks more attacks.',polearm:'Trident and spear attacks land more often.',dual:'Attacks with both blades land more often.',net:'Net attacks land more often.',armor:'Takes less damage from each hit.'};
+  // Names short enough for a small screen.
+  const SHORT={awareness:'Awareness',control:'Arena control',sword:'Sword',shield:'Shield',dual:'Two blades',net:'Net',armor:'Heavy armor'};
+  // What each class fights with, for people who do not know the Roman names.
   const PLAIN={bulwark:'Sword and big shield',vanguard:'Trident and net',thraex:'Curved sword',secutor:'Sword and heavy armor',dimachaerus:'Two swords',hoplomachus:'Spear and shield'};
-  const LOOKS={tree:'A: Tree',cards:'B: Cards'}; // Two versions of the page, until one is chosen.
   // branch is 'body' or a skill; node is what the panel explains, 'kind:key', or null for a sensible start.
-  const start=()=>({fighter:null,tab:'upgrades',branch:null,node:null,look:'tree',all:false});
+  const start=()=>({fighter:null,tab:'upgrades',branch:null,node:null});
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const xp=n=>n.toLocaleString('en-US')+' XP';
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -26,16 +28,15 @@
   const affordable=(f,kind,key)=>{const q=T.quote(f,kind,key);return !q.error&&q.cost<=f.xp;};
   const ready=f=>branches(f).flatMap(k=>list(f,k)).filter(t=>affordable(f,'technique',t.id)).length;
   const isGoal=(f,t)=>T.chosenGoal(f)&&f.goal[1]===t.id;
-  const label=(f,k)=>k==='polearm'?(f.loadout==='vanguard'?'Trident':'Spear'):E.ATTRS[k]||E.DISCIPLINES[k];
-  const value=(f,k)=>f.attrs[k]??E.proficiency(f,k);
+  const label=(f,k)=>k==='polearm'?(f.loadout==='vanguard'?'Trident':'Spear'):SHORT[k]||E.ATTRS[k]||E.DISCIPLINES[k];
   // A technique shows what it does rather than which skill it hangs under.
   const EFFECT={evade:'footwork',initiative:'speed',riposte:'counter',block:'shield',counter:'counter',poise:'resilience',recovery:'endurance',thrift:'endurance',breath:'conditioning',accuracy:'dexterity',impact:'power',momentum:'speed',drain:'tire',topple:'fall',pierce:'sword',followup:'dual',soak:'armor',blockdrain:'tire',missdrain:'tire',snare:'net',batter:'power'};
   const picture=t=>t.effects?EFFECT[Object.keys(t.effects)[0]]||t.skill:t.defense?'defense':t.skill;
   const about=t=>t.effects?t.desc:t.defense?'A firm guard that also gives back breath and momentum.':t.momentum?'A big, tiring attack that can swing the match.':'A reliable attack that costs little stamina.';
   const pips=n=>'<span class="pips" aria-hidden="true">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>';
   function describe(f,node){
-    const [kind,key]=node.split(':'),t=kind==='technique'&&E.technique(f,key),n=t?E.level(f,t):0,v=t?0:(kind==='skill'?f.skills:f.attrs)[key];
-    return t?{kind,key,icon:picture(t),name:t.name,text:about(t),from:n?'Rank '+n+' to '+(n+1):'New technique',verb:STAGE_VERB[n+1]}:{kind,key,icon:key,name:label(f,key),text:ATTRIBUTE_HELP[key]||SKILL_HELP[key],from:v+' to '+(v+1),verb:'+1'};
+    const [kind,key]=node.split(':'),t=kind==='technique'&&E.technique(f,key),n=t?E.level(f,t):0;
+    return t?{kind,key,icon:picture(t),name:t.name,text:about(t),verb:STAGE_VERB[n+1]}:{kind,key,icon:key,name:label(f,key),text:ATTRIBUTE_HELP[key]||SKILL_HELP[key],verb:'+1'};
   }
   // Fills in what the player has not chosen: the first weapon, and something that can be bought there.
   function settle(f,view){
@@ -45,7 +46,7 @@
     const t=list(f,branch).find(t=>affordable(f,'technique',t.id));return {branch,node:t?'technique:'+t.id:'skill:'+branch};
   }
 
-  /* ---- Look A: one tree at a time ---- */
+  /* ---- One tree at a time ---- */
   function spot(f,t,x,y,on){
     const s=T.status(f,t),locked=!s.open&&s.level<3;
     return '<button class="up-node'+(s.level?' known':'')+(affordable(f,'technique',t.id)?' ready':'')+(locked?' locked':'')+'" style="left:'+x+'%;top:'+y+'px" data-node="technique:'+t.id+'" aria-pressed="'+on+'"><span class="up-disc">'+icon(picture(t),36)+(locked?icon('lock',16,'up-lock'):'')+'</span>'+(isGoal(f,t)?'<em>Goal</em>':'')+'<span>'+esc(t.name)+'</span>'+pips(s.level)+'<span class="sr-only">'+(locked?'Locked':E.LEVELS[s.level])+'</span></button>';
@@ -81,20 +82,6 @@
     return '<div class="up-medals" role="group" aria-label="What to upgrade"><button data-branch="body" aria-pressed="'+(at.branch==='body')+'">'+icon('strength',32)+'<b>Body</b></button>'+branches(f).map(k=>'<button data-branch="'+k+'" aria-pressed="'+(k===at.branch)+'" aria-label="'+label(f,k)+' '+E.proficiency(f,k)+'">'+icon(k,32)+'<b>'+E.proficiency(f,k)+'</b></button>').join('')+'</div><div class="up-split"><div class="up-board">'+board(f,at)+'</div>'+panel(f,at.node)+'</div>';
   }
 
-  /* ---- Look B: suggestions first ---- */
-  // Up to three things to buy now: a weapon technique, another technique and something for the body.
-  function suggestions(f){
-    const own=E.CLASSES[f.loadout].skills,off=t=>T.percent(f,'technique',t.id),can=branches(f).flatMap(k=>list(f,k)).filter(t=>affordable(f,'technique',t.id)).sort((a,b)=>off(a)-off(b)||T.cost(f,'technique',a.id)-T.cost(f,'technique',b.id));
-    const first=can.find(t=>own.includes(t.skill)),second=can.find(t=>t!==first&&!own.includes(t.skill))||can.find(t=>t!==first),body=[...E.CLASSES[f.loadout].lean,...Object.keys(E.ATTRS)].find(k=>affordable(f,'attribute',k)),skill=!body&&branches(f).find(k=>affordable(f,'skill',k));
-    return [first&&'technique:'+first.id,second&&'technique:'+second.id,body?'attribute:'+body:skill&&'skill:'+skill].filter(Boolean);
-  }
-  function cards(f,view){
-    const best=suggestions(f),name=esc(f.name.split(' ')[0]);
-    const open=[...Object.keys(E.ATTRS).map(k=>'attribute:'+k),...branches(f).flatMap(k=>['skill:'+k,...list(f,k).map(t=>'technique:'+t.id)])].filter(n=>!T.quote(f,...n.split(':')).error);
-    return '<h3>Best for '+name+' now</h3><div class="up-cards">'+(best.map(n=>{const x=describe(f,n);return '<article class="up-card"><span class="up-disc">'+icon(x.icon,48)+'</span><div><h4>'+esc(x.name)+'</h4><span class="up-from">'+x.from+'</span><p>'+esc(x.text)+'</p></div>'+buyButton(f,n,x.verb)+'</article>';}).join('')||'<p class="muted">'+name+' does not have enough XP yet. Matches bring more: 20 for a win, 10 for a draw or loss.</p>')+'</div>'+
-      '<details class="up-all"'+(view.all?' open':'')+'><summary>All upgrades</summary>'+open.map(n=>{const x=describe(f,n),cost=T.quote(f,x.kind,x.key).cost;return '<div class="up-row">'+icon(x.icon,30)+'<span>'+esc(x.name)+'<small>'+x.from+'</small></span><button data-train="'+n+'"'+(cost>f.xp?' disabled':'')+' aria-label="'+esc(x.name)+', '+x.from+', '+xp(cost)+'">'+xp(cost)+'</button></div>';}).join('')+'</details>';
-  }
-
   /* ---- Goals ---- */
   const goalName=f=>STAGE_VERB[f.goal[2]]+' '+E.technique(f,f.goal[1]).name;
   const stepName=(kind,key,f)=>kind==='technique'?STAGE_VERB[E.level(f,E.technique(f,key))+1]+' '+E.technique(f,key).name:'+1 '+E.DISCIPLINES[key];
@@ -122,11 +109,11 @@
   const tabs=(f,current)=>{const n=ready(f);return '<button data-tab="upgrades" aria-pressed="'+!!current+'">Upgrades'+(n?' <b>'+n+'<span class="sr-only"> ready</span></b>':'')+'</button>';};
   // The faces at the top: tap one to go to that fighter. A green mark means something can be learned.
   const strip=(fighters,id)=>fighters.map(f=>'<button data-open="'+esc(f.id)+'" aria-pressed="'+(f.id===id)+'" aria-label="'+esc(f.name)+(ready(f)?', upgrade ready':'')+'">'+face(f)+(ready(f)?'<i></i>':'')+'</button>').join('');
-  const page=(f,view)=>'<div class="up-look" role="group" aria-label="Look of this page">'+Object.entries(LOOKS).map(([k,name])=>'<button data-look="'+k+'" aria-pressed="'+(k===view.look)+'">'+name+'</button>').join('')+'</div>'+(view.look==='cards'?cards(f,view):tree(f,view))+goalBox(f);
+  const page=(f,view)=>tree(f,view)+goalBox(f);
   // fighters: the player's roster. view: as made by start().
   function render(fighters,view){
     const f=fighters.find(x=>x.id===view.fighter);
     return f?page(f,view):roster(fighters);
   }
-  return {start,LOOKS,PLAIN,columns,goalStatus,tabs,strip,render};
+  return {start,PLAIN,icon,columns,goalStatus,tabs,strip,render};
 });

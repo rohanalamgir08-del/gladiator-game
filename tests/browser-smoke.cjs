@@ -47,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
-   for(const view of ['homeView','rosterView','mapView','calendarView','trainingView','schoolView','marketView','worldView']){
+   for(const view of ['homeView','rosterView','mapView','calendarView','eventsView','trainingView','schoolView','marketView','worldView']){
      await openView(page,view);
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);
    }

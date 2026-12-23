@@ -1,8 +1,10 @@
 // Opens a page of the game the way a player does: the main part first, then the page inside it.
-const PART={homeView:'school',schoolView:'school',rosterView:'fighters',trainingView:'fighters',mapView:'matches',cupView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',marketView:'market',worldView:'world'};
+const PART={homeView:'school',schoolView:'school',rosterView:'fighters',trainingView:'fighters',mapView:'matches',cupView:'matches',calendarView:'matches',eventsView:'matches',titlesView:'matches',toursView:'matches',marketView:'market',worldView:'world'};
 module.exports=async(page,view)=>{
   await page.locator('[data-part='+PART[view]+']').click();
   const inside=page.locator('#subnav [data-view='+view+']');if(await inside.count())await inside.click();
+  // Titles, tournaments and the Schools Cup are under Big events.
+  else if(['titlesView','toursView','cupView'].includes(view)){await page.locator('#subnav [data-view=eventsView]').click();await page.locator('.event-pages [data-to='+view+']').click();}
 };
 // Looks into one event on the map, whichever region it is in, and optionally books a fighter for it.
 const event=async(page,id)=>{

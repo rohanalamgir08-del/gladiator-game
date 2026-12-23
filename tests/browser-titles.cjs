@@ -15,10 +15,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert.equal(await page.locator('#titles .title').count(),7);await shot('t-page','.titles');await page.locator('[data-keep=c-bulwark] summary').click();assert.match(await text('[data-keep=c-bulwark]'),/Cassian Vale[^]*Can challenge/);await page.locator('[data-keep=h-bulwark] summary').click();assert(await page.locator('[data-keep=h-bulwark] li').count()>2);await shot('t-history','.title:nth-child(2)');
  await page.locator('#titles [data-title-yes]').click();assert.match(await text('#notice'),/will fight for the title in week 4/);assert.equal(await page.locator('.title-offer').count(),0);
  for(let w=1;w<4;w++)await page.locator('#advance').click();
- await openView(page,'calendarView');assert.match(await text('#calendar .opportunity'),/Title[^]*Withdraw/);await shot('t-booked');
+ await openView(page,'calendarView');assert.match(await text('#calendar .fight-card'),/Title[^]*Withdraw/);await shot('t-booked');
  for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});for(const view of ['titlesView','calendarView']){await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}}
  await openView(page,'titlesView');await shot('t-wide');await page.setViewportSize({width:390,height:844});
- await openView(page,'calendarView');const id=await page.locator('#calendar .opportunity [data-sim]').first().getAttribute('data-sim');assert.match(id,/^t-bulwark/);
+ await openView(page,'calendarView');const id=await page.locator('#calendar .fight-card [data-sim]').first().getAttribute('data-sim');assert.match(id,/^t-bulwark/);
  // The fight is played out with real chance, so check whichever way it went.
  await page.locator('#calendar [data-sim="'+id+'"]').click();const holder=(await save()).titles.bulwark.holder;assert.match(await text('#result .promoted'),holder==='cassian'?/New Murmillo Champion/:/Murmillo Champion/);await shot('t-result');await page.locator('#back').click();
  if(holder==='cassian'){await openView(page,'rosterView');assert.match(await text('#roster [data-profile=cassian]'),/Murmillo Champion/);await shot('t-roster');await page.locator('#roster [data-profile=cassian]').click();assert.match(await text('#career'),/Championships/);await shot('t-profile','#career');}
