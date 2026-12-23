@@ -1,5 +1,5 @@
 # Bronze & Banner — Contracts and rankings
-An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype. Its look is called Living Ludus: a Roman school in daylight, with pixel art drawn by code as a placeholder for final art.
+An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype. Its look is called Living Ludus: dark menus around a Roman school that goes from morning to night as the week is played, with pixel art drawn by code as a placeholder for final art.
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.

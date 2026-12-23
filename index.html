@@ -2,24 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#7e2329"><title>Bronze & Banner</title>
-<link rel="stylesheet" href="./style.css?v=6">
-<script defer src="./techniques.js?v=6"></script>
-<script defer src="./engine.js?v=6"></script>
-<script defer src="./world-data.js?v=6"></script>
-<script defer src="./development.js?v=6"></script>
-<script defer src="./people.js?v=6"></script>
-<script defer src="./economy.js?v=6"></script>
-<script defer src="./world.js?v=6"></script>
-<script defer src="./career.js?v=6"></script>
-<script defer src="./art.js?v=6"></script>
-<script defer src="./training-view.js?v=6"></script>
-<script defer src="./commentary.js?v=6"></script>
-<script defer src="./world-view.js?v=6"></script>
-<script defer src="./school-view.js?v=6"></script>
-<script defer src="./plan-view.js?v=6"></script>
-<script defer src="./home-view.js?v=6"></script>
-<script defer src="./game.js?v=6"></script>
+<meta name="theme-color" content="#3a1622"><title>Bronze & Banner</title>
+<link rel="stylesheet" href="./style.css?v=6.1">
+<script defer src="./techniques.js?v=6.1"></script>
+<script defer src="./engine.js?v=6.1"></script>
+<script defer src="./world-data.js?v=6.1"></script>
+<script defer src="./development.js?v=6.1"></script>
+<script defer src="./people.js?v=6.1"></script>
+<script defer src="./economy.js?v=6.1"></script>
+<script defer src="./world.js?v=6.1"></script>
+<script defer src="./career.js?v=6.1"></script>
+<script defer src="./art.js?v=6.1"></script>
+<script defer src="./training-view.js?v=6.1"></script>
+<script defer src="./commentary.js?v=6.1"></script>
+<script defer src="./world-view.js?v=6.1"></script>
+<script defer src="./school-view.js?v=6.1"></script>
+<script defer src="./plan-view.js?v=6.1"></script>
+<script defer src="./home-view.js?v=6.1"></script>
+<script defer src="./game.js?v=6.1"></script>
 </head>
 <body>
 <main id="app">
@@ -27,7 +27,7 @@
 <header class="hud"><div class="hud-title"><p id="yearLine">School of the Ember</p><h1 id="weekTitle">Week 1</h1></div><div class="summary" id="summary"></div><button id="advance" class="primary">Next week</button></header>
 <nav class="subnav" id="subnav" aria-label="Pages in this part"><button data-view="homeView" data-in="school">Grounds</button><button data-view="schoolView" data-in="school">Money and contracts</button><button data-view="rosterView" data-in="fighters">Roster</button><button data-view="trainingView" data-in="fighters">Training</button></nav>
 <p id="notice" role="status" class="notice"></p>
-<section id="homeView" class="home"><div class="scene"><canvas id="scene" role="img" aria-label="Your gladiator school in daylight"></canvas><div id="signs"></div></div><div id="weekStrip" class="week-strip"></div><aside id="homePanel" class="home-panel" tabindex="-1" aria-label="Details"><button class="panel-close" id="homeClose" aria-label="Close">×</button><div id="homeInfo"></div><div id="digest" class="digest" hidden></div></aside></section>
+<section id="homeView" class="home"><div class="scene"><canvas id="scene" role="img" aria-label="Your gladiator school"></canvas><div id="signs"></div></div><div id="weekStrip" class="week-strip"></div><aside id="homePanel" class="home-panel" tabindex="-1" aria-label="Details"><button class="panel-close" id="homeClose" aria-label="Close">×</button><div id="homeInfo"></div><div id="digest" class="digest" hidden></div></aside></section>
 <section id="rosterView" class="panel" hidden><div class="section-head"><h2>Your gladiators</h2><span id="rosterCount"></span></div><div id="roster" class="roster"></div></section>
 <section id="calendarView" class="panel" hidden><div class="section-head"><h2>Matches</h2><span>This week and the next three</span></div><p id="weekNote" class="muted"></p><div id="calendar"></div></section>
 <section id="fighterHead" class="panel fighter-head" hidden><div class="picker"><button id="fighterBack">Back</button><button data-step="-1" aria-label="Previous fighter">‹</button><label class="sr-only" for="profileSelect">Fighter</label><select id="profileSelect"></select><button data-step="1" aria-label="Next fighter">›</button></div><div id="fighterCard"></div><div class="fighter-tabs" id="fighterTabs" role="group" aria-label="Fighter pages"></div></section>
@@ -39,6 +39,7 @@
 <nav class="gamenav" id="gamenav" aria-label="Main"></nav>
 </section>
 <section id="arena" hidden>
+<div class="arena-scene" id="arenaScene"><canvas role="img" aria-label="The two fighters in the arena"></canvas></div>
 <div class="section-head arena-head"><div><p class="eyebrow">THE SAND COURT</p><h1 id="matchTitle">Exhibition match</h1></div><span id="turnCount" class="tag"></span></div>
 <div id="fighters" class="versus"></div>
 <section class="panel corner" id="corner" hidden tabindex="-1" aria-label="Fight plan"></section>
