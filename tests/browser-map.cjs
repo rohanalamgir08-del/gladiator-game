@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Following one fighter, with a warning when matches are close.
  await page.locator('[data-map=fighter]').selectOption('cassian');await page.locator('[data-map=week]').selectOption('2');const near=page.locator('#mapPanel [data-event]').first();await near.click();assert.match(await text('.event.open .entrants >> nth=0'),/Also booked in week 1/);
  await openView(page,'calendarView');assert.equal(await page.locator('.climber').count(),(await save()).fighters?await page.evaluate(()=>Career.roster(Career.load(localStorage)).length):0);await shot('schedule');
- await page.locator('[data-find=oren]').click();assert.equal(await page.locator('[data-map=fighter]').inputValue(),'oren');assert.match(await text('.climb >> nth=0'),/Oren Ash/);assert(!(await page.locator('#mapPanel .event').allInnerTexts()).some(x=>x.includes('Imperial')));
+ await page.locator('#calendar [data-find=oren]').click();assert.equal(await page.locator('[data-map=fighter]').inputValue(),'oren');assert.match(await text('.climb >> nth=0'),/Oren Ash/);assert(!(await page.locator('#mapPanel .event').allInnerTexts()).some(x=>x.includes('Imperial')));
  for(const width of [320,390,768,1280]){
    await page.setViewportSize({width,height:844});
    for(const view of ['mapView','calendarView']){await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}

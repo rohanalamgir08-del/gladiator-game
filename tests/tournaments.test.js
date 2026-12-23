@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),M=require('../economy'),W=require('../world'),B=require('../titles'),Ring=require('../circuits'),T=require('../tournaments'),C=require('../career');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),M=require('../economy'),W=require('../world'),B=require('../titles'),Tour=require('../tournament-view'),Ring=require('../circuits'),T=require('../tournaments'),C=require('../career');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const play=(s,b,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;return C.complete(s,b.id,m);};
@@ -72,4 +72,15 @@ test('matches higher up the ladder have better opponents and teach more',()=>{
   assert(level[0]+4<level[1]&&level[1]+3<level[2]&&level[2]<level[3],level.join(' '));
   assert.deepEqual([0,1,2,3].map(circuit=>Ring.xp({circuit},'win')),[20,26,34,44]);assert.equal(Ring.xp({circuit:Ring.EXHIBITION},'win'),20);
   s.fighters.cassian.circuit=2;const o=C.offers(s).find(o=>o.circuit===2),b=C.book(s,'cassian',o.id),xp=s.fighters.cassian.xp;s.week=o.week;s.fighters[o.opponentId].readyWeek=1;assert.equal(play(s,b,0).earned,34);assert.equal(s.fighters.cassian.xp,xp+34);
+});
+test('the tournament page always says where you stand and what to do next',()=>{
+  const s=fresh(),seen=new Set(),view={},bad=/undefined|NaN|null|\[object/;
+  const look=()=>{const html=Tour.page(s,view),scene=Tour.stage(s);assert(!bad.test(html),'week '+s.week+' '+html.match(/.{40}(undefined|NaN|null|\[object).{40}/)?.[0]);
+    seen.add(html.match(/class="tour-lead".*?class="eyebrow">(.*?)<\/p><h2>(.*?)<\/h2>/).slice(1).join(' ').replace(/\d+/g,'#').replace(/[A-Z][a-z]+ (?=[A-Z][a-z]+ (is|goes|won|fights))/,''));
+    assert.match(html,/class="tour-lead".*?class="primary"/);assert.equal(html.match(/aria-current="step"/g).length,1);assert.equal(html.match(/data-tour="[a-z]+" aria-pressed="true"/g).length,1);
+    assert(scene.sign&&scene.fighters.every(f=>f.name)&&scene.fighters.length<=scene.poses.length);};
+  s.dilemmas.last=1e6;['cassian','tavia','maro'].forEach((id,i)=>star(s,id,2,2500-i));
+  // Cassian wins everything in the first year, and everybody loses in the second.
+  while(s.week<44){look();for(const b of C.due(s)){const own=C.inSchool(s,b.fighterId)?0:1,first=s.week<24&&[b.fighterId,b.opponentId].includes('cassian');play(s,b,first?(b.fighterId==='cassian'?0:1):1-own);look();}C.advance(s);}
+  const all=[...seen].join('\n');for(const x of [/The draw/,/fights now/,/up next/,/in the final/,/time for the final/,/goes on/,/all four are decided/,/won the/,/are out|Nobody of yours/])assert.match(all,x);
 });

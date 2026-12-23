@@ -64,5 +64,5 @@ test('post-fight condition and pressure claims are independent, including ties',
 
 
 test('provisional star bands handle every threshold',()=>{
-  for(const [value,expected] of [[0,1],[59,1],[60,1.5],[64,1.5],[65,2],[69,2],[70,2.5],[73,2.5],[74,3],[77,3],[78,3.5],[81,3.5],[82,4],[85,4],[86,4.5],[89,4.5],[90,5],[99,5],[100,5]]) assert.equal(E.starRating(value),expected, String(value));
+  for(const [value,expected] of [[0,1],[49,1],[50,1.5],[54,1.5],[55,2],[59,2],[60,2.5],[64,2.5],[65,3],[69,3],[70,3.5],[74,3.5],[75,4],[79,4],[80,4.5],[89,4.5],[90,5],[99,5],[100,5]]) assert.equal(E.starRating(value),expected, String(value));
 });

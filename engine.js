@@ -132,10 +132,8 @@
   const has=(f,t)=>Array.isArray(f.traits)?f.traits.includes(t):f.trait===t;
   const proficiency=(f,k)=>Math.min(100,(f.skills?.[k]??60)+(has(f,'specialist')&&CLASSES[f.loadout].skills[0]===k?8:0));
   const clamp=(n,min=0,max=100)=>Math.max(min,Math.min(max,n));
-  // Display-only star bands; overall and the simulation do not use them. A typical fighter has 2½, about
-  // one in four has 3½ or more, one in ten has 4, and most worlds have nobody with 5.
-  const STARS=[[90,5],[86,4.5],[82,4],[78,3.5],[74,3],[70,2.5],[65,2],[60,1.5]];
-  const starRating=overall=>(STARS.find(([least])=>overall>=least)||[0,1])[1];
+  // Provisional display-only star bands; overall and the simulation remain unchanged.
+  const starRating=overall=>overall>=90?5:overall>=80?4.5:overall>=75?4:overall>=70?3.5:overall>=65?3:overall>=60?2.5:overall>=55?2:overall>=50?1.5:1;
   const overall=f=>Math.round(Object.values(f.attrs).reduce((a,b)=>a+b,0)/Object.keys(ATTRS).length);
   // A foundation is never bought: it follows from proficiency. Stages bought in older saves still count.
   const level=(f,t)=>clamp(Math.max(f.techniques?.[t.id]??(t.requires||t.path||t.foundation?0:1),t.foundation?t.stages.filter(n=>proficiency(f,t.skill)>=n).length:0),0,3);

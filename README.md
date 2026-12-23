@@ -31,7 +31,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - morale.js: what moves the morale of the player's fighters and what it changes.
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
 - titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
-- tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page, the note at the school and wins on profiles.
+- tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets), the note at the school and wins on profiles.
 - map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
@@ -51,7 +51,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - tests/: deterministic engine and career tests and optional browser smoke.
 
 ## Provisional rules and scope
-Seven attributes (power, speed, endurance, resilience, strength, dexterity, Combat IQ), 0–99 training cap. Overall is the rounded arithmetic mean; the provisional display-only star bands are: below 60 = 1, 60–64 = 1.5, 65–69 = 2, 70–73 = 2.5, 74–77 = 3, 78–81 = 3.5, 82–85 = 4, 86–89 = 4.5, and 90+ = 5. About one fighter in ten has 4 or more, and most worlds have nobody with 5. Neither rating is used as a match input. Popularity grows on completed matches (win +3, draw/loss +1, Showman additional +2, capped at 100) and loses a fifth each year; it raises crowd takings and wage demands.
+Seven attributes (power, speed, endurance, resilience, strength, dexterity, Combat IQ), 0–99 training cap. Overall is the rounded arithmetic mean; the provisional display-only star bands are: below 50 = 1, 50–54 = 1.5, 55–59 = 2, 60–64 = 2.5, 65–69 = 3, 70–74 = 3.5, 75–79 = 4, 80–89 = 4.5, and 90+ = 5. Neither rating is used as a match input. Popularity grows on completed matches (win +3, draw/loss +1, Showman additional +2, capped at 100) and loses a fifth each year; it raises crowd takings and wage demands.
 
 Skills (called disciplines in code) are numbers. Each class trains its own weapons and three of the five general skills (`FOCUS` in engine.js); the other general skills stay at their natural level and still count in a match. Under each skill hang two techniques, open at 70, plus any class move that uses it. A class has three class moves, the actions it chooses between in a match. Every technique has three stages. Each skill also carries a free foundation that grows at 65, 75 and 85. Techniques change accuracy, guard, stamina, momentum or action choice, some only in certain situations (tired, behind, moving first), and some trigger counters, follow-ups or net tangles. Counters and follow-ups add pressure but do not count as clean scores for the judges. All names and numbers are provisional.
 

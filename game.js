@@ -59,7 +59,7 @@ function show(name){
   pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===view);});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='mapView')land.draw();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='marketView')renderMarket();
+  if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
@@ -180,12 +180,24 @@ function renderTitles(){
   box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   box.querySelectorAll('[data-keep]').forEach(d=>d.ontoggle=()=>{if(d.open)titleView.open=d.dataset.keep;else if(titleView.open===d.dataset.keep)titleView.open=null;});
 }
-let tourView={open:null};
+let tourView={open:null,key:null,round:null};
 function renderTours(){
-  const box=$('tours');box.innerHTML=Tour.page(save,tourView);
-  box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
-  box.querySelectorAll('[data-withdraw]').forEach(b=>b.onclick=()=>action(()=>C.withdraw(save,b.dataset.withdraw)));
+  const box=$('tours');box.innerHTML=Tour.page(save,tourView);const on=wireMatches(box);
+  // The board changes in place, so the page does not jump.
+  const set=(change,focus)=>{Object.assign(tourView,change);renderTours();$('tourBoard').querySelector(focus)?.focus({preventScroll:true});};
+  on('[data-tour]',b=>{set({key:b.dataset.tour,round:null},'[data-tour="'+b.dataset.tour+'"]');if(!b.closest('#tourBoard'))$('tourBoard').scrollIntoView({block:'start'});});
+  on('[data-round]',b=>set({round:Number(b.dataset.round)},'[data-round="'+b.dataset.round+'"]'));
+  on('[data-train]',b=>{notice();openTraining(b.dataset.train);});
+  on('[data-find]',b=>openMap({region:null,fighter:b.dataset.find,week:'',open:null}));
+  on('[data-withdraw]',b=>action(()=>C.withdraw(save,b.dataset.withdraw)));
   box.querySelectorAll('[data-keep]').forEach(d=>d.ontoggle=()=>{if(d.open)tourView.open=d.dataset.keep;else if(tourView.open===d.dataset.keep)tourView.open=null;});
+  drawTours();
+}
+function drawTours(){
+  const box=$('tourScene');if(!box.clientWidth)return;
+  const unit=box.clientWidth<700?2:3,W=Math.ceil(box.clientWidth/unit),HIGH=88,{fighters,poses,sign}=Tour.stage(save);
+  Art.arena(W,HIGH,H.fightTime(save,false),fighters,poses).to(box.querySelector('canvas')).style.width=W*unit+'px';
+  box.style.height=HIGH*unit+'px';$('tourSign').textContent=sign;box.querySelector('canvas').setAttribute('aria-label',fighters.length?fighters.map(x=>x.name).join(' against ')+' in the arena':'The empty arena');
 }
 function renderCalendar(){
   const box=$('calendar');box.innerHTML=R.schedule(save);const on=wireMatches(box);
@@ -362,7 +374,7 @@ function openCorner(options){
 function beforeMatch(){
   $('feedPanel').hidden=true;
   const [a,b]=match.sides.map(s=>s.fighter);
-  openCorner({title:'Plan the match',go:'Enter the arena',back:'Back to schedule',onBack:()=>{closeCorner();leaveArena();},then:()=>{showFight();schedule();},
+  openCorner({title:'Plan the match',go:'Enter the arena',back:fromTour()?'Back to the tournament':'Back to schedule',onBack:()=>{closeCorner();leaveArena();},then:()=>{showFight();schedule();},
     lines:grudgeLine(a.id,b.id,C.grudge(save,save.bookings.find(x=>x.id===bookingId)))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+E.CLASSES[b.loadout].name+' · '+record(b.id)+'<br><span class="muted">'+esc(E.CLASSES[b.loadout].desc)+'</span></p><p>'+traits(b)+'</p>'+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
 }
 function cornerBreak(){
@@ -374,7 +386,12 @@ function cornerBreak(){
 }
 // On a phone, start at the meters so the newest commentary line is on screen.
 function showFight(){if(innerWidth<=540)$('fighters').scrollIntoView();else window.scrollTo(0,0);}
-function leaveArena(){match=null;$('arena').hidden=true;$('hall').hidden=false;view='calendarView';renderHall();window.scrollTo(0,0);}
+// A tournament match leads back to its bracket, any other to the schedule.
+const fromTour=()=>!!save.bookings.find(b=>b.id===bookingId)?.tour;
+function leaveArena(){
+  if(fromTour())Object.assign(tourView,{key:save.bookings.find(b=>b.id===bookingId).tour,round:null});
+  match=null;$('arena').hidden=true;$('hall').hidden=false;view=fromTour()?'toursView':'calendarView';renderHall();window.scrollTo(0,0);
+}
 function startMatch(id,instant){
   if(match&&!match.done)return;
   try{match=E.createMatch(...C.matchup(save,id));}catch(err){notice(err.message);return;}
@@ -417,7 +434,7 @@ function finishMatch(){
   drawArena(match.winner===null?['rest','rest']:[0,1].map(i=>i===match.winner?'win':match.method==='knockout'?'down':'hurt'));
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
   const rows=[['Clean scores','landed'],['Significant strikes','significant'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · +'+S.coin(income.patron)+' from the patron':'')+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+keyMoments()+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to schedule</button>';
+  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · +'+S.coin(income.patron)+' from the patron':'')+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+keyMoments()+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">'+(fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
   $('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='homeView')home={place:null,open:false};visit(b.dataset.view);if(view==='homeView')renderHome();});
@@ -431,12 +448,13 @@ $('advance').onclick=()=>action(()=>{
   const leaving=C.lastChance(save);
   if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Next week again.';}
   // The panel at the school then shows what happened.
+  Object.assign(tourView,{key:null,round:null}); // A new week opens on the tournament that matters now.
   C.advance(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
 });
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
-addEventListener('resize',()=>drawArena());
+addEventListener('resize',()=>{drawArena();drawTours();});
 renderHall();persist();
 if(save.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
 })();
