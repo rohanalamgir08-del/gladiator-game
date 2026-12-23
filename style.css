@@ -86,8 +86,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 .words{flex:1;min-width:0}.recruit strong{display:block;color:var(--green);font:17px/1.2 var(--title);text-transform:uppercase;word-spacing:.12em}.recruit small{display:block}.recruit>b{color:var(--green);font-size:26px}
 .home-panel .recruit{margin:14px 0 4px}.week-strip{flex-wrap:wrap}.week-strip .recruit{flex:0 0 100%}
 .recruit-badge{position:absolute;top:4px;left:calc(50% + 9px);min-width:20px;padding:0 4px;background:var(--green);color:#10220e;font:16px/18px var(--title)}.sign .hiring{color:#10220e;background:var(--green);padding:0 5px;margin-left:3px}
-.featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}.featured button{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;border-color:transparent;border-top:3px solid var(--green);background:var(--inset);box-shadow:none;padding:10px 6px}.featured button:hover:not(:disabled){background:var(--good)}
-.featured .portrait{width:72px;height:72px;background-size:108px 126px;background-position:50% -12px}.featured .fighter-name{font:20px/1.05 var(--text)}.featured .rating{font-size:28px;margin:2px 0}.featured small{color:var(--muted)}.featured em{color:var(--green);margin-top:auto}.open-title{display:flex;justify-content:space-between;color:var(--green);margin-bottom:8px}
+
 
 /* Lists and tables */
 .world-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--edge);padding:7px 4px}.row-main{flex:1;min-width:0;overflow-wrap:anywhere}.row-main strong{font-size:22px}.world-row small{display:block;color:var(--muted);line-height:1.1}.world-row small.unmet,.term small.unmet{color:var(--red)}

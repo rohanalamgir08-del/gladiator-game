@@ -13,7 +13,7 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
 6. Each win earns 20 XP, a draw or loss 10. A fighter's Upgrades page has a picture for the body and for each skill they train. Tap one to see its tree, and tap anything in it to see what it does, what it needs and its price. A green edge means there is enough XP for it. The faces at the top switch between fighters. Fighters, then Training, lists the whole school with goals. Fighters also grow a little by themselves while young and fade from about 31.
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
-8. Recruit lists free agents. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years from their profile. Their page says what they think of your school and why; if they are not convinced, you can promise a match or pay extra, at a price. Releasing a fighter costs four weeks of wages and puts them on the market.
+8. Recruit is the scouting page: free agents stand in a line at your gate. Tap one for a card with their best strengths, how good they could become, what they cost and what you would keep. Affordable shows who would sign today within your budget, wage limit and places; the other tabs are Want to join, Young and Everyone. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years on the spot. Details opens their page, with what they think of your school and why; if they are not convinced, you can promise a match or pay extra there, at a price. Releasing a fighter costs four weeks of wages and puts them on the market.
 9. School, then Money and contracts, shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
 10. School, then Careers, saves a backup file of a career, puts one aside, starts another and restores one from a file or an automatic copy. A restored career never replaces the one being played, which is put aside. On a device without a career, the start screen has Restore a career.
 
@@ -40,7 +40,8 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - map-view.js: the map page. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
-- school-view.js: School and Recruit screens, contract panel and star display.
+- scout-view.js: the Recruit page: what a free agent would cost, who is affordable, the card and the line at the gate.
+- school-view.js: School screen, contract panel and star display.
 - rankings-view.js: Rankings screen.
 - world-view.js: World screen.
 - fighter-view.js: a fighter’s Profile: Elo over time, honours, rivals, fight history, how matches end, abilities, seasons and background.

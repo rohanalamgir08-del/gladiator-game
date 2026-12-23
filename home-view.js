@@ -47,7 +47,6 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest){
     const list=signable(s);if(!list.length)return '';
     return '<button class="recruit" data-to="marketView"><span class="faces">'+list.slice(0,3).map(face).join('')+'</span><span class="words"><strong>'+plural(list.length,'free agent')+'</strong><small>Ready to sign now. Best: '+E.overall(list[0])+'</small></span><b aria-hidden="true">›</b></button>';
   }
-  const featured=s=>{const all=signable(s),list=all.slice(0,3);return list.length?'<h3 class="open-title"><span>Ready to sign now</span><span>'+all.length+'</span></h3><div class="featured">'+list.map(f=>'<button data-profile="'+esc(f.id)+'">'+face(f)+'<span class="fighter-name">'+esc(f.name)+'</span><small>'+E.CLASSES[f.loadout].name+' · '+f.age+'</small><span class="rating">'+E.overall(f)+'</span><em>'+C.terms(s,f.id,1).wage+' dn a week</em></button>').join('')+'</div>':'';};
 
   /* ---- This week ---- */
   function bout(s,b){
@@ -107,5 +106,5 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest){
     new ResizeObserver(draw).observe(box);
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
-  return {signable,featured,place,week,strip,signs,time,fightTime,scene};
+  return {signable,place,week,strip,signs,time,fightTime,scene};
 })(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest);
