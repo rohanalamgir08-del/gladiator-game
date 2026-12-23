@@ -41,7 +41,7 @@
   }
   function details(s,view,o){
     const x=Ring.level(o),f=C.fighter(s,o.opponentId),b=o.booking;
-    const about='<div class="event-foe">'+face(f)+'<div><button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+esc(V.schoolName(s,f.schoolId))+'<br>'+f.record.win+' won, '+f.record.loss+' lost'+(f.record.draw?', '+f.record.draw+' drawn':'')+(M.isRanked(s,f)?' · #'+M.rank(s,f)+' in the world':' · Unranked')+'</small></div></div>'+
+    const about='<div class="event-foe">'+face(f)+'<div><button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+esc(V.schoolName(s,f.schoolId))+'<br>'+f.record.win+' won, '+f.record.loss+' lost'+(f.record.draw?', '+f.record.draw+' drawn':'')+(M.isRanked(s,f)?' · #'+M.rank(s,f)+' in the world':' · Unranked')+'</small></div></div>'+(C.feud(s,f.id)?'<p class="heat">'+C.HEAT[C.feud(s,f.id)]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+
       '<p class="muted">'+x.desc+(host(s,o)?' '+host(s,o)+'.':'')+'</p>'+
       '<ul class="rewards"><li>Prize <b>'+Ring.prize(o,f)+' dn</b> to win, '+Ring.prize(o,f,'loss')+' dn if you lose</li><li>Crowd takings <b>×'+x.crowd+'</b> of the usual</li>'+(x.fame?'<li>Extra popularity <b>+'+x.fame+'</b> to win</li>':'')+'</ul>';
     if(b)return '<div class="event-body">'+about+booking(s,b)+'</div>';

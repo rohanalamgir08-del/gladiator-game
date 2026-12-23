@@ -2,9 +2,9 @@
    one is today. Everything is worked out from results in the save, never made up; the stories from
    before the records are in world-data.js. Uses no randomness and no browser. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'));
-  else root.History=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.WorldData);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,D){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./schools.js'));
+  else root.History=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.WorldData,root.Schools);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,D,S){
   'use strict';
   const everyone=s=>Object.values(s.fighters);
   const homes=s=>[s.school,...Object.values(s.schools)];
@@ -43,11 +43,22 @@
     if(x.rank>=RULES.low)return 'struggling';
     return x.rank<=RULES.top*2?'contender':'steady';
   }
-  // Its situation in one line, for a list of schools.
+  /* The overall of a school, on the same scale as a fighter's: six parts from 0 to 99 and their weights. Nothing
+     in the game is decided by it. The player's own school has a yard and a treasury in place of a level and a purse;
+     hands is what a school would hand over (terms in starts.js), to rate it as if it were taken over. */
+  const PARTS={fighters:['Fighters',.42],future:['Prospects',.13],fame:['Fame',.15],yard:['Trainers',.1],purse:['Purse',.1],fans:['Supporters',.1]};
+  function rating(s,h,hands=h===s.school?h:null){
+    const people=members(s,h),best=(list,n)=>{const top=list.sort((a,b)=>b-a).slice(0,n);return top.length?top.reduce((a,b)=>a+b,0)/top.length:40;},step=n=>35+n*12,part=n=>30+n*.65;
+    const parts={fighters:best(people.map(E.overall),5),future:best(people.filter(f=>f.age<=25).map(f=>f.potential),3),fame:part(h.reputation),yard:step(hands?hands.facilities.training:h.level),purse:step(hands?P.clamp(1+hands.treasury/700,1,5):h.wealth),fans:part((hands||h).fans)};
+    for(const k in parts)parts[k]=P.clamp(Math.round(parts[k]),0,99);
+    return {overall:Math.round(Object.entries(PARTS).reduce((a,[k,[,weight]])=>a+parts[k]*weight,0)),parts};
+  }
+  // Its situation in one line, for a list of schools: purse, public, place, and what stands out on the roster.
+  const PLACES={powerhouse:'at the top',contender:'close to the top',steady:'in the middle',underdog:'far from the capital',fallen:'long past its best days',struggling:'near the bottom'};
   function situation(x){
-    const k=kind(x),old=x.people.filter(f=>f.age>=30).length,young=x.people.filter(f=>f.age<=22).length,n=x.people.length||1;
-    const roster=x.champions.length>1?plural(x.champions.length,'champion')+' on its roster':x.champions.length?'a reigning champion':x.veterans.length?'an aging champion':x.prospects.length>1?'promising young fighters':young>=n*.45?'a young roster':old>=n*.35?'an experienced roster':'a varied roster';
-    return {powerhouse:'Wealthy powerhouse',contender:'Ambitious school close to the top',steady:'Financially stable school',underdog:'Small provincial school',fallen:'Once great, now declining school',struggling:'Struggling school'}[k]+' with '+roster;
+    const old=x.people.filter(f=>f.age>=30).length,young=x.people.filter(f=>f.age<=22).length,n=x.people.length||1;
+    const roster=x.champions.length>1?plural(x.champions.length,'champion')+' on its roster':x.champions.length?'a reigning champion':x.veterans.length?'an aging champion':x.prospects.length>1?'promising young fighters':young>=n*.45?'a young roster':old>=n*.35?'an experienced roster':'no big names';
+    return S.purse(x.h)+' and '+S.standing(x.h).toLowerCase()+', '+PLACES[kind(x)]+', with '+roster;
   }
   const standing=x=>kind(x)==='fallen'?'Formerly high':x.rank<=5?'High':x.rank<=10?'Medium':'Low';
   // Up to four facts about a school, the most telling first.
@@ -62,15 +73,6 @@
     if(!out.length)out.push('It has never had a champion. The place on the wall is still empty.');
     return out.slice(0,4);
   }
-  // The schools that suit each way to begin: {powerhouse, fallen, underdog}, all different.
-  function openings(s){
-    const all=Object.values(s.schools).map(h=>school(s,h)),pick=(taken,test,score)=>all.filter(x=>!taken.includes(x)&&test(x)).sort((a,b)=>score(b)-score(a))[0];
-    const powerhouse=pick([],x=>x.rank<=RULES.top,x=>x.h.reputation+x.champions.length*8+x.average*2);
-    const fallen=pick([powerhouse],x=>['fallen','struggling'].includes(kind(x)),x=>(kind(x)==='fallen')*10-x.average*4+lost(x)+x.veterans.length*12+x.led.length)||pick([powerhouse],()=>true,x=>x.rank);
-    const underdog=pick([powerhouse,fallen],x=>kind(x)==='underdog',x=>x.prospects.reduce((a,f)=>a+f.potential-75,0)-x.h.reputation*.3)||pick([powerhouse,fallen],x=>x.h.region!=='Aurelia',x=>x.rank);
-    return {fallen,powerhouse,underdog};
-  }
-
   /* ---- Great fighters ---- */
   const honour=(f,reigns,cups)=>f.record.win*.5+reigns.reduce((a,r)=>a+(r.key===B.GRAND?20:10)+r.defenses*3,0)+cups.length*6+f.bestStreak;
   // The greatest of all time, active or retired: {f, reigns, cups, points, from, to}.
@@ -111,5 +113,5 @@
     }
     return out;
   }
-  return {situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,openings,legends,year,headline,ages,plural,list};
+  return {PARTS,rating,situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });

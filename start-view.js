@@ -1,35 +1,30 @@
 /* The start of a career: the years before it go by, then the player chooses a school. It builds the page,
    handles its buttons and hands the finished save to onBegin; career.js and starts.js have the rules. */
-const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home){
+const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const {plural}=H,BEST=5,PLAIN={training:1,medical:1,arena:1};
-  /* Each way to begin: a title and what it is like. The first four that name a school pick the one in this
-     world that suits them best; see openings in history.js. */
-  const WAYS={
-    own:['Found your own school','Choose its name and town. A few unknown fighters, little money, and everything to prove.'],
-    fallen:['Rebuild a struggling school','It was somebody once. Decide which veterans to keep and who comes next.'],
-    powerhouse:['Lead a powerhouse','Money, stars and contenders, and supporters who expect to win.'],
-    underdog:['Rise from the provinces','Far from the capital, with less money and a talent nobody there has noticed.'],
+  // The two tiles that are not schools of this world: a name and what it is like.
+  const OTHERS={
     ember:['School of the Ember','Eight familiar fighters in the capital, and a middling start. The simplest way in.'],
-    any:['Choose any school','See all sixteen schools of this world and pick one.']
+    own:['Your own school','Choose its name, town and emblem. A few unknown fighters, little money, and everything to prove.']
   };
   const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
   const stat=(k,v)=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>';
 
   function mount(box,{onBegin,onCancel}){
-    let s,past,open=null,picked=null,other=null,story=[],timer=null,busy=false,error='';
-    let own={name:'',region:D.REGIONS[0].id,town:''};
-    box.innerHTML='<div class="scene start-scene"><canvas role="img" aria-label="A gladiator school"></canvas><p id="startSign"></p></div><div class="panel start-panel" id="startPage" tabindex="-1"></div>';
-    const page=box.querySelector('#startPage'),scene=Home.scene(box.querySelector('canvas'),()=>levels(),()=>s&&!past?'day':'night',()=>{});
-    const levels=()=>past||!open?PLAIN:open==='own'?yard('own'):picked?yard(H.kind(picked)):PLAIN;
-    const yard=kind=>Starts.terms(kind,0,0).facilities;
-    const sign=text=>{box.querySelector('#startSign').textContent=text;};
+    // open: 'own', 'ember' or the id of a school. inside: on a phone, its full page is shown in place of the tiles.
+    let s,past,open=null,picked=null,inside=false,ember=null,ratings={},story=[],timer=null,busy=false,error='';
+    let own={name:'',region:D.REGIONS[0].id,town:'',emblem:Object.keys(Emblem.OWN)[0]};
+    box.innerHTML='<div class="scene start-scene"><canvas role="img" aria-label="A gladiator school"></canvas><p id="startSign"></p><div id="startStage"></div></div><div class="panel start-panel" id="startPage" tabindex="-1"></div>';
+    const page=box.querySelector('#startPage'),stage=box.querySelector('#startStage'),scene=Home.scene(box.querySelector('canvas'),()=>levels(),()=>s&&!past?'day':'night',()=>{});
+    const levels=()=>past||!picked?PLAIN:Starts.terms(picked).facilities;
+    const sign=text=>{const x=box.querySelector('#startSign');x.textContent=text;x.hidden=!text;};
     const stop=()=>{clearTimeout(timer);scene.run(false);};
 
     /* ---- The years go by ---- */
     function raise(){
-      s=C.blank();past=W.past(s);story=[];open=picked=other=null;error='';scene.run(true);turn();
+      s=C.blank();past=W.past(s);story=[];open=picked=ember=null;inside=false;error='';stage.innerHTML='';scene.run(true);turn();
     }
     function turn(){
       const next=past.next();
@@ -43,39 +38,48 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home){
     /* ---- The choice ---- */
     // The best fighters of a school, or the eight of the School of the Ember.
     const people=list=>'<div class="recruits">'+[...list].sort((a,b)=>E.overall(b)-E.overall(a)).slice(0,BEST).map(f=>'<div>'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+(HV.build(f)?' · '+HV.build(f):'')+' · '+f.age+(f.record&&P.bouts(f)?' · '+W.total(f.record):'')+'</small></span><strong class="overall">'+E.overall(f)+'</strong></div>').join('')+'</div>';
-    const aim=kind=>'<div class="aim"><h3>Your first aim: '+Starts.AIMS[kind].title.toLowerCase()+'</h3><p>'+Starts.AIMS[kind].text+'</p></div>';
-    const money=(kind,wages)=>{const t=Starts.terms(kind,wages,0),f=t.facilities;return stat('First budget',S.coin(t.budget))+stat('After a year of wages',S.coin(t.budget-wages*P.YEAR_WEEKS))+stat('Treasury',S.coin(t.treasury))+stat('Supporters',S.mood(t.fans))+Object.entries(M.FACILITIES).map(([k,x])=>stat(x.name,'Level '+f[k])).join('');};
+    // The aim as it will read once the career has begun; about is what begin() in career.js will note down.
+    const aim=(kind,about={})=>{const a=Starts.TWISTS[about.twist]?.aim||Starts.AIMS[kind];return '<div class="aim"><h3>Your first aim: '+a.title.toLowerCase()+'</h3><p>'+esc(typeof a.text==='function'?a.text({...s,school:about.h||s.school,start:about}):a.text)+'</p></div>';};
+    const special=x=>Starts.TWISTS[Starts.twist(s,x)];
+    const money=(x,wages=x?x.wages:0)=>{const t=Starts.terms(x,wages),f=t.facilities;return stat('First budget',S.coin(t.budget))+stat('After a year of wages',S.coin(t.budget-wages*P.YEAR_WEEKS))+stat('Treasury',S.coin(t.treasury))+stat('Supporters',S.mood(t.fans))+Object.entries(M.FACILITIES).map(([k,x])=>stat(x.name,'Level '+f[k])).join('');};
     function schoolCard(x){
-      const {h}=x,kind=H.kind(x),lore=H.lore(h),leaving=x.people.filter(f=>f.contract.until<=P.yearOf(s.week)).length;
-      return '<p class="eyebrow">'+H.KINDS[kind]+'</p><h2>'+esc(h.name)+'</h2><p class="muted">'+esc(h.town)+', '+esc(h.region)+(lore?' · founded in year '+lore.founded:'')+'</p>'+(lore?'<p>'+lore.story+'</p>':'')+'<ul class="facts">'+H.facts(s,x).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
-        '<h3>What you take over</h3><div class="profile-stats">'+stat('Reputation',Math.round(h.reputation)+' · #'+x.rank)+stat('Fighters',x.people.length+' · average '+x.average)+stat('Wages',x.wages+' of '+M.RULES.wageLimit)+money(kind,x.wages)+'</div><h3>Best fighters</h3>'+people(x.people)+(leaving?'<p class="muted">'+plural(leaving,'contract')+' '+(leaving===1?'ends':'end')+' this year. You decide who stays.</p>':'')+aim(kind)+'<button class="primary" data-begin>Take over '+esc(h.name)+'</button>';
+      const {h}=x,kind=H.kind(x),twist=Starts.twist(s,x),t=special(x),foe=House.foe(s,h),taste=House.taste(h),lore=H.lore(h),leaving=x.people.filter(f=>f.contract.until<=P.yearOf(s.week)).length;
+      return '<p class="muted">'+esc(h.town)+', '+esc(h.region)+(lore?' · founded in year '+lore.founded:'')+' · '+H.KINDS[kind].toLowerCase()+'</p>'+(t?'<div class="twist"><h3>'+t.name+'</h3><p>'+esc(t.text(s,x))+'</p></div>':'')+(lore?'<p>'+lore.story+'</p>':'')+'<ul class="facts">'+H.facts(s,x).map(t=>'<li>'+esc(t)+'</li>').join('')+(taste?'<li>'+taste.name+'. Its supporters come to see '+taste.kind(h)+'.</li>':'')+(foe?'<li>'+House.HEAT[House.heat(s,h,foe)]+' of '+esc(foe.name)+'.</li>':'')+'</ul>'+
+        '<h3>What you take over</h3><div class="profile-stats">'+stat('Reputation',Math.round(h.reputation)+' · #'+x.rank)+stat('Fighters',x.people.length+' · average '+x.average)+stat('Wages',x.wages+' of '+M.RULES.wageLimit)+money(x)+'</div><h3>Best fighters</h3>'+people(x.people)+(leaving?'<p class="muted">'+plural(leaving,'contract')+' '+(leaving===1?'ends':'end')+' this year. You decide who stays.</p>':'')+aim(kind,{twist,h,who:t?.who?.(x).id||null,foe:foe?.id||null})+'<button class="primary" data-begin>Take over '+esc(h.name)+'</button>';
     }
     const emberCard=()=>{
-      return '<p class="eyebrow">The original start</p><h2>School of the Ember</h2><p>'+WAYS.ember[1]+' These eight are the same in every world; everybody they meet is not.</p><div class="profile-stats">'+stat('Reputation','35')+stat('First budget',S.coin(M.RULES.firstBudget))+'</div><h3>Best fighters</h3>'+people(E.ROSTER)+aim('ember')+'<button class="primary" data-begin>Begin at the School of the Ember</button>';
+      return '<p>'+OTHERS.ember[1]+' These eight are the same in every world; everybody they meet is not.</p><div class="profile-stats">'+stat('Reputation','35')+stat('First budget',S.coin(M.RULES.firstBudget))+'</div><h3>Best fighters</h3>'+people(E.ROSTER)+aim('ember')+'<button class="primary" data-begin>Begin at the School of the Ember</button>';
     };
     const options=(all,now)=>all.map(x=>'<option'+(x===now?' selected':'')+'>'+esc(x)+'</option>').join('');
     const ownCard=()=>{
       const r=s.regions.find(r=>r.id===own.region),n=Starts.OWN;
-      return '<p class="eyebrow">A new name</p><h2>Found your own school</h2><p>'+WAYS.own[1]+'</p><label for="ownName">Name of the school</label><input id="ownName" type="text" maxlength="'+C.NAME_LENGTH+'" autocomplete="off" placeholder="House of the…" value="'+esc(own.name)+'"'+(error?' aria-invalid="true" aria-describedby="ownError"':'')+'>'+(error?'<p class="unmet" id="ownError">'+esc(error)+'</p>':'')+
-        '<label for="ownRegion">Region</label><select id="ownRegion">'+options(D.REGIONS.map(x=>x.id),own.region)+'</select><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p><label for="ownTown">Town</label><select id="ownTown">'+options(C.freeTowns(s,own.region),own.town)+'</select>'+
-        '<h3>What you begin with</h3><p>'+n.beginners+' beginners of '+n.ages[0]+' to '+n.ages[1]+' from your region, and up to '+n.hands+' experienced hands nobody else has signed. You meet them when the gates open.</p><div class="profile-stats">'+stat('Reputation',Starts.TERMS.own.reputation)+money('own',0).replace('First budget','Budget besides wages').replace(stat('After a year of wages',S.coin(Starts.TERMS.own.extra)),'')+'</div>'+aim('own')+'<button class="primary" data-begin>Open the gates</button>';
+      return '<p>'+OTHERS.own[1]+'</p><label for="ownName">Name of the school</label><input id="ownName" type="text" maxlength="'+C.NAME_LENGTH+'" autocomplete="off" placeholder="House of the…" value="'+esc(own.name)+'"'+(error?' aria-invalid="true" aria-describedby="ownError"':'')+'>'+(error?'<p class="unmet" id="ownError">'+esc(error)+'</p>':'')+
+        '<fieldset class="crests"><legend>Emblem</legend>'+Object.keys(Emblem.OWN).map(k=>'<button data-crest="'+k+'" aria-pressed="'+(k===own.emblem)+'" aria-label="'+k[0].toUpperCase()+k.slice(1)+'">'+Emblem.html({id:'own',region:own.region,emblem:k})+'</button>').join('')+'</fieldset><label for="ownRegion">Region</label><select id="ownRegion">'+options(D.REGIONS.map(x=>x.id),own.region)+'</select><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p><label for="ownTown">Town</label><select id="ownTown">'+options(C.freeTowns(s,own.region),own.town)+'</select>'+
+        '<h3>What you begin with</h3><p>'+n.beginners+' beginners of '+n.ages[0]+' to '+n.ages[1]+' from your region, and up to '+n.hands+' experienced hands nobody else has signed. You meet them when the gates open.</p><div class="profile-stats">'+stat('Reputation',Starts.NEW.reputation)+money(null).replace('First budget','Budget besides wages').replace(stat('After a year of wages',S.coin(Starts.NEW.extra)),'')+'</div>'+aim('own')+'<button class="primary" data-begin>Open the gates</button>';
     };
-    const allSchools=()=>'<h2>Every school in this world</h2><p class="muted">By reputation. Choose one to look inside.</p>'+Object.values(s.schools).map(h=>H.school(s,h)).sort((a,b)=>a.rank-b.rank).map(x=>'<button class="world-row" data-other="'+esc(x.h.id)+'"><span class="rank-place">'+x.rank+'</span><span class="row-main"><strong>'+esc(x.h.name)+'</strong><small>'+esc(x.h.region)+' · Reputation: '+H.standing(x).toLowerCase()+'</small><small class="situation">'+esc(H.situation(x))+'</small></span><span class="row-side"><strong>'+x.average+'</strong><small>average</small></span></button>').join('');
-    function detail(){
-      if(open==='own')return ownCard();
-      if(open==='ember')return emberCard();
-      if(open==='any'&&!other)return allSchools();
-      return (open==='any'?'<button data-other="">← All schools</button>':'')+schoolCard(picked);
+    /* The select screen: the chosen school on top with its emblem, overall and what that is made of, and a tile
+       for every school below, one row for each region. */
+    const school=id=>id==='own'?{id,region:own.region,emblem:own.emblem}:id==='ember'?ember.school:s.schools[id];
+    const title=id=>id==='own'?(own.name.trim()||OTHERS.own[0]):school(id).name;
+    const tile=id=>'<button class="tile" data-pick="'+esc(id)+'" aria-pressed="'+(id===open)+'" aria-label="'+esc(title(id))+(ratings[id]?', '+ratings[id].overall+' overall':'')+'">'+Emblem.html(school(id))+'<strong>'+(ratings[id]?.overall??'New')+'</strong></button>';
+    const tiles=()=>s.regions.map(r=>'<h3>'+esc(r.id)+'</h3><div class="tiles">'+Object.keys(s.schools).filter(id=>s.schools[id].region===r.id).sort((a,b)=>ratings[b].overall-ratings[a].overall).map(tile).join('')+'</div>').join('')+'<h3>Start fresh</h3><div class="tiles">'+Object.keys(OTHERS).map(tile).join('')+'</div>';
+    function chosen(){
+      const rating=ratings[open],t=picked&&special(picked);
+      return '<h2>'+esc(title(open))+'</h2><p class="pitch">'+(picked?'<strong>'+(t?.name||H.KINDS[H.kind(picked)])+'</strong><br>'+esc(H.situation(picked))+'.':OTHERS[open][1])+'</p>'+(rating?HV.ratings(rating.parts):'');
     }
+    const detail=()=>open==='own'?ownCard():open==='ember'?emberCard():schoolCard(picked);
     function choose(){
-      const best=H.openings(s);
-      const pick=()=>{picked=open==='any'?other&&H.school(s,s.schools[other]):best[open]||null;};
+      ember=C.begin(structuredClone(s),{kind:'ember'});ratings={ember:H.rating(ember,ember.school)};for(const h of Object.values(s.schools))ratings[h.id]=H.rating(s,h,Starts.terms(H.school(s,h)));
+      open=Object.keys(s.schools).sort((a,b)=>ratings[b].overall-ratings[a].overall)[0];
       const draw=focus=>{
-        pick();sign('Year '+P.yearOf(s.week));scene.redraw();
-        page.innerHTML='<div class="start-grid'+(open?' chosen':'')+'"><div class="ways"><h1>Where does your story begin?</h1><p class="muted">The records go back '+W.RULES.pastYears+' years. '+age()+'</p>'+Object.entries(WAYS).map(([k,[title,text]])=>'<button class="way" data-way="'+k+'" aria-pressed="'+(k===open)+'"><strong>'+title+'</strong>'+(best[k]?'<b>'+esc(best[k].h.name)+', '+esc(best[k].h.region)+'</b>':'')+'<small>'+(best[k]?esc(H.situation(best[k]))+'.':text)+'</small></button>').join('')+'<div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>Back to my career</button>':'')+'</div></div><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice">'+(open?'<button class="start-back" data-way="">← All ways to begin</button>'+detail():'<p class="muted">Choose a way to begin to see what it offers.</p>')+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</section></div>';
-        const on=(sel,fn)=>page.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b)),go=change=>{change();error='';draw('#startDetail');page.scrollIntoView();};
-        on('[data-way]',b=>go(()=>{open=b.dataset.way||null;other=null;}));
-        on('[data-other]',b=>go(()=>{other=b.dataset.other||null;}));
+        picked=s.schools[open]?H.school(s,s.schools[open]):null;sign('');scene.redraw();
+        stage.innerHTML=Emblem.html(school(open),'big')+(ratings[open]?'<p class="school-overall"><strong>'+ratings[open].overall+'</strong> overall</p>':'');
+        page.innerHTML='<div class="start-grid'+(inside?' inside':'')+'"><section class="select"><h1>Choose your school</h1><div class="chosen" aria-live="polite">'+chosen()+'<div class="start-act"><button data-inside>'+(open==='own'?'Set it up':'Look inside')+'</button>'+(open==='own'?'':'<button class="primary" data-begin>Choose</button>')+'</div></div>'+tiles()+'<p class="muted start-age">It is year '+P.yearOf(s.week)+', and the records go back '+W.RULES.pastYears+' years. '+age()+'</p><div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>Back to my career</button>':'')+'</div></section><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice"><button class="start-back" data-out>← All schools</button><h2>'+esc(title(open))+'</h2>'+detail()+'</section>'+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</div>';
+        const on=(sel,fn)=>page.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+        const turnPage=to=>{inside=to;error='';draw(to?'#startDetail':'[data-pick][aria-pressed=true]');box.scrollIntoView();};
+        on('[data-pick]',b=>{open=b.dataset.pick;error='';draw('[data-pick="'+open+'"]');});
+        on('[data-inside]',()=>turnPage(true));on('[data-out]',()=>turnPage(false));
+        on('[data-crest]',b=>{own.emblem=b.dataset.crest;draw('[data-crest='+own.emblem+']');});
         on('[data-again]',raise);on('[data-cancel]',()=>{stop();onCancel();});on('[data-begin]',begin);
         const name=page.querySelector('#ownName');
         if(name){
@@ -93,7 +97,7 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home){
           // On a copy, so a career that cannot be stored leaves the choice as it was.
           const made=C.begin(structuredClone(s),open==='own'?{kind:'own',...own}:open==='ember'?{kind:'ember'}:{kind:'take',id:picked.h.id});
           await onBegin(made);stop();
-        }catch(err){error=err.message;draw('#startDetail');}
+        }catch(err){error=err.message;draw();}
         busy=false;
       }
       draw();
@@ -105,5 +109,5 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home){
     }
     raise();return {stop};
   }
-  return {mount,WAYS};
-})(Arena,People,Economy,World,Career,History,HistoryView,Starts,WorldData,Art,SchoolView,HomeView);
+  return {mount};
+})(Arena,People,Economy,World,Career,History,HistoryView,Starts,WorldData,Art,SchoolView,HomeView,Schools,Emblem);

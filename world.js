@@ -2,11 +2,11 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House){
   'use strict';
-  const RULES={schoolsPerRegion:4,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:71,spread:12,least:48,most:99,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:4,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:72,spread:13,least:48,most:99,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
   // forget: how much of a school's distance from the average is lost every year.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
@@ -54,10 +54,12 @@
     for(let n=2;;n++)if(!used.has(base+' '+n))return base+' '+n;
   }
   function sign(s,f,home,years,wage=M.wage(f)){
+    for(const text of House.signed(s,home,f))news(s,text,[f.id],isOwn(s,f)||home===s.school);
     f.schoolId=home.id;f.freeSince=null;f.morale=isOwn(s,f)?Mood.START:null;f.contract={wage,until:P.yearOf(s.week)+years-1};
     f.moves.push({week:s.week,type:'joined',schoolId:home.id});
   }
-  function leave(s,f){f.moves.push({week:s.week,type:'left',schoolId:f.schoolId});f.schoolId=null;f.contract=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
+  // why is a key of PARTINGS in schools.js, when it was the school that decided.
+  function leave(s,f,why){f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
   const hiddenTraits=(s,suits=[])=>random(s)<.5?[random(s)<.4&&suits.length?choose(s,suits):choose(s,Object.keys(P.HIDDEN))]:[];
   // One key of {key: weight}.
   const weighted=(s,weights)=>P.pick(weights,roll(s));
@@ -86,12 +88,12 @@
   // Somebody at the start of a career. home is a school, or just {region} for somebody on the market.
   // The background decides when they start; those who start late have less time, but know more already.
   function newcomer(s,home,age){
-    const region=D.REGIONS.find(r=>r.id===home.region),favoured=[...s.regions.find(r=>r.id===home.region).classes,...(home.favours?[home.favours]:[])];
+    const region=D.REGIONS.find(r=>r.id===home.region),favoured=[...s.regions.find(r=>r.id===home.region).classes,...(home.favours?[home.favours]:[])],bent=House.bent(home);
     let background=weighted(s,Object.fromEntries(Object.entries(D.BACKGROUNDS).map(([k,b])=>[k,share(b,region.id)])));
     age??=between(s,...D.BACKGROUNDS[background].ages);
     // Children of the arena grew up in it, and often take up the family trade.
     const kin=relative(s,region,age);if(kin&&age<=20)background='arenaborn';
-    const past=D.BACKGROUNDS[background],loadout=kin&&random(s)<.5?kin.f.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),build=choose(s,Object.keys(E.BUILDS[loadout])),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
+    const past=D.BACKGROUNDS[background],loadout=kin&&random(s)<.5?kin.f.loadout:bent.loadout&&random(s)<.6?bent.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),builds=Object.keys(E.BUILDS[loadout]),suited=bent.up?builds.filter(k=>E.BUILDS[loadout][k].up.some(x=>bent.up.includes(x))):[],build=choose(s,suited.length&&random(s)<.7?suited:builds),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
     const lean=[...E.CLASSES[loadout].lean,...region.lean,...past.up],shape=Object.keys(E.ATTRS).map(k=>lean.filter(x=>x===k).length*3+(up.includes(k)?6:down.includes(k)?-6:0));
     const {promise}=RULES,potential=clamp(Math.round(promise.mean+(home.level||3)+region.promise-late*.5+bell(s)*promise.spread),promise.least,promise.most);
     const base=Math.min(potential-8,54+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+(potential-77)*promise.shows+bell(s)*3);
@@ -174,6 +176,8 @@
     });
     const homes=people.map(f=>school(s,f.schoolId));
     if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people);
+    const held=match.winner!==null&&['title','crown'].includes(event.circuit)&&Belt.KEYS.some(k=>s.titles[k].bout?.at.circuit===event.circuit&&s.titles[k].holder===people[1-match.winner].id&&[s.titles[k].bout.a,s.titles[k].bout.b].includes(people[match.winner].id));
+    for(const text of House.met(s,...homes,match.winner,people,held))news(s,text,people.map(f=>f.id),homes.includes(s.school));
     M.rate(...people,match.winner);
     report(s,people,match.winner,before,ratings);
     return result;
@@ -215,7 +219,7 @@
       free.forEach((b,i)=>{
         const gap=Math.abs(ratings.get(a.id)-ratings.get(b.id));
         if(a.schoolId&&a.schoolId===b.schoolId||gap>pairing.most)return;
-        const score=gap*pairing.rating+Math.min(12,Math.abs(a.age-b.age)*pairing.age)-Math.abs(standing(a)-standing(b))*pairing.record+(a.region===b.region?0:5)-(P.meetings(a,b.id)>=2?3:0)+(a.recent.slice(0,2).some(r=>r[1]===b.id)?12:0)+random(s)*pairing.luck;
+        const score=gap*pairing.rating+Math.min(12,Math.abs(a.age-b.age)*pairing.age)-Math.abs(standing(a)-standing(b))*pairing.record+(a.region===b.region?0:5)-(P.meetings(a,b.id)>=2?3:0)-House.pull(s,school(s,a.schoolId),school(s,b.schoolId))+(a.recent.slice(0,2).some(r=>r[1]===b.id)?12:0)+random(s)*pairing.luck;
         if(score<low){low=score;best=i;}
       });
       if(best<0)continue;
@@ -251,18 +255,17 @@
       if(f.retireWeek!==null){f.contract.until=year;continue;} // The last season is always seen out.
       const home=school(s,f.schoolId);
       if(isOwn(s,f)){leave(s,f);news(s,f.name+'’s contract has ended, and they are now a free agent.',[f.id],true);continue;}
-      const wage=M.wage(f),fits=M.wages(s,home.id)-f.contract.wage+wage<=M.RULES.wageLimit;
-      const keen=(f.age>=32?.55:.85)-(f.hiddenTraits.includes('loyal')?-.1:f.hiddenTraits.includes('ambitious')&&M.refusal(f,home)?.4:0);
-      if(fits&&random(s)<keen)f.contract={wage,until:year+(f.hiddenTraits.includes('restless')?0:between(s,0,2))};
-      else{leave(s,f);if(E.overall(f)>=80)news(s,f.name+' ('+E.overall(f)+') leaves '+home.name+' and is a free agent.',[f.id]);}
+      const wage=M.wage(f),{chance,why}=House.keeps(s,home,f);
+      if(random(s)<chance)f.contract={wage,until:year+(f.hiddenTraits.includes('restless')?0:between(s,0,2))};
+      else{House.dropped(home,f);leave(s,f,why);if(E.overall(f)>=80)news(s,f.name+' ('+E.overall(f)+') leaves '+home.name+', '+House.PARTINGS[why]+', and is a free agent.',[f.id]);}
     }
   }
   // Free agents a rival trainer would look at. Everybody spends at least a week on the market first.
   function shop(s,home,market){
     let best=null,high=-Infinity;
     for(const f of market){
-      if(f.schoolId||!M.canSign(s,home,f))continue;
-      const score=E.overall(f)+Math.max(0,24-f.age)*3-Math.max(0,f.age-29)*2+(f.region===home.region?3:0)+random(s)*8;
+      if(f.schoolId||!House.canSign(s,home,f))continue;
+      const score=House.score(s,home,f,random(s)*8);
       if(score>high){high=score;best=f;}
     }
     return best;
@@ -271,10 +274,10 @@
     const free=actives(s).filter(f=>!f.schoolId&&f.retireWeek===null),market=free.filter(f=>f.freeSince<s.week);
     for(const home of shuffle(s,Object.values(s.schools))){
       if(random(s)>=.09||members(s,home.id).length>=home.size)continue;
-      const pick=random(s)<.65?shop(s,home,market):null;
+      const pick=random(s)<(House.taste(home)?.market??.65)?shop(s,home,market):null;
       if(pick){
         sign(s,pick,home,between(s,1,3));
-        if(E.overall(pick)>=80)news(s,home.name+' signs '+pick.name+' ('+E.overall(pick)+').',[pick.id]);
+        if(E.overall(pick)>=80)news(s,home.name+' signs '+pick.name+' ('+E.overall(pick)+')'+(House.likes(home,pick)?'. It likes '+House.taste(home).kind(home):'')+'.',[pick.id]);
         continue;
       }
       const f=newcomer(s,home);s.yearDebuts++;
@@ -300,10 +303,12 @@
     if(best)s.years.push({year,best:[best.id,...line(best).slice(1,4)],school:[top.id,top.season.win,top.season.loss,top.season.draw],matches:s.yearBouts,debuts:s.yearDebuts,
       retired:everyone(s).filter(f=>f.status==='retired'&&P.yearOf(f.moves[f.moves.length-1].week)===year).length});
     if(best)news(s,'Year '+year+' closes. '+best.name+' had the best season ('+total({win:line(best)[1],loss:line(best)[2],draw:line(best)[3]})+'), and '+top.name+' was the leading school.',[best.id]);
+    const places=new Map(houses.map(h=>[h.id,M.schoolRank(s,h)]));
+    for(const text of House.year(s,year,h=>places.get(h.id)??houses.length,roll(s)))news(s,text);
     for(const h of Object.values(s.schools)){
       // Success attracts better trainers; failure costs them. Schools rise and fall over decades.
       const n=h.season.win+h.season.loss,share=n?h.season.win/n:.5;
-      if(random(s)<.35)h.level=clamp(h.level+(random(s)<clamp(.5+(share-.5)*2-(h.level-3)*.1,.05,.95)?1:-1),1,5);
+      if(random(s)<.35)h.level=clamp(h.level+(random(s)<clamp(.5+(share-.5)*2-(h.level-3)*.1+(h.wealth-3)*.05,.05,.95)?1:-1),1,5);
     }
     // Reputation is a place among the schools, so what titles and tournaments hand out is taken back from all of them.
     const over=clamp(houses.reduce((a,h)=>a+h.reputation,0)/houses.length-RULES.reputation,-3,3);
@@ -335,11 +340,11 @@
       }
       // Better schools add some coaching on top of what matches teach.
       const home=school(s,f.schoolId);
-      if(random(s)<(home?.level||0)*.04)f.xp+=RULES.coaching;
+      if(random(s)<((home?.level||0)+House.care(home,f))*.04)f.xp+=RULES.coaching;
       spend(s,f);
     }
     for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);
-    s.week++;
+    House.week(s);s.week++;
     if(P.weekOfYear(s.week)===1)closeYear(s,P.yearOf(s.week-1));
     birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);
     recruit(s);
@@ -359,12 +364,13 @@
     s.week=1+P.YEAR_WEEKS*(Math.floor((now-1)/P.YEAR_WEEKS)-RULES.pastYears);
     for(const r of D.REGIONS){
       for(const {id,name,town,favours} of shuffle(s,D.SCHOOLS.filter(x=>x.region===r.id)).slice(0,RULES.schoolsPerRegion)){
-        s.schools[id]={id,name,town,region:r.id,favours,level:clamp(between(s,2,4)+r.standing,1,5),size:between(s,RULES.fightersMin,RULES.fightersMax),record:P.empty(),season:P.empty(),years:[]};
+        s.schools[id]={id,name,town,region:r.id,favours,taste:D.CHARACTER[id].taste,level:clamp(between(s,2,4)+r.standing,1,5),size:between(s,RULES.fightersMin,RULES.fightersMax),record:P.empty(),season:P.empty(),years:[]};
         s.schools[id].reputation=20+s.schools[id].level*10;
         // Everyone in the first generation is young, so nobody has an unexplained earlier career.
         for(let n=0;n<RULES.startingFighters;n++)newcomer(s,s.schools[id],between(s,18,24));
       }
     }
+    for(const h of Object.values(s.schools))House.settle(s,h,roll(s));
     while(s.week<now){step(s);if(P.weekOfYear(s.week)===1)yield P.yearOf(s.week-1);}
     s.fighters={...waiting,...s.fighters};Object.assign(s,{offers,bookings});
     return s;

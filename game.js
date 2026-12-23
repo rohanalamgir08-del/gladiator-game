@@ -157,10 +157,11 @@ function renderWorld(){
   box.querySelectorAll('[data-filter]').forEach(x=>x.onchange=()=>set({[x.dataset.filter]:x.value,shown:V.PAGE},'[data-filter='+x.dataset.filter+']'));
 }
 // How a grudge between one of the player's fighters and an opponent reads, or ''.
-function grudgeLine(id,rivalId,heat){
-  if(!heat)return '';
+function grudgeLine(id,rivalId,heat,seats=heat){
+  const feud=C.feud(save,rivalId),bad=feud?'<div class="grudge"><strong>'+C.HEAT[feud]+'</strong> '+esc(V.schoolName(save,f(rivalId).schoolId))+' and your school'+(heat?'':' · crowd takings +'+Math.round(seats*M.GRUDGE_CROWD*100)+'%')+'</div>':'';
+  if(!heat)return bad;
   const a=f(id),[w,l,d]=a.met[rivalId]||[0,0,0];
-  return '<div class="grudge"><strong>'+P.GRUDGES[heat]+'</strong> '+esc(a.name)+(w===l?' is level ':w>l?' leads ':' trails ')+w+'–'+l+(d?' with '+d+' drawn':'')+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</div>';
+  return '<div class="grudge"><strong>'+P.GRUDGES[heat]+'</strong> '+esc(a.name)+(w===l?' is level ':w>l?' leads ':' trails ')+w+'–'+l+(d?' with '+d+' drawn':'')+' · crowd takings +'+Math.round(seats*M.GRUDGE_CROWD*100)+'%</div>'+bad;
 }
 // Booking, cancelling and starting matches work the same on the map and the schedule.
 function wireMatches(box){
@@ -419,7 +420,7 @@ function beforeMatch(){
   $('feedPanel').hidden=true;
   const [a,b]=match.sides.map(s=>s.fighter);
   openCorner({title:'Plan the match',go:'Enter the arena',back:fromTour()?'Back to the tournament':'Back to schedule',onBack:()=>{closeCorner();leaveArena();},then:()=>{showFight();arenaView.run(true);schedule();},
-    lines:grudgeLine(a.id,b.id,C.grudge(save,save.bookings.find(x=>x.id===bookingId)))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+Info.role(b)+' · '+record(b.id)+'<br><span class="muted">'+esc(E.CLASSES[b.loadout].desc)+'</span></p><p>'+traits(b)+'</p>'+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
+    lines:grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,save.bookings.find(x=>x.id===bookingId))))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+Info.role(b)+' · '+record(b.id)+'<br><span class="muted">'+esc(E.CLASSES[b.loadout].desc)+'</span></p><p>'+traits(b)+'</p>'+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
 }
 function cornerBreak(){
   if(!match||match.done||paused)return;

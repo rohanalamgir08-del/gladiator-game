@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),M=require('../economy'),W=require('../world'),B=require('../titles'),Tour=require('../tournament-view'),Ring=require('../circuits'),T=require('../tournaments'),C=require('../career');
-const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
+const WORLD=C.fresh(2),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const play=(s,b,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;return C.complete(s,b.id,m);};
 const clear=(s,winner)=>{for(const b of C.due(s))winner===undefined?C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),()=>.4))):play(s,b,winner);};
