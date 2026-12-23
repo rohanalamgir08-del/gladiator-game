@@ -7,13 +7,31 @@ let worldView=V.start(),ranksView=Ranks.start(),marketView=S.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
 let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
-try{if(C.saved(localStorage))save=C.load(localStorage);}catch{canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
+// The version of the game, from the address of this file.
+const BUILD=document.currentScript.src.split('?v=')[1]||'';
 let mapView=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---- Storing the career being played ----
+   It is in localStorage, which an iPhone limits to about 2.5 million characters, some forty years of play. A career
+   that no longer fits goes to IndexedDB instead and leaves localStorage, so whatever is in localStorage is current. */
+let storing=0,stashed=false,failed=false;
+async function store(s){
+  const text=C.pack(s),mine=++storing;
+  try{localStorage.setItem(C.SAVE,text);}
+  catch{
+    await Backup.stash(text);stashed=true;
+    if(mine===storing)try{localStorage.removeItem(C.SAVE);}catch{}
+    return;
+  }
+  if(stashed){stashed=false;Backup.unstash().catch(()=>{});}
+}
 function persist(){
   if(!canSave){$('saveStatus').textContent=storageWarning||'Progress is session only.';return;}
-  try{C.persist(save,localStorage);$('saveStatus').textContent='Progress saved on this browser.';}
-  catch{ $('saveStatus').textContent='Could not save; storage may be full or blocked.';}
+  store(save).then(()=>{failed=false;$('saveStatus').textContent='Progress saved on this browser.';},()=>{
+    $('saveStatus').textContent='Could not save; storage may be full or blocked.';
+    if(!failed)notice('This browser could not save your progress. To keep it, save a backup file under School, Careers.');
+    failed=true;
+  });
 }
 let noticeTimer=null;
 // At the school and in training the message floats over the page and then fades.
@@ -34,7 +52,7 @@ function top(a,extra='',plain=false){
 const traits=a=>Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+E.ATTRS[k]+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
-const VIEWS=['homeView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','marketView','ranksView','worldView'];
+const VIEWS=['homeView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','careersView','marketView','ranksView','worldView'];
 const PARTS={
   school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
   fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
@@ -43,7 +61,7 @@ const PARTS={
   ranks:['Rankings','ranksView',['....#....','...###...','..#####..','....#....','...###...','######...','######.##','#########','#########']],
   world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
 };
-const PART_OF={homeView:'school',schoolView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART_OF={homeView:'school',schoolView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
 // A fighter's page is their profile or their own training. Both share one head with tabs.
@@ -57,7 +75,7 @@ function show(name){
   pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='marketView')renderMarket();
+  if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
@@ -140,7 +158,6 @@ function renderSchool(){
   const box=$('school');box.innerHTML=S.school(save);
   box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgrade(b.dataset.upgrade));
-  renderCareers();
 }
 function renderMarket(){
   const box=$('market');box.innerHTML=H.featured(save)+S.market(save,marketView);
@@ -313,40 +330,130 @@ function renderMembership(a,own){
 /* ---- Careers: starting one, and putting one aside for another ---- */
 // Opens a career on the screen as if the game had just been loaded.
 function enter(s){
+  starting?.stop();starting=null;asked=null;deskError='';deleting=null;
+  s.uid??=newUid();s.build=BUILD;s.backup??={from:s.week,file:null};
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
   mapView=R.start(save);fights=Fights.start();worldView=V.start();ranksView=Ranks.start();marketView=S.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
   home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedWeek=null;match=null;view='homeView';$('signs').dataset.levels='';
   $('start').hidden=true;$('start').replaceChildren();$('careers').replaceChildren();$('hall').hidden=false;renderHall();persist();notice();window.scrollTo(0,0);
 }
-const careerLine=s=>'Year '+P.yearOf(s.week)+', week '+P.weekOfYear(s.week)+' · '+esc(s.school.region)+' · Reputation '+Math.round(s.school.reputation);
-const putAside=swap=>Shelf.put(save.school.name,careerLine(save),JSON.stringify(save),swap);
+const newUid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+const weekLine=week=>'Year '+P.yearOf(week)+', week '+P.weekOfYear(week);
+const careerLine=s=>weekLine(s.week)+' · '+s.school.region+' · Reputation '+Math.round(s.school.reputation);
+const putAside=swap=>Shelf.put(save.school.name,careerLine(save),C.pack(save),swap);
+/* A copy in the background: before the first week, after every Next week, and before a new version of the game
+   touches a career. */
+let lasting=false;
+function keepCopy(s,kind,text){
+  const info={uid:s.uid,kind,week:s.week,name:s.school.name,line:weekLine(s.week)};
+  // Asks the browser not to clear the game when it runs short of room.
+  if(!lasting){lasting=true;navigator.storage?.persist?.().catch(()=>{});}
+  return Backup.keep(info,text).catch(()=>{});
+}
+const keepWeek=s=>setTimeout(()=>keepCopy(s,P.weekOfYear(s.week)===1?'year':'week',C.pack(s)));
+// Reads a stored career. If another version of the game wrote it, it is kept as it was.
+function opened(text){
+  const s=C.open(text);s.uid??=newUid();
+  if(s.build!==BUILD)keepCopy(s,'update',text);
+  return s;
+}
+// Puts the career on screen aside and opens another. If anything fails, everything stays as it was.
+async function switchTo(other,swap=false){
+  let kept=null;
+  if(save)try{kept=await putAside(swap);}catch(err){throw Error('Your current career could not be put aside, so nothing was changed. '+(err?.message||''));}
+  // Opening another career is the player's word that the one that cannot be read may go.
+  if(broken!==null)canSave=true;
+  try{if(canSave)await store(other);}catch{
+    if(broken!==null)canSave=false;
+    if(kept!==null)await Shelf.remove(kept);
+    throw Error('This browser has no room to store that career, so nothing was changed.');
+  }
+  broken=null;if(canSave)storageWarning='';
+  enter(other);
+}
+let starting=null,broken=null;
 function openStart(){
   document.body.classList.remove('at-home','on-fighter');scene.run(false);$('hall').hidden=true;$('start').hidden=false;window.scrollTo(0,0);
-  StartView.mount($('start'),{warning:canSave?'':storageWarning,onCancel:save&&(()=>enter(save)),onBegin:async made=>{
+  starting=StartView.mount($('start'),{warning:canSave?'':storageWarning,onCancel:save&&(()=>enter(save)),onBegin:async made=>{
     if(save&&canSave){
       try{await putAside();}catch(err){throw Error('Your current career could not be put aside, so nothing was changed. '+(err?.message||''));}
     }
-    enter(made);
+    enter(made);keepWeek(made);
   }});
+  if(!save)renderRestore(broken!==null);
 }
-let deleting=null;
+/* The Careers page, and the same way to restore a career on the start screen. asked: the restored career waiting
+   for a yes, {text, name, line, saved, file}. */
+let deleting=null,asked=null,deskError='',drawing=0;
 async function renderCareers(){
-  const box=$('careers');let list=[],trouble='';
-  try{list=await Shelf.list();}catch{trouble='This browser does not let the game keep more than one career.';}
-  box.innerHTML='<h3>Your careers</h3><p class="muted">Starting again puts this career aside, and you can return to it here.</p>'+list.map(x=>'<div class="career-row"><span class="row-main"><strong>'+esc(x.name)+'</strong><small>'+x.line+'</small></span>'+(deleting===x.id?'<button data-delete="'+x.id+'" class="primary">Delete for good</button><button data-keep-career>Keep</button>':'<button data-continue="'+x.id+'">Continue</button><button data-delete="'+x.id+'" aria-label="Delete '+esc(x.name)+'">Delete</button>')+'</div>').join('')+
-    (trouble?'<p class="unmet">'+trouble+'</p>':'<button id="newCareer"'+(canSave&&list.length<Shelf.MOST?'':' disabled')+'>Start another career</button>'+(list.length>=Shelf.MOST?'<p class="muted">Delete a career to make room.</p>':''));
+  const mine=++drawing;let shelf=[],copies=[],trouble='';
+  try{shelf=await Shelf.list();}catch{trouble='This browser does not let the game keep more than one career.';}
+  try{copies=(await Backup.list()).filter(x=>x.uid===save.uid);}catch{}
+  if(mine!==drawing)return;
+  const box=$('careers'),filed=save.backup.file;
+  box.innerHTML=CareersView.render({name:save.school.name,line:careerLine(save),filed:filed&&weekLine(filed),shelf,most:Shelf.MOST,canStart:canSave,deleting,trouble,ask:asked,copies,error:deskError,leaves:'The career you are playing is put aside, so you can return to it.'});
   if($('newCareer'))$('newCareer').onclick=openStart;
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(Number(Object.values(b.dataset)[0])));
+  on('[data-save-file]',async()=>{
+    const s=save;if(!await giveFile(s,C.pack(s)))return;
+    s.backup={from:s.week,file:s.week};if(s===save){persist();notice('Backup file made. Keep it somewhere safe.');renderCareers();}
+  });
+  on('[data-shelf-file]',async id=>{
+    try{const text=await Shelf.read(id);if(await giveFile(JSON.parse(text),text))notice('Backup file made. Keep it somewhere safe.');}
+    catch{notice('That career could not be saved as a file.');}
+  });
   on('[data-keep-career]',()=>{deleting=null;renderCareers();});
-  on('[data-delete]',async id=>{if(deleting!==id){deleting=id;return renderCareers();}deleting=null;await Shelf.remove(id);renderCareers();});
+  on('[data-delete]',async id=>{
+    if(deleting!==id){deleting=id;return renderCareers();}
+    deleting=null;let uid=null;try{uid=JSON.parse(await Shelf.read(id)).uid;}catch{}
+    await Shelf.remove(id);if(uid&&uid!==save.uid)await Backup.forget(uid).catch(()=>{});
+    renderCareers();
+  });
   on('[data-continue]',async id=>{
     // The other career leaves the shelf only when both are safely stored.
     try{
       const text=await Shelf.read(id);if(!text)throw Error('Missing career.');
-      const other=C.load({getItem:k=>k===C.SAVE?text:null}),kept=await putAside(true);
-      try{C.persist(other,localStorage);}catch(err){await Shelf.remove(kept);throw err;}
-      await Shelf.remove(id);enter(other);
+      await switchTo(opened(text),true);await Shelf.remove(id);
     }catch{notice('That career could not be opened. This one is unchanged.');renderCareers();}
+  });
+  wireRestore(box,renderCareers);
+}
+const giveFile=(s,text)=>Backup.give(Backup.fileName(s.school.name,P.yearOf(s.week),P.weekOfYear(s.week)),Backup.wrap(s.school.name,text));
+async function renderRestore(open=true){
+  let copies=[];if(open)try{copies=await Backup.list();}catch{}
+  const box=$('startRestore');if(save||!box)return;
+  box.hidden=false;box.innerHTML=CareersView.start({open,broken:broken!==null,ask:asked,copies,error:deskError,leaves:broken!==null?'It takes the place of the career that cannot be read. Save that one as a file first if you want to keep it.':''});
+  box.querySelectorAll('[data-show-restore]').forEach(b=>b.onclick=()=>renderRestore());
+  box.querySelectorAll('[data-broken-file]').forEach(b=>b.onclick=()=>Backup.give('bronze-banner-unreadable-career.json',broken));
+  wireRestore(box,renderRestore);
+}
+function wireRestore(box,redraw){
+  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b)),input=box.querySelector('[data-file-input]');if(!input)return;
+  // Looks at a career before asking, so a damaged one is never opened.
+  const look=async(get,file)=>{
+    asked=null;deskError='';
+    try{
+      const {text,saved}=await get();let s;
+      try{s=C.open(text);}catch(err){throw /newer version/.test(err.message)?err:Error('This career is damaged and cannot be opened.');}
+      asked={text,file,saved,name:s.school.name,line:careerLine(s)};
+    }catch(err){deskError=err?.message||'That career could not be read.';}
+    await redraw();
+    const at=box.querySelector('.career-ask,[role=alert]');at?.scrollIntoView({block:'center'});at?.focus({preventScroll:true});
+  };
+  on('[data-choose-file]',()=>input.click());
+  input.onchange=()=>{const file=input.files[0];if(file)look(async()=>Backup.unwrap(await file.text()),true);};
+  on('[data-copy]',b=>look(async()=>{
+    const about=(await Backup.list()).find(x=>x.key===b.dataset.copy),text=about&&await Backup.read(about.key);
+    if(!text)throw Error('That copy is no longer there.');return {text,saved:about.saved};
+  },false));
+  on('[data-not-now]',()=>{asked=null;redraw();});
+  on('[data-open-career]',async b=>{
+    b.disabled=true;
+    try{
+      // A career of its own from here on, with its own copies, even if it began as part of another.
+      const s=C.open(asked.text);s.uid=newUid();if(asked.file)s.backup={from:s.week,file:s.week};
+      await switchTo(s);notice('Welcome back to '+s.school.name+'.');
+    }catch(err){deskError=err.message;asked=null;redraw();}
   });
 }
 /* ---- Training ---- */
@@ -545,13 +652,24 @@ $('advance').onclick=()=>action(()=>{
   if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Next week again.';}
   // The panel at the school then shows what happened.
   Object.assign(tourView,{key:null,round:null});cupView.round=null; // A new week opens on the tournament that matters now.
-  C.advance(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
+  C.advance(save);keepWeek(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
 });
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
 addEventListener('resize',()=>{if(match)arenaView.redraw();drawTours();drawCup();});
 Info.start(document);
-if(save)enter(save);else openStart();
-if(save?.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
+(async function boot(){
+  let text=null;
+  try{
+    text=localStorage.getItem(C.SAVE);
+    if(!text)try{text=await Backup.stashed()||null;stashed=!!text;}catch{}
+    if(text)save=opened(text);else if(C.saved(localStorage))save=C.load(localStorage);
+  }catch{
+    canSave=false;broken=text;if(!text)try{broken=[C.SAVE_V4,C.SAVE_V3,C.SAVE_V2,C.LEGACY].map(k=>localStorage.getItem(k)).find(Boolean)||null;}catch{}
+    storageWarning='Existing storage could not be read. This session will not overwrite it.';
+  }
+  if(save)enter(save);else openStart();
+  if(save?.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
+})();
 })();

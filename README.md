@@ -3,7 +3,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and stars of all twenty schools of that world, and a new school of your own. School, then Money and contracts, can put a career aside and start another.
+1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and stars of all twenty schools of that world, and a new school of your own. School, then Careers, can put a career aside and start another.
    You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, see which free agents want to join you at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has six parts: School, Fighters, Matches, Recruit, Rankings and World. Select any fighter to open their page, with Profile and Upgrades. Profile shows their Elo over time, rivals, fight history and how their matches end; rivals and free agents have the same page. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on Fights: pick a week, see what is booked and who is free, and press Find a match to choose an opponent. Each opponent shows how likely a win is, the prize and the level. Big events lists what is ahead, with a line on what it means, and leads to the titles, the tournaments and the Schools Cup. Map shows every event by region, who can go and why others cannot. You can cancel pending bookings.
@@ -15,13 +15,14 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
 8. Recruit lists free agents. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years from their profile. Their page says what they think of your school and why; if they are not convinced, you can promise a match or pay extra, at a price. Releasing a fighter costs four weeks of wages and puts them on the market.
 9. School, then Money and contracts, shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
+10. School, then Careers, saves a backup file of a career, puts one aside, starts another and restores one from a file or an automatic copy. A restored career never replaces the one being played, which is put aside. On a device without a career, the start screen has Restore a career.
 
 ## Run / test / deploy
 No server or account is needed. Download ZIP from GitHub, extract, open index.html. For reliable browser storage use the live site or a local static HTTP server. With Node.js 18+:
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-tower.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` and `node tests/browser-cup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-tower.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` `node tests/browser-cup.cjs` and `node tests/browser-backup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -48,6 +49,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - interest.js: why a fighter would join or stay, what extra pay it takes, and the offers of rival schools.
 - starts.js: what each way to begin hands the player, and the first aim. start-view.js: the select screen.
 - shelf.js: careers put aside, in IndexedDB.
+- backup.js: backup files, automatic copies, and room for a career too large for localStorage. careers-view.js: the Careers page and the restore box of the start screen.
 - career.js: beginning a career, versioned saves and upgrades, joining, leaving and retiring, schedule, eligibility, the player's matches and training.
 - techniques.js: discipline trees as data (names, effects, conditions, paths).
 - development.js: what each training step needs and costs, natural strengths, goals.
@@ -62,6 +64,14 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - index.html / style.css: page layout and the Living Ludus look. Colours are variables at the top of style.css.
 - fonts/: Tiny5 (titles), Jersey 25 (digits in titles) and VT323 (reading), all under the SIL Open Font License (fonts/OFL.txt).
 - tests/: deterministic engine and career tests and optional browser smoke.
+
+## Keeping careers safe
+- **The career being played** is in localStorage. Safari allows a page 5 MB there, about 2.5 million characters, and a save reaches about 2.3 million after 40 years. A career that no longer fits moves to IndexedDB (`store` in game.js) and leaves localStorage, so a save found in localStorage is always the current one.
+- **Automatic copies** are made at the start of a career, after every Next week, and before a new version of the game opens a career. For each career the game keeps two weeks, the first week of two years, and one from before an update (`KEEP` in backup.js). A new version is noticed by the number after `?v=` in index.html, so raise it with every release.
+- **Backup files** hold one career as text, with a small header. Careers of any older version open too. A file is checked before anything is changed.
+- After a year without a backup file, This week suggests one.
+- A restored career gets its own `uid`, so its automatic copies stay apart from those of the career it came from.
+- The page only runs scripts of its own (the Content-Security-Policy line in index.html), so a backup file cannot bring any along. Attach handlers in code, not with on... attributes.
 
 ## Provisional rules and scope
 Seven attributes (power, speed, endurance, resilience, strength, dexterity, Combat IQ), 0–99 training cap. **Overall** (`RATING` in engine.js) is half body and half craft. The body is the average of the attributes, where the two the class lives on count double. Craft is 40% the skills of the class, 40% the general skills it trains and 20% the others, plus points for every stage of a technique: 3 for an attacking class move, 1 for a defensive one and 0.4 for a skill technique, minus 13 to keep both on one scale. The shares follow what each was worth in simulated matches between fighters of generated worlds. The display-only star bands (`STARS` in engine.js, one table to change) are: below 60 = 1, 60–64 = 1.5, 65–69 = 2, 70–73 = 2.5, 74–77 = 3, 78–81 = 3.5, 82–85 = 4, 86–89 = 4.5, and 90+ = 5. Neither rating is used as a match input. Popularity grows on completed matches (win +3, draw/loss +1, Showman additional +2, capped at 100) and loses a fifth each year; it raises crowd takings and wage demands.
