@@ -255,7 +255,7 @@
   /* ---- Calendar ---- */
   // Offers are stored, so a change in who is available never reshuffles matches already on the calendar.
   // Each week offers one opponent well below, one a little below and one level with a fighter of yours.
-  const OFFER_STEPS=[-9,-4,1];
+  const OFFER_STEPS=[-10,-5,0];
   const staysUntil=(f,week)=>f.retireWeek===null||f.retireWeek>week;
   function fillOffers(s){
     const pool=rivals(s),ratings=new Map(pool.map(f=>[f.id,E.overall(f)])),own=roster(s).map(E.overall),rng=()=>W.random(s);
@@ -344,7 +344,7 @@
     // The prize is the one shown on the calendar, from before the result moved the rankings.
     const income=M.matchIncome(s,entry(s,b.fighterId),before,outcome);
     b.status='completed';b.outcome=outcome;
-    const row={id:b.id,week:s.week,venue:b.venue,fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,reason:match.reason,turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
+    const row={id:b.id,week:s.week,venue:b.venue,fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
     return {outcome,earned,row,income};

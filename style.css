@@ -33,6 +33,8 @@
 .news{list-style:none;margin:0;padding:0}.news li,.year{border-top:1px solid #3b4652;padding:10px 0}.news .link,.year .link{padding:4px 0}.news .own{border-left:3px solid var(--gold);padding-left:10px}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.filters label{font-size:12px;color:var(--muted);min-width:0}
 @media(max-width:540px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.row-side{min-width:44px}.world-row{gap:6px;padding:9px 8px}}
+.say.bell{color:var(--cream);background:#2b3340;border-left:3px solid var(--gold);padding:8px 10px;font-weight:700}.feed .say.bell{margin:10px 0}.rounds td{white-space:nowrap}
+.rounds th:first-child{width:34%}
 /* Stars, contracts, market and school screens. */
 .star-bar{position:relative;display:inline-block;color:#3d4753!important;font-size:15px!important;line-height:1.2;letter-spacing:0}.star-bar i{position:absolute;left:0;top:0;overflow:hidden;font-style:normal;white-space:nowrap}.star-bar .could{color:#8f8468}.star-bar .unsure{color:#64798c}.star-bar .now{color:var(--gold)}
 .unmet{color:#f1b48f}.trait.hidden-trait{background:#3a3150;color:#d8caf5;border-color:#7c68a8}

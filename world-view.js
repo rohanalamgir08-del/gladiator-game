@@ -75,7 +75,7 @@
     return (seasons?'<h3>Season by season</h3><table class="result-table"><thead><tr><th scope="col">Year</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Drawn</th><th scope="col">Overall</th></tr></thead><tbody>'+seasons+'</tbody></table>':'')+
       (f.bestStreak>=3?'<p>Longest winning run: '+f.bestStreak+(f.streak>=3?' · Current run: '+f.streak:'')+'</p>':'')+
       (foes.length?'<h3>Rivalries</h3>'+foes.map(([id,m])=>'<p>'+person(s,id)+' <span class="muted">Won '+m[0]+', lost '+m[1]+(m[2]?', drew '+m[2]:'')+'</span></p>').join(''):'')+
-      (f.recent.length?'<h3>Latest matches</h3>'+f.recent.map(([week,id,r])=>'<div class="history-row"><strong class="'+r+'">'+r.toUpperCase()+'</strong><span>'+person(s,id)+'</span><span class="muted">'+when(week)+'</span></div>').join(''):'');
+      (f.recent.length?'<h3>Latest matches</h3>'+f.recent.map(([week,id,r,method,round])=>'<div class="history-row"><strong class="'+r+'">'+r.toUpperCase()+'</strong><span>'+person(s,id)+(method?' <span class="muted">'+E.METHODS[method]+(E.isEarly(method)?', round '+round:'')+'</span>':'')+'</span><span class="muted">'+when(week)+'</span></div>').join(''):'');
   }
   return {start,render,career,places,when,schoolName,PAGE};
 });

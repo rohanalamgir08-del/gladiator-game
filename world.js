@@ -118,7 +118,7 @@
     const result=match.winner===null?'draw':match.winner===0?'win':'loss',results=[result,P.inverse(result)];
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
-      P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]));
+      P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]),[match.method,match.round]);
       f.points+=results[i]==='win'?2:1;tally(s,f.schoolId,results[i]);
     });
     M.rate(...people,match.winner);

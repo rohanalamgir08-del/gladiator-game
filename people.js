@@ -23,7 +23,8 @@
      seasons      one [year, wins, losses, draws, overall] per year with a match; a null
                   year holds results from before the world kept a calendar.
                   Their sum always equals record.
-     recent       latest matches, newest first: [week, opponent id, result]
+     recent       latest matches, newest first: [week, opponent id, result, method, round];
+                  method and round are missing on matches from before rounds existed
      met          results against each opponent: {id: [wins, losses, draws]}
      streak       wins in a row now; bestStreak is the longest
      peak         highest overall reached
@@ -125,14 +126,15 @@
   }
 
   /* ---- Results ---- */
-  function applyResult(f,opponentId,result,week,ready){
+  // how is [method, round] as the engine reports them.
+  function applyResult(f,opponentId,result,week,ready,how=[]){
     const year=yearOf(week),index=['win','loss','draw'].indexOf(result);
     f.record[result]++;f.readyWeek=ready;
     f.popularity=Math.min(100,f.popularity+(result==='win'?3:1)+(E.has(f,'showman')?2:0));
     let season=f.seasons[f.seasons.length-1];
     if(!season||season[0]!==year)f.seasons.push(season=[year,0,0,0,0]);
     season[index+1]++;season[4]=E.overall(f);
-    f.recent.unshift([week,opponentId,result]);f.recent.length=Math.min(RECENT,f.recent.length);
+    f.recent.unshift([week,opponentId,result,...how]);f.recent.length=Math.min(RECENT,f.recent.length);
     (f.met[opponentId]??=[0,0,0])[index]++;
     f.streak=result==='win'?f.streak+1:0;f.bestStreak=Math.max(f.bestStreak,f.streak);
   }

@@ -33,6 +33,7 @@ test('rivals fight, train and choose paths each week without touching the player
   for(let i=0;i<12;i++)C.advance(s);
   consistent(s);
   const bouts=x=>all(x).filter(f=>!C.inSchool(x,f.id)).reduce((a,f)=>a+total(f.record),0);assert(bouts(s)>bouts(before)+100);
+  // The same people, because the average also moves when veterans leave and newcomers arrive.
   const skills=x=>C.rivals(before).reduce((a,f)=>a+Object.values(x.fighters[f.id].skills).reduce((p,q)=>p+q),0);assert(skills(s)>skills(before));
   assert(C.rivals(s).some(f=>E.knownTechniques(f).some(t=>t.excludes)));
   for(const f of C.roster(s)){const old=before.fighters[f.id];assert.deepEqual(f.record,old.record);assert.deepEqual(f.skills,old.skills);assert.deepEqual(f.techniques,old.techniques);assert(f.points>=old.points&&f.points<=old.points+12);}
@@ -74,6 +75,16 @@ test('forty years on, the world is still populated, balanced and small enough to
   assert(C.roster(s).length>=W.RULES.playerFloor);
   for(const h of Object.values(s.schools))assert(W.members(s,h.id).length>=2,h.name);
   const size=JSON.stringify(s).length;console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2e6);
+});
+test('background matches use the same rounds and leave how they ended on both careers',()=>{
+  const s=fresh(),seen=new Set();
+  for(const f of all(s))for(const [week,id,result,method,round] of f.recent){
+    assert(E.METHODS[method],f.name);assert(round>=1&&round<=E.RULES.rounds);seen.add(method);
+    assert.equal(result==='draw',method.includes('draw'));if(!E.isEarly(method))assert.equal(round,E.RULES.rounds);
+    const other=s.fighters[id].recent.find(r=>r[0]===week&&r[1]===f.id);if(other)assert.deepEqual(other.slice(3),[method,round]);
+  }
+  for(const m of ['knockout','spent','umpire','yield','unanimous','split'])assert(seen.has(m),m);
+  const f=all(s).find(f=>f.recent.length);f.recent=[f.recent[0].slice(0,3)];assert(!V.career(s,f).includes('undefined'),'matches from before rounds');
 });
 test('every world page and profile renders, with names escaped',()=>{
   const s=fresh(),id=Object.keys(s.schools)[0];s.schools[id].name='<b>&';
