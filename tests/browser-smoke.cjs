@@ -28,12 +28,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 2');
  await openView(page,'rosterView');await page.locator('#roster [data-profile=cassian]').click();
  assert.equal(await page.locator('#history .history-row').count(),1);
- const before=(await page.locator('#profile').textContent()).match(/Power\s*(\d+)/)[1];
+ const before=(await page.locator('#profile').textContent()).match(/Speed\s*(\d+)/)[1];
  await page.locator('[data-tab=attributes]').click();
- await page.locator('[data-train="attribute:power"]').click();
+ await page.locator('[data-train="attribute:speed"]').click();
  await page.reload();await openView(page,'rosterView');
  await page.locator('#roster [data-profile=cassian]').click();
- assert(new RegExp('Power\\s*'+(Number(before)+1)).test(await page.locator('#profile').textContent()));
+ assert(new RegExp('Speed\\s*'+(Number(before)+1)).test(await page.locator('#profile').textContent()));
  await page.locator('#history .history-row').first().waitFor();await page.locator('#career .history-row [data-profile]').first().click();assert.equal(await page.locator('#history .history-row').count(),1);assert(await page.locator('#fighterTabs').isHidden());
  // Release with a second look, then sign back.
  await page.locator('#profileSelect').selectOption('tavia');await page.locator('#askRelease').click();

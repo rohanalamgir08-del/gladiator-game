@@ -58,7 +58,7 @@ test('unreadable or inconsistent saves are refused rather than replaced',()=>{
 });
 test('missing fields and disciplines are filled in when a save loads',()=>{
   const s=fresh(),store=storage();delete s.fighters.cassian.contract;delete s.fighters.cassian.skills.shield;C.persist(s,store);
-  const a=C.fighter(C.load(store),'cassian');assert(a.contract.wage>0&&a.contract.until>=300);assert.equal(a.skills.shield,E.ROSTER[0].skills.shield);
+  const a=C.fighter(C.load(store),'cassian');assert(a.contract.wage>0&&a.contract.until>=300);assert.equal(a.skills.shield,Math.round((a.attrs.dexterity+a.attrs.iq)/2+3));
 });
 test('a new fighter can be added, join, compete, train and survive a reload',()=>{
   const s=fresh(),id=C.addFighter(s,spec()),other=C.addFighter(s,spec());assert.notEqual(id,other);

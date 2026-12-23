@@ -87,10 +87,10 @@
     for(const [k,w] of list){x-=w;if(x<0)return k;}
     return list[list.length-1][0];
   }
-  // One week of natural change. Growth slows as a fighter nears potential. Returns {attribute: change}.
+  // One week of natural change. The gifted grow faster, and growth slows as a fighter nears potential. Returns {attribute: change}.
   function grow(f,rng){
     const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),build=E.buildOf(f),changes={};
-    const speed=rate>0?rate*clamp(room(f)/attributes/10,.15,1.2):rate;
+    const speed=rate>0?rate*clamp(room(f)/attributes/10,.25,1.9):rate;
     for(let n=Math.floor(Math.abs(speed)*attributes/YEAR_WEEKS+rng());n>0;n--){
       if(rate>0){
         const open=Object.fromEntries(Object.keys(f.attrs).filter(k=>f.attrs[k]<99).map(k=>[k,build?.up.includes(k)?1.4:build?.down.includes(k)?.7:1]));
@@ -108,7 +108,7 @@
   function retireChance(f){
     const r=f.record;
     if(f.age>=40)return 1;
-    if(f.age<31)return f.age>=25&&bouts(f)>=15&&r.loss>r.win*1.6?.15:0; // Some never break through.
+    if(f.age<31)return f.age>=25&&bouts(f)>=15&&r.loss>r.win*1.6?.3:0; // Some never break through.
     const fading=f.peak-E.overall(f),form=f.recent.filter(x=>x[2]==='win').length/Math.max(1,f.recent.length);
     return clamp(LAST_SEASON[f.age]*(1+fading*.06)*(form>=.6?.6:1),0,1);
   }

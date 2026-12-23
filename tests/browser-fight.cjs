@@ -18,6 +18,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    await page.clock.runFor(1500);
    assert.deepEqual(await page.evaluate(()=>{const [scene,call]=['arenaScene','call'].map(id=>document.getElementById(id)),box=call.getBoundingClientRect(),last=document.querySelector('#feed .say:last-child');return [Math.abs(box.top-scene.getBoundingClientRect().bottom)<1,box.height,last.textContent.endsWith(call.textContent)];}),[true,104,true]);
    // Between actions the fighters keep moving, unless the viewer asked for less motion.
+   // Measured just after a new line, so that no other line can fall in between.
+   const lines=()=>page.locator('#feed .say').count(),had=await lines();for(let i=0;i<80&&await lines()===had;i++)await page.clock.runFor(50);
    const first=await picture();await page.clock.runFor(200);assert.equal(await picture()!==first,moving,'idle '+reducedMotion);
    // Different actions give different pictures, and damage is shown on the fighter who took it.
    const seen=new Set(),loud=[];

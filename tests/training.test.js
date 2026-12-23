@@ -41,7 +41,7 @@ test('both techniques of a skill can be learned, unless paths are made exclusive
   C.train(s,'cassian','technique','rolling');assert.equal(E.level(f,E.technique(f,'rolling')),1);
 });
 test('a goal lists the whole way, matches what is really paid, and clears when reached',()=>{
-  const s=fresh(),f=give(s,'oren',0);C.setGoal(s,'oren','measured');
+  const s=fresh(),f=give(s,'oren',0);f.skills.sword=66;C.setGoal(s,'oren','measured');
   const way=T.route(f,'measured',1);assert.deepEqual(way.steps.map(x=>x.kind),['skill','technique']);assert.equal(f.xp,0);
   assert.throws(()=>C.trainGoal(s,'oren'),/Not enough/);
   f.xp=way.cost-1;C.trainGoal(s,'oren');assert.equal(f.skills.sword,70);assert(f.goal);

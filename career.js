@@ -36,6 +36,14 @@
   const blank=(week=1,seed=anySeed())=>({version:5,week,seed,nextId:1,school:{...HOME,record:empty(),season:empty(),reputation:0},fighters:{},offers:[],bookings:[],history:[],digest:[],dilemmas:D.start(),legacyImported:false});
   const starters=()=>Object.fromEntries(E.ROSTER.map(f=>[f.id,normalize({...f,birthWeek:birthWeek(f.id),schoolId:HOME.id,moves:[{week:1,type:'joined',schoolId:HOME.id}]})]));
   // The starting eight and their school, before the wider world exists.
+  /* A new career begins with leaders, hopefuls and hands who still have everything to prove: points added to
+     every attribute and skill. Older saves were built on the even eight, so bare() keeps those. */
+  const SPREAD={oren:9,cassian:6,tavia:3,renn:0,sila:-3,lyra:-6,vira:-9,maro:-12};
+  function founders(){
+    const people=starters(),shift=(x,n)=>{for(const k in x)x[k]=clamp(x[k]+n,30,99);};
+    for(const f of Object.values(people)){shift(f.attrs,SPREAD[f.id]);shift(f.skills,SPREAD[f.id]);f.peak=E.overall(f);}
+    return people;
+  }
   function bare(week,seed){const s=blank(week,seed);openAccounts(s);s.fighters=starters();return s;}
   function openAccounts(s,{budget=M.RULES.firstBudget,...rest}={}){
     Object.assign(s.school,{money:0,treasury:300,fans:50,reputation:START_REPUTATION,reports:M.RULES.reportsMax,facilities:M.startFacilities()},rest);
@@ -103,9 +111,10 @@
     }else if(kind==='take'){
       const h=Object.hasOwn(s.schools,choice.id||'')?s.schools[choice.id]:null;if(!h)throw Error('Unknown school.');
       kind=History.kind(History.school(s,h));s.school=h;delete s.schools[choice.id];
-    }else{s.fighters={...starters(),...s.fighters};s.school={...HOME,record:empty(),season:empty()};}
+    }else{s.fighters={...founders(),...s.fighters};s.school={...HOME,record:empty(),season:empty()};}
     if(kind==='ember'){openAccounts(s);settleIn(s);}
     else{
+      W.fillFloor(s); // A school that has almost emptied still has somebody to field.
       const terms=Starts.terms(kind,M.wages(s,s.school.id),s.school.reputation);openAccounts(s,terms);settleIn(s);
       for(const f of roster(s))Object.assign(f,{scouted:true,morale:Mood.START,plan:null,goal:null,auto:false});
     }
