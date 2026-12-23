@@ -28,12 +28,12 @@
 
   /* ---- Elo ---- */
   // The Elo after each match, and where it is now if rest or a new year has moved it since.
-  function line(f){const all=f.elos||[];return all.length&&all[all.length-1]!==f.rating?[...all,f.rating]:all;}
+  function line(f){const all=f.elos;return all.length&&all[all.length-1]!==f.rating?[...all,f.rating]:all;}
   function graph(f){
     const all=line(f);
     if(all.length<2)return '<p class="elo-empty muted">The line starts after the first matches.</p>';
     const low=Math.min(...all),high=Math.max(...all),room=Math.max(high-low,40),at=(v,i)=>[i/(all.length-1)*100,(high-v)/room*100],end=at(all[all.length-1],all.length-1);
-    return '<div class="elo-graph" data-elos="'+all.join(',')+'"'+(all.length&&f.elos?.length===P.bouts(f)?' data-whole':'')+' role="img" aria-label="Elo over the career: from '+number(all[0])+' to '+number(all[all.length-1])+', between '+number(low)+' and '+number(high)+'">'+
+    return '<div class="elo-graph" data-elos="'+all.join(',')+'"'+(f.elos.length===P.bouts(f)?' data-whole':'')+' role="img" aria-label="Elo over the career: from '+number(all[0])+' to '+number(all[all.length-1])+', between '+number(low)+' and '+number(high)+'">'+
       '<span class="elo-high">'+number(high)+'</span>'+(high-low>=20?'<span class="elo-low">'+number(low)+'</span>':'')+
       '<div class="elo-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="M0 0H100M0 100H100"/><path class="line" d="M'+all.map((v,i)=>at(v,i).map(x=>+x.toFixed(2)).join(' ')).join('L')+'"/></svg><i class="elo-dot" style="left:'+end[0]+'%;top:'+end[1]+'%"></i></div>'+
       '<p class="elo-read" aria-hidden="true">'+READ+'</p></div>';
@@ -41,7 +41,7 @@
   const READ='Touch to read';
   function elo(s,f){
     const ranked=M.isRanked(s,f),place=(only,label)=>[label,'#'+M.rank(s,f,only)],more=M.RANKED_BOUTS-P.bouts(f);
-    return section('Elo','<div class="elo"><div class="elo-now"><strong>'+number(f.rating)+'</strong><span>'+(f.status==='retired'?'Final Elo':'Elo now')+'</span></div><div class="elo-peak"><strong>'+number(f.peakElo??f.rating)+'</strong><span>Peak Elo</span></div>'+graph(f)+'</div>'+
+    return section('Elo','<div class="elo"><div class="elo-now"><strong>'+number(f.rating)+'</strong><span>'+(f.status==='retired'?'Final Elo':'Elo now')+'</span></div><div class="elo-peak"><strong>'+number(f.peakElo)+'</strong><span>Peak Elo</span></div>'+graph(f)+'</div>'+
       (ranked?'<div class="places">'+tiles([place(undefined,'World'),place(x=>x.loadout===f.loadout,E.CLASSES[f.loadout].name),place(x=>x.region===f.region,esc(f.region))])+'</div>':f.status==='retired'?'':'<p class="muted">Not ranked. '+(more>0?plural(more,'more match','more matches')+' to get a place.':'One match brings the place back.')+'</p>'));
   }
   // Reading the line: the nearest match to a finger or the mouse.

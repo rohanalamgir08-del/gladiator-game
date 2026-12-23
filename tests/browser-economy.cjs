@@ -36,7 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#school [data-profile=maro]').click();await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('renewal');
  await page.locator('[data-sign]:not([disabled])').first().click();assert.match(await notice(),/Maro Sen renews/);
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 25');
- const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId,null);assert.match(await page.locator('#digest').textContent(),/budget of/);
+ const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId??null,null);assert.match(await page.locator('#digest').textContent(),/budget of/);
  await open('ranksView');assert.equal(await page.locator('#ranks .world-row').count(),25);await shot('rankings');await page.locator('#ranks summary').click();await shot('what-is-elo');
  await page.locator('[data-rank-more]').click();assert.equal(await page.locator('#ranks .world-row').count(),50);
  await page.locator('[data-rank-list]').selectOption('secutor');

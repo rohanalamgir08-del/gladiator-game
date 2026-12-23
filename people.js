@@ -10,6 +10,7 @@
   const XP={win:20,draw:10,loss:10};   // Earned by each match, for everybody.
   const POINT_XP=10;                   // Saves from before XP stored training points.
   const RECENT=12, FORM=6, LAST=3, RIVALRY=3; // Matches kept in full, how many say how things are going, and how many stay after retirement.
+  const KEPT=24;                       // Points left of a retired fighter's Elo.
   const empty=()=>({win:0,loss:0,draw:0});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const inverse=r=>r==='win'?'loss':r==='loss'?'win':'draw';
@@ -51,7 +52,9 @@
      freeSince    week a fighter without a school came onto the market
      circuit      highest circuit qualified for, 0 to 3; see circuits.js. null until first reviewed
      titleWait    wins still needed after a lost title match before another chance; see titles.js
-     rating       Elo, which orders the rankings; null only while an old save is being upgraded */
+     rating       Elo, which orders the rankings; null only while an old save is being upgraded
+     peakElo      highest Elo reached
+     elos         Elo after each match, oldest first; thinned out once a fighter retires */
   // Kept apart from the match traits in engine.js: these shape a career, not a fight.
   const HIDDEN={
     loyal:{name:'Loyal',desc:'Asks for a fifth less to renew, and forgives more.'},
@@ -61,12 +64,12 @@
     hardy:{name:'Hardy',desc:'Never needs more than two weeks to recover.'}
   };
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
-    out.seasons=(f.seasons||[]).map(x=>[...x]);out.recent=(f.recent||[]).map(x=>[...x]);
+    out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
     if(!f.ends){out.ends=noEnds();for(const [,,result,method] of out.recent)countEnd(out,result,method);}
     else out.ends=[...f.ends];
     out.met=Object.fromEntries(Object.entries(f.met||{}).map(([k,v])=>[k,[...v]]));
@@ -152,6 +155,7 @@
   // Every grudge, most meetings first.
   const rivalries=f=>Object.entries(f.met).filter(([id])=>grudge(f,id)).sort((a,b)=>meetings(f,b[0])-meetings(f,a[0]));
   function retire(f){
+    if(f.elos.length>KEPT)f.elos=Array.from({length:KEPT},(x,i)=>f.elos[Math.round(i*(f.elos.length-1)/(KEPT-1))]);
     f.status='retired';f.schoolId=null;f.contract=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];
     f.recent.length=Math.min(LAST,f.recent.length);
     // Retired records are kept for good, so drop one-off opponents to keep saves small.

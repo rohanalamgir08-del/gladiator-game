@@ -75,8 +75,8 @@ test('facilities cost money, stop at level five and take effect',()=>{
   assert(M.soonerChance(s)>.5);assert.throws(()=>C.upgradeFacility(s,'moat'),/Unknown/);
 });
 test('rankings reward results and strong opposition; reputation follows',()=>{
-  const s=fresh(),[a,b]=[s.fighters.cassian,C.rivals(s)[0]],gain=rating=>{a.rating=1000;b.rating=rating;M.rate(a,b,0);return a.rating-1000;};
-  assert(gain(1300)>gain(1000)&&gain(1000)>gain(700)&&gain(700)>=0);
+  const s=fresh(),[a,b]=[s.fighters.cassian,C.rivals(s)[0]],gain=rating=>{a.rating=1500;b.rating=rating;M.rate(a,b,0);return a.rating-1500;};
+  assert(gain(2200)>gain(1500)&&gain(1500)>gain(800)&&gain(800)>=0);
   const list=M.rankings(s);assert(list.length>60);assert(list.every((f,i)=>!i||f.rating<=list[i-1].rating));
   const few=M.rankings(s,f=>f.loadout==='thraex');assert(few.length&&few.every(f=>f.loadout==='thraex'));assert.equal(M.rank(s,few[1],f=>f.loadout==='thraex'),2);
   const idle=structuredClone(list[0]);idle.recent[0][0]=s.week-9;const was=idle.rating;M.fadeIdle(s,idle);assert(idle.rating<was);
