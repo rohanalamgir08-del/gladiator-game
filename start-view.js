@@ -9,6 +9,8 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
     ember:['School of the Ember','Eight familiar fighters in the capital, and a middling start. The simplest way in.'],
     own:['Your own school','Choose its name, town and emblem. A few unknown fighters, little money, and everything to prove.']
   };
+  // What a career there is like, by stars.
+  const CAREERS=[[5,'Stay on top'],[4,'Chase the top'],[3,'Break out of the middle'],[2,'Rebuild'],[0,'Start from the bottom']];
   const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
   const stat=(k,v)=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>';
 
@@ -44,7 +46,7 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
     const money=(x,wages=x?x.wages:0)=>{const t=Starts.terms(x,wages),f=t.facilities;return stat('First budget',S.coin(t.budget))+stat('After a year of wages',S.coin(t.budget-wages*P.YEAR_WEEKS))+stat('Treasury',S.coin(t.treasury))+stat('Supporters',S.mood(t.fans))+Object.entries(M.FACILITIES).map(([k,x])=>stat(x.name,'Level '+f[k])).join('');};
     function schoolCard(x){
       const {h}=x,kind=H.kind(x),twist=Starts.twist(s,x),t=special(x),foe=House.foe(s,h),taste=House.taste(h),lore=H.lore(h),leaving=x.people.filter(f=>f.contract.until<=P.yearOf(s.week)).length;
-      return '<p class="muted">'+esc(h.town)+', '+esc(h.region)+(lore?' · founded in year '+lore.founded:'')+' · '+H.KINDS[kind].toLowerCase()+'</p>'+(t?'<div class="twist"><h3>'+t.name+'</h3><p>'+esc(t.text(s,x))+'</p></div>':'')+(lore?'<p>'+lore.story+'</p>':'')+'<ul class="facts">'+H.facts(s,x).map(t=>'<li>'+esc(t)+'</li>').join('')+(taste?'<li>'+taste.name+'. Its supporters come to see '+taste.kind(h)+'.</li>':'')+(foe?'<li>'+House.HEAT[House.heat(s,h,foe)]+' of '+esc(foe.name)+'.</li>':'')+'</ul>'+
+      return '<p class="muted">'+esc(h.town)+', '+esc(h.region)+(lore?' · founded in year '+lore.founded:'')+' · number '+x.rank+' by reputation</p>'+(t?'<div class="twist"><h3>'+t.name+'</h3><p>'+esc(t.text(s,x))+'</p></div>':'')+(lore?'<p>'+lore.story+'</p>':'')+'<ul class="facts">'+H.facts(s,x).map(t=>'<li>'+esc(t)+'</li>').join('')+(taste?'<li>'+taste.name+'. Its supporters come to see '+taste.kind(h)+'.</li>':'')+(foe?'<li>'+House.HEAT[House.heat(s,h,foe)]+' of '+esc(foe.name)+'.</li>':'')+'</ul>'+
         '<h3>What you take over</h3><div class="profile-stats">'+stat('Reputation',Math.round(h.reputation)+' · #'+x.rank)+stat('Fighters',x.people.length+' · average '+x.average)+stat('Wages',x.wages+' of '+M.RULES.wageLimit)+money(x)+'</div><h3>Best fighters</h3>'+people(x.people)+(leaving?'<p class="muted">'+plural(leaving,'contract')+' '+(leaving===1?'ends':'end')+' this year. You decide who stays.</p>':'')+aim(kind,{twist,h,who:t?.who?.(x).id||null,foe:foe?.id||null})+'<button class="primary" data-begin>Take over '+esc(h.name)+'</button>';
     }
     const emberCard=()=>{
@@ -66,11 +68,11 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
     const rows=()=>[...s.regions.map(r=>[esc(r.id),Object.keys(s.schools).filter(id=>s.schools[id].region===r.id).sort((a,b)=>ratings[b].score-ratings[a].score)]),['Start fresh',Object.keys(OTHERS)]];
     function chosen(){
       const world=open==='ember'?ember:s,t=picked&&special(picked);
-      return '<h2>'+esc(title(open))+'</h2><p class="pitch">'+(picked?'<strong>'+(t?.name||H.KINDS[H.kind(picked)])+'</strong><br>'+esc(H.situation(picked))+'.':OTHERS[open][1])+'</p>'+(open==='own'?'':HV.ratings(ratings[open].numbers)+'<div class="notables">'+H.notables(world,picked||H.school(world,world.school)).map(({f,why})=>'<div>'+face(f)+'<b>'+E.overall(f)+'</b><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+', '+f.age+'</small><small class="why">'+why+'</small></div>').join('')+'</div>')+'<div class="start-act"><button data-inside>'+(open==='own'?'Set it up':'Look inside')+'</button>'+(open==='own'?'':'<button class="primary" data-begin>Choose</button>')+'</div>';
+      return '<p class="career">'+(CAREERS.find(([n])=>(ratings[open]?.stars||0)>=n)[1])+'</p><h2>'+esc(title(open))+'</h2><p class="pitch">'+(picked?(t?'<strong>'+t.name+'</strong><br>':'')+esc(H.situation(picked))+'.'+(picked.rank<=H.RULES.top*2&&ratings[open].stars<=2.5?' The name is bigger than what is left behind it.':''):OTHERS[open][1])+'</p>'+(open==='own'?'':HV.ratings(ratings[open].numbers)+'<div class="notables">'+H.notables(world,picked||H.school(world,world.school)).map(({f,why})=>'<div>'+face(f)+'<b>'+E.overall(f)+'</b><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+', '+f.age+'</small><small class="why">'+why+'</small></div>').join('')+'</div>')+'<div class="start-act"><button data-inside>'+(open==='own'?'Set it up':'Look inside')+'</button>'+(open==='own'?'':'<button class="primary" data-begin>Choose</button>')+'</div>';
     }
     const detail=()=>open==='own'?ownCard():open==='ember'?emberCard():schoolCard(picked);
     function choose(){
-      ember=C.begin(structuredClone(s),{kind:'ember'});ratings={ember:H.rating(ember,ember.school)};for(const h of Object.values(s.schools)){const x=H.school(s,h);ratings[h.id]=H.rating(s,h,Starts.terms(x),x);}
+      ember=C.begin(structuredClone(s),{kind:'ember'});ratings={...H.ratings(s),ember:H.ratings(ember).ember};
       open=rows()[0][1][0];
       const draw=focus=>{
         picked=s.schools[open]?H.school(s,s.schools[open]):null;sign('');scene.redraw();

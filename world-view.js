@@ -27,11 +27,12 @@
   const news=s=>s.news.length?'<ul class="news">'+s.news.map(n=>newsLine(s,n)).join('')+'</ul>':'<p class="muted">Nothing to report yet.</p>';
   const average=list=>list.length?Math.round(list.reduce((a,f)=>a+E.overall(f),0)/list.length):'–';
   function schools(s){
+    const ratings=H.ratings(s);
     return s.regions.map(r=>{
       const homes=[s.school,...Object.values(s.schools)].filter(h=>h.region===r.id).sort((a,b)=>(b.season.win-b.season.loss)-(a.season.win-a.season.loss));
       return '<section class="region"><h3>'+esc(r.id)+'</h3><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p>'+homes.map(h=>{
         const list=W.members(s,h.id);
-        return '<button class="world-row" data-school="'+esc(h.id)+'">'+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong>'+HV.stars(H.rating(s,h).stars)+'<small>'+(h===s.school?'Your school':esc(h.town))+' · '+plural(list.length,'fighter')+' · Reputation '+Math.round(h.reputation)+'</small><small class="nature">'+[House.taste(h)?.name,h===s.school?'':House.purse(h),House.standing(h)].filter(Boolean).join(' · ')+'</small></span><span class="row-side"><strong>'+average(list)+'</strong><small>average</small></span><span class="row-side"><strong>'+W.total(h.season)+'</strong><small>this year</small></span></button>';
+        return '<button class="world-row" data-school="'+esc(h.id)+'">'+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong>'+HV.stars(ratings[h.id].stars)+'<small>'+(h===s.school?'Your school':esc(h.town))+' · '+plural(list.length,'fighter')+' · Reputation '+Math.round(h.reputation)+'</small><small class="nature">'+[House.taste(h)?.name,h===s.school?'':House.purse(h),House.standing(h)].filter(Boolean).join(' · ')+'</small></span><span class="row-side"><strong>'+average(list)+'</strong><small>average</small></span><span class="row-side"><strong>'+W.total(h.season)+'</strong><small>this year</small></span></button>';
       }).join('')+'</section>';
     }).join('');
   }
