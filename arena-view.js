@@ -1,0 +1,84 @@
+/* The two fighters in the arena. Draws them and moves them to match what the commentary has just said.
+   It only shows what the engine decided; nothing here changes a match. */
+const ArenaView=(function(A){
+  'use strict';
+  const HIGH=78,FRAME=50,GAP=22,CORNER=34; // Drawing units, and milliseconds between frames.
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  /* One script per thing that can happen: [when in ms, pose of the one acting, their step forward,
+     pose of the other, how far the other is pushed back]. After the last entry both return to guard. */
+  const hit=(push,end=480)=>[[0,'guard',-4,'guard',0],[80,'hit',9,'hurt',push],[end]];
+  const MOVES={
+    score:hit(6),followup:hit(8),snare:hit(3),
+    heavy:[[0,'guard',-9,'guard',0],[150,'hit',12,'hurt',14],[900]],
+    knockdown:[[0,'guard',-9,'guard',0],[150,'hit',12,'hurt',12],[330,'guard',2,'down',14],[1450,'guard',0,'rest',10],[1750]],
+    miss:[[0,'hit',8,'dodge',9],[330]],
+    block:[[0,'hit',8,'guard',2],[330]],
+    counter:[[0,'dodge',-5,'hit',-6],[130,'hit',10,'hurt',8],[600]],
+    guard:[[0,'guard',-4,'guard',0],[330]],
+    defend:[[0,'guard',-6,'guard',0],[330]],
+    rest:[[0,'rest',-13,'guard',0],[430]]
+  };
+  function create(box){
+    const canvas=box.querySelector('canvas'),pop=box.querySelector('.arena-pop');
+    let fighters=[],hour='dusk',back=null,unit=2,timer=null,script=null,began=0,speed=1,final=null,apart=false,beat=0;
+    let body=[];const now=[{stamina:100,momentum:50},{stamina:100,momentum:50}];
+    const width=()=>Math.ceil(box.clientWidth/unit);
+    function backdrop(){
+      if(!box.clientWidth)return;
+      unit=box.clientWidth<700?2:3;back=A.arenaBack(width(),HIGH,hour);
+      canvas.style.width=width()*unit+'px';box.style.height=HIGH*unit+'px';
+    }
+    // Where each fighter should be at this moment.
+    function targets(){
+      if(final)return final.map(pose=>({pose,x:pose==='down'?8:0}));
+      if(apart)return [0,1].map(()=>({pose:'rest',x:-CORNER}));
+      if(script){
+        // Without motion, hold the one moment that tells the story.
+        const key=script.moves.length-2,t=calm.matches?script.moves[Math.min(key,2)][0]:(performance.now()-began)*speed,step=script.moves.filter(m=>m[0]<=t).pop();
+        if(step.length===1)script=null;
+        else{const [,act,forward,other,push]=step,a={pose:act,x:forward},b={pose:other,x:-push};return script.fighter?[b,a]:[a,b];}
+      }
+      return [0,1].map(()=>({pose:'guard',x:0}));
+    }
+    function draw(){
+      if(!back||back.w!==width())backdrop();if(!back)return;
+      const goal=targets(),fresh=body.length!==2;beat++;
+      const drift=final||apart?0:Math.max(-1,Math.min(1,(now[0].momentum-now[1].momentum)/60))*Math.min(30,back.w/9);
+      body=goal.map((g,i)=>{
+        let joints=A.POSE[g.pose];
+        if(g.pose==='guard'&&!final){
+          // Tired fighters sag; fresh ones stay light on their feet.
+          joints=A.mix(joints,A.POSE.rest,Math.max(0,(45-now[i].stamina)/45)*.8);
+          const sway=Math.sin((beat+i*7)*.32)*1.2;joints=A.shift(joints,sway);
+        }
+        const was=body[i],still=fresh||calm.matches;
+        const x=still?g.x:was.x+(g.x-was.x)*.4;
+        return {x,joints:still||A.near(was.joints,joints)?joints:A.mix(was.joints,joints,.5)};
+      });
+      A.arenaFrame(back,fighters,body.map((b,i)=>({joints:b.joints,x:back.w/2+drift+(i?1:-1)*(GAP-b.x)}))).to(canvas);
+    }
+    function run(on){clearInterval(timer);timer=null;if(on&&!calm.matches)timer=setInterval(()=>{if(!document.hidden)draw();},FRAME);draw();}
+    function shake(name){box.classList.remove('jolt','slam');void box.offsetWidth;box.classList.add(name);}
+    return {
+      // Both fighters on guard, before the first exchange.
+      start(pair,time){fighters=pair;hour=time;final=script=null;apart=false;body=[];back=null;for(const n of now)Object.assign(n,{stamina:100,momentum:50});draw();},
+      run,redraw(){back=null;draw();},
+      // act: {type, fighter} from commentary.js. loss: condition it cost.
+      play(act,loss,pace,meters){
+        speed=pace;if(meters)meters.forEach((m,i)=>Object.assign(now[i],{stamina:m.stamina,momentum:m.momentum}));
+        if(act?.type==='horn'){apart=true;script=null;}else if(act?.type==='begin')apart=false;
+        else if(calm.matches)script=null;
+        if(act&&MOVES[act.type]){apart=false;script={moves:MOVES[act.type],fighter:act.fighter};began=performance.now();}
+        if(loss){
+          pop.textContent='−'+loss.amount;pop.className='arena-pop '+(loss.fighter?'ours':'theirs')+(['heavy','knockdown'].includes(act?.type)?' loud':'');
+          pop.style.left=50+(loss.fighter?1:-1)*Math.min(14,GAP*100/width())+'%';void pop.offsetWidth;pop.classList.add('go');
+          if(act?.type==='knockdown')shake('slam');else if(act?.type==='heavy')shake('jolt');
+        }
+        if(!timer)draw();
+      },
+      // How it ended. poses: one name for each fighter.
+      finish(poses,time){final=poses;script=null;if(time!==hour){hour=time;back=null;}draw();clearTimeout(this.rest);this.rest=setTimeout(()=>{if(final)run(false);},1500);}
+    };
+  }
+  return {create};
+})(Art);

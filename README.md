@@ -40,6 +40,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - plan-view.js: fight plan panel, before a match and between rounds.
 - training-view.js: Training screens (roster list, attributes, skill maps).
 - game.js: browser interface and live playback.
+- arena-view.js: moves the two fighters in the arena to act out what the commentary has just said.
 - art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities.
 - home-view.js: the school grounds, its buildings and the This week panel.
 - index.html / style.css: page layout and the Living Ludus look. Colours are variables at the top of style.css.

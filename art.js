@@ -351,14 +351,24 @@ function school(W,H,t,levels,time){
   if(time==='night'){const mx=Math.round(W*(tall?.5:.36)),my=Math.round(H*(tall?.055:.1));for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++)if(i*i+j*j<38)scene.p.set(mx+i,my+j,(i-3)**2+(j+2)**2<24?[42,34,66]:[250,236,196]);}
   return scene;
 }
-// The home arena during a match. poses: one name from POSE for each fighter.
-function arena(W,H,time,fighters,poses){
+// The home arena, empty. Drawn once for each size and time of day.
+function arenaBack(W,H,time){
   const p=stage(W,H),wall=H*.56,n=Math.max(2,Math.round(W/75)),fires=Array.from({length:n},(_,i)=>[Math.round((i+.5)*W/n),Math.round(wall-14)]);
   if(time!=='day')darken(p,time,{fires,lights:[...fires.map(f=>[f[0],f[1],34,.75]),[W/2,H*.86,Math.max(W*.42,90),1.15]]});
-  const ground=H-6,gap=poses.includes('down')?26:19;
-  fighters.forEach((f,i)=>{const side=i?1:-1;veil(p,W/2+side*gap-15,ground-1,30,3,.3);figure(p,look(f),W/2+side*gap,ground,-side,POSE[poses[i]]);});
   return p;
 }
+// The same arena with both fighters in it. places: {x, joints} for each.
+function arenaFrame(back,fighters,places){
+  const p=new Px(back.w,back.h),ground=back.h-6;p.d.set(back.d);
+  places.forEach(({x})=>veil(p,x-15,ground-1,30,3,.3));
+  // Whoever is on the ground is drawn first, so the other stands in front.
+  [0,1].sort((a,b)=>(places[b].joints===POSE.down)-(places[a].joints===POSE.down)).forEach(i=>figure(p,look(fighters[i]),Math.round(places[i].x),ground,i?-1:1,places[i].joints));
+  return p;
+}
+// Two poses are near enough to snap together.
+const near=(a,b)=>['hd','hw','ff'].every(k=>Math.abs(a[k][0]-b[k][0])+Math.abs(a[k][1]-b[k][1])<2);
+// Shifts the upper body, leaving the feet where they are.
+const shift=(P,n)=>({...P,hd:[P.hd[0],P.hd[1]+n],ch:[P.ch[0],P.ch[1]+n*.8],ew:[P.ew[0],P.ew[1]+n],hw:[P.hw[0]+n*.6,P.hw[1]+n],es:[P.es[0],P.es[1]+n*.8],hs:[P.hs[0],P.hs[1]+n*.8]});
 
 /* ---- What the rest of the game uses ---- */
 const portraits=new Map();
@@ -368,5 +378,5 @@ function portraitURL(f){
   if(!portraits.has(key))portraits.set(key,portrait(F).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
-return {portraitURL,school,arena,look};
+return {portraitURL,school,arenaBack,arenaFrame,POSE,mix,near,shift,look};
 })();

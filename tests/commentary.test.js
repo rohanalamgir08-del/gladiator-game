@@ -55,3 +55,15 @@ test('loud lines come from what a strike cost, and the condition they announce a
   }
   console.log('Lines over 200 matches:',seen);assert(seen.hurt>100&&seen.down>20&&seen.hurt<seen.score/2);
 });
+test('each action line says what to act out, and who did it',()=>{
+  const {m,out}=watch(E.ROSTER[0],E.OPPONENTS[0],8);
+  m.events.forEach((e,i)=>{
+    const acts=out[i].map(l=>l.act).filter(Boolean),hits=e.beats.filter(b=>b.type==='score'),falls=e.beats.filter(b=>b.type==='knockdown');
+    // A knockdown shares its line with the hit that caused it.
+    assert.equal(acts.filter(a=>['score','heavy'].includes(a.type)).length,hits.length-falls.length);
+    assert.equal(acts.filter(a=>a.type==='knockdown').length,falls.length);
+    for(const line of out[i])if(line.act&&line.loss)assert.equal(line.loss.fighter,1-line.act.fighter);
+    for(const a of acts)if(!['begin','horn'].includes(a.type))assert(e.beats.some(b=>b.fighter===a.fighter&&(b.type===a.type||a.type==='heavy'&&b.significant)));
+  });
+  assert(out.flat().some(l=>l.act?.type==='heavy'));
+});
