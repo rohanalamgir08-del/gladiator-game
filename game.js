@@ -65,7 +65,7 @@ function tick(){
   appendEvent(step(match));renderMeters();
   if(match.done)finishMatch();else schedule();
 }
-function schedule(){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick, speed===1?900:250);}
+function schedule(){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick, speed===1?1800:450);}
 function startMatch(){
   clearTimeout(timer);paused=false;speed=1;match=createMatch(fighter(selected),OPPONENTS.find(f=>f.id===$('opponent').value));
   $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
