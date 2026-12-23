@@ -1,9 +1,9 @@
 /* Scouting: the free agents lined up at the gate, and a card on the one who has stepped forward: how good they
    are, what they cost, whether they would come. Builds HTML and draws the line; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./interest.js'),require('./school-view.js'),require('./training-view.js'),null,null,null);
-  else root.ScoutView=factory(root.Arena,root.People,root.Economy,root.Career,root.Interest,root.SchoolView,root.TrainingView,root.InfoView,Art,IconArt); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Interest,S,T,Info,A,Icon){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./interest.js'),require('./school-view.js'),require('./training-view.js'),require('./potential.js'),null,null,null);
+  else root.ScoutView=factory(root.Arena,root.People,root.Economy,root.Career,root.Interest,root.SchoolView,root.TrainingView,root.Potential,root.InfoView,Art,IconArt); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Interest,S,T,Can,Info,A,Icon){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -49,7 +49,8 @@
   const SCALE=[40,99],at=n=>Math.max(0,Math.min(100,(n-SCALE[0])/(SCALE[1]-SCALE[0])*100));
   function growth(s,f){
     const now=E.overall(f),[low,high]=M.potential(s,f),sure=low===high;
-    return '<div class="grow"><div class="grow-bar" aria-hidden="true"><i class="now" style="width:'+at(now)+'%"></i>'+(high>now?'<i class="could'+(sure?'':' unsure')+'" style="left:'+at(now)+'%;width:'+(at(high)-at(now))+'%"></i>':'')+'</div><p>'+(high<=now?'<span class="muted">At their best already</span>':'<span class="muted">Could reach</span> <strong>'+S.potential(s,f)+'</strong>'+(sure?'':'<span class="muted">, scout to be sure</span>'))+'</p></div>';
+    const style=M.known(s,f)&&high>now&&!Can.settled(f)?Can.STYLES[Can.style(f)]:null; // Only a scout can tell.
+    return '<div class="grow"><div class="grow-bar" aria-hidden="true"><i class="now" style="width:'+at(now)+'%"></i>'+(high>now?'<i class="could'+(sure?'':' unsure')+'" style="left:'+at(now)+'%;width:'+(at(high)-at(now))+'%"></i>':'')+'</div><p>'+(high<=now?'<span class="muted">At their best already</span>':'<span class="muted">Could reach</span> <strong>'+S.potential(s,f)+'</strong>'+(sure?'':'<span class="muted">, scout to be sure</span>')+(style?'<small>'+style.name+'. '+style.desc+'</small>':''))+'</p></div>';
   }
   const worst=x=>[...x.reasons].sort((a,b)=>a.n-b.n)[0].text;
   function verdict(s,f,{t,usual,how}){

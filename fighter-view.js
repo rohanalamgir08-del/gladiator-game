@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),null);
-  else root.FighterView=factory(root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,Ring,V,S,HV,Belt,Tour,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),null);
+  else root.FighterView=factory(root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,6 +22,19 @@
       '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires in week '+f.retireWeek:'')+'</p>')+
       tiles([['Potential',retired?Math.max(f.potential,f.peak):S.potential(s,f)],['Best overall',f.peak],['Circuit',Ring.LEVELS[Ring.reached(f)].name],['Popularity',f.popularity]])+
       (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
+  }
+
+  /* ---- Potential: where it began, where it is heading and why ---- */
+  const HEADING={'1':['win','On the rise'],'0':['','Holding steady'],'-1':['loss','Slipping']};
+  function growth(s,f){
+    const now=M.potential(s,f)[1],style=Can.STYLES[Can.style(f)];
+    if(f.status==='retired')return section('Potential','<p>Entered the arena with a potential of '+f.born+'. Their best overall was '+f.peak+'.</p>');
+    if(!M.known(s,f))return section('Potential','<p>Could reach '+S.potential(s,f)+' overall.</p><p class="muted">A scout can tell the exact number, how they grow and where they are heading.</p>');
+    const by=now-f.born,settled=Can.settled(f),[tone,word]=HEADING[Can.trend(f)],pushes=Object.entries(f.sway||{}).filter(([,n])=>Math.abs(n)>=.1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2);
+    return section('Potential','<p>Could reach <strong>'+now+'</strong> overall'+(by?', <span class="'+(by>0?'win':'loss')+'">'+plural(Math.abs(by),'point')+' '+(by>0?'more':'less')+'</span> than at the start':', the same as at the start')+'.</p>'+
+      (settled?'<p>Settled. It no longer moves at this age.</p>':'<p><strong class="'+tone+'">'+word+'.</strong>'+(pushes.length?' <span class="muted">Lately: '+pushes.map(([k])=>Can.REASONS[k].toLowerCase()).join(', ')+'.</span>':'')+'</p><p><strong>'+style.name+'.</strong> <span class="muted">'+style.desc+'</span></p>')+
+      (f.turns.length?'<ul class="mood-log">'+f.turns.map(([week,n,why])=>'<li><span>'+Can.REASONS[why]+' <small>'+V.when(week)+'</small></span><strong class="'+(n>0?'win':'loss')+'">'+(n>0?'+':'−')+Math.abs(n)+'</strong></li>').join('')+'</ul>':'')+
+      (settled?'':'<details class="unfold"><summary>What moves it</summary><p>Doing better than expected raises it: beating stronger opponents, winning even matches, winning runs and high morale. Losing to weaker opponents, losing runs, low morale and more than '+Can.RULES.patience+' weeks without a match lower it. It counts most while they are young, can move '+Can.RULES.most+' points either way, and stops at about '+Can.RULES.settled+'.</p><p>A fighter whose potential has risen also grows faster, and one whose potential has fallen grows slower.</p></details>'));
   }
 
   const story=(s,f)=>section('Background',HV.origins(s,f)+'<p class="muted">'+E.CLASSES[f.loadout].name+': '+E.CLASSES[f.loadout].equipment+'. '+E.CLASSES[f.loadout].desc+'</p>');
@@ -139,6 +152,6 @@
     const missed=s.bookings.filter(b=>b.status==='missed'&&(b.fighterId===f.id||b.opponentId===f.id)).map(b=>'<li>'+V.when(b.week)+' · '+esc(s.fighters[b.fighterId===f.id?b.opponentId:b.fighterId].name)+' · Still recovering (no record change)</li>').join('');
     return section('Schools',list&&'<ul class="facts">'+list+'</ul>')+section('Missed bookings',missed&&'<ul class="facts">'+missed+'</ul>');
   }
-  const career=(s,f)=>elo(s,f)+section('Honours',Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+moves(s,f);
-  return {overview,career,wire,rivals,fights,line};
+  const career=(s,f)=>growth(s,f)+elo(s,f)+section('Honours',Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+moves(s,f);
+  return {overview,growth,career,wire,rivals,fights,line};
 });
