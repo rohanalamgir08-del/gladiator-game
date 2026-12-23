@@ -57,7 +57,7 @@ test('a goal lists the whole way, matches what is really paid, and clears when r
   f.xp+=1;assert.match(C.trainGoal(s,'oren'),/Measured Cut learned, goal reached/);assert.equal(f.xp,0);assert.equal(f.goal,null);
   C.setGoal(s,'oren','measured');assert.equal(f.goal[2],2);C.setGoal(s,'oren',null);assert.equal(f.goal,null);
   assert.throws(()=>C.setGoal(s,'oren','cleanline'));assert.throws(()=>C.setGoal(s,'oren','tangle'));
-  f.skills.shield=60;f.potential=55;assert.match(T.route(f,'press',1).error,/stops at 65/);
+  f.skills.shield=60;f.potential=55;assert.match(T.route(f,'press',1).error,/stops at 62/);
 });
 test('train all serves every goal that has enough XP and nobody else',()=>{
   const s=fresh();for(const f of C.roster(s))f.xp=100;C.setGoal(s,'tavia','tangle');C.setGoal(s,'lyra','keepaway');

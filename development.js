@@ -8,7 +8,8 @@
   'use strict';
   const RULES={
     exclusivePaths:false,   // true: learning one path of a discipline closes the other for good.
-    skillMargin:10,         // Skills can pass potential by this much; overall cannot.
+    bodyMargin:3,           // Attributes stop growing when overall is this close to potential. Craft covers the rest.
+    skillMargin:7,          // Skills can pass potential by this much.
     maxDiscount:50
   };
   // Prices before discounts. One point of a skill or attribute doubles in price every 14 points.
@@ -67,7 +68,9 @@
   }
 
   /* ---- Prices ---- */
-  const room=f=>f.potential*Object.keys(E.ATTRS).length-Object.values(f.attrs).reduce((a,b)=>a+b,0); // Attribute points left before potential.
+  /* Overall that attributes can still add. They stop a little short of potential; skills and techniques make up
+     the difference, and years of learning them can carry a fighter a little past it. */
+  const room=f=>f.potential-RULES.bodyMargin-E.rating(f);
   const skillCap=f=>Math.min(E.RULES.trainingCap,f.potential+RULES.skillMargin);
   const price=(base,change)=>Math.max(2,Math.round(base*(1+change/100)));
   const pointPrice=(kind,value)=>POINT[kind]*2**((value-70)/RISE);
@@ -82,7 +85,7 @@
     if(kind==='skill'&&Object.hasOwn(f.skills,key)&&!E.trainedBy(f).includes(key))return {error:'This class does not train that skill.'};
     if(kind==='attribute'&&Object.hasOwn(f.attrs,key)){
       if(f.attrs[key]>=E.RULES.trainingCap)return {error:'Already at the maximum.'};
-      if(room(f)<1)return {error:'Overall has reached this fighter’s potential.'};
+      if(room(f)<=0)return {error:'The body is as good as this fighter’s potential allows. Skills and techniques can still raise overall.'};
     }else if(kind==='skill'&&Object.hasOwn(f.skills,key)){
       if(f.skills[key]>=skillCap(f))return {error:'This skill has reached its limit, set by potential.'};
     }else{

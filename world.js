@@ -6,14 +6,13 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:72,spread:13,least:48,most:99,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,least:3,most:4,from:74,oldest:30,pace:4,wait:3,name:20,floor:4},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:65,spread:13,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
   // forget: how much of a school's distance from the average is lost every year.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
-  // promise: how much potential newcomers have, and how much of it already shows on their first day.
-  // great: the best of an age. at: overall that counts as great; least, most: how many rivals are, see greats();
-  // from, oldest: who may still be brought on; pace: attribute points a week while there are too few;
-  // wait: weeks a free one is left for the player; name: how much less reputation a school needs to
+  // promise: how much potential newcomers have, the attributes a beginner of 19 starts with on average, and how
+  // much of the potential already shows on their first day.
+  // great: the best of an age. at: overall that counts as great; wait: weeks a free one is left for the player; name: how much less reputation a school needs to
   // win one over; floor: fighters a school keeps when it makes room.
   // pairing: how rivals find each other, in points where the lowest wins: per point of overall and per year
   // of age between them, taken off for a full difference in record, and luck. most: no wider gap in overall.
@@ -100,7 +99,7 @@
     const past=D.BACKGROUNDS[background],loadout=kin&&random(s)<.5?kin.f.loadout:bent.loadout&&random(s)<.6?bent.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),builds=Object.keys(E.BUILDS[loadout]),suited=bent.up?builds.filter(k=>E.BUILDS[loadout][k].up.some(x=>bent.up.includes(x))):[],build=choose(s,suited.length&&random(s)<.7?suited:builds),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
     const lean=[...E.CLASSES[loadout].lean,...region.lean,...past.up],shape=Object.keys(E.ATTRS).map(k=>lean.filter(x=>x===k).length*3+(up.includes(k)?6:down.includes(k)?-6:0));
     const {promise}=RULES,potential=clamp(Math.round(promise.mean+(home.level||3)+region.promise-late*.5+bell(s)*promise.spread),promise.least,promise.most);
-    const base=Math.min(potential-8,54+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+(potential-77)*promise.shows+bell(s)*3);
+    const base=Math.min(potential-11,promise.begins+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+(potential-80)*promise.shows+bell(s)*3);
     const attrs=Object.fromEntries(Object.keys(E.ATTRS).map((k,i)=>[k,Math.round(clamp(base-1.3+shape[i]+bell(s)*3,35,90))]));
     const [primary,second]=E.TECHNIQUES[loadout],id='f-'+s.nextId++;
     const f=s.fighters[id]=P.normalize({id,name:newName(s,region,kin&&familyName(kin.f)),loadout,build,background,kin:kin&&{id:kin.f.id,relation:kin.relation},from:choose(s,region.towns),debut:age,attrs,traits:natures(s,past.traits),
@@ -108,31 +107,15 @@
       age,birthWeek:between(s,1,P.YEAR_WEEKS),region:home.region,potential,popularity:between(s,1,8)+(past.traits.includes('showman')?3:0)+(kin?between(s,6,12):0),readyWeek:s.week,
       rating:M.START_RATING,hiddenTraits:hiddenTraits(s,past.hidden),freeSince:s.week,circuit:0});
     // Skills start from how good the fighter is overall, so that no build begins with a hidden lead.
-    for(const k in f.skills)f.skills[k]=clamp(E.overall(f)+(E.CLASSES[loadout].skills.includes(k)?3:-3)+(past.skills.includes(k)?5+late:0),0,99);
+    for(const k in f.skills)f.skills[k]=clamp(Math.round(E.average(f))+(E.CLASSES[loadout].skills.includes(k)?3:-3)+(past.skills.includes(k)?5+late:0),0,99);
     if(home.id)sign(s,f,home,between(s,2,3));
     if(kin)news(s,f.name+', '+RELATION[kin.relation]+' of '+kin.f.name+', enters the arena'+(home.id?' with '+school(s,home.id).name:' and is looking for a school')+'.',[f.id,kin.f.id]);
     return f;
   }
 
   /* ---- The great ----
-     Every age has three or four fighters above the rest. While there are fewer, the most promising of the
-     strongest rivals come on faster, and an heir behind them, who waits just below while there are enough. The
-     player's own fighters do not count and are never held back. */
-  const points=f=>Object.values(f.attrs).reduce((a,b)=>a+b,0),isGreat=f=>E.overall(f)>=RULES.great.at;
-  const greats=s=>actives(s).filter(f=>!isOwn(s,f)&&isGreat(f));
-  // One good week could make this fighter great.
-  const onTheBrink=f=>!isGreat(f)&&points(f)>=(RULES.great.at-.5)*Object.keys(E.ATTRS).length-3;
-  function bringOn(s,count){
-    const {least,most,from,oldest,pace,at}=RULES.great,places=most-count;
-    const worth=f=>E.overall(f)+f.potential*.3-Math.max(0,f.age-27)*2;
-    const next=actives(s).filter(f=>!isOwn(s,f)&&!isGreat(f)&&f.retireWeek===null&&f.age<=oldest&&E.overall(f)>=from).sort((a,b)=>worth(b)-worth(a)).slice(0,Math.max(1,places+1));
-    for(const [i,f] of next.entries()){
-      if(i>=places&&onTheBrink(f))continue; // The heir waits for a place.
-      if(f.potential<at+2)f.potential=at+between(s,2,6);
-      for(let n=count<least?pace:1;n>0;n--){const open=Object.keys(f.attrs).filter(k=>f.attrs[k]<99);f.attrs[choose(s,open)]++;}
-      f.peak=Math.max(f.peak,E.overall(f));
-    }
-  }
+     Nobody decides how many there are. An age has many, few or none, as birth, training and luck will have it. */
+  const isGreat=f=>E.overall(f)>=RULES.great.at,greats=s=>actives(s).filter(f=>!isOwn(s,f)&&isGreat(f));
   // A school lets others go until this wage fits, the least useful first. False if it cannot.
   function makeRoom(s,home,f,wage){
     const others=members(s,home.id).filter(x=>x!==f&&!isGreat(x)&&x.retireWeek===null).sort((a,b)=>E.overall(a)-E.overall(b)),limit=House.limit(s,home);
@@ -166,7 +149,7 @@
     return tree.find(t=>t.excludes&&D.BOLD_PATHS.includes(t.id)===bold);
   }
   // Pick something worth working towards. Fighters save up for it, so costly techniques get bought.
-  function newGoal(s,f,held){
+  function newGoal(s,f){
     const options=[],add=(weight,kind,key)=>{if(!P.quote(f,kind,key).error)options.push([weight,kind,key]);};
     for(const t of E.TECHNIQUES[f.loadout])add(2,'technique',t.id);
     f.plan.forEach((k,i)=>{
@@ -179,17 +162,15 @@
       const deep=paths.find(t=>t.deep);if(!taken.includes(deep))add(5*keen,'technique',deep.id);
     });
     const suits=[...E.CLASSES[f.loadout].lean,...(E.buildOf(f)?.up||[])];
-    if(!held)add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));
+    add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));
     if(!options.length)return null;
     let x=random(s)*options.reduce((a,o)=>a+o[0],0);
     return (options.find(o=>(x-=o[0])<0)||options[0]).slice(1);
   }
-  // enough: there are as many great fighters as an age has room for.
-  function spend(s,f,enough){
+  function spend(s,f){
     f.plan??=makePlan(s,f);
     while(f.xp>0){
-      const held=enough&&onTheBrink(f);
-      if(!f.goal||held&&f.goal[0]==='attribute'||P.quote(f,...f.goal).error)f.goal=newGoal(s,f,held);
+      if(!f.goal||P.quote(f,...f.goal).error)f.goal=newGoal(s,f);
       if(!f.goal||P.quote(f,...f.goal).cost>f.xp)return;
       P.train(f,...f.goal);f.goal=null;
     }
@@ -418,11 +399,10 @@
   // Finishes the current week and moves to the next. Returns changes to the player's fighters.
   function step(s){
     matchDay(s);
-    const changes=[];let count=greats(s).length;
-    bringOn(s,count);count=greats(s).length;
+    const changes=[];
     for(const f of actives(s)){
       M.fadeIdle(s,f);
-      const before=isGreat(f),change=P.grow(f,roll(s),!isOwn(s,f)&&count>=RULES.great.most&&onTheBrink(f));
+      const change=P.grow(f,roll(s));
       if(isOwn(s,f)){
         if(random(s)<M.level(s,'training')*.04){f.xp+=RULES.coaching;change.xp=RULES.coaching;}
         if(Object.keys(change).length)changes.push({id:f.id,change});
@@ -431,7 +411,7 @@
       // Better schools add some coaching on top of what matches teach.
       const home=school(s,f.schoolId);
       if(random(s)<((home?.level||0)+House.care(home,f))*.04)f.xp+=RULES.coaching;
-      spend(s,f,count>=RULES.great.most);count+=isGreat(f)-before;
+      spend(s,f);
     }
     for(const f of actives(s))if(isGreat(f)&&!f.hailed){f.hailed=true;news(s,f.name+' has reached '+E.overall(f)+' overall, and is one of the greatest fighters alive.',[f.id],isOwn(s,f));}
     for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);

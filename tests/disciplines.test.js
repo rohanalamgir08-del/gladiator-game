@@ -43,7 +43,7 @@ test('equal fighters: every class wins between 42% and 58% of decided matches',(
   }
   for(const k of keys){const share=wins[k]/total[k];assert(share>.42&&share<.58,E.CLASSES[k].name+' '+share.toFixed(3));}
 });
-test('fighters who have learned everything their class trains stay within 38% and 62%',()=>{
+test('fighters who have learned everything their class trains stay within 41% and 59%',()=>{
   const keys=Object.keys(E.CLASSES),wins={},total={};
   const master=(c,id)=>even(c,id,Object.fromEntries([...E.TECHNIQUES[c],...E.trainedBy(base(c)).flatMap(k=>E.DISCIPLINE_TREES[k]).filter(t=>t.path)].map(t=>[t.id,3])),85);
   for(const a of keys)for(const b of keys)if(a!==b)for(let i=1;i<=100;i++){
@@ -51,5 +51,5 @@ test('fighters who have learned everything their class trains stay within 38% an
     if(m.winner===null)continue;const w=m.winner?b:a;wins[w]=(wins[w]||0)+1;for(const k of [a,b])total[k]=(total[k]||0)+1;
   }
   const shares=Object.fromEntries(keys.map(k=>[E.CLASSES[k].name,+(wins[k]/total[k]).toFixed(3)]));console.log('Fully trained:',shares);
-  for(const [k,share] of Object.entries(shares))assert(share>.38&&share<.62,k+' '+share);
+  for(const [k,share] of Object.entries(shares))assert(share>.41&&share<.59,k+' '+share);
 });

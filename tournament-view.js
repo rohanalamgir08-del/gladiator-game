@@ -1,9 +1,9 @@
 /* Tournaments: the page that shows where you stand, what to do next and every bracket, the note at the school while your fighters are in one,
    and tournament wins on profiles. Builds HTML only; game.js wires the buttons. tournaments.js has the rules. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./career.js'),require('./world-view.js'),require('./title-view.js'),require('./economy.js'));
-  else root.TournamentView=factory(root.Arena,root.People,root.Circuits,root.Titles,root.Tournaments,root.Career,root.WorldView,root.TitleView,root.Economy,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,B,T,C,V,TV,M,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./career.js'),require('./world-view.js'),require('./title-view.js'),require('./economy.js'),require('./cup.js'));
+  else root.TournamentView=factory(root.Arena,root.People,root.Circuits,root.Titles,root.Tournaments,root.Career,root.WorldView,root.TitleView,root.Economy,root.SchoolsCup,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,B,T,C,V,TV,M,K,A){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const link=(s,id)=>'<button class="link" data-profile="'+esc(id)+'">'+esc(s.fighters[id].name)+'</button>';
@@ -45,10 +45,10 @@
   function lead(s,at){
     const {phase,mine,next}=at,box=(eyebrow,title,text,actions,plates='')=>'<section class="tour-lead" aria-label="What to do next"><p class="eyebrow">'+eyebrow+'</p><h2>'+title+'</h2>'+plates+'<div class="booking-actions">'+actions.join('')+'</div><div class="tour-words">'+text.map(x=>'<p>'+x+'</p>').join('')+'</div></section>';
     if(phase==='on'&&mine.length){
-      const x=mine[0],{a,b}=x.bout,me=C.inSchool(s,a)?a:b,foe=me===a?b:a,both=C.inSchool(s,foe),due=x.week<=s.week,f=s.fighters[me],o=s.fighters[foe],gap=E.overall(o)-E.overall(f),bout=booked(s,x),others=mine.length-1;
+      const x=mine[0],{a,b}=x.bout,me=C.inSchool(s,a)?a:b,foe=me===a?b:a,both=C.inSchool(s,foe),due=x.week<=s.week,f=s.fighters[me],o=s.fighters[foe],p=K.chance(s,f,o),bout=booked(s,x),others=mine.length-1;
       const plates='<div class="plates">'+plate(s,me,x.t)+'<span>against</span>'+plate(s,foe,x.t)+'</div>',ready=C.readyWeek(s,me);
       const stakes=x.round===2?'The winner takes the tournament'+(T.prizeTitle(x.key)?' and earns the next match for the '+B.name(T.prizeTitle(x.key)):'')+'.':'The winner goes through to the '+round(x.round+1)+' in week '+T.roundWeek(x.t,x.round+1)+'.';
-      const odds=both?'Both are yours, so one of them goes through.':gap>3?last(o)+' is the stronger fighter, '+E.overall(o)+' to '+E.overall(f)+' overall. Plan for it.':gap<-3?last(f)+' is the favourite, '+E.overall(f)+' to '+E.overall(o)+' overall.':'They are closely matched, '+E.overall(f)+' to '+E.overall(o)+' overall.';
+      const odds=both?'Both are yours, so one of them goes through.':p<.44?last(o)+' is more likely to win, '+E.overall(o)+' to '+E.overall(f)+' overall. Plan for it.':p>.56?last(f)+' is the favourite, '+E.overall(f)+' to '+E.overall(o)+' overall.':'They are closely matched, '+E.overall(f)+' to '+E.overall(o)+' overall.';
       const more=others>0?plural(others,'more match').replace('matchs','matches')+' of yours in this round.':'';
       if(due&&bout)return box(T.ROUNDS[x.round]+' · '+T.name(x.key)+' · this week',x.round===2?'It is time for the final':esc(f.name)+' fights now',[stakes+' '+odds,...(tired(s,bout)?['<span class="unmet">'+esc(tired(s,bout))+'</span>']:[]),...(more?[more]:[])],[button('data-play="'+bout.id+'"','Plan and watch the match',true),button('data-sim="'+bout.id+'"','Simulate')],plates);
       const rest=ready>x.week?'<span class="unmet">'+last(f)+' recovers only in week '+ready+' and would start tired.</span>':ready>s.week?last(f)+' has recovered by week '+ready+', in time for the round.':'Train '+last(f)+' and keep them rested, then press Next week until week '+x.week+'.';

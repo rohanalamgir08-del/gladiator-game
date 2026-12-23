@@ -121,7 +121,7 @@ test('version 3 saves keep the whole career and gain a world around it',()=>{
   assert.equal(s.week,30);assert.deepEqual(C.roster(s).map(f=>f.id),E.ROSTER.map(f=>f.id).filter(x=>x!=='maro'));
   for(const f of C.roster(s))for(const k of ['name','age','attrs','skills','techniques','traits','record','popularity'])assert.deepEqual(f[k],k==='skills'?P.normalize(v3.fighters[f.id]).skills:v3.fighters[f.id][k],f.id+' '+k);
   assert(C.roster(s).every(f=>f.xp===70&&!('points' in f)));
-  assert.equal(s.fighters.cassian.potential,95);assert.deepEqual(s.fighters.cassian.met.daro,[1,0,0]);assert.deepEqual(s.fighters.cassian.recent,[[9,'daro','win']]);
+  assert(s.fighters.cassian.potential>=E.overall(s.fighters.cassian));assert.deepEqual(s.fighters.cassian.met.daro,[1,0,0]);assert.deepEqual(s.fighters.cassian.recent,[[9,'daro','win']]);
   assert.deepEqual(exhibitions(s).map(o=>o.opponentId),v3.offers.map(o=>o.opponentId));assert.deepEqual(s.bookings,shown(v3.bookings));assert.deepEqual(s.history,v3.history);assert.deepEqual(s.school.record,v3.school.record);
   assert(E.OPPONENTS.every(f=>s.schools[s.fighters[f.id].schoolId]));assert(C.formerMember(s,'maro')&&!C.joinError(s,'maro'));
   C.persist(s,store);assert.equal(store.getItem(C.SAVE_V3),raw);assert.deepEqual(C.load(store),s);

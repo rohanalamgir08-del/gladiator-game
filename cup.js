@@ -98,12 +98,13 @@
   const available=(s,id)=>members(s,id).filter(f=>!barred(s,f)).sort((a,b)=>strength(s,b)-strength(s,a));
 
   /* ---- Picking a team ----
-     How likely one fighter is to beat another, measured in simulated matches: a point of overall, a class
-     that beats the other, and starting tired. */
-  const ODDS={overall:.166,edge:.49,tired:.58};
-  const strength=(s,f)=>E.overall(f)-(tired(s,f)?ODDS.tired/ODDS.overall:0);
+     How likely one fighter is to beat another, measured in simulated matches: a point of overall, a point of
+     accuracy from class against class (see matchup in engine.js) or from morale, and starting tired.
+     The Matches page shows the same estimate. */
+  const ODDS={overall:.206,matchup:8.2,morale:4.1,tired:.69};
+  const strength=(s,f)=>E.rating(f)+E.formOf(f)*ODDS.morale/ODDS.overall-(tired(s,f)?ODDS.tired/ODDS.overall:0);
   const edge=(a,b)=>(E.BEATS[a.loadout][b.loadout]?1:0)-(E.BEATS[b.loadout][a.loadout]?1:0);
-  const lean=(s,a,b)=>(strength(s,a)-strength(s,b))*ODDS.overall+edge(a,b)*ODDS.edge;
+  const lean=(s,a,b)=>(strength(s,a)-strength(s,b))*ODDS.overall+E.matchup(a,b)*ODDS.matchup;
   const chance=(s,a,b)=>1/(1+Math.exp(-lean(s,a,b)));
   const fill=list=>Array.from({length:RULES.team},(_,i)=>list[i]??null);
   // The five strongest, best first: where anybody would start.

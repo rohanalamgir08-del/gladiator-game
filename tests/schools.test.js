@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),B=require('../titles'),C=require('../career'),H=require('../history'),HV=require('../history-view'),V=require('../world-view'),SV=require('../school-view'),Starts=require('../starts'),S=require('../schools'),D=require('../world-data');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),B=require('../titles'),C=require('../career'),H=require('../history'),HV=require('../history-view'),V=require('../world-view'),SV=require('../school-view'),Starts=require('../starts'),S=require('../schools'),D=require('../world-data'),shape=require('./shape');
 const mean=l=>l.reduce((a,b)=>a+b,0)/l.length,homes=s=>Object.values(s.schools),next=s=>{while(C.due(s).length)C.cancel(s,C.due(s)[0].id);C.advance(s);};
 const clean=html=>{assert(!/undefined|NaN|null|\[object/.test(html),html.match(/.{0,40}(undefined|NaN|null|\[object).{0,40}/)?.[0]);return html;};
 // Two pasts, looked at once a year after the first ten. What the rosters of each taste were like.
@@ -39,7 +39,7 @@ test('rich, loved and strong are different things, and heads of schools change',
 test('ambition decides who is kept and who is wanted',()=>{
   const s=world(),h=homes(s)[0],f=W.members(s,h.id)[0],as=(key,x={})=>{h.ambition.key=key;return S.keeps(s,h,{...f,hiddenTraits:[],...x});};
   h.taste='show';h.fans=60;h.wealth=5;for(const x of W.members(s,h.id))x.contract.wage=2;
-  const star={age:27,popularity:0,traits:[],attrs:Object.fromEntries(Object.keys(f.attrs).map(k=>[k,82]))},old={age:30,traits:[],popularity:0};
+  const star=shape({loadout:f.loadout,age:27,popularity:0},82),old={age:30,traits:[],popularity:0};
   assert(as('profit',star).chance<as('titles',star).chance-.4);assert.equal(as('profit',star).why,'money');assert(as('future',old).chance<as('titles',old).chance);assert.equal(as('future',old).why,'age');
   const foe=S.foe(s,h)||homes(s)[1];h.foes={[foe.id]:{heat:4,why:['lore',null]}};const agent={...f,schoolId:null,moves:[{week:s.week,type:'left',schoolId:foe.id}]};
   h.ambition.key='titles';const plain=S.score(s,h,agent)-E.overall(f)*.4;h.ambition.key='revenge';assert(S.score(s,h,agent)>plain+10);

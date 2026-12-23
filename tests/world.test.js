@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),C=require('../career'),V=require('../world-view'),F=require('../fighter-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),T=require('../development'),W=require('../world'),C=require('../career'),V=require('../world-view'),F=require('../fighter-view');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),all=s=>Object.values(s.fighters);
 const total=r=>r.win+r.loss+r.draw;
 // Things that must hold in any world, at any time.
@@ -50,12 +50,12 @@ test('a booked opponent is still available when the week comes',()=>{
   for(const b of s.bookings.filter(b=>b.status==='missed'))assert(s.history.some(h=>h.fighterId===b.fighterId),'only the player’s own recovery causes a miss');
 });
 test('potential limits training and growth; skills may pass it a little',()=>{
-  const f=structuredClone(WORLD.fighters.cassian);f.xp=1e6;f.age=20;f.potential=E.overall(f)+1;
+  const f=structuredClone(WORLD.fighters.cassian);f.xp=1e6;f.age=20;f.potential=E.overall(f)+T.RULES.bodyMargin+1;
   for(let i=0;i<200;i++)P.grow(f,()=>.01);
   while(!P.quote(f,'attribute','speed').error)P.train(f,'attribute','speed');
   assert(E.overall(f)<=f.potential);assert.throws(()=>P.train(f,'attribute','speed'),/potential/);
   while(!P.quote(f,'skill','sword').error)P.train(f,'skill','sword');
-  assert.equal(f.skills.sword,Math.min(99,f.potential+10));assert.throws(()=>P.train(f,'skill','sword'),/limit/);
+  assert.equal(f.skills.sword,Math.min(99,f.potential+T.RULES.skillMargin));assert.throws(()=>P.train(f,'skill','sword'),/limit/);
 });
 test('the young improve, veterans fade, and Combat IQ lasts',()=>{
   const year=age=>{const f=structuredClone(WORLD.fighters.tavia);f.age=age;const was=E.overall(f),iq=f.attrs.iq;let k=1;const rng=()=>{k=(Math.imul(k,1664525)+1013904223)>>>0;return k/4294967296;};for(let i=0;i<P.YEAR_WEEKS*2;i++)P.grow(f,rng);return [E.overall(f)-was,f.attrs.iq-iq];};

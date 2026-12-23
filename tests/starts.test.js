@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),C=require('../career'),H=require('../history'),HV=require('../history-view'),V=require('../world-view'),S=require('../school-view'),Starts=require('../starts'),Ring=require('../circuits'),D=require('../world-data');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),C=require('../career'),H=require('../history'),HV=require('../history-view'),V=require('../world-view'),S=require('../school-view'),Starts=require('../starts'),Ring=require('../circuits'),D=require('../world-data'),shape=require('./shape');
 const BASE=W.generate(C.blank(1,4)),world=()=>structuredClone(BASE),all=s=>Object.values(s.fighters),FIRST=P.FIRST_YEAR-W.RULES.pastYears;
 const clean=html=>{assert(html.length>40);assert(!/undefined|NaN|null|\[object/.test(html),html.match(/.{40}(undefined|NaN|null|\[object).{40}/)?.[0]);return html;};
 const store=()=>{const m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v;}};};
@@ -58,7 +58,7 @@ test('the stars of schools make a ladder with one school on top and choices down
   }
 });
 test('one great fighter lifts a school but does not make it a leading one, and a thin roster holds it back',()=>{
-  const s=world(),id=Object.entries(H.ratings(s)).sort((a,b)=>a[1].score-b[1].score)[3][0],was=H.ratings(s)[id],x=H.school(s,s.schools[id]),star=x.people.at(-1);for(const k in star.attrs)star.attrs[k]=95;
+  const s=world(),id=Object.entries(H.ratings(s)).sort((a,b)=>a[1].score-b[1].score)[3][0],was=H.ratings(s)[id],x=H.school(s,s.schools[id]),star=x.people.at(-1);shape(star,95);
   const now=H.ratings(s)[id],top=H.notables(s,H.school(s,s.schools[id]))[0];assert(now.stars>was.stars&&now.stars<=4,now.stars);assert.equal(now.numbers.star,95);assert.equal(top.f,star);assert.equal(top.why,'Carries the school');
   const t=world(),big=schools(t).find(x=>x.people.length>=6),full=H.ratings(t)[big.h.id].numbers.fighters;for(const f of big.people.slice(2))f.schoolId=null;assert(H.ratings(t)[big.h.id].numbers.fighters<full);
 });

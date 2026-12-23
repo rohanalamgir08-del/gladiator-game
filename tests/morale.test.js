@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Mood=require('../morale'),D=require('../dilemmas'),Ring=require('../circuits'),C=require('../career'),S=require('../school-view'),V=require('../world-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Mood=require('../morale'),D=require('../dilemmas'),Ring=require('../circuits'),C=require('../career'),S=require('../school-view'),V=require('../world-view'),shape=require('./shape');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const plain=f=>{f.traits=[];f.hiddenTraits=[];return f;};
@@ -31,7 +31,7 @@ test('a promise is kept by a match and broken by time',()=>{
   const t=fresh(),g=plain(t.fighters.cassian);Mood.promise(t,g);t.week=by;Mood.week(t,g);assert.equal(g.promise,by);t.week++;const lines=Mood.week(t,g);assert.equal(g.promise,null);assert(g.morale<45);assert.match(lines[0],/promised/);
 });
 test('morale changes renewals: cheaper, dearer, or no deal',()=>{
-  const s=fresh(),f=plain(s.fighters.maro);while(s.week<13)C.advance(s);s.school.money=3000;f.attrs=Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,75]));
+  const s=fresh(),f=plain(s.fighters.maro);while(s.week<13)C.advance(s);s.school.money=3000;shape(f,75);
   const terms=n=>{f.morale=n;return C.terms(s,'maro',1);};
   assert(terms(90).wage<terms(60).wage&&terms(60).wage<terms(30).wage);assert.equal(terms(30).error,'');assert.match(terms(10).error,/bitter/);assert.throws(()=>C.sign(s,'maro',1),/bitter/);
 });
@@ -62,7 +62,7 @@ test('every dilemma can be answered each way, and does what it says',()=>{
     const s=fresh(),f=s.fighters.cassian;s.week=3;for(const x of C.roster(s))x.popularity=30;
     if(kind==='star'){for(const x of C.roster(s))x.popularity=5;f.popularity=60;f.readyWeek=s.week+1;s.offers.forEach(o=>{o.week+=2;o.id=o.week+'-'+o.id.split('-')[1];});}
     if(kind==='bonus')plain(f);
-    if(kind==='challenge'){s.week=1;const g=C.rivals(s).find(g=>g.readyWeek<=2&&Math.abs(E.overall(g)-E.overall(f))<8&&!s.offers.some(o=>o.opponentId===g.id));met(s,'cassian',g.id,[1,1,0]);}
+    if(kind==='challenge'){s.week=1;const g=C.rivals(s).find(g=>g.readyWeek<=2&&Math.abs(E.overall(g)-E.overall(f))<8&&!s.offers.some(o=>o.opponentId===g.id)&&!Object.values(s.titles).some(t=>t.bout&&[t.bout.a,t.bout.b].includes(g.id)));met(s,'cassian',g.id,[1,1,0]);}
     const d=table(s,kind),o=d.options[i];if(!o)continue;
     assert(!/undefined|NaN|null/.test(JSON.stringify([d.title,d.text,o.label,o.effect])),JSON.stringify(d));assert(!o.error,kind+' '+o.error);
     const before=structuredClone(s),message=C.decide(s,i);assert(message&&!/undefined|NaN/.test(message));assert.equal(s.dilemmas.now,null);
@@ -77,7 +77,7 @@ test('fielding a recovering star: a weaker start, a fee, a longer rest, and a wa
   const money=s.school.money,r=play(s,b.offerId,0);assert.equal(r.income.patron,b.fee);assert.equal(s.school.money,money+r.income.prize+b.fee);assert(f.readyWeek>=3);
 });
 test('an accepted challenge is booked as a grudge match; calling it off costs the same as refusing',()=>{
-  const s=fresh(),f=plain(s.fighters.cassian),g=C.rivals(s).find(g=>g.readyWeek<=2&&Math.abs(E.overall(g)-E.overall(f))<8&&!s.offers.some(o=>o.opponentId===g.id));met(s,'cassian',g.id,[1,0,0]);
+  const s=fresh(),f=plain(s.fighters.cassian),g=C.rivals(s).find(g=>g.readyWeek<=2&&Math.abs(E.overall(g)-E.overall(f))<8&&!s.offers.some(o=>o.opponentId===g.id)&&!Object.values(s.titles).some(t=>t.bout&&[t.bout.a,t.bout.b].includes(g.id)));met(s,'cassian',g.id,[1,0,0]);
   table(s,'challenge');const {offerId}=s.dilemmas.now;C.decide(s,0);const b=s.bookings.find(b=>b.id===offerId);assert.equal(b.opponentId,g.id);assert.equal(C.grudge(s,b),1);
   const fans=s.school.fans;C.cancel(s,offerId);assert(f.morale<60&&s.school.fans<fans);
 });

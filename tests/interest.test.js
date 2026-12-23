@@ -1,7 +1,6 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Mood=require('../morale'),C=require('../career'),I=require('../interest'),S=require('../school-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Mood=require('../morale'),C=require('../career'),I=require('../interest'),S=require('../school-view'),shape=require('./shape');
 const WORLD=C.fresh(1),R=I.RULES;
-const attrs=n=>Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,n]));
-const agent=(s,n,changes={})=>s.fighters[C.addFighter(s,{name:'Test Agent '+s.nextId,loadout:'thraex',attrs:attrs(n),traits:['steady'],age:26,region:'Aurelia',potential:Math.max(n,80),popularity:10,...changes})];
+const agent=(s,n,changes={})=>s.fighters[C.addFighter(s,shape({name:'Test Agent '+s.nextId,loadout:'thraex',traits:['steady'],age:26,region:'Aurelia',potential:Math.max(n,80),popularity:10,...changes},n))];
 // A career with plenty of money, and a free agent of n overall who cares most about the given reason.
 function scene(n,most,reputation=60){
   const s=structuredClone(WORLD);s.school.money=9000;s.school.reputation=reputation;for(const f of C.roster(s))f.contract.wage=2;
@@ -17,8 +16,8 @@ test('four reasons add up to the interest, and the one that matters most counts 
   s.school.reputation=90;assert(I.of(s,f,s.school).total>x.total);
 });
 test('playing time falls with fighters of their level, and most of all with the same class',()=>{
-  const {s,f}=scene(80,'money'),n=()=>part(I.of(s,f,s.school),'play').n;for(const x of C.roster(s))x.attrs=attrs(50);
-  const empty=n(),[a,b]=C.roster(s);a.attrs=attrs(81);a.loadout='secutor';const one=n();b.attrs=attrs(81);b.loadout=f.loadout;
+  const {s,f}=scene(80,'money'),n=()=>part(I.of(s,f,s.school),'play').n;for(const x of C.roster(s))shape(x,50);
+  const empty=n(),[a,b]=C.roster(s);a.loadout='secutor';shape(a,81);const one=n();b.loadout=f.loadout;shape(b,81);
   assert.equal(empty,R.play.open);assert.equal(one,empty+R.play.level);assert.equal(n(),one+R.play.level+R.play.class);
   assert.equal(part(I.of(s,f,s.school,{promise:true}),'play').n,n()+R.play.promise);
 });
@@ -39,7 +38,7 @@ test('no money brings a champion to a school without a name',()=>{
   assert.match(C.terms(s,f.id,1,{extra:true}).error,/No wage/);assert.throws(()=>C.sign(s,f.id,1,{extra:true}),/No wage/);
 });
 test('overpaying makes equals jealous, and they ask for more while it lasts',()=>{
-  const {s,f}=scene(82,'reputation',25),[near,far]=C.roster(s);near.attrs=attrs(83);far.attrs=attrs(60);for(const x of [near,far]){x.contract={wage:10,until:P.yearOf(s.week)};x.morale=60;}
+  const {s,f}=scene(82,'reputation',25),[near,far]=C.roster(s);shape(near,83);shape(far,60);for(const x of [near,far]){x.contract={wage:10,until:P.yearOf(s.week)};x.morale=60;}
   s.week=20;const wage=()=>C.terms(s,near.id,1).wage,before=wage(),paid=C.terms(s,f.id,3,{extra:true});assert.equal(paid.error,'');
   C.sign(s,f.id,3,{extra:true});assert(near.morale<60);assert.equal(far.morale,60);
   near.morale=60;if(M.wage(near)<paid.wage*R.envy.share){assert(wage()>before);C.release(s,f.id);assert.equal(wage(),before);}
@@ -56,7 +55,7 @@ test('a promise of a match counts, and is kept in the save',()=>{
   assert(C.terms(s,f.id,1,{promise:true}).interest.total>plain);C.sign(s,f.id,1,{promise:true,extra:true});assert.equal(f.promise,s.week+Mood.RULES.promiseWeeks);
 });
 test('a rival offer has to be beaten, and is taken a week later if it is not',()=>{
-  const {s,f}=scene(74,'money',70);for(const x of C.roster(s))x.attrs=attrs(50);
+  const {s,f}=scene(74,'money',70);for(const x of C.roster(s))shape(x,50);
   const h=Object.values(s.schools).find(h=>M.wages(s,h.id)<50)||Object.values(s.schools)[0];h.reputation=80;h.size=20;for(const x of W.members(s,h.id))x.contract.wage=2;
   const usual=M.wage(f),free=C.terms(s,f.id,1);assert.equal(free.error,'');
   f.bid={schoolId:h.id,wage:Math.round(usual*1.4),week:s.week+1};const t=C.terms(s,f.id,1);
@@ -66,7 +65,7 @@ test('a rival offer has to be beaten, and is taken a week later if it is not',()
   C.advance(s);assert.equal(f.schoolId,h.id);assert.equal(f.contract.wage,Math.round(usual*1.4));assert.equal(f.bid,null);
 });
 test('a rival can take one of your own at the end of the contract, unless you renew',()=>{
-  const {s}=scene(60,'play'),f=C.roster(s)[0],h=Object.values(s.schools)[0];f.attrs=attrs(78);f.hiddenTraits=[];f.contract.until=P.yearOf(s.week);
+  const {s}=scene(60,'play'),f=C.roster(s)[0],h=Object.values(s.schools)[0];shape(f,78);f.hiddenTraits=[];f.contract.until=P.yearOf(s.week);
   h.reputation=80;h.size=20;for(const x of W.members(s,h.id))x.contract={wage:2,until:P.yearOf(s.week)+3};
   s.week=24;f.bid={schoolId:h.id,wage:M.wage(f)+2,week:25};
   const u=structuredClone(s),g=u.fighters[f.id];C.sign(u,g.id,1,{extra:true});C.advance(u);assert(C.inSchool(u,g.id));assert.equal(g.bid,null);
