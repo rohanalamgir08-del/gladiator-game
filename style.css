@@ -148,7 +148,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 /* The corner: fight plan before a match and between rounds. */
 .corner:focus{outline:none}.corner h3{margin:14px 0 6px}.corner ul{padding-left:18px;margin:8px 0}.corner .back{width:100%;margin-top:8px}.corner>.primary{margin-top:8px;justify-content:center}
 .paces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pace-note{margin:8px 0 12px;min-height:2.5em}.orders{border:2px solid var(--edge);background:var(--inset);margin:0 0 10px;padding:6px 12px 10px;min-width:0}.orders legend{padding:0 4px;font-size:22px}.orders-head{display:flex;justify-content:space-between;gap:10px}.orders-head strong{color:var(--gold);text-align:right}.orders-mode{display:flex;gap:6px;margin:6px 0}
-.share{display:grid;grid-template-columns:104px minmax(0,1fr) 46px;align-items:center;gap:8px;min-height:44px}.share input{width:100%;accent-color:var(--paint);min-height:32px}.share output{text-align:right;color:var(--gold)}
+.share{display:grid;grid-template-columns:104px minmax(0,1fr) 46px;align-items:center;gap:8px;min-height:44px}.share input{width:100%;accent-color:var(--paint);min-height:32px;touch-action:pan-y}.share output{text-align:right;color:var(--gold)}
 @media(max-width:540px){.paces{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Morale, dilemmas and grudges */
