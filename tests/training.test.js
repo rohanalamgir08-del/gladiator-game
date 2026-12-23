@@ -6,9 +6,9 @@ const cost=(f,...step)=>T.quote(f,...step).cost;
 test('each fighter trains a short list: own weapons and three general skills, each with a small set of techniques',()=>{
   for(const f of E.ROSTER){
     const maps=['weapons','combat'].flatMap(tab=>V.columns(f,tab)),techniques=maps.flatMap(c=>c.techniques);
-    assert.equal(E.focusFor(f).length,3);assert(techniques.length<=15,f.name+' '+techniques.length);
+    assert.equal(E.focusFor(f).length,3);assert(techniques.length<=21,f.name+' '+techniques.length);
     for(const t of E.TECHNIQUES[f.loadout])assert.equal(techniques.filter(x=>x===t).length,1,t.id+' is on a map once');
-    assert(maps.every(c=>c.techniques.length>=2));
+    assert(maps.every(c=>c.techniques.length>=3));
   }
   const f=C.fighter(WORLD,'cassian');assert(T.quote(f,'skill','footwork').error);assert(!T.quote(f,'skill','defense').error);
 });
@@ -39,6 +39,15 @@ test('both techniques of a skill can be learned, unless paths are made exclusive
     assert(V.render([f],{...V.start(),fighter:'cassian',node:'technique:rolling'}).includes('Closed: Measured Cut was chosen'));
   }finally{T.RULES.exclusivePaths=false;}
   C.train(s,'cassian','technique','rolling');assert.equal(E.level(f,E.technique(f,'rolling')),1);
+});
+test('a deeper technique opens at skill 80 with either technique above it, and a goal finds the way',()=>{
+  const s=fresh(),f=give(s,'cassian',9000),t=E.technique(f,'lastcut');f.techniques={...f.techniques,measured:0,rolling:0};f.skills.sword=80;
+  assert(!T.status(f,t).open);assert.throws(()=>C.train(s,'cassian','technique','lastcut'),/locked/);
+  assert.deepEqual(T.route(f,'lastcut',1).steps.map(x=>x.key),['measured','lastcut']);
+  for(const id of ['measured','rolling'])assert(T.status({...f,techniques:{[id]:1}},t).open,id);
+  assert(!T.status({...f,skills:{...f.skills,sword:71},techniques:{rolling:1}},t).open);
+  assert(V.render([f],{...V.start(),fighter:'cassian',node:'technique:lastcut'}).includes('Needs Measured Cut or Rolling Cuts learned'));
+  C.train(s,'cassian','technique','rolling');C.train(s,'cassian','technique','lastcut');assert.equal(E.level(f,t),1);
 });
 test('a goal lists the whole way, matches what is really paid, and clears when reached',()=>{
   const s=fresh(),f=give(s,'oren',0);C.setGoal(s,'oren','measured');
