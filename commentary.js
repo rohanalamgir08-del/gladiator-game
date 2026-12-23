@@ -106,9 +106,10 @@
     // rest), score (clean hit), hurt (significant strike), down (knockdown), end (decision), finish
     // (early win). edge names a technique at work, story and bell describe the match itself.
     // loss is {fighter, amount}: condition this line has just cost somebody.
+    // act is {type, fighter}: what to show in the arena.
     // What follows straight from a strike joins its line.
     function narrate(event){
-      const lines=[],add=(text,tone='plain',detail='',loss=null)=>lines.push({text,tone,detail,loss});
+      const lines=[],add=(text,tone='plain',detail='',loss=null)=>{const line={text,tone,detail,loss};lines.push(line);return line;};
       const strike=(b,text,tone,name='')=>add(text,tone,(name?name+' · ':'')+dmg(b.fighter,b.amount),{fighter:1-b.fighter,amount:b.amount});
       const now=event.meters,dmg=(a,n)=>short[1-a]+' −'+n+' condition';
       if(event.gains){
@@ -117,7 +118,7 @@
       }
       if(event.beats.length===2&&event.beats.every(b=>['rest','guard','defend'].includes(b.type)&&!b.forced))add(say('lull',0));
       else for(const b of event.beats){
-        const a=b.fighter,name=b.technique?named(a,b.technique):'';
+        const said=lines.length,a=b.fighter,name=b.technique?named(a,b.technique):'';
         const move=MOVES[b.technique]?pick('move-'+b.technique,MOVES[b.technique]):'an attack';
         if(b.type==='miss')add(say('miss',a,{m:move}),'plain',name);
         else if(b.type==='block')add(say('block',a,{m:move}),'plain',name);
@@ -134,6 +135,7 @@
         }
         else if(b.type==='edge'){if(EDGES[b.technique])add(fill(EDGES[b.technique],a),'edge',name);}
         else if(TRIGGERS[b.technique])add(fill(pick(b.technique,TRIGGERS[b.technique]),a),'edge',name+(b.amount?' · '+dmg(a,b.amount):''),b.amount?{fighter:1-a,amount:b.amount}:null);
+        if(b.type==='knockdown'||lines.length>said)lines[lines.length-1].act={type:b.significant?'heavy':b.type,fighter:a};
       }
       story(event,now,add);
       if(event.bell&&!match.done)horn(event.bell,add);
@@ -145,13 +147,13 @@
       const fresh=before.map((x,i)=>x.stamina+event.gains[i]),gap=fresh[0]-fresh[1];
       const votes=E.totals(match).reduce((n,t)=>n+Math.sign(t[0]-t[1]),0);
       const extra=event.round===E.RULES.rounds?(votes?say('trailing',votes>0?1:0):say('open',0)):Math.abs(gap)>=12?say('fresher',gap>0?0:1):'';
-      add((say('begin',0,{n:event.round})+' '+extra).trim(),'bell',short.map((name,i)=>name+' +'+event.gains[i]).join(', ')+' stamina');
+      add((say('begin',0,{n:event.round})+' '+extra).trim(),'bell',short.map((name,i)=>name+' +'+event.gains[i]).join(', ')+' stamina').act={type:'begin'};
     }
     // The commentator’s own reading. The cards stay closed until the end.
     function horn(round,add){
       const votes=round.cards.map(c=>Math.sign(c[0]-c[1])),all=votes.every(v=>v===votes[0]&&v!==0);
       const [a,b]=round.stats;
-      add(say('horn',0,{n:round.round})+' '+(all?say('clear',votes[0]>0?0:1):say('even',0)),'bell','Clean scores '+a.landed+'–'+b.landed+' · Pressure '+a.pressure+'–'+b.pressure);
+      add(say('horn',0,{n:round.round})+' '+(all?say('clear',votes[0]>0?0:1):say('even',0)),'bell','Clean scores '+a.landed+'–'+b.landed+' · Pressure '+a.pressure+'–'+b.pressure).act={type:'horn'};
     }
     // At most one line about the wider contest per exchange, most important first.
     function story(event,now,add){

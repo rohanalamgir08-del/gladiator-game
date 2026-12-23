@@ -14,12 +14,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   s.fighters.cassian.record={win:9,loss:4,draw:0};s.fighters.oren.age=39;
   localStorage.clear();localStorage.setItem('bronze-banner-career-v3',JSON.stringify(s));
  });
- await page.reload();assert.equal(await page.locator('#weekTitle').innerText(),'Week 23');
- assert.match(await page.locator('#yearLine').innerText(),/Year 300, week 23 of 24/);
- assert((await page.locator('#roster [data-profile=cassian]').innerText()).includes('9W · 4L · 0D'));
+ await page.reload();assert.equal(await page.locator('#weekTitle').textContent(),'Week 23');
+ assert.match(await page.locator('#yearLine').textContent(),/Year 300, week 23 of 24/);
+ assert((await page.locator('#roster [data-profile=cassian]').textContent()).includes('9W · 4L · 0D'));
  let retired=false;
  for(let i=0;i<40&&!retired;i++){
-   await page.locator('#advance').click();const text=await page.locator('#digest').innerText();
+   await page.locator('#advance').click();const text=await page.locator('#digest').textContent();
    if(text.includes('Oren Ash')&&text.includes('will retire'))await shot('notice');
    retired=text.includes('Oren Ash retires');
  }
@@ -30,10 +30,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#world .world-row').first().click();assert(await page.locator('#world [data-profile]').count()>3);await shot('school');
  await page.locator('[data-school=""]').click();await page.locator('[data-world-tab=fighters]').click();
  await page.locator('[data-filter=region]').selectOption('Sareth');await page.locator('[data-filter=sort]').selectOption('wins');await shot('fighters');
- await page.locator('#world .world-row').first().click();assert((await page.locator('#career').innerText()).includes('Season by season'));await shot('profile');
+ await page.locator('#world .world-row').first().click();assert((await page.locator('#career').textContent()).includes('Season by season'));await shot('profile');
  await page.locator('#career').scrollIntoViewIfNeeded();await page.locator('#career').evaluate(e=>e.scrollIntoView());await shot('career');
  await openView(page,'worldView');await page.locator('[data-world-tab=past]').click();assert.equal(await page.locator('#world .age').count(),3);await shot('past');
- for(const past of ['legends','years','before']){await page.locator('[data-past='+past+']').click();await shot('past-'+past);if(past==='legends')assert(await page.locator('#world .world-row').count()>=10);if(past==='years'){assert(await page.locator('.year').count()>=30);await page.locator('.year summary').first().click();assert.match(await page.locator('.year[open]').innerText(),/Leading school/);}if(past==='before')assert.match(await page.locator('#world').innerText(),/Great Register/);}
+ for(const past of ['legends','years','before']){await page.locator('[data-past='+past+']').click();await shot('past-'+past);if(past==='legends')assert(await page.locator('#world .world-row').count()>=10);if(past==='years'){assert(await page.locator('.year').count()>=30);await page.locator('.year summary').first().click();assert.match(await page.locator('.year[open]').textContent(),/Leading school/);}if(past==='before')assert.match(await page.locator('#world').textContent(),/Great Register/);}
  const stored=await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v5'));
  await page.reload();assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v5')),stored);
  assert.deepEqual(errors,[]);

@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  const shot=async name=>{if(process.env.SHOTS){await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')});}};
- const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5'))),text=sel=>page.locator(sel).innerText();
+ const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5'))),text=sel=>page.locator(sel).textContent();
  const stage=async change=>{await page.evaluate(code=>{const s=Career.load(localStorage);new Function('s',code)(s);localStorage.setItem(Career.SAVE,JSON.stringify(s));},change);await page.reload();};
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
  // A full school with fighters at every level, and one of them recovering.

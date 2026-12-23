@@ -24,11 +24,19 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour){
       return '<p>'+plural(Math.floor(s.school.reports),'scouting report')+' ready. A new one arrives every '+M.RULES.reportEvery+' weeks.</p><h3>Worth a closer look</h3>'+(list.map(f=>person(s,f,f.age+' · Could reach '+S.potential(s,f))).join('')||'<p class="muted">Every free agent is scouted.</p>')+goTo('marketView','See all free agents');
     },
     gate:s=>{
-      const list=C.market(s).filter(f=>!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a)).slice(0,LISTED);
+      const list=signable(s).slice(0,LISTED);
       return '<h3>Free agents you can sign now</h3>'+(list.map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+f.age+' · '+C.terms(s,f.id,1).wage+' dn a week')).join('')||'<p class="muted">Nobody will sign with your current budget and places.</p>')+goTo('marketView','See all free agents');
     }
   };
   const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('mapView','See the events'):'');
+
+  // Free agents who would sign today, best first.
+  const signable=s=>C.market(s).filter(f=>!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a));
+  function recruit(s){
+    const list=signable(s);if(!list.length)return '';
+    return '<button class="recruit" data-to="marketView"><span class="faces">'+list.slice(0,3).map(face).join('')+'</span><span class="words"><strong>'+plural(list.length,'free agent')+'</strong><small>Ready to sign now. Best: '+E.overall(list[0])+'</small></span><b aria-hidden="true">›</b></button>';
+  }
+  const featured=s=>{const all=signable(s),list=all.slice(0,3);return list.length?'<h3 class="open-title"><span>Ready to sign now</span><span>'+all.length+'</span></h3><div class="featured">'+list.map(f=>'<button data-profile="'+esc(f.id)+'">'+face(f)+'<span class="fighter-name">'+esc(f.name)+'</span><small>'+E.CLASSES[f.loadout].name+' · '+f.age+'</small><span class="rating">'+E.overall(f)+'</span><em>'+C.terms(s,f.id,1).wage+' dn a week</em></button>').join('')+'</div>':'';};
 
   /* ---- This week ---- */
   function bout(s,b){
@@ -57,14 +65,14 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour){
   }
   function week(s){
     const due=C.due(s);
-    return Belt.offers(s)+dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('mapView','Choose a match','primary'))+Tour.note(s)+tasks(s)+S.aim(s);
+    return Belt.offers(s)+dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('mapView','Choose a match','primary'))+Tour.note(s)+recruit(s)+tasks(s)+S.aim(s);
   }
   // The strip under the scene on a phone, where the panel is closed at first.
   function strip(s){
     const [b]=C.due(s),name=id=>esc(C.fighter(s,id).name.split(' ')[0]);
-    return '<button data-week><small>This week'+(Belt.open(s)?' · <b class="unmet">Title match offered</b>':C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('mapView','Choose a match','primary'));
+    return recruit(s)+'<button data-week><small>This week'+(Belt.open(s)?' · <b class="unmet">Title match offered</b>':C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('mapView','Choose a match','primary'));
   }
-  const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>'<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(facility(k)?' <b aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+'</button>').join('');
+  const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>'<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(k==='gate'&&signable(s).length?' <b class="hiring">'+signable(s).length+' to sign</b>':'')+(facility(k)?' <b aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+'</button>').join('');
 
   // The week sets the time of day: morning to plan, dusk once a match is waiting, night when the week's matches are done.
   const time=s=>C.due(s).length?'dusk':s.bookings.some(b=>b.week===s.week&&b.status==='completed')?'night':'day';
@@ -87,5 +95,5 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour){
     new ResizeObserver(draw).observe(box);
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
-  return {place,week,strip,signs,time,fightTime,scene};
+  return {signable,featured,place,week,strip,signs,time,fightTime,scene};
 })(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,TournamentView);

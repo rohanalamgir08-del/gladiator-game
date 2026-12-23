@@ -46,6 +46,10 @@ test('history names only what the records show',()=>{
   for(const past of Object.keys(HV.PAGES))clean(V.render(s,{...V.start(),tab:'past',past}));
   const mean=Object.values(s.schools).reduce((a,h)=>a+h.reputation,0)/16;assert(mean>35&&mean<58,'reputation is a place among the schools: '+mean);
 });
+test('the provincial start is never in the capital’s region or at the top, even when nobody is promising',()=>{
+  const s=world();for(const f of all(s))f.potential=E.overall(f);
+  const {underdog}=H.openings(s);assert.equal(underdog.prospects.length,0);assert.notEqual(underdog.h.region,'Aurelia');assert(underdog.rank>8);
+});
 test('every way to begin leads to a sound career that saves and moves on',()=>{
   const open=H.openings(world());assert.equal(new Set(Object.values(open).map(x=>x.h.id)).size,3);assert.notEqual(open.underdog.h.region,'Aurelia');assert(open.powerhouse.rank<=3);
   const made={ember:C.begin(world(),{kind:'ember'}),own:C.begin(world(),{kind:'own',name:' House of <b> ',region:'Sareth',town:C.freeTowns(BASE,'Sareth')[0]})};

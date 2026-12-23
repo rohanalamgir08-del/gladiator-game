@@ -64,10 +64,10 @@
   }
   // The schools that suit each way to begin: {powerhouse, fallen, underdog}, all different.
   function openings(s){
-    const all=Object.values(s.schools).map(h=>school(s,h)),pick=(taken,test,score)=>all.filter(x=>!taken.includes(x)&&test(x)).sort((a,b)=>score(b)-score(a))[0]||all.find(x=>!taken.includes(x));
+    const all=Object.values(s.schools).map(h=>school(s,h)),pick=(taken,test,score)=>all.filter(x=>!taken.includes(x)&&test(x)).sort((a,b)=>score(b)-score(a))[0];
     const powerhouse=pick([],x=>x.rank<=RULES.top,x=>x.h.reputation+x.champions.length*8+x.average*2);
-    const fallen=pick([powerhouse],x=>['fallen','struggling'].includes(kind(x)),x=>(kind(x)==='fallen')*10-x.average*4+lost(x)+x.veterans.length*12+x.led.length);
-    const underdog=pick([powerhouse,fallen],x=>kind(x)==='underdog',x=>x.prospects.reduce((a,f)=>a+f.potential-75,0)-x.h.reputation*.3);
+    const fallen=pick([powerhouse],x=>['fallen','struggling'].includes(kind(x)),x=>(kind(x)==='fallen')*10-x.average*4+lost(x)+x.veterans.length*12+x.led.length)||pick([powerhouse],()=>true,x=>x.rank);
+    const underdog=pick([powerhouse,fallen],x=>kind(x)==='underdog',x=>x.prospects.reduce((a,f)=>a+f.potential-75,0)-x.h.reputation*.3)||pick([powerhouse,fallen],x=>x.h.region!=='Aurelia',x=>x.rank);
     return {fallen,powerhouse,underdog};
   }
 
