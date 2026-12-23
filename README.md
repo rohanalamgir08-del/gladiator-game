@@ -4,7 +4,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
 1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and stars of all sixteen schools of that world, the School of the Ember and a new school of your own. School, then Money and contracts, can put a career aside and start another.
-   You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
+   You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, see which free agents want to join you at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has five parts: School, Fighters, Matches, Recruit and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on the map. Tap a region to see its arenas and events for this week and the next three, or choose one fighter to see only what they can enter. Open an event for the opponent, the rewards, who can go and why others cannot, then press Book. Your schedule lists booked matches, and each fighter's climb through the circuits. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
@@ -13,7 +13,7 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
 6. Each win earns 20 XP, a draw or loss 10. Attributes has a +1 button for each; Weapons and Combat are skill trees. Fighters, then Training, lists the whole school with goals. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
-8. Recruit lists free agents. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years from their profile. Releasing a fighter costs four weeks of wages and puts them on the market.
+8. Recruit lists free agents. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years from their profile. Their page says what they think of your school and why; if they are not convinced, you can promise a match or pay extra, at a price. Releasing a fighter costs four weeks of wages and puts them on the market.
 9. School, then Money and contracts, shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
 
 ## Run / test / deploy
@@ -21,7 +21,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` and `node tests/browser-cup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-tower.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` and `node tests/browser-cup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -42,6 +42,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - world-view.js: World screen and career pages.
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
 - schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
+- interest.js: why a fighter would join or stay, what extra pay it takes, and the offers of rival schools.
 - starts.js: what each way to begin hands the player, and the first aim. start-view.js: the select screen.
 - shelf.js: careers put aside, in IndexedDB.
 - career.js: beginning a career, versioned saves and upgrades, joining, leaving and retiring, schedule, eligibility, the player's matches and training.
@@ -119,7 +120,10 @@ All amounts, in denarii (dn), are first guesses, checked in simulated careers of
 - **Budget and treasury.** Crowds and patrons fill the school treasury. Each year the school hands you 85% of it as a budget, never less than 1,400 or more than 1,400 + 22 × reputation; the first is 1,900. Prize money goes straight into the budget. You keep half of what is unspent and the rest returns to the treasury. So money still matters late in a career, however rich the school becomes. "Free to spend" leaves out wages due to the end of the year, and signings, renewals and upgrades cannot go past it.
 - **Wages.** One going rate for everybody: it rises steeply with overall and also with popularity and ranking points (about 3 dn a week at 55 overall, 8 at 68, 30 or more at 85). No school may pay more than 120 a week in total, and poorer rivals pay less: 95, 105 or 115.
 - **Signing fee.** Six weeks' wages for one year (three to renew), × 1.6 for two years and × 2.1 for three, plus a little for a young fighter who looks promising. The wage stays fixed for the whole deal. A school with fewer than six fighters signs beginners without a fee.
-- **Refusals.** From 70 overall fighters want a school with some reputation: 30 at 80 overall, 60 at 90. Hidden traits (Loyal, Ambitious, Restless, Late Bloomer, Hardy) shape renewals, growth and recovery.
+- **Free agents choose** (`interest.js`). Interest runs from 0 to 100. Everybody starts at 50 and signs at 60. Money, reputation, playing time and rivals move it, and each fighter has one reason that counts double. From 70 overall fighters hope for a school with some reputation: 30 at 80 overall, 60 at 90. Beginners of 21 or younger do not mind waiting for their turn. Promising a match within four weeks adds to playing time.
+- **Overpaying.** Extra pay, up to twice the usual wage, can win over anybody whose interest is at least 30 without it. The wage counts against the limit for the whole contract; teammates about as good who earn less lose morale and ask 15% more to renew; somebody who came only for the money starts unhappy and renews only at 65 morale; and letting them go costs half of the wages left.
+- **Rival offers.** Free agents of 70 or more get an open offer from a rival school, which leaves the player a week to beat it. During renewal talks a rival may also make an offer to one of the player's own, unless they are Loyal. Without a new contract, they go there when the year ends.
+- **Hidden traits** (Loyal, Ambitious, Restless, Late Bloomer, Hardy) shape renewals, growth and recovery.
 - **Free agents** are fighters whose contracts ended, released fighters and new prospects. Rival schools renew, let go and sign under the same wage limit; their other money is not simulated. Anyone unsigned for a year may retire.
 - **Scouting.** Without a report, potential is a 12-point range that always holds the truth. Three reports can be saved up; a new one arrives every two weeks.
 - **Matches** pay a prize set by the opponent's ranking points (half for a draw, a quarter for a loss), and crowd takings set by both fighters' popularity, your supporters' mood and the arena.
