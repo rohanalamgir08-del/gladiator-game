@@ -5,7 +5,7 @@ const play=(s,b,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.
 const clear=(s,winner)=>{for(const b of C.due(s))winner===undefined?C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),()=>.4))):play(s,b,winner);};
 const until=(s,week,winner)=>{while(s.week<week){clear(s,winner);C.advance(s);}};
 // One of the player's fighters who leads every ranking on a circuit.
-function star(s,id,circuit,rating=2500){const f=s.fighters[id];f.record.win=5;f.seasons=[[299,5,0,0,70]];f.rating=rating;f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.circuit=circuit;f.contract.until=320;return f;}
+function star(s,id,circuit,rating=3500){const f=s.fighters[id];f.record.win=5;f.seasons=[[299,5,0,0,70]];f.rating=rating;f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.circuit=circuit;f.contract.until=320;return f;}
 const booking=(s,id)=>s.bookings.find(b=>b.tour&&b.status==='booked'&&[b.fighterId,b.opponentId].includes(id));
 // The week of the draw, with a leading fighter on the Grand circuit.
 function drawn(circuit=2,id='cassian'){const s=fresh();s.dilemmas.last=1e6;star(s,id,circuit);until(s,T.RULES.draw);return s;}
@@ -34,7 +34,7 @@ test('a winner goes through three rounds, takes the purse and earns a title matc
   const s=drawn(3),f=s.fighters.cassian;assert.equal(T.find(s,'cassian').key,'imperial');let last;
   for(const week of [11,13,15]){until(s,week);const b=booking(s,'cassian');assert(b,'round in week '+week);assert.equal(b.week,week);const money=s.school.money;last=play(s,b,b.fighterId==='cassian'?0:1);if(week===15)assert.equal(s.school.money,money+last.income.prize+250);clear(s);}
   assert(last.tour.won);assert.equal(last.income.purse,250);assert.equal(T.wins(s,x=>x.id==='cassian').length,1);assert.equal(s.titles.grand.shot,'cassian');assert.equal(s.history.find(h=>h.fighterId==='cassian').through,'cassian');
-  f.rating=900;f.circuit=2;f.titleWait=2;assert.equal(B.contenders(s,'grand')[0].id,'cassian');assert.equal(B.contenders(s,'grand')[0].error,'');
+  f.rating=1100;f.circuit=2;f.titleWait=2;assert.equal(B.contenders(s,'grand')[0].id,'cassian');assert.equal(B.contenders(s,'grand')[0].error,'');
   s.titles.grand.bout=null;for(const k of B.KEYS)if(k!=='grand')s.titles[k].bout=null;B.arrange(s,'grand',s.week+3);assert([s.titles.grand.bout.a,s.titles.grand.bout.b].includes('cassian'));assert.equal(s.titles.grand.shot,null);
 });
 test('a loser is out and free to fight again, and a draw sends the higher seed through',()=>{
@@ -59,7 +59,7 @@ test('teammates can meet, and one of them goes through',()=>{
   until(s,11);play(s,k[0],1);assert.equal(b.winner,k[0].opponentId);
 });
 test('a title match waits for a tournament round',()=>{
-  const s=drawn(),k='bulwark';s.titles[k].bout=null;s.fighters.cassian.titleWait=0;s.titles[k].holder??=null;B.arrange(s,k,11);const t=s.titles[k].bout;
+  const s=drawn(),k='bulwark';s.titles[k].bout=null;s.fighters.cassian.titleWait=0;if(s.titles[k].holder)s.fighters[s.titles[k].holder].retireWeek=null;B.arrange(s,k,11);const t=s.titles[k].bout;
   if([t.a,t.b].includes('cassian')){B.open(s,(id,week)=>T.playing(s,id,week));assert.equal(t.week,12);assert.equal(t.moved,0);}else assert.fail('cassian should challenge');
 });
 test('a career from before tournaments waits for the next draw, and saves keep brackets',()=>{

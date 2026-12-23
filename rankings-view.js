@@ -24,7 +24,7 @@
   }
   function row(s,f,n,short){ // short leaves out the school, where it is the same for all.
     const {name}=E.CLASSES[f.loadout],wait=missing(s,f);
-    return '<button class="world-row'+(isOwn(s,f)?' mine':'')+'" data-profile="'+esc(f.id)+'">'+place(wait?'–':n)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+name+(short?'':' · '+esc(schoolName(s,f)))+'</small><small>'+(wait||results(f.record))+'</small></span>'+side(E.overall(f),'overall')+side(f.rating,'Elo')+'</button>';
+    return '<button class="world-row'+(isOwn(s,f)?' mine':'')+'" data-profile="'+esc(f.id)+'">'+place(wait?'–':n)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+name+(short?'':' · '+esc(schoolName(s,f)))+'</small><small>'+(wait||results(f.record))+'</small></span>'+side(E.overall(f),'overall')+side(f.rating.toLocaleString('en-US'),'Elo')+'</button>';
   }
 
   /* ---- The three pages ---- */
@@ -38,7 +38,7 @@
   function schools(s){
     return M.schoolRankings(s).map((h,i)=>{
       const best=M.best(s,h)[0];
-      return '<button class="world-row'+(h===s.school?' mine':'')+'" data-rank-school="'+esc(h.id)+'">'+place(i+1)+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(best?'Best: '+esc(best.name):'No fighters')+'</small></span>'+side(M.schoolElo(s,h),'Elo')+'</button>';
+      return '<button class="world-row'+(h===s.school?' mine':'')+'" data-rank-school="'+esc(h.id)+'">'+place(i+1)+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(best?'Best: '+esc(best.name):'No fighters')+'</small></span>'+side(M.schoolElo(s,h).toLocaleString('en-US'),'Elo')+'</button>';
     }).join('');
   }
   function yours(s){
@@ -46,7 +46,7 @@
     return '<p class="muted">Their places in the whole world.</p>'+own.sort((a,b)=>(places.get(a.id)||Infinity)-(places.get(b.id)||Infinity)||b.rating-a.rating).map(f=>row(s,f,places.get(f.id),true)).join('');
   }
 
-  const about='<details class="ladder"><summary>What is Elo?</summary><p>Elo shows how well a fighter has done. Overall shows how good they are.</p><ul><li>Everybody starts at '+M.START_RATING.toLocaleString('en-US')+'.</li><li>A win raises it and a loss lowers it. Beating somebody stronger is worth more.</li><li>It slips while a fighter rests for a long time, and moves a little towards '+M.START_RATING.toLocaleString('en-US')+' at the end of every year.</li><li>A place needs '+M.RANKED_BOUTS+' matches, one of them in the past year.</li><li>The top fighters get the title shots.</li><li>A school’s Elo is the average of its '+M.TEAM+' best fighters.</li></ul></details>';
+  const about='<details class="ladder"><summary>What is Elo?</summary><p>Elo shows how well a fighter has done. Overall shows how good they are.</p><ul><li>Everybody starts at '+M.START_RATING.toLocaleString('en-US')+'. A good contender has about 1,900, a champion about 2,200, and the very best reach 2,600.</li><li>Wins raise it and losses lower it. Beating somebody stronger is worth more, and so are titles and tournaments.</li><li>It slips when a fighter rests for long, and a little at the end of every year.</li><li>The top fighters get the title shots.</li><li>A school’s Elo is the average of its '+M.TEAM+' best fighters.</li></ul></details>';
   function render(s,view){
     const tab=Object.hasOwn(TABS,view.tab)?view.tab:'fighters',body={fighters,schools,yours}[tab](s,view);
     return '<div class="world-tabs" role="group" aria-label="Rankings pages">'+Object.entries(TABS).map(([k,label])=>'<button data-rank-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+label+'</button>').join('')+'</div>'+about+body;
