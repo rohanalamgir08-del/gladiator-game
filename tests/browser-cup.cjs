@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // An underdog: second in its region, a week before the schools are named.
  await page.evaluate(()=>{const s=Career.fresh(3);s.dilemmas.last=1e6;for(const f of Career.roster(s)){f.contract.until=320;for(const k in f.attrs)f.attrs[k]=Math.min(95,f.attrs[k]+10);}for(const h of SchoolsCup.standings(s,s.school.region).filter(h=>h!==s.school).slice(1))h.reputation=5;s.school.reputation=30;localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();
  await openView(page,'cupView');assert.match(await text('#schoolsCup .tour-lead'),/week 2, next week[^]*in line for a place/);assert.equal(await page.locator('.regions section').count(),4);await fits('cupView');await openView(page,'cupView');await shot('k-ahead');await shot('k-regions','.board');
- await page.locator('#advance').click();await page.locator('#homeInfo .tour-note [data-to=cupView]').click();assert.match(await text('#schoolsCup .tour-lead'),/week 5, in 3 weeks[^]*Your school meets[^]*underdog/);await shot('k-soon');
+ await page.locator('#advance').click();await page.locator('#homeInfo .coming-short [data-to=cupView]').click();assert.match(await text('#schoolsCup .tour-lead'),/week 5, in 3 weeks[^]*Your school meets[^]*underdog/);await shot('k-soon');
  await page.locator('[data-cup-declining="1"]').click();assert.equal(await page.locator('[data-cup-decline]').count(),1);await page.locator('[data-cup-declining=""]').click();
  for(let i=0;i<3;i++)await page.locator('#advance').click();
  assert(await page.locator('#advance').isDisabled());assert.match(await text('#homeInfo .tour-note'),/Schools Cup this week/);await shot('k-note');await page.locator('#homeInfo .tour-note [data-to=cupView]').click();
@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-cup-send]').click();assert.match(await text('#schoolsCup .tour-lead'),/match 1 of 5[^]*Level at 0–0/);await shot('k-named');
  // One match is watched from its plan, one simulated, and the rest at once.
  await page.locator('.tour-lead [data-play]').click();assert.match(await text('#matchPlace'),/REGIONAL FINAL OF THE SCHOOLS CUP, MATCH 1/);await page.locator('[data-back]').click();assert(await page.locator('#cupView').isVisible());
- await openView(page,'calendarView');assert.match(await text('#calendar .opportunity'),/Regional final of the Schools Cup/);assert.equal(await page.locator('#calendar .opportunity').first().locator('[data-cancel]').count(),0);await openView(page,'cupView');
+ await openView(page,'calendarView');assert.match(await text('#calendar .fight-card'),/Regional final of the Schools Cup/);assert.equal(await page.locator('#calendar .fight-card').first().locator('[data-cancel]').count(),0);await openView(page,'cupView');
  await page.locator('.tour-lead [data-sim]').click();assert.match(await text('#result .promoted'),/Schools Cup, \d–\d/);await shot('k-result','#result');await page.locator('#back').click();assert(await page.locator('#cupView').isVisible());assert.match(await text('#schoolsCup .tour-lead'),/match 2 of 5/);await shot('k-live','.cup-team');await fits('cupView');
  await page.locator('[data-cup-finish]').click();assert.match(await text('#notice'),/Cup/);assert(!await page.locator('#advance').isDisabled());await shot('k-over');
  await page.locator('.tie-box summary').first().click();await shot('k-bracket','.board');
