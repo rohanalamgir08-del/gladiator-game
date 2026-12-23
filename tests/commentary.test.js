@@ -29,3 +29,13 @@ test('fighters who share a first name are told apart',()=>{
   const {out}=watch({...E.ROSTER[0],name:'Marcus Vale'},{...E.OPPONENTS[1],name:'Marcus Reed'},3);
   assert(out.flat().some(l=>/Marcus Vale|Marcus Reed/.test(l.text)));assert(!out.flat().some(l=>/Marcus(?! Vale| Reed)/.test(l.text)));
 });
+test('rounds open and close in the commentary, and every kind of ending has its own words',()=>{
+  const seen=new Set();
+  for(let i=1;i<=400;i++){
+    const {m,out}=watch(E.ROSTER[i%8],E.OPPONENTS[i%20],i),bells=out.flat().filter(l=>l.tone==='bell');
+    const breaks=m.events.filter(e=>e.gains).length;assert.equal(bells.length,breaks*2);
+    m.events.forEach((e,j)=>{if(e.gains)assert.equal(out[j][0].tone,'bell');if(e.bell&&!(j===out.length-1))assert.equal(out[j].at(-1).tone,'bell');});
+    assert.equal(out.at(-1).at(-1).tone,'end');seen.add(m.method);
+  }
+  for(const k of ['knockout','spent','umpire','yield','unanimous','majority','split'])assert(seen.has(k),k);
+});

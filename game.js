@@ -100,7 +100,7 @@ function renderProfile(){
   renderMembership(a,own);
   $('career').innerHTML=V.career(save,a);$('career').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   const rows=save.history.filter(h=>h.fighterId===a.id||h.opponentId===a.id);
-  $('history').innerHTML=rows.length?rows.map(h=>{const ownSide=h.fighterId===a.id, result=ownSide?h.outcome:h.outcome==='win'?'loss':h.outcome==='loss'?'win':'draw';return '<div class="history-row"><strong class="'+result+'">'+result.toUpperCase()+'</strong><span>'+esc(ownSide?h.opponent:h.fighter)+' · '+esc(h.reason)+'</span><span class="muted">'+(h.week===null?'Legacy exhibition':'Week '+h.week)+'</span></div>';}).join(''):'<p class="muted">No matches on your calendar yet.</p>';
+  $('history').innerHTML=rows.length?rows.map(h=>{const ownSide=h.fighterId===a.id, result=ownSide?h.outcome:h.outcome==='win'?'loss':h.outcome==='loss'?'win':'draw';return '<div class="history-row"><strong class="'+result+'">'+result.toUpperCase()+'</strong><span>'+esc(ownSide?h.opponent:h.fighter)+' · '+esc(E.ending(h))+'</span><span class="muted">'+(h.week===null?'Legacy exhibition':'Week '+h.week)+'</span></div>';}).join(''):'<p class="muted">No matches on your calendar yet.</p>';
   const moves=a.moves.map(m=>'<p class="muted">'+V.when(m.week)+' · '+(m.type==='retired'?'Retired':(m.type==='left'?'Left ':'Joined ')+esc(V.schoolName(save,m.schoolId)))+'</p>').reverse().join('');
   if(moves)$('history').innerHTML+='<h3>School history</h3>'+moves;
   const missed=save.bookings.filter(b=>b.status==='missed'&&(b.fighterId===a.id||b.opponentId===a.id));
@@ -122,13 +122,19 @@ function renderMembership(a,own){
 }
 function trainButton(kind,k,name,v,next,cost){return '<button data-kind="'+kind+'" data-key="'+k+'" '+(P.quote(f(selected),kind,k).error||C.points(save,selected)<cost?'disabled':'')+'>'+name+'<strong>'+v+' → '+next+'</strong></button>';}
 function renderMeters(){
-  $('turnCount').textContent='EXCHANGE '+match.turn+' / '+E.RULES.maxTurns;
+  const left=E.RULES.roundSeconds-E.elapsed(match);
+  $('turnCount').textContent=match.done?'FINISHED':'ROUND '+match.round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':'BREAK');
   $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter)+['condition','stamina','momentum'].map(k=>'<div class="meter-label"><span>'+k[0].toUpperCase()+k.slice(1)+'</span><strong>'+Math.round(s[k])+' / 100</strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuenow="'+Math.round(s[k])+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+s[k]+'%"></i></div>').join('')+'</div>').join('');
 }
 function appendEvent(e){
-  const div=document.createElement('div');div.className='event';const heading=document.createElement('b');heading.textContent='EXCHANGE '+String(e.turn).padStart(2,'0');div.append(heading);
-  const lines=narrator.narrate(e);lines.forEach(l=>div.append(feedLine(l)));
-  $('feed').append(div);$('feed').scrollTop=$('feed').scrollHeight;return lines.length;
+  const div=document.createElement('div');div.className='event';const heading=document.createElement('b');heading.textContent='ROUND '+e.round+' · '+E.clock(e.left)+' LEFT';div.append(heading);
+  const lines=narrator.narrate(e);
+  // The break sits between two exchanges, outside either one.
+  for(const l of lines)if(l.tone!=='bell')div.append(feedLine(l));
+  if(e.gains)$('feed').append(feedLine(lines[0]));
+  $('feed').append(div);
+  if(e.bell&&!match.done)$('feed').append(feedLine(lines[lines.length-1]));
+  $('feed').scrollTop=$('feed').scrollHeight;return lines.length;
 }
 function feedLine({text,detail,tone}){
   const p=document.createElement('p');p.className='say '+tone;p.textContent=text;
@@ -136,8 +142,8 @@ function feedLine({text,detail,tone}){
   return p;
 }
 function tick(){if(!match||match.done||paused)return;const lines=appendEvent(E.step(match));renderMeters();if(match.done)finishMatch();else schedule(lines);}
-// Busier exchanges stay up a little longer.
-function schedule(lines=2){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick,(2200+Math.max(0,lines-2)*700)/speed);}
+// Busier exchanges stay up a little longer, and so does the break between rounds.
+function schedule(lines=2){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick,(2200+Math.max(0,lines-2)*700+(match.turn&&E.elapsed(match)===E.RULES.roundSeconds?1800:0))/speed);}
 function startMatch(id,instant){
   if(match&&!match.done)return;
   try{match=E.createMatch(...C.matchup(save,id));}catch(err){notice(err.message);return;}
@@ -151,12 +157,22 @@ function startMatch(id,instant){
   if(instant)skip();else schedule();
 }
 function skip(){if(!match||match.done)return;clearTimeout(timer);while(!match.done)appendEvent(E.step(match));renderMeters();finishMatch();}
+// Each judge's card, then what they had to go on. A round that was cut short has no score.
+function roundTable(){
+  const rounds=match.rounds,totals=E.totals(match),scored=rounds.some(r=>r.cards),cell=pair=>pair.join('–');
+  const row=(label,cells,last)=>'<tr><th scope="row">'+label+'</th>'+cells.map(c=>'<td>'+c+'</td>').join('')+'<td>'+last+'</td></tr>';
+  const facts=[['Clean scores','landed'],['Pressure','pressure'],['Knockdowns','knockdowns']];
+  return '<h2>Round by round</h2><p class="muted">'+match.sides.map(s=>esc(s.fighter.name)).join(' – ')+'</p><table class="result-table rounds"><thead><tr><th scope="col">Judge</th>'+rounds.map(r=>'<th scope="col">R'+r.round+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+
+    (scored?E.JUDGES.map((j,i)=>row(j.name,rounds.map(r=>r.cards?cell(r.cards[i]):'·'),'<strong>'+cell(totals[i])+'</strong>')).join(''):'')+
+    facts.map(([label,k])=>row(label,rounds.map(r=>cell(r.stats.map(x=>x[k]))),cell(match.sides.map(s=>s.stats[k])))).join('')+'</tbody></table>'+
+    '<p class="muted">'+(scored?'A judge gives a round 10–9, or 10–8 if it was one-sided. Two of the three must agree on a winner. '+E.JUDGES.map(j=>'The '+j.name+' looks at '+j.looks+'.').join(' '):'It ended before a round could be scored.')+'</p>';
+}
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   const {outcome,earned}=C.complete(save,bookingId,match);persist();
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
-  const rows=[['Successful challenges','landed'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(match.reason.toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' training points</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="muted">Time limit score: condition + 0.35 × pressure + 0.4 × successful challenges. Difference below 2 is a draw.</p><button id="back" class="primary">Return to calendar</button>';
+  const rows=[['Clean scores','landed'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
+  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' training points</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
   $('result').hidden=false;$('back').onclick=()=>{match=null;$('arena').hidden=true;$('hall').hidden=false;view='calendarView';renderHall();window.scrollTo(0,0);};$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();show(b.dataset.view);});
