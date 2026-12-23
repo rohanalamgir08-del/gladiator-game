@@ -342,8 +342,9 @@ function updateMeters(){
 function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':'BREAK');}
 
 /* ---- Live playback ----
-   One exchange becomes a few cards, shown one at a time. How long each stays depends on how much it matters. */
-const HOLD={plain:330,edge:500,story:650,score:650,hurt:1200,down:1900,bell:1100,end:1500,finish:1800};
+   One exchange becomes a few cards, shown one at a time. How long each stays depends on how much it matters.
+   Long enough to read every card at 1×: a full round takes a little under half a minute. */
+const HOLD={plain:1000,edge:1300,story:1600,score:1300,hurt:1900,down:2800,bell:1800,end:2200,finish:2600};
 const FEEDS={highlights:['Highlights',['hurt','down','bell','end','finish']],play:['Play by play',['score','hurt','down','edge','story','bell','end','finish']],all:['All actions',Object.keys(HOLD)]};
 const SPEEDS=[1,2,4],VIEW_KEY='bronze-banner-match-view';
 // Playback choices belong to the viewer, not to a career.
@@ -369,6 +370,11 @@ function feedLine({text,detail,tone},stamp=''){
   if(detail){const small=document.createElement('small');small.textContent=detail;p.append(' ',small);}
   return p;
 }
+// The line being acted out, right under the fighters. Its edge is on the side of whoever acts.
+function callLine(line){
+  const p=feedLine(line),side=['ours','theirs'][line.act?.fighter];if(side)p.classList.add(side);
+  $('call').replaceChildren(p);
+}
 // Runs the next exchange and lines up its cards.
 function nextExchange(){
   const e=E.step(match),stamp='R'+e.round+' '+E.clock(e.left);
@@ -376,7 +382,7 @@ function nextExchange(){
   queue=lines.map((line,i)=>({line,stamp:line.tone==='bell'?'':stamp,left:e.left,round:e.round,meters:i===lines.length-1?e.meters:null}));
 }
 function showCard({line,stamp,left,round,meters},quiet){
-  $('feed').append(feedLine(line,stamp));
+  $('feed').append(feedLine(line,stamp));if(quiet||visible(line))callLine(line);
   if(quiet)return;
   showClock(left,round);
   if(line.loss){
@@ -441,7 +447,7 @@ function startMatch(id,instant){
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   const at=save.bookings.find(b=>b.id===id);$('matchPlace').textContent=((at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue).toUpperCase();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match);$('feed').replaceChildren(feedLine(narrator.intro()));renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
+  narrator=Commentary.create(match);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
   window.scrollTo(0,0);
   if(instant)skip();else beforeMatch();
 }

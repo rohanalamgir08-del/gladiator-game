@@ -3,38 +3,38 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#3a1622"><title>Bronze & Banner</title>
-<link rel="stylesheet" href="./style.css?v=14">
-<script defer src="./techniques.js?v=14"></script>
-<script defer src="./engine.js?v=14"></script>
-<script defer src="./world-data.js?v=14"></script>
-<script defer src="./development.js?v=14"></script>
-<script defer src="./people.js?v=14"></script>
-<script defer src="./morale.js?v=14"></script>
-<script defer src="./economy.js?v=14"></script>
-<script defer src="./circuits.js?v=14"></script>
-<script defer src="./titles.js?v=14"></script>
-<script defer src="./tournaments.js?v=14"></script>
-<script defer src="./world.js?v=14"></script>
-<script defer src="./dilemmas.js?v=14"></script>
-<script defer src="./history.js?v=14"></script>
-<script defer src="./starts.js?v=14"></script>
-<script defer src="./career.js?v=14"></script>
-<script defer src="./art.js?v=14"></script>
-<script defer src="./map-art.js?v=14"></script>
-<script defer src="./arena-view.js?v=14"></script>
-<script defer src="./training-view.js?v=14"></script>
-<script defer src="./commentary.js?v=14"></script>
-<script defer src="./history-view.js?v=14"></script>
-<script defer src="./world-view.js?v=14"></script>
-<script defer src="./school-view.js?v=14"></script>
-<script defer src="./title-view.js?v=14"></script>
-<script defer src="./tournament-view.js?v=14"></script>
-<script defer src="./map-view.js?v=14"></script>
-<script defer src="./plan-view.js?v=14"></script>
-<script defer src="./home-view.js?v=14"></script>
-<script defer src="./shelf.js?v=14"></script>
-<script defer src="./start-view.js?v=14"></script>
-<script defer src="./game.js?v=14"></script>
+<link rel="stylesheet" href="./style.css?v=15">
+<script defer src="./techniques.js?v=15"></script>
+<script defer src="./engine.js?v=15"></script>
+<script defer src="./world-data.js?v=15"></script>
+<script defer src="./development.js?v=15"></script>
+<script defer src="./people.js?v=15"></script>
+<script defer src="./morale.js?v=15"></script>
+<script defer src="./economy.js?v=15"></script>
+<script defer src="./circuits.js?v=15"></script>
+<script defer src="./titles.js?v=15"></script>
+<script defer src="./tournaments.js?v=15"></script>
+<script defer src="./world.js?v=15"></script>
+<script defer src="./dilemmas.js?v=15"></script>
+<script defer src="./history.js?v=15"></script>
+<script defer src="./starts.js?v=15"></script>
+<script defer src="./career.js?v=15"></script>
+<script defer src="./art.js?v=15"></script>
+<script defer src="./map-art.js?v=15"></script>
+<script defer src="./arena-view.js?v=15"></script>
+<script defer src="./training-view.js?v=15"></script>
+<script defer src="./commentary.js?v=15"></script>
+<script defer src="./history-view.js?v=15"></script>
+<script defer src="./world-view.js?v=15"></script>
+<script defer src="./school-view.js?v=15"></script>
+<script defer src="./title-view.js?v=15"></script>
+<script defer src="./tournament-view.js?v=15"></script>
+<script defer src="./map-view.js?v=15"></script>
+<script defer src="./plan-view.js?v=15"></script>
+<script defer src="./home-view.js?v=15"></script>
+<script defer src="./shelf.js?v=15"></script>
+<script defer src="./start-view.js?v=15"></script>
+<script defer src="./game.js?v=15"></script>
 </head>
 <body>
 <main id="app">
@@ -59,10 +59,11 @@
 </section>
 <section id="arena" hidden>
 <div class="arena-scene" id="arenaScene"><canvas role="img" aria-label="The two fighters in the arena"></canvas><b class="arena-pop" aria-hidden="true"></b></div>
+<div class="call" id="call" aria-hidden="true"></div>
 <div class="section-head arena-head"><div><p class="eyebrow" id="matchPlace"></p><h1 id="matchTitle">Exhibition match</h1></div><span id="turnCount" class="tag"></span></div>
 <div id="fighters" class="versus"></div>
 <section class="panel corner" id="corner" hidden tabindex="-1" aria-label="Fight plan"></section>
-<div class="panel" id="feedPanel"><div class="section-head"><h2>Live commentary</h2><div class="feed-switch" id="feedSwitch" role="group" aria-label="What to show"></div><div class="controls"><button id="pause">Pause</button><button id="speed">Speed: 1×</button><button id="skip">Finish now</button></div></div><div id="feed" class="feed" role="log" aria-live="polite" aria-label="Match commentary"></div></div>
+<div class="panel" id="feedPanel"><div class="section-head"><h2>Match so far</h2><div class="feed-switch" id="feedSwitch" role="group" aria-label="What to show"></div><div class="controls"><button id="pause">Pause</button><button id="speed">Speed: 1×</button><button id="skip">Finish now</button></div></div><div id="feed" class="feed" role="log" aria-live="polite" aria-label="Match commentary"></div></div>
 <section class="panel" id="result" hidden tabindex="-1"></section>
 </section>
 <footer><span>Bronze &amp; Banner</span><span id="saveStatus" role="status">Progress is saved on this browser.</span></footer>
