@@ -1,6 +1,6 @@
 // Optional browser test for the World screen. Same requirements as browser-smoke.cjs.
 // Set SHOTS to a folder to keep screenshots.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path'),openView=require('./open-view.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
@@ -15,24 +15,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   localStorage.clear();localStorage.setItem('bronze-banner-career-v3',JSON.stringify(s));
  });
  await page.reload();assert.equal(await page.locator('#weekTitle').innerText(),'Week 23');
- assert.match(await page.locator('#yearLine').innerText(),/YEAR 300, WEEK 23 OF 24/);
+ assert.match(await page.locator('#yearLine').innerText(),/Year 300, week 23 of 24/);
  assert((await page.locator('#roster [data-profile=cassian]').innerText()).includes('9W · 4L · 0D'));
  let retired=false;
  for(let i=0;i<40&&!retired;i++){
-   await page.locator('#advance').click();const text=await page.locator('#notice').innerText();
-   if(text.includes('Oren Ash')&&text.includes('will retire')){await page.locator('[data-view=rosterView]').click();await shot('notice');}
+   await page.locator('#advance').click();const text=await page.locator('#digest').innerText();
+   if(text.includes('Oren Ash')&&text.includes('will retire'))await shot('notice');
    retired=text.includes('Oren Ash retires');
  }
- assert(retired);await page.locator('[data-view=rosterView]').click();await shot('roster');
- await page.locator('[data-view=calendarView]').click();await shot('calendar');
- await page.locator('[data-view=worldView]').click();assert(await page.locator('.news li').count()>10);await shot('news');
+ assert(retired);await openView(page,'rosterView');await shot('roster');
+ await openView(page,'calendarView');await shot('calendar');
+ await openView(page,'worldView');assert(await page.locator('.news li').count()>10);await shot('news');
  await page.locator('[data-world-tab=schools]').click();assert.equal(await page.locator('#world .world-row').count(),17);await shot('schools');
  await page.locator('#world .world-row').first().click();assert(await page.locator('#world [data-profile]').count()>3);await shot('school');
  await page.locator('[data-school=""]').click();await page.locator('[data-world-tab=fighters]').click();
  await page.locator('[data-filter=region]').selectOption('Sareth');await page.locator('[data-filter=sort]').selectOption('wins');await shot('fighters');
  await page.locator('#world .world-row').first().click();assert((await page.locator('#career').innerText()).includes('Season by season'));await shot('profile');
  await page.locator('#career').scrollIntoViewIfNeeded();await page.locator('#career').evaluate(e=>e.scrollIntoView());await shot('career');
- await page.locator('[data-view=worldView]').click();await page.locator('[data-world-tab=past]').click();assert(await page.locator('.year').count()>=12);await shot('past');
+ await openView(page,'worldView');await page.locator('[data-world-tab=past]').click();assert(await page.locator('.year').count()>=12);await shot('past');
  const stored=await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v5'));
  await page.reload();assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-career-v5')),stored);
  assert.deepEqual(errors,[]);

@@ -13,7 +13,7 @@ test('all matchups read cleanly: filled templates, one to six lines, one ending 
   for(const a of E.ROSTER)for(const b of E.OPPONENTS){
     const {m,n,out}=watch({...a,techniques:{...a.techniques,...paths}},b,a.name.length*31+b.name.length);
     for(const lines of out){assert(lines.length>=1&&lines.length<=8);for(const l of lines){assert(!/[{}]|undefined|NaN/.test(l.text+l.detail),l.text);assert.match(l.text,/^[A-Z].*[.!]$/);}}
-    const ends=out.flat().filter(l=>l.tone==='end');assert.equal(ends.length,1);
+    const ends=out.flat().filter(l=>['end','finish'].includes(l.tone));assert.equal(ends.length,1);
     if(m.winner!==null)assert(ends[0].text.includes(m.sides[m.winner].fighter.name.split(' ')[0]));
     assert(n.intro().text.includes(a.name));
   }
@@ -35,7 +35,23 @@ test('rounds open and close in the commentary, and every kind of ending has its 
     const {m,out}=watch(E.ROSTER[i%8],E.OPPONENTS[i%20],i),bells=out.flat().filter(l=>l.tone==='bell');
     const breaks=m.events.filter(e=>e.gains).length;assert.equal(bells.length,breaks*2);
     m.events.forEach((e,j)=>{if(e.gains)assert.equal(out[j][0].tone,'bell');if(e.bell&&!(j===out.length-1))assert.equal(out[j].at(-1).tone,'bell');});
-    assert.equal(out.at(-1).at(-1).tone,'end');seen.add(m.method);
+    assert.equal(out.at(-1).at(-1).tone,E.isEarly(m.method)?'finish':'end');seen.add(m.method);
   }
   for(const k of ['knockout','spent','umpire','yield','unanimous','majority','split'])assert(seen.has(k),k);
+});
+test('loud lines come from what a strike cost, and the condition they announce adds up to the result',()=>{
+  const seen={hurt:0,down:0,score:0};
+  for(let i=1;i<=200;i++){
+    const {m,out}=watch(E.ROSTER[i%8],E.OPPONENTS[i%20],i*3),left=[100,100],beats=m.events.flatMap(e=>e.beats),lines=out.flat();
+    for(const l of lines){if(l.loss)left[l.loss.fighter]-=l.loss.amount;if(l.tone in seen)seen[l.tone]++;}
+    assert.deepEqual(left,m.sides.map(s=>s.condition));
+    const count=fn=>beats.filter(fn).length,lineCount=tone=>lines.filter(l=>l.tone===tone).length;
+    assert.equal(lineCount('down'),count(b=>b.type==='knockdown'));
+    // A strike that floors somebody is told once, as a knockdown.
+    assert.equal(lineCount('hurt'),beats.filter((b,j)=>b.significant&&beats[j+1]?.type!=='knockdown').length);
+    assert.equal(m.sides[0].stats.significant+m.sides[1].stats.significant,count(b=>b.significant));
+    for(const x of E.moments(m)){assert(x.amount>0);assert(x.down||beats.some(b=>b.significant&&b.amount===x.amount));}
+    assert(E.moments(m).length<=5);
+  }
+  console.log('Lines over 200 matches:',seen);assert(seen.hurt>100&&seen.down>20&&seen.hurt<seen.score/2);
 });

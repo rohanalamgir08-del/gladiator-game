@@ -1,18 +1,19 @@
 # Bronze & Banner — Contracts and rankings
-An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype, not the final visual design.
+An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype. Its look is called Living Ludus: a Roman school in daylight, with pixel art drawn by code as a placeholder for final art.
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. Roster shows your eight fighters, their records, readiness and next booking. Select a fighter to open their profile and development.
-2. Calendar offers three match opportunities per week across the current week and the next three. Pick an eligible fighter and book. You can cancel pending bookings.
+1. You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
+   The bar at the bottom has five parts: School, Fighters, Matches, Market and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
+2. Matches offers three match opportunities per week across the current week and the next three. Pick an eligible fighter and book. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
-4. Complete or cancel all current-week bookings, then Advance week. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
+4. Complete or cancel all current-week bookings, then press Next week. The school then shows what happened. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
 5. World has News, Rankings (world, class and region lists), Schools (16 rivals in four regions), Fighters (filter and sort everyone active) and Past (retired greats and a line for every year). Names open full profiles: season by season results, rivalries and latest matches.
-6. Training is where fighters are built. Each win earns 20 XP, a draw or loss 10. The Training tab lists the whole school; open a fighter for Attributes, Weapons and Combat. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
+6. Each win earns 20 XP, a draw or loss 10. Attributes has a +1 button for each; Weapons and Combat are skill trees. Fighters, then Training, lists the whole school with goals. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
 8. Market lists free agents. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years from their profile. Releasing a fighter costs four weeks of wages and puts them on the market.
-9. School shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
+9. School, then Money and contracts, shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
 
 ## Run / test / deploy
 No server or account is needed. Download ZIP from GitHub, extract, open index.html. For reliable browser storage use the live site or a local static HTTP server. With Node.js 18+:
@@ -37,7 +38,10 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - plan-view.js: fight plan panel, before a match and between rounds.
 - training-view.js: Training screens (roster list, attributes, skill maps).
 - game.js: browser interface and live playback.
-- index.html / style.css: temporary responsive interface.
+- art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities.
+- home-view.js: the school grounds, its buildings and the This week panel.
+- index.html / style.css: page layout and the Living Ludus look. Colours are variables at the top of style.css.
+- fonts/: Jersey 15, under the SIL Open Font License (fonts/OFL.txt).
 - tests/: deterministic engine and career tests and optional browser smoke.
 
 ## Provisional rules and scope
@@ -48,7 +52,7 @@ Skills (called disciplines in code) are numbers. Each class trains its own weapo
 Prices (development.js) are the same for rivals. A point of a skill costs 10 XP at 70 and an attribute 12, doubling every 14 points. Skill techniques cost 40/60/90 XP and class moves 25/40/60. Natural strengths lower prices, by at most half: a class's best general skill and favored attributes, traits, one natural talent for a skill and one for an attribute per fighter, and a bold or careful nature. Both techniques of a skill can be learned; set `RULES.exclusivePaths` in development.js to true to make them either/or.
 
 Disciplines influence the game engine separately from attributes. Specialist adds an effective bonus to the first class discipline. Multiple traits influence simulated choices, stamina, accuracy, development or popularity. Legacy Bulwark and Vanguard are now Murmillo and Retiarius; the stable IDs and technique IDs preserve development. Other classes: Thraex, Secutor, Dimachaerus, Hoplomachus. All six have their own equipment modifiers and techniques.
-Each match starts with fresh meters and lasts up to three rounds of three minutes, ten exchanges each. In the break, stamina partly returns (more with endurance and conditioning) and momentum settles; condition does not return. In the last round, a fighter behind on the cards takes more risks and one in front protects the lead. The engine chooses abstract actions based on mastery, skills, attributes, traits and fatigue; equipment changes scoring/guard/stamina outcomes. Momentum affects initiative and accuracy. Default playback 2.2 seconds/exchange (longer when more happens and at the end of a round), 4× speed optional. Report condition and applied pressure comparisons are independent.
+Each match starts with fresh meters and lasts up to three rounds of three minutes, ten exchanges each. In the break, stamina partly returns (more with endurance and conditioning) and momentum settles; condition does not return. In the last round, a fighter behind on the cards takes more risks and one in front protects the lead. The engine chooses abstract actions based on mastery, skills, attributes, traits and fatigue; equipment changes scoring/guard/stamina outcomes. Momentum affects initiative and accuracy. Live playback shows one line at a time and holds it longer the more it matters (HOLD in game.js); a full match takes about 40 seconds at 1×, with 2× and 4× available. The feed can show highlights, play by play or all actions. Report condition and applied pressure comparisons are independent.
 
 How a match is won (first guesses, all in RULES, JUDGES and finish() in engine.js):
 - **Judges.** Three judges score each full round 10–9, 10–8 if one-sided, or 10–10 if level. The Magistrate looks at pressure and knockdowns, the Veteran at clean scores and blocks, the Tribune at initiative and boldness. Two of three must agree on a winner; otherwise it is a draw.
@@ -58,6 +62,8 @@ How a match is won (first guesses, all in RULES, JUDGES and finish() in engine.j
 - **Yield.** At a break, a fighter with 25 condition or less may give up. Resilience, Driven, Steady and being ahead make that less likely.
 
 Fight plans (engine.js: PACES, SITUATIONS; plan-view.js: the corner panel). Before a match you watch, and in each break, choose a pace: Own judgement (default), Guarded, Pressing or All-out. Advanced sets exact shares of quick attacks, heavy attacks, defending and regrouping for four situations. Fighters keep to a plan 50–97% of the time, by Combat IQ; Impulsive ones stray more. The last plan is remembered per fighter and also used by Simulate. Rivals have no plan. Two rules make the choice a trade: repeating one move makes it easier to read, and guarding makes a knockdown less likely while a heavy attack leaves a fighter open to one. In simulation no pace beats a fighter's own judgement overall; Guarded does best protecting a lead, and the best pace depends on the fighter.
+
+A clean score is significant when it costs 8 condition or 12% of what was left, or floors the opponent (SIGNIFICANT in engine.js, a first guess). It is outlined in the feed, counted in the report and listed under key moments; it does not change the result by itself.
 
 Tuned by simulation: close matches between the starting fighters go to the judges about three times in four, and between developed rivals about two in five; around 2–4% are draws.
 Recovery is an abstract readiness cooldown, not a persistent injury system: 1–3 weeks based on final condition, stamina and endurance. Each fighter may compete once per week. Both opponents receive records, readiness and popularity changes. Opportunities rotate among the active opponents and are stored in the save; if an opponent leaves the pool, only their own open offers get a replacement. Each week offers one opponent well below one of your fighters, one a little below and one about level. A signature defence steadies stamina and momentum as well as raising guard. No championships yet.

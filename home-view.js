@@ -1,0 +1,76 @@
+/* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
+   Builds HTML and draws the scene; game.js wires the buttons. */
+const HomeView=(function(E,M,C,S,A){
+  'use strict';
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+  const PLACES={training:'Training yard',medical:'Infirmary',arena:'Home arena',barracks:'Barracks',scouts:'Scouts’ tower',gate:'Main gate'};
+  const LISTED=5; // Most fighters shown in one building.
+  const facility=k=>Object.hasOwn(M.FACILITIES,k);
+  const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
+  const person=(s,f,note)=>'<button class="world-row" data-profile="'+esc(f.id)+'">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+note+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong></span></button>';
+  const goTo=(view,label,cls='')=>'<button class="'+cls+'" data-to="'+view+'">'+label+'</button>';
+
+  /* ---- One building ---- */
+  function building(s,k){
+    const n=M.level(s,k),x=M.FACILITIES[k],error=M.upgradeError(s,k);
+    return '<p class="level">Level '+n+' of '+M.MAX_LEVEL+'</p><p>'+x.effect(n)+'</p>'+(n>=M.MAX_LEVEL?'<p class="muted">Fully upgraded.</p>':'<p class="muted">Level '+(n+1)+': '+x.effect(n+1)+'</p><button class="primary" data-upgrade="'+k+'"'+(error?' disabled':'')+'>Upgrade for '+S.coin(M.COSTS[n+1])+'</button>'+(error?'<p class="unmet">'+esc(error)+'</p>':''));
+  }
+  const byPotential=(s,a,b)=>M.potential(s,b)[1]-M.potential(s,a)[1]||a.age-b.age;
+  const INSIDE={
+    barracks:s=>'<p class="muted">'+C.roster(s).length+' of '+C.RULES.rosterMax+' places filled.</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready'))).join(''),
+    scouts:s=>{
+      const list=C.market(s).filter(f=>!M.known(s,f)).sort((a,b)=>byPotential(s,a,b)).slice(0,LISTED);
+      return '<p>'+plural(Math.floor(s.school.reports),'scouting report')+' ready. A new one arrives every '+M.RULES.reportEvery+' weeks.</p><h3>Worth a closer look</h3>'+(list.map(f=>person(s,f,f.age+' · Could reach '+S.potential(s,f))).join('')||'<p class="muted">Every free agent is scouted.</p>')+goTo('marketView','See all free agents');
+    },
+    gate:s=>{
+      const list=C.market(s).filter(f=>!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a)).slice(0,LISTED);
+      return '<h3>Free agents you can sign now</h3>'+(list.map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+f.age+' · '+C.terms(s,f.id,1).wage+' dn a week')).join('')||'<p class="muted">Nobody will sign with your current budget and places.</p>')+goTo('marketView','See all free agents');
+    }
+  };
+  const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('calendarView','See the matches'):'');
+
+  /* ---- This week ---- */
+  function bout(s,b){
+    const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small></div>';};
+    return '<div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>';
+  }
+  function tasks(s){
+    const roster=C.roster(s),list=[],add=(when,to,text)=>{if(when)list.push('<li><button data-'+to+'>'+text+'<span aria-hidden="true">›</span></button></li>');};
+    const upgrades=Object.keys(M.FACILITIES).filter(k=>!M.upgradeError(s,k)),talks=C.talks(s);
+    add(upgrades.length,'place="'+upgrades[0]+'"','You can afford '+plural(upgrades.length,'upgrade'));
+    add(s.school.reports>=1,'place="scouts"',plural(Math.floor(s.school.reports),'scouting report')+' to use');
+    add(talks.length,'to="schoolView"',plural(talks.length,'contract')+' to renew this year');
+    const hurt=roster.filter(f=>C.readyWeek(s,f.id)>s.week);
+    add(hurt.length,'place="barracks"',plural(hurt.length,'fighter')+' recovering');
+    return list.length?'<ul class="tasks">'+list.join('')+'</ul>':'';
+  }
+  function week(s){
+    const due=C.due(s);
+    return '<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>No match is booked for this week.</p>'+goTo('calendarView','Choose a match','primary'))+tasks(s);
+  }
+  // The strip under the scene on a phone, where the panel is closed at first.
+  function strip(s){
+    const [b]=C.due(s),name=id=>esc(C.fighter(s,id).name.split(' ')[0]);
+    return '<button data-week><small>This week</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):'No match booked')+'</button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':goTo('calendarView','Choose a match','primary'));
+  }
+  const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>'<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(facility(k)?' <b aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+'</button>').join('');
+
+  /* ---- The drawing ----
+     Eight frames, each drawn once per size and level, then repeated while the scene is on screen. */
+  function scene(canvas,levels,placed){
+    const box=canvas.parentElement,FRAMES=8,still=matchMedia('(prefers-reduced-motion: reduce)');
+    let frames=[],at=0,key='',size=null,timer=null;
+    function draw(){
+      const {clientWidth:w,clientHeight:h}=box;if(!w||!h)return;
+      const unit=w<700?2:3,W=Math.ceil(w/unit),H=Math.ceil(h/unit),now=[W,H,...Object.values(levels())].join();
+      if(now!==key){key=now;frames=[];size=[W,H];canvas.style.width=W*unit+'px';canvas.style.height=H*unit+'px';}
+      if(!frames[at]){const x=A.school(...size,at,levels());frames[at]=x.p;placed(x.spots);}
+      frames[at].to(canvas);
+    }
+    const tick=()=>{if(document.hidden||still.matches)return;at=(at+1)%FRAMES;draw();};
+    new ResizeObserver(draw).observe(box);
+    return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
+  }
+  return {place,week,strip,signs,scene};
+})(Arena,Economy,Career,SchoolView,Art);

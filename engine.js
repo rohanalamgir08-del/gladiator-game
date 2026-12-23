@@ -10,6 +10,9 @@
   const FALL=[8,10]; // Condition lost in a knockdown: at least the first number, up to both together.
   // Guarding makes a knockdown less likely; swinging hard leaves a fighter open to one.
   const EXPOSED={quick:0,heavy:.02,defend:-.045,regroup:0};
+  // A clean score is significant when it costs this much condition, or this share of what was left,
+  // or when it floors the opponent.
+  const SIGNIFICANT={amount:8,share:.12};
   /* Three judges score every completed round from the same statistics, each caring about
      something different, so a close match can split them. A gap below even is a level round
      (10-10); from wide upwards it is 10-8 instead of 10-9. */
@@ -159,7 +162,7 @@
   }
   const side=f=>({
     known:treesFor(f).flatMap(k=>D.TREES[k]).filter(t=>level(f,t)>0).map(t=>({t,scale:D.STAGE_SCALE[level(f,t)]})),
-    snared:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:100,condition:100,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
+    snared:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:100,condition:100,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
   function createMatch(a,b,rng=Math.random){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
     return {sides:[side(a),side(b)],turn:0,round:1,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,mark:null};
@@ -215,7 +218,7 @@
     for(let i=0;i<weights.length;i++){x-=weights[i];if(x<0)return options[i];}
     return recover;
   }
-  const COUNTED=['attempts','landed','blocks','pressure','initiative','knockdowns'];
+  const COUNTED=['attempts','landed','significant','blocks','pressure','initiative','knockdowns'];
   const counts=s=>Object.fromEntries(COUNTED.map(k=>[k,s.stats[k]]));
   // Seconds gone in the current round. An exchange stands for a short stretch of the round.
   const elapsed=m=>(m.turn-(m.round-1)*RULES.roundTurns)*RULES.roundSeconds/RULES.roundTurns;
@@ -353,17 +356,19 @@
         continue;
       }
       const pressure=Math.max(1,Math.round((act.impact+at.power*.060+c.impact-dc.armor-(proficiency(d.fighter,'armor')-60)*.015-fatigue*2+(at.strength-60)*.018-(dt.resilience-60)*.025+(proficiency(s.fighter,'control')-60)*.018+(n-1)*.75+rng()*4+force-soak)*FORCE));
-      const actual=apply(i,pressure);
+      const had=d.condition,actual=apply(i,pressure),significant=actual>=SIGNIFICANT.amount||actual>=had*SIGNIFICANT.share;
+      if(significant)s.stats.significant++;
       s.stats.landed++;use.success++;note.outcome='score';s.unanswered=0;d.unanswered++;
       s.momentum=clamp(s.momentum+(act.momentum||7)+bonus(mine,'momentum'));d.momentum=clamp(d.momentum-5*(has(d.fighter,'steady')?.6:1));
       d.stamina=clamp(d.stamina-Math.round(bonus(mine,'drain')));
-      beat('score',{amount:actual});
+      beat('score',{amount:actual,significant});
       if(d.condition===0)continue;
       // Any clean score may floor an opponent, more easily one who is worn or tired. The fall
       // costs condition too, which is how a match can turn or end out of nowhere.
       if(rng()<clamp(.035+(actual-5)*.008+(60-d.condition)*.0008+(50-d.stamina)*.0006-(dt.resilience-60)*.001+EXPOSED[kindOf(actions[1-i])],.005,.22)){
         const amount=apply(i,Math.round(FALL[0]+rng()*FALL[1]));
         down[1-i]=true;s.stats.knockdowns++;out[1-i]=d.condition>0&&rng()<clamp(.2+(80-d.condition)*.006-(dt.resilience-60)*.005,.03,.6);d.stamina=clamp(d.stamina-6);d.momentum=clamp(d.momentum-12);
+        if(!significant){s.stats.significant++;beats[beats.length-1].significant=true;}
         beats.push({type:'knockdown',fighter:i,amount});continue;
       }
       const flow=bonus(mine,'followup'),snare=bonus(mine,'snare');
@@ -381,6 +386,17 @@
     m.events.push(event);return event;
   }
   function run(m){while(!m.done)step(m);return m;}
+  // The strikes that shaped a match, from its recorded exchanges: every knockdown and the
+  // costliest significant strikes, at most `most` of them, in the order they happened.
+  function moments(m,most=5){
+    const list=[];
+    for(const e of m.events)e.beats.forEach((b,i)=>{
+      if(b.type!=='score'||!b.significant)return;
+      const fall=e.beats[i+1]?.type==='knockdown'?e.beats[i+1]:null;
+      list.push({round:e.round,left:e.left,order:list.length,fighter:b.fighter,technique:b.technique,down:!!fall,amount:b.amount+(fall?fall.amount:0)});
+    });
+    return list.sort((a,b)=>b.down-a.down||b.amount-a.amount).slice(0,most).sort((a,b)=>a.order-b.order);
+  }
   function factors(m){
     const [a,b]=m.sides;
     const lines=[];
@@ -411,5 +427,5 @@
   const ending=h=>!h.method||!isEarly(h.method)?h.reason:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
+  return {PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
 });

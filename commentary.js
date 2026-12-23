@@ -102,9 +102,14 @@
     const say=(key,a,values)=>fill(pick(key,TALK[key]),a,values);
     const named=(a,id)=>E.technique(people[a],id)?.name||'';
     const once=key=>!said.has(key)&&!!said.add(key);
-    // Returns lines of {text, detail, tone}. Tones: plain, score, big, edge, story, bell, end.
+    // Returns lines of {text, detail, tone, loss}. Tones, from quiet to loud: plain (miss, block,
+    // rest), score (clean hit), hurt (significant strike), down (knockdown), end (decision), finish
+    // (early win). edge names a technique at work, story and bell describe the match itself.
+    // loss is {fighter, amount}: condition this line has just cost somebody.
+    // What follows straight from a strike joins its line.
     function narrate(event){
-      const lines=[],add=(text,tone='plain',detail='')=>lines.push({text,tone,detail});
+      const lines=[],add=(text,tone='plain',detail='',loss=null)=>lines.push({text,tone,detail,loss});
+      const strike=(b,text,tone,name='')=>add(text,tone,(name?name+' · ':'')+dmg(b.fighter,b.amount),{fighter:1-b.fighter,amount:b.amount});
       const now=event.meters,dmg=(a,n)=>short[1-a]+' −'+n+' condition';
       if(event.gains){
         opening(event,add);
@@ -117,15 +122,18 @@
         if(b.type==='miss')add(say('miss',a,{m:move}),'plain',name);
         else if(b.type==='block')add(say('block',a,{m:move}),'plain',name);
         else if(b.type==='score'){
-          const size=b.amount>=8?'heavy':b.amount<=4?'light':'solid';
-          add(say(size,a,{m:move}),size==='heavy'?'big':'score',name+' · '+dmg(a,b.amount));
+          strike(b,say(b.significant?'heavy':b.amount<=4?'light':'solid',a,{m:move}),b.significant?'hurt':'score',name);
         }
         else if(b.type==='rest')add(say(b.forced?'forced':'rest',a),'plain','+'+b.gain+' stamina');
         else if(b.type==='guard')add(say('guard',a));
         else if(b.type==='defend')add(say('defend',a,{m:DEFENCES[b.technique]?pick('move-'+b.technique,DEFENCES[b.technique]):'holds a guard'}),'plain',name);
-        else if(b.type==='knockdown')add(say('knockdown',a),'big',dmg(a,b.amount));
+        else if(b.type==='knockdown'){
+          // Always follows the score that caused it.
+          const hit=lines[lines.length-1],amount=hit.loss.amount+b.amount;
+          lines[lines.length-1]={text:hit.text+' '+say('knockdown',a),tone:'down',detail:named(a,event.beats[event.beats.indexOf(b)-1].technique)+' · '+dmg(a,amount),loss:{fighter:1-a,amount}};
+        }
         else if(b.type==='edge'){if(EDGES[b.technique])add(fill(EDGES[b.technique],a),'edge',name);}
-        else if(TRIGGERS[b.technique])add(fill(pick(b.technique,TRIGGERS[b.technique]),a),'edge',name+(b.amount?' · '+dmg(a,b.amount):''));
+        else if(TRIGGERS[b.technique])add(fill(pick(b.technique,TRIGGERS[b.technique]),a),'edge',name+(b.amount?' · '+dmg(a,b.amount):''),b.amount?{fighter:1-a,amount:b.amount}:null);
       }
       story(event,now,add);
       if(event.bell&&!match.done)horn(event.bell,add);
@@ -151,7 +159,7 @@
       const gap=now[0].condition-now[1].condition,ahead=gap>=6?0:gap<=-6?1:null,previous=leader;
       if(ahead!==null){leader=ahead;low[1-ahead]=Math.max(low[1-ahead],Math.abs(gap));}
       if(match.done){
-        return add(match.winner===null?say('draw',0):say(match.method,match.winner),'end');
+        return add(match.winner===null?say('draw',0):say(match.method,match.winner),E.isEarly(match.method)?'finish':'end');
       }
       const crossed=(i,k,v)=>before[i][k]>v&&now[i][k]<=v;
       for(const i of [0,1])if(crossed(i,'condition',22)&&once('critical'+i))return add(say('critical',1-i),'story');
