@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),C=require('../career');
 // Building a world simulates years of matches, so tests start from copies of one.
-const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),rival=s=>C.rivals(s).at(-1).id;
+const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),rival=s=>C.rivals(s).filter(f=>f.schoolId).at(-1).id;
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 test('four-week calendar, persistent roster, booking eligibility and manual advance',()=>{
   const s=fresh();assert.equal(C.roster(s).length,8);assert(C.rivals(s).length>=100);
@@ -52,11 +52,11 @@ test('version 2 saves keep every fighter, booking, opponent and result; the old 
 });
 test('unreadable or inconsistent saves are refused rather than replaced',()=>{
   const store=storage(),bad=change=>{const s=fresh();change(s);C.persist(s,store);assert.throws(()=>C.load(store),/not recognized/);};
-  bad(s=>{s.version=5;});bad(s=>{delete s.fighters[s.offers[0].opponentId];});bad(s=>{s.fighters[rival(s)].loadout='nobody';});bad(s=>{s.fighters[rival(s)].id='x';});bad(s=>{delete s.schools[s.fighters[rival(s)].schoolId];});bad(s=>{s.seed='x';});bad(s=>{s.history=null;});
+  bad(s=>{s.version=6;});bad(s=>{delete s.school.money;});bad(s=>{delete s.books.year;});bad(s=>{delete s.fighters[s.offers[0].opponentId];});bad(s=>{s.fighters[rival(s)].loadout='nobody';});bad(s=>{s.fighters[rival(s)].id='x';});bad(s=>{delete s.schools[s.fighters[rival(s)].schoolId];});bad(s=>{s.seed='x';});bad(s=>{s.history=null;});
 });
 test('missing fields and disciplines are filled in when a save loads',()=>{
   const s=fresh(),store=storage();delete s.fighters.cassian.contract;delete s.fighters.cassian.skills.shield;C.persist(s,store);
-  const a=C.fighter(C.load(store),'cassian');assert.equal(a.contract,null);assert.equal(a.skills.shield,E.ROSTER[0].skills.shield);
+  const a=C.fighter(C.load(store),'cassian');assert(a.contract.wage>0&&a.contract.until>=300);assert.equal(a.skills.shield,E.ROSTER[0].skills.shield);
 });
 test('a new fighter can be added, join, compete, train and survive a reload',()=>{
   const s=fresh(),id=C.addFighter(s,spec()),other=C.addFighter(s,spec());assert.notEqual(id,other);
@@ -73,7 +73,7 @@ test('releasing cancels pending matches only, keeps history and the school recor
   assert.deepEqual(s.bookings.map(b=>b.id),['1-0','4-1']);assert.equal(s.history.length,1);assert.deepEqual(s.school.record,total);assert.deepEqual(C.record(s,'cassian'),before.record);
   assert(C.rivals(s).some(f=>f.id==='cassian'));assert(C.formerMember(s,'cassian'));assert(!C.formerMember(s,rival(s)));assert.deepEqual(C.offers(s).map(o=>o.opponentId),shown);
   assert.throws(()=>C.release(s,'cassian'),/Not a school/);C.join(s,'cassian');
-  const after=C.fighter(s,'cassian');assert.deepEqual(after.moves.map(m=>m.type),['joined','left','joined']);assert.deepEqual({...after,moves:0},{...before,moves:0});
+  const after=C.fighter(s,'cassian');assert.deepEqual(after.moves.map(m=>m.type),['joined','left','joined']);assert.deepEqual({...after,moves:0,contract:0},{...before,moves:0,contract:0});
 });
 test('an opponent who joins or retires is replaced without moving other offers or finished matches',()=>{
   for(const leave of [(s,id)=>{s.fighters[id].schoolId=null;C.join(s,id);},C.retire]){
@@ -91,11 +91,11 @@ test('retired fighters stay on record but cannot act; roster limits hold; an emp
   assert.throws(()=>C.join(s,rival(s)),/another school/);
   while(C.roster(s).length<C.RULES.rosterMax)C.join(s,C.addFighter(s,spec()));
   const extra=C.addFighter(s,spec());assert.throws(()=>C.join(s,extra),/full/);
-  while(C.roster(s).length>1)C.release(s,C.roster(s)[0].id);
+  for(let i=C.roster(s).length;i>1;i--)C.release(s,C.roster(s)[0].id);
   assert.throws(()=>C.release(s,C.roster(s)[0].id),/at least one/);
   for(const h of Object.values(s.schools))h.size=0;
-  while(C.rivals(s).length)C.retire(s,rival(s));
-  assert.equal(C.offers(s).length,0);C.advance(s);C.addFighter(s,spec());assert.equal(C.offers(s).length,4);
+  while(C.rivals(s).length)C.retire(s,C.rivals(s)[0].id);
+  assert.equal(C.offers(s).length,0);C.advance(s);assert(C.roster(s).length>=4);C.addFighter(s,spec());assert(C.offers(s).length>=4);
 });
 test('version 3 saves keep the whole career and gain a world around it',()=>{
   // The shape the previous version stored.
@@ -116,4 +116,10 @@ test('version 3 saves keep the whole career and gain a world around it',()=>{
   assert(E.OPPONENTS.every(f=>s.schools[s.fighters[f.id].schoolId]));assert(C.formerMember(s,'maro')&&!C.joinError(s,'maro'));
   C.persist(s,store);assert.equal(store.getItem(C.SAVE_V3),raw);assert.deepEqual(C.load(store),s);
   C.advance(s);play(s,'31-0');assert.equal(C.advance(s),32);
+});
+test('history keeps the round, time and cards; matches from before rounds still read as they did',()=>{
+  const s=fresh();C.book(s,'cassian','1-0');const m=play(s,'1-0'),h=s.history[0];
+  assert.equal(h.method,m.method);assert.equal(h.round,m.round);assert.equal(h.cards.length,m.rounds.length);assert.match(h.time,/^[0-3]:\d\d$/);
+  s.history.push({id:'0-0',week:0,fighterId:'tavia',opponentId:'cassian',fighter:'Tavia Soren',opponent:'Cassian Vale',outcome:'win',reason:'Time limit decision',turns:30});
+  const store=storage();C.persist(s,store);const old=C.load(store).history.at(-1);assert.equal(E.ending(old),'Time limit decision');
 });
