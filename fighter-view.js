@@ -1,0 +1,144 @@
+/* A fighter's page: where they stand and how their Elo moved, rivals, every recent match, how matches end,
+   seasons and abilities. The same page for the player's fighters and everybody else.
+   Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),null);
+  else root.FighterView=factory(root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,Ring,V,S,HV,Belt,Tour,A){
+  'use strict';
+  const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+  const number=n=>n.toLocaleString('en-US');
+  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
+  const section=(title,body,cls='')=>body?'<section class="sheet '+cls+'"><h2>'+title+'</h2>'+body+'</section>':'';
+  const tiles=list=>'<div class="profile-stats">'+list.filter(Boolean).map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>';
+
+  /* ---- Who they are ---- */
+  function overview(s,f,climb=''){
+    const retired=f.status==='retired',belt=Belt.tag(s,f);
+    return '<section class="sheet">'+(belt?'<p>'+belt+'</p>':'')+
+      '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires in week '+f.retireWeek:'')+'</p>')+
+      tiles([['Potential',retired?f.potential:S.potential(s,f)],['Best overall',f.peak],['Circuit',Ring.LEVELS[Ring.reached(f)].name],['Popularity',f.popularity]])+
+      (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
+  }
+
+  const story=(s,f)=>section('Background',HV.origins(s,f)+'<p class="muted">'+E.CLASSES[f.loadout].name+': '+E.CLASSES[f.loadout].equipment+'. '+E.CLASSES[f.loadout].desc+'</p>');
+
+  /* ---- Elo ---- */
+  // The Elo after each match, and where it is now if rest or a new year has moved it since.
+  function line(f){const all=f.elos;return all.length&&all[all.length-1]!==f.rating?[...all,f.rating]:all;}
+  function graph(f){
+    const all=line(f);
+    if(all.length<2)return '<p class="elo-empty muted">The line starts after the first matches.</p>';
+    const low=Math.min(...all),high=Math.max(...all),room=Math.max(high-low,40),at=(v,i)=>[i/(all.length-1)*100,(high-v)/room*100],end=at(all[all.length-1],all.length-1);
+    return '<div class="elo-graph" data-elos="'+all.join(',')+'"'+(f.elos.length===P.bouts(f)?' data-whole':'')+' role="img" aria-label="Elo over the career: from '+number(all[0])+' to '+number(all[all.length-1])+', between '+number(low)+' and '+number(high)+'">'+
+      '<span class="elo-high">'+number(high)+'</span>'+(high-low>=20?'<span class="elo-low">'+number(low)+'</span>':'')+
+      '<div class="elo-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="M0 0H100M0 100H100"/><path class="line" d="M'+all.map((v,i)=>at(v,i).map(x=>+x.toFixed(2)).join(' ')).join('L')+'"/></svg><i class="elo-dot" style="left:'+end[0]+'%;top:'+end[1]+'%"></i></div>'+
+      '<p class="elo-read" aria-hidden="true">'+READ+'</p></div>';
+  }
+  const READ='Touch to read';
+  function elo(s,f){
+    const ranked=M.isRanked(s,f),place=(only,label)=>[label,'#'+M.rank(s,f,only)],more=M.RANKED_BOUTS-P.bouts(f);
+    return section('Elo','<div class="elo"><div class="elo-now"><strong>'+number(f.rating)+'</strong><span>'+(f.status==='retired'?'Final Elo':'Elo now')+'</span></div><div class="elo-peak"><strong>'+number(f.peakElo)+'</strong><span>Peak Elo</span></div>'+graph(f)+'</div>'+
+      (ranked?'<div class="standing">'+tiles([place(undefined,'World'),place(x=>x.loadout===f.loadout,E.CLASSES[f.loadout].name),place(x=>x.region===f.region,esc(f.region))])+'</div>':f.status==='retired'?'':'<p class="muted">Not ranked. '+(more>0?plural(more,'more match','more matches')+' to get a place.':'One match brings the place back.')+'</p>'));
+  }
+  // Reading the line: the nearest match to a finger or the mouse.
+  function wire(box){
+    const g=box.querySelector('.elo-graph');if(!g)return;
+    const all=g.dataset.elos.split(',').map(Number),plot=g.querySelector('.elo-plot'),dot=g.querySelector('.elo-dot'),read=g.querySelector('.elo-read'),low=Math.min(...all),high=Math.max(...all),whole='whole' in g.dataset;
+    const put=i=>{dot.style.left=i/(all.length-1)*100+'%';dot.style.top=(high-all[i])/Math.max(high-low,40)*100+'%';};
+    const show=e=>{const r=plot.getBoundingClientRect(),i=Math.max(0,Math.min(all.length-1,Math.round((e.clientX-r.left)/r.width*(all.length-1))));put(i);read.textContent=number(all[i])+(i===all.length-1?' now':whole?' after match '+(i+1):'');};
+    const rest=()=>{put(all.length-1);read.textContent=READ;};
+    g.onpointerdown=g.onpointermove=show;g.onpointerleave=g.onpointercancel=rest;
+  }
+
+  /* ---- Rivals: everything comes from the results against each opponent ---- */
+  // Each is an [opponent id, results] pair or undefined. Nobody appears twice.
+  function rivals(f){
+    const all=Object.entries(f.met),most=(list,by)=>list.sort((a,b)=>by(b[1])-by(a[1])||P.meetings(f,b[0])-P.meetings(f,a[0]))[0];
+    const nemesis=most(all.filter(([,m])=>m[1]>=2&&m[1]>m[0]),m=>m[1]-m[0]);
+    const prey=most(all.filter(([,m])=>m[0]>=2&&m[0]>m[1]),m=>m[0]-m[1]);
+    const rival=P.rivalries(f).find(([id,m])=>P.isRivalry(m)&&id!==nemesis?.[0]&&id!==prey?.[0]);
+    const scores=all.filter(([id,m])=>m[1]&&!m[0]&&id!==nemesis?.[0]).sort((a,b)=>b[1][1]-a[1][1]);
+    return {nemesis,prey,rival,scores};
+  }
+  const score=m=>'<strong class="duel">'+m[0]+'–'+m[1]+(m[2]?'–'+m[2]:'')+'</strong>';
+  const early=(f,n)=>P.endsKnown(f)&&n?', '+n+' before the last bell':'';
+  const feud=(f,id)=>P.grudge(f,id)>=2?P.GRUDGES[P.grudge(f,id)]+' · ':''; // Said where it is more than a second meeting.
+  function foe(s,[id,m],label,tone,text){
+    const g=s.fighters[id];
+    return '<button class="world-row opponent" data-profile="'+esc(id)+'">'+face(g)+'<span class="row-main">'+(label?'<b class="'+tone+'">'+label+'</b>':'')+'<strong>'+esc(g.name)+'</strong><small>'+text+(g.status==='retired'?' · Retired':'')+'</small></span>'+score(m)+'</button>';
+  }
+  function rivalry(s,f){
+    const r=rivals(f),again=Object.entries(f.met).filter(([id])=>P.meetings(f,id)>=2).sort((a,b)=>P.meetings(f,b[0])-P.meetings(f,a[0]));
+    const who=id=>{const g=s.fighters[id];return E.CLASSES[g.loadout].name+' · '+(g.status==='retired'?'peak ':'')+(g.status==='retired'?g.peak:E.overall(g))+' overall';};
+    const active=r.scores.filter(([id])=>s.fighters[id].status==='active'),gone=r.scores.length-active.length;
+    const body=(r.nemesis?foe(s,r.nemesis,'Nemesis','loss',feud(f,r.nemesis[0])+plural(r.nemesis[1][1],'loss','losses')+early(f,r.nemesis[1][4])):'')+
+      (r.prey?foe(s,r.prey,'Favourite opponent','win',feud(f,r.prey[0])+plural(r.prey[1][0],'win')+early(f,r.prey[1][3])):'')+
+      (r.rival?foe(s,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
+      (r.scores.length?'<h3>Unanswered losses</h3><p class="muted">Lost to them, and never beat them.</p>'+(f.status==='retired'?r.scores:active).slice(0,SCORES).map(x=>foe(s,x,'','',who(x[0]))).join('')+(f.status!=='retired'&&gone?'<p class="muted">'+(active.length?'And ':'')+plural(gone,'opponent')+' who retired first.</p>':''):'')+
+      (again.length>1?'<details class="unfold"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
+    return section('Rivals',body||'<p class="muted">No rivals yet. They appear when the same two fighters meet again.</p>');
+  }
+
+  /* ---- Matches ---- */
+  const HOW={knockout:'KO',spent:'Stop',umpire:'Stop',yield:'Yield'},SIGN={win:'W',loss:'L',draw:'D'};
+  // Latest matches with the record they led to, then older ones the player's calendar still knows.
+  function fights(s,f){
+    const now={...f.record},kept=s.history.filter(h=>h.fighterId===f.id||h.opponentId===f.id),calendar=(week,id)=>kept.find(h=>h.week===week&&(h.fighterId===id||h.opponentId===id));
+    const list=f.recent.map(([week,id,result,method,round,change])=>{
+      const h=calendar(week,id),x={week,id,result,early:E.isEarly(method),how:HOW[method],ending:method?E.METHODS[method]+(E.isEarly(method)?', round '+round:''):'',change,record:W.total(now),event:h};
+      now[result]--;return x;
+    });
+    for(const h of kept)if(h.week===null||!f.recent.some(r=>r[0]===h.week&&(r[1]===h.fighterId||r[1]===h.opponentId))){
+      const own=h.fighterId===f.id;list.push({week:h.week,id:own?h.opponentId:h.fighterId,name:own?h.opponent:h.fighter,result:own?h.outcome:P.inverse(h.outcome),how:HOW[h.method],ending:E.ending(h),event:h});
+    }
+    return list;
+  }
+  const special=h=>h&&(Ring.LEVELS[h.circuit]||h.title||h.tour||h.cup)?Ring.level(h).name:'';
+  function fight(s,x){
+    const g=s.fighters[x.id];
+    return '<li class="fight '+x.result+'"><b class="fight-sign"><span class="sr-only">'+x.result+'</span><span aria-hidden="true">'+SIGN[x.result]+'</span><small aria-hidden="true">'+(x.how||'Dec')+'</small></b><div><p class="fight-who">'+(x.record?'<strong class="'+x.result+'">'+x.record+'</strong> ':'')+'v '+(g?link(g):esc(x.name))+'</p><p class="fight-how">'+esc(x.ending||'')+(Number.isFinite(x.change)?' <span class="'+(x.change>0?'win':x.change<0?'loss':'muted')+'">Elo '+(x.change>0?'+':x.change<0?'−':'±')+Math.abs(x.change)+'</span>':'')+'</p><small>'+[x.week===null?'Before the records':V.when(x.week),special(x.event),g?g.status==='retired'?'now retired':'now '+E.overall(g)+' overall':''].filter(Boolean).join(' · ')+'</small></div></li>';
+  }
+  function matches(s,f){
+    const all=fights(s,f),list=l=>'<ul class="fights">'+l.map(x=>fight(s,x)).join('')+'</ul>',total=P.bouts(f);
+    const run=f.bestStreak>=3?'<p>Longest winning run: '+f.bestStreak+(f.streak>=3?' · Current run: '+f.streak:'')+'</p>':'';
+    return section('Fight history',all.length?run+list(all.slice(0,FIRST))+(all.length>FIRST?'<details class="unfold"><summary>Show '+plural(all.length-FIRST,'earlier match','earlier matches')+'</summary>'+list(all.slice(FIRST))+'</details>':'')+(total>all.length?'<p class="muted">The latest '+all.length+' of '+total+' matches.</p>':''):'<p class="muted">No matches yet.</p>','matches');
+  }
+
+  /* ---- How matches end ---- */
+  const WAYS={knockout:'Knockout',umpire:'Umpire stoppage',spent:'Could not continue',yield:'Yielded',decision:'Judges’ decision'};
+  function ways(f){
+    const wins=P.endings(f,'win'),losses=P.endings(f,'loss'),rows=P.ENDS.map((k,i)=>[WAYS[k],wins[i],losses[i]]),most=Math.max(...rows.flatMap(r=>[r[1],r[2]]));
+    if(!most)return '';
+    const sum=i=>rows.reduce((a,r)=>a+r[i],0),won=sum(1),lost=sum(2),bar=(n,cls)=>'<td><span class="way '+cls+'"><i style="width:'+n/most*100+'%"></i></span>'+n+'</td>',known=P.endsKnown(f);
+    const early=won-rows[rows.length-1][1];
+    return section('How matches end',(won?'<p>'+early+' of '+(known?'':'the last ')+plural(won,'win')+' came before the last bell.</p>':'')+
+      '<table class="ways"><thead><tr><th scope="col"><span class="sr-only">Ending</span></th><th scope="col">Won</th><th scope="col">Lost</th></tr></thead><tbody>'+rows.map(([name,a,b])=>'<tr><th scope="row">'+name+'</th>'+bar(a,'win-bar')+bar(b,'loss-bar')+'</tr>').join('')+'</tbody></table>'+(known?'':'<p class="muted">Counted over '+plural(won+lost,'match','matches')+'. Endings were not written down before that.</p>'));
+  }
+
+  function seasons(f){
+    const rows=[...f.seasons].reverse().map(x=>'<tr><th scope="row">'+(x[0]===null?'Earlier':x[0])+'</th><td>'+x[1]+'</td><td>'+x[2]+'</td><td>'+x[3]+'</td><td>'+x[4]+'</td></tr>');
+    const table=list=>'<table class="result-table"><thead><tr><th scope="col">Year</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Drawn</th><th scope="col">Overall</th></tr></thead><tbody>'+list.join('')+'</tbody></table>';
+    return section('Season by season',rows.length?table(rows.slice(0,FIRST))+(rows.length>FIRST?'<details class="unfold"><summary>Show '+plural(rows.length-FIRST,'earlier year')+'</summary>'+table(rows.slice(FIRST))+'</details>':''):'');
+  }
+
+  /* ---- Abilities ---- */
+  const level=(name,n,extra='')=>'<div><span>'+name+'</span> <span class="meter" aria-hidden="true"><i style="width:'+n+'%"></i></span> <strong>'+n+extra+'</strong></div>';
+  function abilities(f){
+    const more=k=>{const n=E.proficiency(f,k)-f.skills[k];return n>0?' <small>+'+n+'</small>':'';};
+    const known=E.knownTechniques(f);
+    return section('Attributes','<div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(E.ATTRS[k],v)).join('')+'</div>')+
+      section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(E.DISCIPLINES[k],v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
+  }
+
+  function moves(s,f){
+    const list=f.moves.map(m=>'<li>'+V.when(m.week)+' · '+(m.type==='retired'?'Retired':(m.type==='left'?'Left ':'Joined ')+esc(V.schoolName(s,m.schoolId)))+'</li>').reverse().join('');
+    const missed=s.bookings.filter(b=>b.status==='missed'&&(b.fighterId===f.id||b.opponentId===f.id)).map(b=>'<li>'+V.when(b.week)+' · '+esc(s.fighters[b.fighterId===f.id?b.opponentId:b.fighterId].name)+' · Still recovering (no record change)</li>').join('');
+    return section('Schools',list&&'<ul class="facts">'+list+'</ul>')+section('Missed bookings',missed&&'<ul class="facts">'+missed+'</ul>');
+  }
+  const career=(s,f)=>elo(s,f)+section('Honours',Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+moves(s,f);
+  return {overview,career,wire,rivals,fights,line};
+});

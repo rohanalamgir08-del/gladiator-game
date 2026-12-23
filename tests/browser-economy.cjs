@@ -41,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-rank-more]').click();assert.equal(await page.locator('#ranks .world-row').count(),50);
  await page.locator('[data-rank-list]').selectOption('secutor');
  const classes=await page.locator('#ranks .row-main small:first-of-type').allTextContents();assert(classes.length>3&&classes.every(x=>x.includes('Secutor')));
- await page.locator('#ranks .world-row').first().click();assert.match(await page.locator('#profile').textContent(),/Elo[^]*#1 Secutor/);await shot('profile');
+ await page.locator('#ranks .world-row').first().click();assert.match(await page.locator('#career').textContent(),/Elo[^]*World#\d+[^]*Secutor#1/);await shot('profile');
  assert.match(await page.locator('#fighterBack').textContent(),/Rankings/);await page.locator('#fighterBack').click();
  await page.locator('[data-rank-tab=yours]').click();assert(await page.locator('#ranks .world-row').count()>=4);await shot('yours');
  await page.locator('[data-rank-tab=schools]').click();assert.equal(await page.locator('#ranks .world-row').count(),17);await shot('school-rankings');

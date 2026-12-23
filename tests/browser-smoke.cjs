@@ -27,22 +27,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#back').click();
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 2');
  await openView(page,'rosterView');await page.locator('#roster [data-profile=cassian]').click();
- assert.equal(await page.locator('#history .history-row').count(),1);
- const before=(await page.locator('#profile').textContent()).match(/Speed\s*(\d+)/)[1];
+ assert.equal(await page.locator('#career .fight').count(),1);
+ const before=(await page.locator('#career').textContent()).match(/Speed\s*(\d+)/)[1];
  await page.locator('[data-tab=upgrades]').click();await page.locator('[data-branch=body]').click();await page.locator('[data-node="attribute:speed"]').click();
  await page.locator('[data-train="attribute:speed"]').click();
  await page.reload();await openView(page,'rosterView');
  await page.locator('#roster [data-profile=cassian]').click();
- assert(new RegExp('Speed\\s*'+(Number(before)+1)).test(await page.locator('#profile').textContent()));
- await page.locator('#history .history-row').first().waitFor();await page.locator('#career .history-row [data-profile]').first().click();assert.equal(await page.locator('#history .history-row').count(),1);assert(await page.locator('#fighterTabs').isHidden());
+ assert(new RegExp('Speed\\s*'+(Number(before)+1)).test(await page.locator('#career').textContent()));
+ await page.locator('#career .fight [data-profile]').first().click();assert.match(await page.locator('#career .fights').first().textContent(),/Cassian Vale/);assert(await page.locator('#fighterTabs').isHidden());
  // Release with a second look, then sign back.
- await page.locator('#profileSelect').selectOption('tavia');await page.locator('#askRelease').click();
+ await page.locator('#profileSelect').selectOption('tavia');await page.locator('#membership summary').click();await page.locator('#askRelease').click();
  await page.locator('#keepFighter').click();await page.locator('#askRelease').click();await page.locator('#confirmRelease').click();
  assert(await page.locator('#fighterTabs').isHidden());await page.reload();
  assert.equal(await page.locator('#roster .fighter-card').count(),7);
  await openView(page,'worldView');await page.locator('[data-world-tab=fighters]').click();
  assert.equal(await page.locator('[data-world-tab=fighters]').getAttribute('aria-pressed'),'true');for(;await page.locator('#world [data-more]').count();)await page.locator('#world [data-more]').click();
- await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#history').textContent()).includes('Left School of the Ember'));
+ await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#career').textContent()).includes('Left School of the Ember'));
  await page.locator('[data-sign="1"]').click();assert.match(await page.locator('#notice').textContent(),/Tavia Soren joins your school/);assert(await page.locator('#fighterTabs').isVisible());
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
@@ -68,7 +68,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await legacy.evaluate(()=>{localStorage.removeItem('bronze-banner-career-v5');localStorage.setItem('bronze-banner-phase1-v1',JSON.stringify({version:1,records:{cassian:{win:3,loss:2,draw:0}},training:{cassian:8},upgrades:{cassian:{power:2}},techniques:{cassian:{bronze:3}},history:[]}));});
  await legacy.reload();await openView(legacy,'rosterView');await legacy.locator('#roster [data-profile=cassian]').click();
  assert((await legacy.locator('#fighterCard').textContent()).includes('3W · 2L · 0D'));
- assert((await legacy.locator('#profile').textContent()).includes('Bronze Rhythm · Mastered'));
+ assert((await legacy.locator('#career').textContent()).includes('Bronze Rhythm · Mastered'));
  assert((await legacy.locator('#xpBalance').textContent()).includes('80 XP'));
  // An unreadable save must be left alone.
  const broken=await browser.newContext().then(c=>c.newPage());await broken.goto(url);

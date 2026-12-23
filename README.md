@@ -5,7 +5,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
 1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and stars of all sixteen schools of that world, the School of the Ember and a new school of your own. School, then Money and contracts, can put a career aside and start another.
    You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, see which free agents want to join you at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
-   The bar at the bottom has six parts: School, Fighters, Matches, Recruit, Rankings and World. Select any fighter to open their page, with Profile and Upgrades. The arrows step through your roster and Back returns to where you came from.
+   The bar at the bottom has six parts: School, Fighters, Matches, Recruit, Rankings and World. Select any fighter to open their page, with Profile and Upgrades. Profile shows their Elo over time, rivals, fight history and how their matches end; rivals and free agents have the same page. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on Fights: pick a week, see what is booked and who is free, and press Find a match to choose an opponent. Each opponent shows how likely a win is, the prize and the level. Big events lists what is ahead, with a line on what it means, and leads to the titles, the tournaments and the Schools Cup. Map shows every event by region, who can go and why others cannot. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
 4. Complete or cancel all current-week bookings, then press Next week. The school then shows what happened. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
@@ -41,7 +41,8 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
 - school-view.js: School and Recruit screens, contract panel and star display.
 - rankings-view.js: Rankings screen.
-- world-view.js: World screen and career pages.
+- world-view.js: World screen.
+- fighter-view.js: a fighter’s Profile: Elo over time, honours, rivals, fight history, how matches end, abilities, seasons and background.
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
 - schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
 - interest.js: why a fighter would join or stay, what extra pay it takes, and the offers of rival schools.

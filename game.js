@@ -1,7 +1,7 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Fights=FightsView,Events=EventsView,Ranks=RankingsView,$=id=>document.getElementById(id);
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,$=id=>document.getElementById(id);
 let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedWeek=null,view='homeView';
 let worldView=V.start(),ranksView=Ranks.start(),marketView=S.start();
 let training=T.start();
@@ -274,22 +274,19 @@ function renderMap(){
   box.querySelectorAll('[data-map]').forEach(x=>x.onchange=()=>set({[x.dataset.map]:x.value,open:null},'[data-map='+x.dataset.map+']'));
 }
 function renderProfile(){
-  const a=f(selected),own=C.inSchool(save,selected),c=E.CLASSES[a.loadout];
+  const a=f(selected),own=C.inSchool(save,selected);
   const group=(label,list)=>list.length?'<optgroup label="'+label+'">'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';
   $('profileSelect').innerHTML=group('School',C.roster(save))+group('Former members',Object.values(save.fighters).filter(x=>x.id!==a.id&&(C.formerMember(save,x.id)||x.moves.some(m=>m.type==='retired'&&m.schoolId===save.school.id))))+(own?'':group('Viewing',[a]));
   $('profileSelect').value=selected;
-  $('profile').innerHTML='<div class="selection"><p>Age '+a.age+' · '+P.stage(a)+' · '+esc(a.region)+'</p><p>'+(a.status==='retired'?'Retired. Peak overall '+a.peak+'.':esc(V.schoolName(save,a.schoolId)))+(a.retireWeek!==null&&a.status==='active'?' · Retires in week '+a.retireWeek:'')+'</p><p>'+Belt.tag(save,a)+'</p>'+HV.origins(save,a)+'<div class="profile-stats"><div><span>Potential</span><strong>'+(a.status==='retired'?a.potential:S.potential(save,a))+'</strong></div><div><span>Circuit</span><strong>'+R.levelBadge(a)+'</strong></div><div><span>Elo</span><strong>'+a.rating+'</strong></div><div><span>Rankings</span><strong>'+V.places(save,a)+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p>'+(own?'<p class="climb">'+R.next(save,a)+'</p>':'')+'</div><div id="membership"></div><div class="selection"><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
+  $('profile').innerHTML=Page.overview(save,a,own&&Ring.reached(a)<Ring.LEVELS.length-1?R.next(save,a):'');
   renderMembership(a,own);
-  $('career').innerHTML=Belt.career(save,a)+Tour.career(save,a)+V.career(save,a);$('career').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
-  const rows=save.history.filter(h=>h.fighterId===a.id||h.opponentId===a.id);
-  $('history').innerHTML=rows.length?rows.map(h=>{const ownSide=h.fighterId===a.id, result=ownSide?h.outcome:h.outcome==='win'?'loss':h.outcome==='loss'?'win':'draw';return '<div class="history-row"><strong class="'+result+'">'+result.toUpperCase()+'</strong><span>'+esc(ownSide?h.opponent:h.fighter)+' · '+esc(E.ending(h))+'</span><span class="muted">'+(h.week===null?'Legacy exhibition':'Week '+h.week+(Ring.LEVELS[h.circuit]||h.title||h.tour||h.cup?' · '+Ring.level(h).name:''))+'</span></div>';}).join(''):'<p class="muted">No matches on your calendar yet.</p>';
-  const moves=a.moves.map(m=>'<p class="muted">'+V.when(m.week)+' · '+(m.type==='retired'?'Retired':(m.type==='left'?'Left ':'Joined ')+esc(V.schoolName(save,m.schoolId)))+'</p>').reverse().join('');
-  if(moves)$('history').innerHTML+='<h3>School history</h3>'+moves;
-  const missed=save.bookings.filter(b=>b.status==='missed'&&(b.fighterId===a.id||b.opponentId===a.id));
-  if(missed.length)$('history').innerHTML+='<h3>Missed bookings</h3>'+missed.map(b=>'<p class="muted">Week '+b.week+' · '+esc(f(b.fighterId===a.id?b.opponentId:b.fighterId).name)+' · Recovery conflict (no record change)</p>').join('');
+  $('career').innerHTML=Page.career(save,a);Page.wire($('career'));
+  for(const box of [$('profile'),$('career')])box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
 }
 function renderMembership(a,own){
   const box=$('membership');box.hidden=a.status!=='active';if(box.hidden)return;
+  // Folded to one line unless there is something to decide, or the player opened it for this fighter.
+  const open=releasing||!a.schoolId||own&&a.retireWeek===null&&M.inTalks(save,a)||box.dataset.fighter===a.id&&!!box.querySelector('details')?.open;
   let html=own?S.moralePanel(save,a):'';
   html+=S.contract(save,a,bargain);
   if(own){
@@ -298,7 +295,7 @@ function renderMembership(a,own){
       ?'<p>Release '+esc(a.name)+'? This costs '+S.coin(M.severance(save,a))+'. They become a free agent that any school can sign, and keep their record and development.'+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
       :'<button id="askRelease" '+(error?'disabled':'')+'>Release from school</button>'+(error?'<p class="muted">'+esc(error)+'</p>':'');
   }
-  box.innerHTML=html;
+  box.dataset.fighter=a.id;box.innerHTML='<details class="deal"'+(open?' open':'')+'><summary><strong>'+(own?'Contract and morale':'Contract')+'</strong><small>'+S.contractLine(save,a)+'</small>'+(own?S.morale(a):'')+'</summary>'+html+'</details>';
   const on=(id,fn)=>{if($(id))$(id).onclick=fn;};
   on('askRelease',()=>{releasing=true;renderProfile();$('confirmRelease').focus();});
   on('keepFighter',()=>{releasing=false;renderProfile();$('askRelease').focus();});
