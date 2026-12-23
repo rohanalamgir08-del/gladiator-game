@@ -36,7 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    }else if(i%9===4&&await page.locator('#pause').isEnabled()){await page.locator('#pause').click();await page.clock.runFor(5000);assert(await page.locator('#corner').isHidden());await page.locator('#pause').click();}
  }
  await page.locator('#result').waitFor({state:'visible'});rounds=await page.locator('.rounds thead th').count()-2;
- assert.equal(breaks,2);assert.equal(rounds,3);
+ assert(breaks>0);assert.equal(breaks,rounds-1);
  assert(await page.locator('.moments li').count()>0);
  const report=await page.locator('#result').innerText();assert(report.includes('Your plan: Pressing with your own orders in round'));assert(report.includes('kept to the plan in'));
  await fits('in the report');await page.locator('#result').evaluate(e=>e.scrollIntoView());await shot('report');

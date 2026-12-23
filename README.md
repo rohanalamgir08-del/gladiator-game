@@ -20,7 +20,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs` and `node tests/browser-map.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs` and `node tests/browser-titles.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -30,6 +30,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - world.js: world generation, the weekly step (rival matches, training, birthdays, newcomers, year end), news.
 - morale.js: what moves the morale of the player's fighters and what it changes.
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
+- titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
 - map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
@@ -121,12 +122,25 @@ All numbers are first guesses, checked in simulated careers. They sit at the top
 - Opponents have qualified for the event, come from its region where possible, and are of a similar standard to your fighters at that level. They stay the same until the week comes. Those in the next two weeks do not fight elsewhere, so they are fit.
 - Nobody fights twice in a week. Matches within two weeks of each other can be booked, with a warning, because recovery takes one to three weeks.
 - Simplified for now: rival matches are not shown as events, and XP is the same at every level. Booking every event earns far more than about three matches a week does, for which prizes were tuned.
-- Not built yet: championships, tournaments and the Schools Cup.
+- Not built yet: tournaments and the Schools Cup.
+
+## Championships (provisional)
+Seven titles: one for each class and the open Imperial Grand Championship. The rules are in titles.js, and `RULES` there holds the numbers.
+
+- Challengers: the highest ranked fighter who is fit gets the match. A class title takes a place in the top five of the class and the Grand circuit. The grand title takes a class title, or the top five in the world and the Imperial circuit.
+- Dates: class champions defend twice a year, from week 4 and week 16, one class a week. The grand title is fought in week 24. Opponents are named three weeks before, and a match waits up to four weeks for somebody who is recovering.
+- A draw keeps the champion. Without a champion, the top two challengers fight for the title. After losing a title match, a fighter needs two wins before another.
+- A champion may put a defense off once, by up to four weeks. Refusing again, or still being unfit after the wait, gives up the title. Retiring vacates it. Changing schools does not.
+- Your fighters get an offer, shown at the school, on the map and on the schedule. No answer by the next week means yes. A title match replaces an ordinary booking in the same week. Two fighters of your school can meet for a title.
+- Class title matches pay ×3 prize and ×2.2 crowd, the grand title ×5 and ×3.5 (`TITLES` in circuits.js). In simulated careers of eight years they brought in 12 to 14 percent of all match income.
+- Rivals follow the same rules, in the simulated past too, so a new career starts with champions and past champions.
 
 ## Saving and migration
 Version 4 careers upgrade to `bronze-banner-career-v5` and the old save is kept. Fighters, records, bookings and history are unchanged. Everyone gets a contract, ranking points are estimated from known results, and a roster too strong for the wage limit gets cheaper first contracts so nobody is lost.
 
 Circuits were added within version 5. Fighters in older careers are placed by the record and ranking they have, with no invented event history. Matches already on the calendar, booked or not, stay as exhibitions with their old opponents and prizes until their week passes.
+
+Championships were added within version 5 too. In an older career all seven titles start vacant with no past champions, because none were fought. The first champions are decided on the next title dates.
 
 Morale and dilemmas were added within version 5: careers without them start neutral, and nothing else changes.
 

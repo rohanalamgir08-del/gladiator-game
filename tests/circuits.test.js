@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),D=require('../world-data'),M=require('../economy'),Ring=require('../circuits'),Dil=require('../dilemmas'),C=require('../career');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),D=require('../world-data'),M=require('../economy'),Ring=require('../circuits'),Belt=require('../titles'),Dil=require('../dilemmas'),C=require('../career');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const play=(s,id,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,id),()=>.4));if(winner!==undefined)m.winner=winner;return C.complete(s,id,m);};
@@ -71,7 +71,7 @@ test('opponents in the coming weeks are kept fit, and stay the same until their 
   for(let i=0;i<30;i++){
     const before=new Map(s.offers.map(o=>[o.id,o.opponentId]));C.advance(s);
     for(const o of s.offers){
-      const was=before.get(o.id);if(was&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
+      const was=before.get(o.id);if(was&&!Belt.reserved(s).has(was)&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
       if(o.week===s.week)assert(s.fighters[o.opponentId].readyWeek<=s.week,o.id);
     }
   }
