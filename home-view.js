@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -57,7 +57,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt){
   }
   function week(s){
     const due=C.due(s);
-    return Belt.offers(s)+dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('mapView','Choose a match','primary'))+tasks(s);
+    return Belt.offers(s)+dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('mapView','Choose a match','primary'))+Tour.note(s)+tasks(s);
   }
   // The strip under the scene on a phone, where the panel is closed at first.
   function strip(s){
@@ -88,4 +88,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt){
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,TournamentView);

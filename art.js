@@ -356,7 +356,8 @@ function arena(W,H,time,fighters,poses){
   const p=stage(W,H),wall=H*.56,n=Math.max(2,Math.round(W/75)),fires=Array.from({length:n},(_,i)=>[Math.round((i+.5)*W/n),Math.round(wall-14)]);
   if(time!=='day')darken(p,time,{fires,lights:[...fires.map(f=>[f[0],f[1],34,.75]),[W/2,H*.86,Math.max(W*.42,90),1.15]]});
   const ground=H-6,gap=poses.includes('down')?26:19;
-  fighters.forEach((f,i)=>{const side=i?1:-1;veil(p,W/2+side*gap-15,ground-1,30,3,.3);figure(p,look(f),W/2+side*gap,ground,-side,POSE[poses[i]]);});
+  // One fighter alone stands in the middle.
+  fighters.forEach((f,i)=>{const side=i?1:-1,x=W/2+(fighters.length>1?side*gap:0);veil(p,x-15,ground-1,30,3,.3);figure(p,look(f),x,ground,-side,POSE[poses[i]]);});
   return p;
 }
 

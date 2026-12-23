@@ -12,6 +12,7 @@
                while one of the player's fighters waits for a decision, 'yes' once booked (career.js
                keeps the booking), 'later' after the champion has put it off, and '' when only
                rivals are involved. at says where it is held.
+     shot      id of a tournament winner who gets the next match whatever their place, or null
      refused   true once the champion has put off this defense
      reigns    finished reigns, newest first: [fighter id, school id, from, to, defenses, how it ended] */
 (function(root,factory){
@@ -32,7 +33,7 @@
   const GRAND='grand',CLASSES=Object.keys(E.CLASSES),KEYS=[GRAND,...CLASSES];
   const name=k=>k===GRAND?'Imperial Grand Championship':E.CLASSES[k].name+' Championship';
   const champion=k=>k===GRAND?'Imperial Grand Champion':E.CLASSES[k].name+' Champion';
-  const start=()=>Object.fromEntries(KEYS.map(k=>[k,{holder:null,since:null,defenses:0,bout:null,refused:false,reigns:[]}]));
+  const start=()=>Object.fromEntries(KEYS.map(k=>[k,{holder:null,since:null,defenses:0,bout:null,shot:null,refused:false,reigns:[]}]));
   const isOwn=(s,id)=>s.fighters[id]?.status==='active'&&s.fighters[id].schoolId===s.school.id;
   const ownBout=(s,b)=>isOwn(s,b.a)||isOwn(s,b.b);
 
@@ -53,8 +54,10 @@
   // The leading names for a title, best first, each with the reason they may not challenge yet, or ''.
   function contenders(s,k,week=s.week){
     const all=M.rankings(s),list=k===GRAND?all.filter((f,i)=>i<RULES.contenders||held(s,f.id).some(x=>x!==GRAND)):all.filter(f=>f.loadout===k).slice(0,RULES.contenders+(s.titles[k].holder?1:0));
-    return list.filter(f=>f.id!==s.titles[k].holder).slice(0,k===GRAND?99:RULES.contenders).map(f=>({id:f.id,place:all.indexOf(f)+1,error:
+    const {holder,shot}=s.titles[k],first=shot&&shot!==holder&&s.fighters[shot].status==='active'?s.fighters[shot]:null;
+    return [...(first?[first]:[]),...list.filter(f=>f.id!==holder&&f!==first).slice(0,k===GRAND?99:RULES.contenders)].map(f=>({id:f.id,place:all.indexOf(f)+1,shot:f===first,error:
       f.retireWeek!==null&&f.retireWeek<=week?'Retires first':
+      f===first?'':
       f.titleWait>0?'Needs '+f.titleWait+' more win'+(f.titleWait===1?'':'s')+' after a lost title match':
       k===GRAND?(held(s,f.id).length||Ring.reached(f)>=3?'':'Has not reached the Imperial circuit'):Ring.reached(f)>=RULES.circuit?'':'Has not reached the Grand circuit'}));
   }
@@ -78,6 +81,7 @@
     const t=s.titles[k],list=ready(s,k,week),pair=t.holder?[t.holder,list[0]?.id]:[list[0]?.id,list[1]?.id];
     if(!pair[0]||!pair[1]||t.holder&&(inBout(s,t.holder,k)||s.fighters[t.holder].retireWeek!==null&&s.fighters[t.holder].retireWeek<=week))return [];
     t.bout={week,a:pair[0],b:pair[1],vacant:!t.holder,answer:'',moved:0,at:place(s,k,week)};
+    if(pair.includes(t.shot))t.shot=null;
     if(ownBout(s,t.bout))t.bout.answer='asked';
     return [{text:(t.bout.vacant?both(s,t.bout)+' will fight for the vacant ':s.fighters[pair[1]].name+' will challenge '+s.fighters[pair[0]].name+' for the ')+name(k)+' in week '+week+'.',ids:pair}];
   }
@@ -87,6 +91,7 @@
     for(const k of KEYS){
       const t=s.titles[k],h=t.holder&&s.fighters[t.holder];
       if(h&&(h.status!=='active'||k!==GRAND&&h.loadout!==k)){endReign(s,k,'retired');t.bout=null;lines.push({text:'The '+name(k)+' is vacant: '+h.name+' '+(h.status==='active'?'now fights in another class.':'has retired as champion.'),ids:[h.id]});}
+      if(t.shot&&(s.fighters[t.shot].status!=='active'||t.shot===t.holder))t.shot=null;
       const b=t.bout;if(!b)continue;
       if([b.a,b.b].some(id=>s.fighters[id].status!=='active')){t.bout=null;continue;}
       if(!ownBout(s,b))b.answer='';else if(!b.answer)b.answer='asked';
@@ -94,11 +99,13 @@
     return lines;
   }
   // The start of a week: announce the matches whose date is near, and move any whose fighters are not fit.
-  function open(s){
+  // elsewhere(id, week) says whether a fighter has a tournament round in a week; title matches wait for those.
+  function open(s,elsewhere=()=>false){
     const lines=tidy(s);
     for(const k of KEYS){
       const t=s.titles[k],b=t.bout;
       if(b?.answer==='later'&&b.week<=s.week+RULES.notice)b.answer='asked';
+      while(b&&[b.a,b.b].some(id=>elsewhere(id,b.week)))b.week++;
       if(b&&b.week<=s.week){
         const fit=Math.max(s.fighters[b.a].readyWeek,s.fighters[b.b].readyWeek);
         if(fit>s.week){
@@ -109,7 +116,11 @@
           }else lines.push({text:'The match for the '+name(k)+' moves to week '+b.week+' because '+(s.fighters[b.a].readyWeek===fit?s.fighters[b.a]:s.fighters[b.b]).name+' is recovering.',ids:[b.a,b.b]});
         }
       }
-      if(!t.bout&&dates(k).includes(P.weekOfYear(s.week+RULES.notice)))lines.push(...arrange(s,k,s.week+RULES.notice));
+      // Tournament rounds come first.
+      while(t.bout&&[t.bout.a,t.bout.b].some(id=>elsewhere(id,t.bout.week)))t.bout.week++;
+      // A class title that has just lost its champion does not wait for the regular date.
+      const early=k!==GRAND&&!t.holder&&t.reigns.length>0;
+      if(!t.bout&&(early||dates(k).includes(P.weekOfYear(s.week+RULES.notice))))lines.push(...arrange(s,k,s.week+RULES.notice));
     }
     return lines;
   }

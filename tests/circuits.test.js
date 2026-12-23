@@ -1,10 +1,10 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),D=require('../world-data'),M=require('../economy'),Ring=require('../circuits'),Belt=require('../titles'),Dil=require('../dilemmas'),C=require('../career');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),D=require('../world-data'),M=require('../economy'),Ring=require('../circuits'),Belt=require('../titles'),Tour=require('../tournaments'),Dil=require('../dilemmas'),C=require('../career');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const play=(s,id,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,id),()=>.4));if(winner!==undefined)m.winner=winner;return C.complete(s,id,m);};
 const at=(s,circuit,week)=>C.offers(s).find(o=>o.circuit===circuit&&(week===undefined||o.week===week));
-// Gives a fighter a record that adds up, and enough points to lead the rankings.
-const proven=(s,id,wins)=>{const f=s.fighters[id];f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.rating=2000;return f;};
+// Gives a fighter a record that adds up, a high overall, and enough points to lead the rankings.
+const proven=(s,id,wins)=>{const f=s.fighters[id];f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,C.rivals(s)[0].id,'win']];f.rating=2000;for(const k in f.attrs)f.attrs[k]=80;f.peak=80;return f;};
 
 test('every week each region holds a local event, and all levels are held somewhere',()=>{
   const s=fresh(),towns=Object.fromEntries(D.REGIONS.map(r=>[r.id,r.towns]));
@@ -36,11 +36,12 @@ test('newcomers may enter local events only, and are told exactly what is missin
   assert.match(C.eligibility(s,'cassian',at(s,1)),/Provincial events need 5 career wins \(has 0\) and top 80 in the world \(unranked/);
   assert.throws(()=>C.book(s,'cassian',at(s,3).id),/Imperial/);
 });
-test('wins and ranking are both needed; whoever qualifies keeps the level',()=>{
+test('wins, ranking and overall are all needed; whoever qualifies keeps the level',()=>{
   const s=fresh(),f=s.fighters.cassian;f.record.win=40;f.rating=0;f.recent=[[1,C.rivals(s)[0].id,'win']];Ring.review(s,[f]);assert.equal(f.circuit,0,'wins alone');
   proven(s,'cassian',4);Ring.review(s,[f]);assert.equal(f.circuit,0,'ranking alone');
-  for(const [wins,n] of [[5,1],[13,1],[14,2],[28,3]]){proven(s,'cassian',wins);Ring.review(s,[f]);assert.equal(f.circuit,n,wins+' wins');}
-  f.rating=1;f.recent=[];Ring.review(s,[f]);assert.equal(f.circuit,3);assert.equal(C.eligibility(s,'cassian',at(s,3,1)),'');assert.equal(C.eligibility(s,'cassian',at(s,0,2)),'','lower events stay open');
+  for(const [wins,n] of [[5,1],[12,1],[13,2],[22,2],[23,3]]){proven(s,'cassian',wins);Ring.review(s,[f]);assert.equal(f.circuit,n,wins+' wins');}
+  const g=proven(s,'maro',30);for(const k in g.attrs)g.attrs[k]=70;Ring.review(s,[g]);assert.equal(g.circuit,2,'overall 70');assert.match(C.eligibility(s,'maro',at(s,3)),/Imperial events need 76 overall \(has 70\)/);
+  for(const k in f.attrs)f.attrs[k]=60;f.rating=1;f.recent=[];Ring.review(s,[f]);assert.equal(f.circuit,3);assert.equal(C.eligibility(s,'cassian',at(s,3,1)),'');assert.equal(C.eligibility(s,'cassian',at(s,0,2)),'','lower events stay open');
 });
 test('qualifying happens with the match that earns it, is reported, and opens the next events',()=>{
   const s=fresh();proven(s,'cassian',4);C.book(s,'cassian',at(s,0,1).id);const r=play(s,at(s,0,1).id,0);
@@ -71,7 +72,7 @@ test('opponents in the coming weeks are kept fit, and stay the same until their 
   for(let i=0;i<30;i++){
     const before=new Map(s.offers.map(o=>[o.id,o.opponentId]));C.advance(s);
     for(const o of s.offers){
-      const was=before.get(o.id);if(was&&!Belt.reserved(s).has(was)&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
+      const was=before.get(o.id);if(was&&!Belt.reserved(s).has(was)&&!Tour.entrants(s).has(was)&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
       if(o.week===s.week)assert(s.fighters[o.opponentId].readyWeek<=s.week,o.id);
     }
   }

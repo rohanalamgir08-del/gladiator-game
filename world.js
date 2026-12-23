@@ -2,11 +2,12 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour){
   'use strict';
-  const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,coaching:10,playerFloor:4,prospects:7};
+  const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,coaching:10,playerFloor:4,prospects:7,tired:{condition:80,stamina:85}};
+  // tired: how a fighter who has not recovered begins a tournament match.
   const {clamp}=P;
   const everyone=s=>Object.values(s.fighters);
   const actives=s=>everyone(s).filter(f=>f.status==='active');
@@ -117,14 +118,16 @@
   }
   function tally(s,id,result){const home=school(s,id);if(home){home.record[result]++;home.season[result]++;}}
   // Write a finished match into both careers and both schools. Used for every match in the world.
-  function settle(s,match){
+  // Rivals have no named events, so a match of theirs counts as the level both have reached.
+  function settle(s,match,event){
     const people=match.sides.map(x=>s.fighters[x.fighter.id]);
     const result=match.winner===null?'draw':match.winner===0?'win':'loss',results=[result,P.inverse(result)];
+    event??={circuit:Math.min(...people.map(Ring.reached))};
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
       P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]),[match.method,match.round]);
       if(results[i]==='win'&&f.titleWait)f.titleWait--;
-      f.xp+=P.XP[results[i]];tally(s,f.schoolId,results[i]);
+      f.xp+=Ring.xp(event,results[i]);tally(s,f.schoolId,results[i]);
     });
     M.rate(...people,match.winner);
     const homes=people.map(f=>school(s,f.schoolId));
@@ -147,11 +150,15 @@
   // rest, and so do those in events so close that recovery from a match now could rule them out.
   const LONGEST_RECOVERY=3;
   function matchDay(s){
+    for(const {t,round,bout} of Tour.due(s)){
+      const [a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>f.readyWeek>s.week?{...f,start:RULES.tired}:f),roll(s)));s.yearBouts++;
+      settle(s,m,Tour.at(s,t,round));tell(s,Tour.decide(s,t.key,bout,m.winner===null?null:[a,b][m.winner].id).lines);
+    }
     for(const k of Belt.due(s)){
       const {a,b}=s.titles[k].bout,m=E.run(E.createMatch(s.fighters[a],s.fighters[b],roll(s)));s.yearBouts++;
-      settle(s,m);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
+      settle(s,m,s.titles[k].bout.at);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
     }
-    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)]));
+    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)]));
     const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&f.readyWeek<=s.week&&random(s)<RULES.matchChance));
     const ratings=new Map(free.map(f=>[f.id,E.overall(f)]));
     while(free.length>1){
@@ -279,7 +286,7 @@
     if(P.weekOfYear(s.week)===1)closeYear(s,P.yearOf(s.week-1));
     birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);
     recruit(s);
-    tell(s,Belt.open(s));
+    tell(s,Tour.begin(s));tell(s,Belt.open(s,(id,week)=>Tour.playing(s,id,week)));
     return changes;
   }
 
@@ -288,7 +295,7 @@
   // Fighters already in the save wait outside until the past is done.
   function generate(s){
     const now=s.week,waiting=s.fighters,offers=s.offers,bookings=s.bookings;
-    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},titles:Belt.start(),years:[],news:[],yearBouts:0,yearDebuts:0});
+    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},titles:Belt.start(),tours:Tour.start(),years:[],news:[],yearBouts:0,yearDebuts:0});
     s.school.region??='Aurelia';s.school.season=P.empty();
     s.regions=D.REGIONS.map(r=>({id:r.id,desc:r.desc,classes:r.id==='Sareth'?shuffle(s,['vanguard','dimachaerus']):shuffle(s,Object.keys(E.CLASSES)).slice(0,2)}));
     const names=shuffle(s,[...D.SCHOOLS]);

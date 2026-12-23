@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // The offer is at the school, on the map, on the schedule and on the page with every title.
  assert.match(await text('#weekStrip'),/Title match offered/);await page.locator('[data-week]').click();await page.locator('#homeInfo .title-offer').waitFor();assert.match(await text('#homeInfo'),/A title shot/);await shot('t-offer');await page.locator('#homeClose').click();
  for(const view of ['mapView','calendarView','titlesView']){await openView(page,view);assert.equal(await page.locator('#'+view+' .title-offer').count(),1,view);}
- assert.equal(await page.locator('.title').count(),7);await shot('t-page','.titles');await page.locator('[data-keep=c-bulwark] summary').click();assert.match(await text('[data-keep=c-bulwark]'),/Cassian Vale[^]*Can challenge/);await page.locator('[data-keep=h-bulwark] summary').click();assert(await page.locator('[data-keep=h-bulwark] li').count()>2);await shot('t-history','.title:nth-child(2)');
+ assert.equal(await page.locator('#titles .title').count(),7);await shot('t-page','.titles');await page.locator('[data-keep=c-bulwark] summary').click();assert.match(await text('[data-keep=c-bulwark]'),/Cassian Vale[^]*Can challenge/);await page.locator('[data-keep=h-bulwark] summary').click();assert(await page.locator('[data-keep=h-bulwark] li').count()>2);await shot('t-history','.title:nth-child(2)');
  await page.locator('#titles [data-title-yes]').click();assert.match(await text('#notice'),/will fight for the title in week 4/);assert.equal(await page.locator('.title-offer').count(),0);
  for(let w=1;w<4;w++)await page.locator('#advance').click();
  await openView(page,'calendarView');assert.match(await text('#calendar .opportunity'),/Title[^]*Withdraw/);await shot('t-booked');
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  if(holder==='cassian'){await openView(page,'rosterView');assert.match(await text('#roster [data-profile=cassian]'),/Murmillo Champion/);await shot('t-roster');await page.locator('#roster [data-profile=cassian]').click();assert.match(await text('#career'),/Championships/);await shot('t-profile','#career');}
  // Declining, and a career from before titles.
  await page.evaluate(()=>{const s=Career.fresh(2);s.fighters.maro.rating=2500;Object.assign(s.fighters.maro,{circuit:2,recent:[[1,Career.rivals(s)[0].id,'win']]});s.fighters.maro.record.win=20;s.fighters.maro.seasons=[[299,20,0,0,70]];const k=s.fighters.maro.loadout;s.titles[k].bout=null;Titles.arrange(s,k,4);localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();await openView(page,'titlesView');await page.locator('#titles [data-title-no]').click();assert.match(await text('#notice'),/turns down/);
- await page.evaluate(()=>{const s=Career.fresh(3);delete s.titles;localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();await openView(page,'titlesView');assert.equal(await page.locator('.vacant').count(),7);
+ await page.evaluate(()=>{const s=Career.fresh(3);delete s.titles;localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();await openView(page,'titlesView');assert.equal(await page.locator('#titles .vacant').count(),7);
  assert.deepEqual(errors,[]);
  console.log('Browser titles passed: offer, seven titles, challengers, history, accept, decline, title match, report, roster, profile, old save, sizes.');
  }finally{await browser.close();}
