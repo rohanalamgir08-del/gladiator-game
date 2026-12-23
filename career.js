@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:15,detailedHistory:60};
@@ -51,6 +51,8 @@
     // Tournaments begin with the next draw.
     s.tours??=Tour.start();
     s.dilemmas??=D.start();for(const f of roster(s))f.morale??=Mood.START;
+    // Saves from before schools had a character: known schools get their own, others one that fits.
+    for(const h of [s.school,...Object.values(s.schools||{})])House.settle(s,h,()=>W.random(s));
     const people=everyone(s),fresh=people.filter(f=>f.rating===null),year=P.yearOf(s.week);
     for(const f of fresh)f.rating=M.START_RATING;
     // Estimate ranking points from known results, repeatedly, so the strength of each opponent counts.
@@ -91,7 +93,7 @@
   const freeTowns=(s,region)=>W.towns(region).filter(t=>!Object.values(s.schools).some(h=>h.town===t));
   // choice: {kind:'ember'}, {kind:'own', name, region, town} or {kind:'take', id}. Turns the world into the player's save.
   function begin(s,choice){
-    let kind=choice.kind;
+    let kind=choice.kind,x=null,twist=null;
     if(kind==='own'){
       const error=nameError(s,choice.name);if(error)throw Error(error);
       if(!freeTowns(s,choice.region).includes(choice.town))throw Error('Choose a town without a school.');
@@ -102,16 +104,17 @@
       for(const f of hands)W.sign(s,f,s.school,1);
     }else if(kind==='take'){
       const h=Object.hasOwn(s.schools,choice.id||'')?s.schools[choice.id]:null;if(!h)throw Error('Unknown school.');
-      kind=History.kind(History.school(s,h));s.school=h;delete s.schools[choice.id];
+      x=History.school(s,h);kind=History.kind(x);twist=Starts.twist(s,x);s.school=h;delete s.schools[choice.id];delete h.ambition; // From now on the player decides what it wants.
     }else{s.fighters={...starters(),...s.fighters};s.school={...HOME,record:empty(),season:empty()};}
     if(kind==='ember'){openAccounts(s);settleIn(s);}
     else{
-      const terms=Starts.terms(kind,M.wages(s,s.school.id),s.school.reputation);openAccounts(s,terms);settleIn(s);
+      W.fillFloor(s); // A school that has almost emptied still has somebody to field.
+      openAccounts(s,Starts.terms(x,M.wages(s,s.school.id)));settleIn(s);
       for(const f of roster(s))Object.assign(f,{scouted:true,morale:Mood.START,plan:null,goal:null,auto:false});
     }
-    s.start={kind,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
+    s.start={kind,twist,who:Starts.TWISTS[twist]?.who?.(x).id||null,foe:House.foe(s,s.school)?.id||null,beaten:0,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
     syncTitles(s);fillOffers(s);
-    if(kind!=='ember')W.news(s,Starts.opening(kind,s.school),[],true);
+    if(kind!=='ember')W.news(s,Starts.opening(s.school,Starts.TWISTS[twist]?.name),[],true);
     return s;
   }
   // The original start, all at once. A given seed always produces the same world.
@@ -346,7 +349,7 @@
       for(const f of fits){
         const home=W.school(s,f.schoolId),rating=ratings.get(f.id);
         // Prefer fighters who are not already on the calendar and will be ready.
-        const score=Math.abs(rating-target)+(top&&(places.get(f.id)||Infinity)>top*PLACE.near?PLACE.faded:0)+(taken.has(f.id)?200:0)+(f.readyWeek>week?100:0)+((home||f).region===o.region||o.circuit===3?0:PLACE.region)+(o.host&&f.schoolId!==o.host?PLACE.host:0)+(Ring.reached(f)-o.circuit)*PLACE.level-rematch(people,f,rating)+rng()*5;
+        const score=Math.abs(rating-target)+(top&&(places.get(f.id)||Infinity)>top*PLACE.near?PLACE.faded:0)+(taken.has(f.id)?200:0)+(f.readyWeek>week?100:0)+((home||f).region===o.region||o.circuit===3?0:PLACE.region)+(o.host&&f.schoolId!==o.host?PLACE.host:0)+(Ring.reached(f)-o.circuit)*PLACE.level-rematch(people,f,rating)-House.pull(s,s.school,home)+rng()*5;
         if(score<low){low=score;best=f.id;}
       }
       put({...o,opponentId:best});
@@ -467,7 +470,7 @@
     M.pay(s,'patrons',M.patronage(s));
     if(wages)M.pay(s,'wages',-wages);
     // Strong feelings cool with time, and a school that does not compete is forgotten.
-    home.fans=clamp(home.fans+(50-home.fans)*.02-(fought?0:1.5),5,100);
+    home.fans=clamp(home.fans+((50+House.warmth(home))/2-home.fans)*.02-(fought?0:1.5),5,100);
     if(s.week%M.RULES.reportEvery===0)home.reports=Math.min(M.RULES.reportsMax,home.reports+1);
   }
   function openWeek(s){
@@ -492,15 +495,22 @@
     return [{...side(b.fighterId),...(b.unfit?{start:D.UNFIT}:{})},side(b.opponentId)];
   }
   // Level of a grudge, 0 to 3, for a booking. A public challenge raises it by one.
+  // Bad blood between the two schools fills seats like one more level, but no fighter takes it to heart.
+  const feud=(s,id)=>House.feud(s,s.school,W.school(s,entry(s,id).schoolId));
+  const crowdHeat=(s,b)=>Math.min(3,grudge(s,b)+(feud(s,b.opponentId)?1:0));
   const grudge=(s,b)=>Math.min(3,P.grudge(entry(s,b.fighterId),b.opponentId)+(b.challenge?1:0));
   function complete(s,id,match){
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
-    const own=entry(s,b.fighterId),heat=grudge(s,b),met=[...own.met[b.opponentId]||[0,0,0]];
+    const own=entry(s,b.fighterId),heat=grudge(s,b),seats=crowdHeat(s,b),mood=s.school.fans,foe=entry(s,b.opponentId).schoolId,met=[...own.met[b.opponentId]||[0,0,0]];
     const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
     // The prize is the one shown on the calendar, from before the result moved the rankings.
-    const income=M.matchIncome(s,own,before,outcome,heat,Ring.prize(b,before,outcome),Ring.level(b).crowd);
+    const income=M.matchIncome(s,own,before,outcome,seats,Ring.prize(b,before,outcome),Ring.level(b).crowd);
     [[own,outcome],[rival,P.inverse(outcome)]].forEach(([f,result])=>{f.popularity=Math.min(100,f.popularity+heat+Ring.fame(b,result));});
+    if(outcome==='win'){
+      s.school.fans=clamp(mood+(s.school.fans-mood+House.cheer(s.school,own))*House.thaw(s.school),5,100);
+      if(s.start&&foe&&foe===s.start.foe)s.start.beaten=(s.start.beaten||0)+1;
+    }
     const promoted=Ring.review(s,[own]).length?own.circuit:null;Ring.review(s,[rival]);
     if(promoted!==null)W.news(s,own.name+' has qualified for the '+Ring.LEVELS[promoted].name+' circuit.',[own.id],true);
     const title=b.title?titleResult(s,b,match):null,both=inSchool(s,rival.id);
@@ -586,5 +596,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

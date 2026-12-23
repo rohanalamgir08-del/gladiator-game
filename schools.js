@@ -19,12 +19,12 @@
   const {clamp}=P;
   const RULES={
     patience:4,          // Years without success before a school gets a new head with another ambition.
-    settle:.02,          // Part of the way back to its own warmth that the mood of its supporters moves each week.
+    settle:.035,         // Part of the way back to its own warmth that the mood of its supporters moves each week.
     win:.02,loss:.025,   // What one match moves it, as a part of the way to 100 or to 0.
     achieved:6,missed:-2,// Supporters after a year with or without success.
     dropped:-5,          // Letting a favourite go.
     idol:30,             // Popularity that makes a favourite.
-    lore:2,most:4,       // Heat of a grudge from before the records, and the most any reaches.
+    lore:2,most:4,feud:3, // Heat of a grudge from before the records, the most any reaches, and what draws a bigger crowd.
     pull:1.2,            // How much each step of heat adds to the chance to meet. See pull().
     lured:{weeks:16,overall:76}, // Signing somebody this good so soon after they left a school offends it.
     cheer:1.5            // Supporters won when somebody of the kind they come to see wins for the player.
@@ -100,7 +100,7 @@
     if(M.refusal(f,h))return false;
     const all=active(s,h);return all.length<h.size&&M.wage(f)+all.reduce((a,x)=>a+(x.contract?.wage||0),0)<=limit(s,h);
   }
-  // Schools that would take this free agent today, the keenest first. Those who neither like nor need them stay out.
+  // Schools that would take this free agent today, the keenest first.
   function suitors(s,f){
     if(f.schoolId||f.status!=='active'||f.retireWeek!==null)return [];
     return Object.values(s.schools).filter(h=>canSign(s,h,f)).sort((a,b)=>score(s,b,f)-score(s,a,f));
@@ -128,10 +128,12 @@
   const heat=(s,a,b)=>a&&b&&a!==b?Math.max(a.foes?.[b.id]?.heat||0,b.foes?.[a.id]?.heat||0):0;
   const REASONS={
     lore:()=>'It goes back to before the records.',
-    title:(s,x)=>x.name+' took a championship from them.',
-    lured:(s,x)=>x.name+' was signed away soon after leaving.'
+    title:(x,hurt)=>x.name+' won a championship from '+hurt.name+'.',
+    lured:(x,hurt,other)=>other.name+' signed '+x.name+' away from '+hurt.name+'.'
   };
-  const reason=(s,x)=>REASONS[x.why[0]]?.(s,s.fighters[x.why[1]]||{name:'Somebody'})||'';
+  // The heat of bad blood that fills seats when these two schools meet, or 0.
+  const feud=(s,a,b)=>{const n=heat(s,a,b);return n>=RULES.feud?n:0;};
+  const reason=(s,x,hurt,other)=>REASONS[x.why[0]]?.(s.fighters[x.why[1]]||{name:'Somebody'},hurt,other)||'';
   // h is offended by other. Returns the new heat if this made it bitter, otherwise 0.
   function offend(h,other,why,id=null){
     if(!h||!other||h===other)return 0;
@@ -140,7 +142,7 @@
   }
   // Every grudge a school has or is the object of, hottest first: {h, heat, why}.
   function grudges(s,h){
-    return homes(s).filter(o=>o!==h).map(o=>{const mine=h.foes?.[o.id],theirs=o.foes?.[h.id],x=(mine?.heat||0)>=(theirs?.heat||0)?mine:theirs;return {h:o,heat:x?.heat||0,why:x?reason(s,x):'',mutual:!!mine&&!!theirs};}).filter(x=>x.heat).sort((a,b)=>b.heat-a.heat);
+    return homes(s).filter(o=>o!==h).map(o=>{const mine=h.foes?.[o.id],theirs=o.foes?.[h.id],x=(mine?.heat||0)>=(theirs?.heat||0)?mine:theirs;return {h:o,heat:x?.heat||0,why:!x?'':x===mine?reason(s,x,h,o):reason(s,x,o,h)};}).filter(x=>x.heat).sort((a,b)=>b.heat-a.heat);
   }
   // Points for a pairing: how much two schools want to meet, 0 to about 6.
   function pull(s,a,b){
@@ -158,12 +160,16 @@
     if(lost&&a&&b&&offend([a,b][1-winner],[a,b][winner],'title',people[winner].id))lines.push([a,b][1-winner].name+' and '+[a,b][winner].name+' are now bitter rivals.');
     return lines;
   }
-  // Somebody has signed for h. Returns lines of news.
+  // Somebody has signed for h. Only a school that wanted to keep them minds. Returns lines of news.
   function signed(s,h,f){
     const last=f.moves.filter(m=>m.type!=='joined').pop(),old=last?.type==='left'?find(s,last.schoolId):null;
-    if(!old||old===h||last.week<s.week-RULES.lured.weeks||E.overall(f)<RULES.lured.overall)return [];
+    if(!old||old===h||isOwn(s,old)||!['own','money','limit'].includes(last.why)||last.week<s.week-RULES.lured.weeks||E.overall(f)<RULES.lured.overall)return [];
     return offend(old,h,'lured',f.id)?[old.name+' will not forgive '+h.name+' for signing '+f.name+'.']:[];
   }
+  // Supporters gained when a fighter wins for the player.
+  const cheer=(h,f)=>likes(h,f)?RULES.cheer:0;
+  // How much of the good will that a win earns the player really stays: a disliked name wins people over slowly.
+  const thaw=h=>clamp(warmth(h)/50,.4,1);
   // A rival lets somebody go.
   function dropped(h,f){if(f.popularity>=RULES.idol)h.fans=clamp(h.fans+RULES.dropped,5,100);}
   function week(s){for(const h of Object.values(s.schools))h.fans=clamp(h.fans+(warmth(h)-h.fans)*RULES.settle,5,100);}
@@ -194,9 +200,10 @@
     const lore=D.SCHOOLS.find(x=>x.id===h.id),known=D.CHARACTER[h.id];
     if(h.taste===undefined)h.taste=known?.taste||(isOwn(s,h)?null:Object.keys(TASTES)[Math.floor(rng()*Object.keys(TASTES).length)]);
     if(h.taste==='loyal')h.favours??=Object.keys(E.CLASSES)[Math.floor(rng()*Object.keys(E.CLASSES).length)];
-    h.wealth??=clamp(Math.round(1+(h.reputation-20)/14+(rng()-.5)*2),1,5);h.fans??=warmth(h);h.duels??={};
+    const others=Object.values(s.schools),below=others.filter(o=>o.reputation<h.reputation).length,level=others.filter(o=>o.reputation===h.reputation).length;
+    h.wealth??=clamp(Math.round(1.4+(below+level/2)/others.length*3.2+(rng()-.5)*2),1,5);h.fans??=warmth(h);h.duels??={};
     h.foes??=lore&&find(s,lore.foe)?{[lore.foe]:{heat:RULES.lore,why:['lore',null]}}:{};
     if(!isOwn(s,h)&&!h.ambition)newAmbition(s,h,P.yearOf(s.week),rng);
   }
-  return {RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,find,taste,likes,bent,care,purse,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,dropped,week,year,settle};
+  return {RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
 });

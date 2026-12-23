@@ -1,9 +1,9 @@
 /* History on the World screen: ages, legends, the time before the records and every year since; the story of a
    school; and where a fighter comes from. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./history.js'));
-  else root.HistoryView=factory(root.Arena,root.People,root.World,root.Titles,root.Tournaments,root.WorldData,root.History);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,B,T,D,H){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./history.js'),require('./schools.js'),require('./economy.js'));
+  else root.HistoryView=factory(root.Arena,root.People,root.World,root.Titles,root.Tournaments,root.WorldData,root.History,root.Schools,root.Economy);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,B,T,D,H,House,M){
   'use strict';
   const PAGES={ages:'Ages',legends:'Legends',years:'Year by year',before:'Before the records'},SHOWN=15;
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,9 +45,26 @@
   const page=(s,view)=>{const open=Object.hasOwn(PAGES,view.past)?view.past:'ages';return '<div class="rank-tabs" role="group" aria-label="History pages">'+Object.entries(PAGES).map(([k,label])=>'<button data-past="'+k+'" aria-pressed="'+(k===open)+'">'+label+'</button>').join('')+'</div>'+BODY[open](s);};
 
   /* ---- One school ---- */
+  // What a school is like and wants, in the words of the rules it follows. See schools.js.
+  function character(s,h){
+    const mine=h===s.school,taste=House.taste(h),a=House.ambition(h),row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+    const feuds=House.grudges(s,h).slice(0,4).map(x=>{const [w,l,d]=House.duel(h,x.h.id);return '<p>'+house(s,x.h.id)+' · <strong>'+House.HEAT[x.heat]+'</strong><br><span class="muted">'+esc(x.why)+(w+l+d?' This year '+w+' won, '+l+' lost.':'')+'</span></p>';}).join('');
+    return '<h3>Character</h3><dl class="character">'+
+      (taste?row(mine?'Known for':'Looks for','<strong>'+taste.name+'</strong> '+(mine?'Its supporters come to see '+taste.kind(h)+'.':esc(taste.text(h)))):'')+
+      (!mine&&a?row('Wants','<strong>'+a.name+'</strong> '+esc(a.text(s,h))+' <span class="muted">To call it a good year, it must '+esc(a.goal(s,h))+'. '+a.now(s,h)+'.</span>'):'')+
+      (mine?'':row('Purse','<strong>'+House.purse(h)+'</strong> Pays up to '+House.limit(s,h)+' dn a week in wages.'))+
+      row('Public','<strong>'+House.standing(h)+'</strong> <span class="muted">'+Math.round(h.fans)+' of 100</span>')+
+      (feuds?row('Grudges',feuds):'')+'</dl>'+(mine?'':moves(s,h));
+  }
+  // Who came and went in the last year, and why.
+  function moves(s,h){
+    const all=[];
+    for(const f of Object.values(s.fighters))for(const m of f.moves)if(m.schoolId===h.id&&m.week>s.week-P.YEAR_WEEKS&&m.type!=='retired')all.push({f,m});
+    return all.length?'<h3>Came and went</h3><ul class="facts">'+all.sort((a,b)=>b.m.week-a.m.week).slice(0,6).map(({f,m})=>'<li>'+(m.type==='left'?person(s,f.id)+' left'+(m.why?': '+House.PARTINGS[m.why]:''):person(s,f.id)+' joined at '+(f.debut!==null&&P.bouts(f)<3?'the start of their career':E.overall(f)+' overall')+(House.likes(h,f)?', the kind it likes':''))+'.</li>').join('')+'</ul>':'';
+  }
   function school(s,h){
-    const lore=H.lore(h),x=H.school(s,h),foe=lore&&W.school(s,lore.foe),former=x.reigns.filter(r=>r.to!==null);
-    return '<div class="lore">'+(lore?'<p>'+lore.story+'</p><p class="muted">Founded in year '+lore.founded+'. Known for its '+E.CLASSES[lore.favours].name+' fighters.'+(foe?' It has never forgiven '+house(s,foe.id)+'.':'')+'</p>':h.founded?'<p>Opened in year '+h.founded+' in '+esc(h.town)+'. Its story is yours to write.</p>':'')+'</div>'+
+    const lore=H.lore(h),x=H.school(s,h),former=x.reigns.filter(r=>r.to!==null);
+    return '<div class="lore">'+(lore?'<p>'+lore.story+'</p><p class="muted">Founded in year '+lore.founded+'. Known for its '+E.CLASSES[lore.favours].name+' fighters.'+'</p>':h.founded?'<p>Opened in year '+h.founded+' in '+esc(h.town)+'. Its story is yours to write.</p>':'')+'</div>'+character(s,h)+
       (s.years.length?'<h3>In the records</h3><ul class="facts">'+H.facts(s,x).map(t=>'<li>'+esc(t)+'</li>').join('')+(former.length?'<li>Former champions: '+former.slice(0,5).map(r=>person(s,r.id)+' <span class="muted">('+B.champion(r.key).replace(' Champion','')+', '+P.yearOf(r.from)+')</span>').join(', ')+(former.length>5?' and '+(former.length-5)+' more':'')+'</li>':'')+'</ul>':'');
   }
 

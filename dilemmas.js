@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -73,8 +73,11 @@
     },
     bonus:{
       title:'Someone is listening to offers',
-      find(s){const f=choose(s,own(s).filter(f=>!hidden(f,'loyal')&&f.contract&&f.morale<80&&E.overall(f)>=60),f=>hidden(f,'ambitious')||hidden(f,'restless'));return f&&{fighterId:f.id,fee:Math.max(20,f.contract.wage*5)};},
-      text:(s,d,f)=>'Another school has been praising '+f.name+' in public. '+first(f)+' asks for a bonus as a sign that you value them too.',
+      find(s){const f=choose(s,own(s).filter(f=>!hidden(f,'loyal')&&f.contract&&f.morale<80&&E.overall(f)>=60),f=>hidden(f,'ambitious')||hidden(f,'restless'));if(!f)return null;
+        // Whoever would want them most, if they were free.
+        const by=Object.values(s.schools).filter(h=>h.wealth>=3&&!M.refusal(f,h)).sort((a,b)=>House.score(s,b,f)-House.score(s,a,f))[0];
+        return {fighterId:f.id,schoolId:by?.id||null,fee:Math.max(20,f.contract.wage*5)};},
+      text:(s,d,f)=>(W.school(s,d.schoolId)?.name||'Another school')+' has been praising '+f.name+' in public. '+first(f)+' asks for a bonus as a sign that you value them too.',
       options:(s,d,f)=>[
         {label:'Pay '+dn(d.fee),effect:list(feel(f,10)),error:costs(s,d.fee),run(){M.pay(s,'choices',-d.fee);Mood.shift(s,f,'bonus',10);return f.name+' is grateful.';}},
         {label:'Refuse',effect:list(feel(f,hidden(f,'ambitious')?-11:-7)),run(){Mood.shift(s,f,'nobonus',hidden(f,'ambitious')?-11:-7);return f.name+' is disappointed.';}}
@@ -95,14 +98,14 @@
           const g=s.fighters[id];if(g.status!=='active'||g.schoolId===s.school.id||s.offers.some(o=>o.opponentId===id)||Math.abs(E.overall(f)-E.overall(g))>14)continue;
           // On the highest circuit open to both.
           const open=s.offers.filter(o=>o.week>s.week&&!cal.eligibility(s,f.id,{...o,opponentId:id})).sort((a,b)=>(Ring.LEVELS[b.circuit]?b.circuit:0)-(Ring.LEVELS[a.circuit]?a.circuit:0))[0];
-          if(open)pairs.push({fighterId:f.id,otherId:id,offerId:open.id,week:open.week,heat:P.grudge(f,id)});
+          if(open)pairs.push({fighterId:f.id,otherId:id,offerId:open.id,week:open.week,heat:P.grudge(f,id)+House.heat(s,s.school,W.school(s,g.schoolId))/2});
         }
         const most=Math.max(...pairs.map(p=>p.heat));
         const p=choose(s,pairs.filter(p=>p.heat===most));return p&&{fighterId:p.fighterId,otherId:p.otherId,offerId:p.offerId,on:p.week};
       },
       text:(s,d,f,g)=>{const [w,l]=f.met[g.id]||[0,0];return g.name+' ('+E.overall(g)+') tells a full market square that '+f.name+' ('+E.overall(f)+') was lucky last time. '+first(f)+(w===l?' is level':w>l?' leads':' trails')+' '+w+'–'+l+' in their meetings.';},
       options:(s,d,f,g,cal)=>[
-        {label:'Accept for week '+d.on,effect:list('a grudge match is booked','its crowd takings are '+Math.round(Math.min(3,P.grudge(f,g.id)+1)*M.GRUDGE_CROWD*100)+'% higher'),
+        {label:'Accept for week '+d.on,effect:list('a grudge match is booked','its crowd takings are '+Math.round(Math.min(3,P.grudge(f,g.id)+1+(House.feud(s,s.school,W.school(s,g.schoolId))?1:0))*M.GRUDGE_CROWD*100)+'% higher'),
           error:cal.eligibility(s,f.id,{...s.offers.find(o=>o.id===d.offerId),opponentId:g.id}),
           run(){s.offers.find(o=>o.id===d.offerId).opponentId=g.id;cal.book(s,f.id,d.offerId).challenge=true;return f.name+' will face '+g.name+' in week '+d.on+'.';}},
         {label:'Ignore it',effect:list(feel(f,-4),'supporters −3'),run(){cal.backDown(s,f);return 'The square laughs, and then forgets.';}}

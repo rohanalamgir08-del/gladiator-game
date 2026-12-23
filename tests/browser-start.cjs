@@ -12,9 +12,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // Nothing is stored yet: the years go by, then the choice.
  await page.locator('.chronicle li').nth(3).waitFor();await shot('n-years');assert.equal(await save(),null);
- await page.locator('.way').first().waitFor();assert.equal(await page.locator('.way').count(),6);await shot('n-ways',true);await fits('on the choice');
+ await page.locator('.way').first().waitFor();assert.equal(await page.locator('.way').count(),7);await shot('n-ways',true);await fits('on the choice');
  // Every way shows a school; the list shows all sixteen.
- for(const k of ['fallen','powerhouse','underdog','ember']){await way(k);assert.match(await text('#startDetail'),/Best fighters[^]*Your first aim/i);await shot('n-'+k,true);await page.locator('.start-back').click();}
+ for(const k of ['fallen','powerhouse','underdog','other','ember']){await way(k);assert.match(await text('#startDetail'),/Best fighters[^]*Your first aim/i);await shot('n-'+k,true);await page.locator('.start-back').click();}
  await way('any');assert.equal(await page.locator('[data-other]').count(),16);await shot('n-any',true);await page.locator('[data-other]').nth(5).click();assert.match(await text('#startDetail'),/What you take over/);await fits('on a school');
  await page.locator('.start-back').click();
  // A school of your own needs a name, which may hold anything.

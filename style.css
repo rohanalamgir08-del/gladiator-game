@@ -227,3 +227,7 @@ details.year summary strong{flex:none;width:52px;color:var(--gold);font-size:22p
 @media(max-width:760px){.start h1{margin:-14px -12px 12px;padding-inline:12px}}
 @media(max-width:899px){.start-grid.chosen .ways,.start-grid:not(.chosen) .start-detail{display:none}}
 @media(min-width:900px){.ways h1{margin:0 0 12px}.start-grid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;align-items:start}.start-back{display:none}.start-detail{border-left:2px solid var(--edge);padding-left:24px;min-height:420px}.start-scene{height:240px}}
+
+/* The character of a school */
+.character{margin:0 0 14px}.character>div{display:flex;gap:12px;border-top:1px solid var(--edge);padding:8px 0}.character dt{flex:none;width:82px;color:var(--muted)}.character dd{margin:0;min-width:0}.character dd>strong{display:block;color:var(--gold);font-size:22px}.character dd p{margin:0 0 6px}
+.nature{color:var(--gold)!important}.feud strong{color:var(--ink)}.twist{border-left:6px solid var(--paint);background:var(--inset);padding:10px 12px;margin:12px 0}.start-detail .twist h3{margin:0 0 4px}.twist p{margin:0}

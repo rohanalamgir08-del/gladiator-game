@@ -1,8 +1,8 @@
 /* World screen: news, schools, fighters and past years. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./history-view.js'));
-  else root.WorldView=factory(root.Arena,root.People,root.World,root.Economy,root.HistoryView);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,HV){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./history-view.js'),require('./schools.js'));
+  else root.WorldView=factory(root.Arena,root.People,root.World,root.Economy,root.HistoryView,root.Schools);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,HV,House){
   'use strict';
   const PAGE=30;
   const TABS={news:'News',rankings:'Rankings',schools:'Schools',fighters:'Fighters',past:'History'};
@@ -31,7 +31,7 @@
       const homes=[s.school,...Object.values(s.schools)].filter(h=>h.region===r.id).sort((a,b)=>(b.season.win-b.season.loss)-(a.season.win-a.season.loss));
       return '<section class="region"><h3>'+esc(r.id)+'</h3><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p>'+homes.map(h=>{
         const list=W.members(s,h.id);
-        return '<button class="world-row" data-school="'+esc(h.id)+'"><span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(h===s.school?'Your school':esc(h.town))+' · '+plural(list.length,'fighter')+' · Reputation '+Math.round(h.reputation)+'</small></span><span class="row-side"><strong>'+average(list)+'</strong><small>average</small></span><span class="row-side"><strong>'+W.total(h.season)+'</strong><small>this year</small></span></button>';
+        return '<button class="world-row" data-school="'+esc(h.id)+'"><span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(h===s.school?'Your school':esc(h.town))+' · '+plural(list.length,'fighter')+' · Reputation '+Math.round(h.reputation)+'</small><small class="nature">'+[House.taste(h)?.name,h===s.school?'':House.purse(h),House.standing(h)].filter(Boolean).join(' · ')+'</small></span><span class="row-side"><strong>'+average(list)+'</strong><small>average</small></span><span class="row-side"><strong>'+W.total(h.season)+'</strong><small>this year</small></span></button>';
       }).join('')+'</section>';
     }).join('');
   }

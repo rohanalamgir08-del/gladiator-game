@@ -3,7 +3,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. A new career plays thirty years of history while you watch, then asks where your story begins: found your own school, rebuild a struggling one, lead a powerhouse, rise from the provinces, take the School of the Ember, or choose any of the sixteen schools of that world. School, then Money and contracts, can put a career aside and start another.
+1. A new career plays thirty years of history while you watch, then asks where your story begins: found your own school, take one of four that this world offers, each a different kind of job, take the School of the Ember, or choose any of the sixteen schools of that world. School, then Money and contracts, can put a career aside and start another.
    You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has five parts: School, Fighters, Matches, Recruit and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on the map. Tap a region to see its arenas and events for this week and the next three, or choose one fighter to see only what they can enter. Open an event for the opponent, the rewards, who can go and why others cannot, then press Book. Your schedule lists booked matches, and each fighter's climb through the circuits. You can cancel pending bookings.
@@ -39,6 +39,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - school-view.js: School and Recruit screens, contract panel and star display.
 - world-view.js: World screen and career pages.
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
+- schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
 - starts.js: what each way to begin hands the player, and the first aim. start-view.js: the start screen.
 - shelf.js: careers put aside, in IndexedDB.
 - career.js: beginning a career, versioned saves and upgrades, joining, leaving and retiring, schedule, eligibility, the player's matches and training.
@@ -98,7 +99,8 @@ Region names follow the design outline; Vespera and Nerath from earlier versions
 - **History.** Everything after year 270 is taken from results. An age is the school with the most leading years, championships and tournaments in ten years; a legend needs 45 points for wins, titles, defenses, tournaments and streaks. Only the stories in `LEGENDS` and `SCHOOLS`, which are set before the records begin, are written by hand.
 - **Fighters.** Each class has three builds (`BUILDS` in engine.js) that raise and lower attributes and shift how a fighter chooses between attacking, demanding actions and guarding. Nine backgrounds set the starting age, first skills and likely traits. At equal overall, builds won about 38 to 60% of simulated matches. The starting eight have neither.
 - **Legacy fighters.** About one newcomer in thirty is a child, grandchild or younger sibling of a former fighter of the same region who won a title or 40 matches (`legacy` in world.js), at most two for each. They bring a family name, a story and a little early popularity. Potential is drawn as for everybody else.
-- **Ways to begin** (`TERMS` in starts.js). The first budget is a year of wages plus 250 (fallen), 400 (struggling), 700 (underdog), 900 (steady or your own), 1,100 (contender) or 1,500 dn (powerhouse), and treasury, supporters and facilities follow the same order. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
+- **Ways to begin** (`TWISTS` and `openings` in starts.js). What a school hands over follows from what it is. Its purse sets the first budget (a year of wages plus 250, 500, 900, 1,200 or 1,500 dn) and the treasury, its supporters keep their mood, and the facilities come from its trainers and its best days. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
+- **Kinds of start.** Rich and disliked, One brilliant prospect, Loved and broke, A crown it cannot afford, The last of the old guard, A house full of beginners, In the shadow of an enemy, One class above all, and Everything but a name. A school takes the strongest that fits, and each sets its own first aim. The start screen offers one school at the top, one that has fallen, one from the provinces and one more, as different from each other as that world allows.
 - **First aims.** Each start sets one, shown on the school page. Nothing ends if it is missed, but supporters of a powerhouse lose patience after every year outside the three leading schools until it has kept its place for five.
 - **Reputation** is a place among the schools. Beating a much weaker fighter adds little, titles and tournaments are balanced by a yearly correction towards an average of 45, and a tenth of the distance from it fades each year.
 
@@ -106,7 +108,7 @@ Region names follow the design outline; Vespera and Nerath from earlier versions
 All amounts, in denarii (dn), are first guesses, checked in simulated careers of up to 40 years with several kinds of manager.
 
 - **Budget and treasury.** Crowds and patrons fill the school treasury. Each year the school hands you 85% of it as a budget, never less than 1,400 or more than 1,400 + 22 × reputation; the first is 1,900. Prize money goes straight into the budget. You keep half of what is unspent and the rest returns to the treasury. So money still matters late in a career, however rich the school becomes. "Free to spend" leaves out wages due to the end of the year, and signings, renewals and upgrades cannot go past it.
-- **Wages.** One going rate for everybody: it rises steeply with overall and also with popularity and ranking points (about 3 dn a week at 55 overall, 8 at 68, 30 or more at 85). No school, yours or a rival's, may pay more than 120 a week in total.
+- **Wages.** One going rate for everybody: it rises steeply with overall and also with popularity and ranking points (about 3 dn a week at 55 overall, 8 at 68, 30 or more at 85). No school may pay more than 120 a week in total, and poorer rivals pay less: 95, 105 or 115.
 - **Signing fee.** Six weeks' wages for one year (three to renew), × 1.6 for two years and × 2.1 for three, plus a little for a young fighter who looks promising. The wage stays fixed for the whole deal. A school with fewer than six fighters signs beginners without a fee.
 - **Refusals.** From 70 overall fighters want a school with some reputation: 30 at 80 overall, 60 at 90. Hidden traits (Loyal, Ambitious, Restless, Late Bloomer, Hardy) shape renewals, growth and recovery.
 - **Free agents** are fighters whose contracts ended, released fighters and new prospects. Rival schools renew, let go and sign under the same wage limit; their other money is not simulated. Anyone unsigned for a year may retire.
@@ -161,10 +163,20 @@ Four tournaments a year with eight fighters each: Provincial, Grand, Imperial, a
 - The winner gets a purse (60, 120, 250 dn, or 150 dn for the class). Winning the class or Imperial tournament also earns the next match for that title, whatever the fighter's ranking. Wins are kept apart from titles, and matches count towards career records.
 - Rivals follow the same rules, in the simulated past too.
 
+## Schools with character
+schools.js holds the rules, and a school's page under World shows them in words.
+- **Taste** never changes, and follows from the story of the school. There are eight: raises its own, buys proven names, keeps to one class, signs its neighbours, loves a show, gives second chances, wants them strong, wants them clever. It adds 9 to 18 points when a school compares free agents by overall, and decides how often it trains a beginner instead (from 80% down to 10%).
+- **Ambition** is what a rival wants from the coming years: championships, a full chest, the next generation or revenge. It changes who is worth keeping and signing. After four years without success a new head arrives with another ambition, and a full chest is spent.
+- **Purse** (Poor to Rich) limits wages and moves slowly with ranking, supporters and thrift. **Public** is the mood of the supporters, from Hated to Loved. Both are separate from reputation, so a leading school can be poor or disliked.
+- **Grudges between schools** have four steps. They come from before the records, from a championship lost, or from a good fighter signed away within 16 weeks of leaving a school that wanted to keep them. Schools with a grudge meet more often. From the third step, matches between them and yours draw crowds one grudge level higher. They cool by a step in about two years.
+- **Your school** keeps its tradition when you take it over: its supporters come to see a certain kind of fighter, and a win by one lifts their mood 1.5 more. If the name is not well liked, wins bring back fewer people.
+
 ## Saving and migration
 The current career is in localStorage. Up to five others can be put aside in IndexedDB (`bronze-banner-shelf`). A career is stored there before another takes its place.
 
 Builds, backgrounds, legacy fighters, school stories and aims were added within version 5. Older careers keep their schools and fighters as they are; the new kinds of fighters arrive with the next newcomers, and there is no first aim. History shows the years they have.
+
+The character of schools was added within version 5 too. In an older career every rival is given one that fits its place, established schools get their own tradition, and nothing the player has changes. The first aim stays as it was.
 
 Version 4 careers upgrade to `bronze-banner-career-v5` and the old save is kept. Fighters, records, bookings and history are unchanged. Everyone gets a contract, ranking points are estimated from known results, and a roster too strong for the wage limit gets cheaper first contracts so nobody is lost.
 
