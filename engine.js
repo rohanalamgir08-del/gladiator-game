@@ -111,11 +111,11 @@
     hoplomachus:{sentinel:build('Sentinel',['resilience','iq'],['speed','strength'],.95,.8,1.25,'Holds the middle of the sand and will not be moved from it.'),skirmisher:build('Skirmisher',['speed','iq'],['power','resilience'],1.1,.95,.95,'Touches, leaves, and touches again.'),lancer:build('Lancer',['power','dexterity'],['endurance','resilience'],1.1,1.35,.8,'Puts everything behind the point of the spear.')}
   };
   const buildOf=f=>f.build&&BUILDS[f.loadout][f.build]||null;
-  // when, accuracy and impact: a trait that helps in one situation; see WHEN.
+  // when, accuracy and impact: a trait that helps in one situation; see WHEN. told: the match says so when it does.
   const TRAITS={
     steady:{name:'Steady',desc:'Less affected by fatigue and lost momentum. Morale moves less.',fatigue:.78,tempo:.95},
     driven:{name:'Driven',desc:'Favors demanding actions; higher stamina cost. Heavy attacks hit harder. Soon minds waiting for a match.',fatigue:1,tempo:1.7,when:'heavy',impact:2.6},
-    patient:{name:'Patient',desc:'Regroups and uses defensive actions more often. More accurate when the opponent swings hard. Waits longer for a match before minding.',fatigue:1,tempo:.75,when:'foeHeavy',accuracy:.11},
+    patient:{name:'Patient',desc:'Bides time: guards and regroups more often, and the next attack after that is more accurate and hits harder. Waits longer for a match before minding.',fatigue:1,tempo:.9,when:'waited',accuracy:.08,impact:1,told:true},
     adaptive:{name:'Adaptive',desc:'Favors options suited to the current exchange. More accurate from the second round.',fatigue:.9,tempo:1,when:'settled',accuracy:.03},
     prodigy:{name:'Prodigy',desc:'Every skill costs 40% less XP.'},
     quick:{name:'Quick Learner',desc:'Every technique costs 30% less XP.'},
@@ -214,10 +214,10 @@
   const knownTechniques=f=>[...TECHNIQUES[f.loadout],...treesFor(f).flatMap(k=>D.TREES[k])].filter(t=>level(f,t)>0);
   // Situations in which a discipline technique applies. c is a context from step().
   const WHEN={
-    opening:c=>c.turn<=8, tired:c=>c.s.stamina<50, fresh:c=>c.s.stamina>=55, foeTired:c=>c.d.stamina<50,
+    opening:c=>c.turn<=8, tired:c=>c.s.stamina<50, winded:c=>c.s.stamina<70, fresh:c=>c.s.stamina>=55, foeTired:c=>c.d.stamina<50,
     behind:c=>c.d.condition-c.s.condition>=8, ahead:c=>c.s.condition-c.d.condition>=8,
     first:c=>c.first, heavy:c=>c.act.cost>=10, foeHeavy:c=>c.foe.cost>=10, foeIdle:c=>c.foe.id==='rest'||!!c.foe.defense,
-    settled:c=>c.round>1, lastRound:c=>c.round===RULES.rounds, blocked:c=>c.s.blocked, streak:c=>c.d.unanswered>=1, foeTangled:c=>c.foeTangled,
+    settled:c=>c.round>1, lastRound:c=>c.round===RULES.rounds, blocked:c=>c.s.blocked, waited:c=>c.s.waited, streak:c=>c.d.unanswered>=1, foeTangled:c=>c.foeTangled,
     foeRepeats:c=>c.d.repeat.id===c.foe.id&&c.d.repeat.n>=2
   };
   // Sum of one effect over known techniques. Situational ones that apply are
@@ -231,12 +231,17 @@
     }
     return sum;
   }
-  const natural=(c,key)=>c.s.fighter.traits.reduce((x,k)=>{const t=TRAITS[k];return x+(t?.[key]&&WHEN[t.when](c)?t[key]:0);},0);
+  const natural=(c,key)=>c.s.fighter.traits.reduce((x,k)=>{
+    const t=TRAITS[k];
+    if(!t?.[key]||!WHEN[t.when](c))return x;
+    if(t.told)c.used.add(k);
+    return x+t[key];
+  },0);
   // Sum of an effect that needs no situation, outside an exchange's contexts.
   const always=(s,key)=>s.known.reduce((x,{t,scale})=>x+(t.effects[key]||0)*scale,0);
   const side=f=>({
     known:treesFor(f).flatMap(k=>D.TREES[k]).filter(t=>level(f,t)>0).map(t=>({t,scale:D.STAGE_SCALE[level(f,t)]})),
-    snared:false,blocked:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:f.start?.stamina??100,condition:f.start?.condition??100,form:formOf(f),momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
+    snared:false,blocked:false,waited:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:f.start?.stamina??100,condition:f.start?.condition??100,form:formOf(f),momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
   function createMatch(a,b,rng=Math.random){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
     return {sides:[side(a),side(b)],turn:0,round:1,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,mark:null};
@@ -275,10 +280,10 @@
     const options=TECHNIQUES[f.loadout].filter(t=>level(f,t)>0&&s.stamina>=costFor(f,t));
     const weights=options.map(t=>{
       const n=level(f,t),demand=t.cost>=10;
-      return t.weight*(1+.15*(n-1))*(demand?habit.demand||1:1)*(t.defense?habit.defend||1:1)*(.75+proficiency(f,t.skill)/240)*(demand&&s.stamina<45?1-(a.iq/100)*.4:1)*(demand?tr.tempo:1)*(t.defense&&has(f,'patient')?1.8:1)*(has(f,'adaptive')&&demand&&s.momentum<45?1.6:1)*(demand&&s.stamina<35?.35:1)*(t.defense?1:attack)*(demand?demanding:1);
+      return t.weight*(1+.15*(n-1))*(demand?habit.demand||1:1)*(t.defense?habit.defend||1:1)*(.75+proficiency(f,t.skill)/240)*(demand&&s.stamina<45?1-(a.iq/100)*.4:1)*(demand?tr.tempo:1)*(t.defense&&has(f,'patient')?1.3:1)*(has(f,'adaptive')&&demand&&s.momentum<45?1.6:1)*(demand&&s.stamina<35?.35:1)*(t.defense?1:attack)*(demand?demanding:1);
     });
     options.push(guard,recover);
-    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1)*style('guard')*need.guard*(options.some(t=>t.defense&&t!==guard)?GUARD_LEFT:1),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.2:1));
+    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.3:1)*style('guard')*need.guard*(options.some(t=>t.defense&&t!==guard)?GUARD_LEFT:1),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.2:1));
     if(s.stamina<8)return recover;
     if(orders){
       const kinds=options.map(kindOf),{shares,pace}=orders;
@@ -347,7 +352,7 @@
     m.round++;
     return m.sides.map(s=>{
       const gain=breakGain(s);
-      s.stamina+=gain;s.momentum=50+(s.momentum-50)*.5;s.snared=false;s.blocked=false;s.unanswered=0;return gain;
+      s.stamina+=gain;s.momentum=50+(s.momentum-50)*.5;s.snared=false;s.blocked=false;s.waited=false;s.unanswered=0;return gain;
     });
   }
   function step(m){
@@ -420,7 +425,7 @@
       const chance=clamp(.55+(at.dexterity-dt.speed)*.003+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(at.iq-dt.iq)*.0012+(proficiency(s.fighter,'awareness')-60)*.001+matchup(s.fighter,d.fighter)+fit(s.fighter)+natural(mine,'accuracy')+c.accuracy+act.accuracy+s.form+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0)-read,.15,.94);
       const block=clamp(.09+proficiency(d.fighter,'defense')*.0025+(dt.resilience-60)*.001+(dt.strength-60)*.0007+(proficiency(d.fighter,'shield')-60)*.0006+dc.block+defenseBonus[1-i]-(100-d.stamina)*.002+bonus(theirs,'block')-bonus(mine,'pierce'),.04,.80);
       const force=bonus(mine,'impact')+natural(mine,'impact'),soak=bonus(theirs,'soak');
-      report();s.blocked=false;
+      report();s.blocked=false;s.waited=false;
       s.stamina=clamp(s.stamina-cost);use.attempts++;s.stats.attempts++;
       const note={fighter:i,technique:act.id,mastery:n,accuracy:Math.round(chance*100),block:Math.round(block*100),staminaCost:cost, outcome:''};
       details.push(note);
@@ -462,6 +467,8 @@
       }
       if(snare&&d.condition>0&&rng()<snare){d.snared=true;trigger(i,'tangle');beats.push({type:'snare',fighter:i,technique:'tangle'});}
     }
+    // A turn spent on guard or on rest. An attack uses it up.
+    m.sides.forEach((s,i)=>{if(kindOf(actions[i])==='defend'||kindOf(actions[i])==='regroup')s.waited=true;});
     finish(m,out);
     // left: seconds on the clock. gains: stamina recovered in the break before this exchange.
     // bell: the scored round this exchange completed, if any.
@@ -507,7 +514,7 @@
     }
     if(!lines.length)lines.push('Neither competitor built a large advantage in blocks, clean scores or remaining stamina.');
     for(const s of m.sides){const entries=Object.entries(s.stats.techniques).sort((a,b)=>b[1].attempts-a[1].attempts);if(entries.length){const [id,v]=entries[0];const t=TECHNIQUES[s.fighter.loadout].find(x=>x.id===id);lines.push(s.fighter.name+' most-used technique: '+t.name+' ('+v.attempts+' uses, '+v.success+' successful).');}}
-    for(const s of m.sides){const [id,n]=Object.entries(s.stats.triggers).sort((a,b)=>b[1]-a[1])[0]||[];if(n>=2)lines.push(s.fighter.name+' drew on '+D.BY_ID[id].name+' '+n+' times.');}
+    for(const s of m.sides){const [id,n]=Object.entries(s.stats.triggers).sort((a,b)=>b[1]-a[1])[0]||[];if(n>=2)lines.push(s.fighter.name+' drew on '+(D.BY_ID[id]||TRAITS[id]).name+' '+n+' times.');}
     return lines;
   }
   // One line for how a match ended. Takes a finished match or a stored history row; rows from

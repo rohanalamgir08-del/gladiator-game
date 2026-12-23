@@ -59,7 +59,10 @@ test('teammates can meet, and one of them goes through',()=>{
   until(s,11);play(s,k[0],1);assert.equal(b.winner,k[0].opponentId);
 });
 test('a title match waits for a tournament round',()=>{
-  const s=drawn(),k='bulwark';s.titles[k].bout=null;s.fighters.cassian.titleWait=0;if(s.titles[k].holder)s.fighters[s.titles[k].holder].retireWeek=null;B.arrange(s,k,11);const t=s.titles[k].bout;
+  const s=drawn(),k='bulwark';s.titles[k].bout=null;s.fighters.cassian.titleWait=0;
+  // Somebody has to hold the title for Cassian to challenge.
+  if(!s.titles[k].holder)Object.assign(s.titles[k],{holder:C.rivals(s).find(f=>f.loadout===k&&!T.entrants(s).has(f.id)).id,since:1});
+  s.fighters[s.titles[k].holder].retireWeek=null;B.arrange(s,k,11);const t=s.titles[k].bout;
   if([t.a,t.b].includes('cassian')){B.open(s,(id,week)=>T.playing(s,id,week));assert.equal(t.week,12);assert.equal(t.moved,0);}else assert.fail('cassian should challenge');
 });
 test('a career from before tournaments waits for the next draw, and saves keep brackets',()=>{

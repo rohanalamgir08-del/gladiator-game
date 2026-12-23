@@ -16,7 +16,7 @@
   const TRAITS={
     steady:[[true,'Loses 22% less accuracy to tiredness'],[true,'Loses 40% less momentum when hit'],[true,'Yields less often between rounds'],[null,'Morale rises and falls 30% less']],
     driven:[[null,'Keener on heavy attacks (+70%)'],[true,'Yields much less often between rounds'],[true,'Heavy attacks hit with '+E.TRAITS.driven.impact+' more force'],[false,'Minds waiting for a match after 3 weeks']],
-    patient:[[null,'Keener to block (+45% or more) and to rest (+20%)'],[true,percent(E.TRAITS.patient.accuracy)+' better chance to land attacks when the opponent makes a heavy attack'],[null,'Less keen on heavy attacks (−25%)'],[true,'Waits 8 weeks for a match before minding']],
+    patient:[[null,'Keener to guard (+30%) and to rest (+20%)'],[true,'After guarding or resting, the next attack has a '+percent(E.TRAITS.patient.accuracy)+' better chance to land and hits with '+E.TRAITS.patient.impact+' more force'],[null,'Less keen on heavy attacks (−10%)'],[true,'Waits 8 weeks for a match before minding']],
     adaptive:[[true,percent(E.TRAITS.adaptive.accuracy)+' better chance to land attacks from the second round'],[true,'Loses 10% less accuracy to tiredness'],[null,'Keener on heavy attacks when momentum is low (+60%)']],
     prodigy:[[true,'Every skill point costs 40% less XP']],
     quick:[[true,'Every technique costs 30% less XP']],
