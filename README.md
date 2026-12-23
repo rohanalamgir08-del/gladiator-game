@@ -3,7 +3,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. A new career plays thirty years of history while you watch, then asks where your story begins: found your own school, take one of four that this world offers, each a different kind of job, take the School of the Ember, or choose any of the sixteen schools of that world. School, then Money and contracts, can put a career aside and start another.
+1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and overall of all sixteen schools of that world, the School of the Ember and a new school of your own. School, then Money and contracts, can put a career aside and start another.
    You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has five parts: School, Fighters, Matches, Recruit and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on the map. Tap a region to see its arenas and events for this week and the next three, or choose one fighter to see only what they can enter. Open an event for the opponent, the rewards, who can go and why others cannot, then press Book. Your schedule lists booked matches, and each fighter's climb through the circuits. You can cancel pending bookings.
@@ -33,6 +33,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
 - titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
 - tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets), the note at the school and wins on profiles.
+- emblem-art.js: the emblem of every school, drawn by code: the outline shows the region, the sign comes from its story. Eight more are there for a school of your own.
 - map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
@@ -40,7 +41,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - world-view.js: World screen and career pages.
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
 - schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
-- starts.js: what each way to begin hands the player, and the first aim. start-view.js: the start screen.
+- starts.js: what each way to begin hands the player, and the first aim. start-view.js: the select screen.
 - shelf.js: careers put aside, in IndexedDB.
 - career.js: beginning a career, versioned saves and upgrades, joining, leaving and retiring, schedule, eligibility, the player's matches and training.
 - techniques.js: discipline trees as data (names, effects, conditions, paths).
@@ -99,8 +100,9 @@ Region names follow the design outline; Vespera and Nerath from earlier versions
 - **History.** Everything after year 270 is taken from results. An age is the school with the most leading years, championships and tournaments in ten years; a legend needs 45 points for wins, titles, defenses, tournaments and streaks. Only the stories in `LEGENDS` and `SCHOOLS`, which are set before the records begin, are written by hand.
 - **Fighters.** Each class has three builds (`BUILDS` in engine.js) that raise and lower attributes and shift how a fighter chooses between attacking, demanding actions and guarding. Nine backgrounds set the starting age, first skills and likely traits. At equal overall, builds won about 38 to 60% of simulated matches. The starting eight have neither.
 - **Legacy fighters.** About one newcomer in thirty is a child, grandchild or younger sibling of a former fighter of the same region who won a title or 40 matches (`legacy` in world.js), at most two for each. They bring a family name, a story and a little early popularity. Potential is drawn as for everybody else.
-- **Ways to begin** (`TWISTS` and `openings` in starts.js). What a school hands over follows from what it is. Its purse sets the first budget (a year of wages plus 250, 500, 900, 1,200 or 1,500 dn) and the treasury, its supporters keep their mood, and the facilities come from its trainers and its best days. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
-- **Kinds of start.** Rich and disliked, One brilliant prospect, Loved and broke, A crown it cannot afford, The last of the old guard, A house full of beginners, In the shadow of an enemy, One class above all, and Everything but a name. A school takes the strongest that fits, and each sets its own first aim. The start screen offers one school at the top, one that has fallen, one from the provinces and one more, as different from each other as that world allows.
+- **Ways to begin** (`TWISTS` and `terms` in starts.js). What a school hands over follows from what it is. Its purse sets the first budget (a year of wages plus 250, 500, 900, 1,200 or 1,500 dn) and the treasury, its supporters keep their mood, and the facilities come from its trainers and its best days. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
+- **Kinds of start.** Rich and disliked, One brilliant prospect, Loved and broke, A crown it cannot afford, The last of the old guard, A house full of beginners, In the shadow of an enemy, One class above all, and Everything but a name. A school takes the strongest that fits, and each sets its own first aim.
+- **Overall of a school** (`rating` in history.js). On the same scale as a fighter: its five best fighters 42%, reputation 15%, its three most promising fighters of 25 or younger 13%, and trainers, purse and supporters 10% each. It is there to compare schools and decides nothing. The select screen shows it as it will be once you take over.
 - **First aims.** Each start sets one, shown on the school page. Nothing ends if it is missed, but supporters of a powerhouse lose patience after every year outside the three leading schools until it has kept its place for five.
 - **Reputation** is a place among the schools. Beating a much weaker fighter adds little, titles and tournaments are balanced by a yearly correction towards an average of 45, and a tenth of the distance from it fades each year.
 

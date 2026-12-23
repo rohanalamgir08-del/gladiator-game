@@ -1,8 +1,8 @@
 /* School and Market screens, and the contract panel on a profile. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'));
-  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'));
+  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const coin=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' dn';
@@ -108,7 +108,7 @@
   function school(s){
     const home=s.school,wages=M.wages(s,home.id),left=M.weeksLeft(s),spare=M.spare(s);
     const people=C.roster(s).sort((a,b)=>(a.contract.until-b.contract.until)||b.contract.wage-a.contract.wage);
-    return '<div class="profile-stats"><div><span>Your budget</span><strong>'+coin(home.money)+'</strong></div><div><span>Free to spend</span><strong>'+coin(spare)+'</strong></div><div><span>School treasury</span><strong>'+coin(home.treasury)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(home.reputation)+' · #'+M.schoolRank(s,home)+' of '+(Object.keys(s.schools).length+1)+'</strong></div><div><span>Supporters</span><strong>'+mood(home.fans)+' · '+Math.round(home.fans)+'</strong></div><div><span>All-time record</span><strong>'+total(home.record)+'</strong></div></div>'+aim(s)+supporters(s)+
+    return HV.crest(s,home)+'<div class="profile-stats"><div><span>Your budget</span><strong>'+coin(home.money)+'</strong></div><div><span>Free to spend</span><strong>'+coin(spare)+'</strong></div><div><span>School treasury</span><strong>'+coin(home.treasury)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(home.reputation)+' · #'+M.schoolRank(s,home)+' of '+(Object.keys(s.schools).length+1)+'</strong></div><div><span>Supporters</span><strong>'+mood(home.fans)+' · '+Math.round(home.fans)+'</strong></div><div><span>All-time record</span><strong>'+total(home.record)+'</strong></div></div>'+aim(s)+supporters(s)+
       '<p>Your budget pays wages, signings and upgrades. '+coin(wages*left)+' of it is set aside for '+plural(left,'more week')+' of wages. Prize money adds to it.</p><p class="muted">Crowds and patrons fill the treasury instead, and the school gives you a new budget from it every year. On today’s figures the next one is '+coin(M.nextBudget(s))+(M.nextBudget(s)>=M.budgetMost(s)?', the most a school of your reputation allows':'')+'. You also keep half of what you do not spend.</p>'+
       (home.money<0?'<p class="unmet">You are in debt. Past '+coin(M.RULES.debtLimit)+', a patron clears it and your best-paid fighter leaves.</p>':'')+
       '<h3>Facilities</h3><div class="facilities">'+Object.entries(M.FACILITIES).map(([k,x])=>{

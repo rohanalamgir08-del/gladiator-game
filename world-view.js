@@ -1,8 +1,8 @@
 /* World screen: news, schools, fighters and past years. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./history-view.js'),require('./schools.js'));
-  else root.WorldView=factory(root.Arena,root.People,root.World,root.Economy,root.HistoryView,root.Schools);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,HV,House){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./history-view.js'),require('./schools.js'),require('./history.js'));
+  else root.WorldView=factory(root.Arena,root.People,root.World,root.Economy,root.HistoryView,root.Schools,root.History);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,HV,House,H){
   'use strict';
   const PAGE=30;
   const TABS={news:'News',rankings:'Rankings',schools:'Schools',fighters:'Fighters',past:'History'};
@@ -31,7 +31,7 @@
       const homes=[s.school,...Object.values(s.schools)].filter(h=>h.region===r.id).sort((a,b)=>(b.season.win-b.season.loss)-(a.season.win-a.season.loss));
       return '<section class="region"><h3>'+esc(r.id)+'</h3><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p>'+homes.map(h=>{
         const list=W.members(s,h.id);
-        return '<button class="world-row" data-school="'+esc(h.id)+'"><span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(h===s.school?'Your school':esc(h.town))+' · '+plural(list.length,'fighter')+' · Reputation '+Math.round(h.reputation)+'</small><small class="nature">'+[House.taste(h)?.name,h===s.school?'':House.purse(h),House.standing(h)].filter(Boolean).join(' · ')+'</small></span><span class="row-side"><strong>'+average(list)+'</strong><small>average</small></span><span class="row-side"><strong>'+W.total(h.season)+'</strong><small>this year</small></span></button>';
+        return '<button class="world-row" data-school="'+esc(h.id)+'">'+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(h===s.school?'Your school':esc(h.town))+' · '+plural(list.length,'fighter')+' · Reputation '+Math.round(h.reputation)+'</small><small class="nature">'+[House.taste(h)?.name,h===s.school?'':House.purse(h),House.standing(h)].filter(Boolean).join(' · ')+'</small></span><span class="row-side"><strong>'+H.rating(s,h).overall+'</strong><small>overall</small></span><span class="row-side"><strong>'+W.total(h.season)+'</strong><small>this year</small></span></button>';
       }).join('')+'</section>';
     }).join('');
   }
@@ -39,7 +39,7 @@
     const h=W.school(s,id),list=W.members(s,id).sort((a,b)=>E.overall(b)-E.overall(a));
     const best=s.years.filter(y=>y.school[0]===id).map(y=>y.year);
     const past=Object.values(s.fighters).filter(f=>f.status==='retired'&&f.moves[f.moves.length-1].schoolId===id).sort((a,b)=>b.record.win-a.record.win).slice(0,5);
-    return '<button data-school="">← All schools</button><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+(h===s.school?' · Your school':'')+'</p><div class="profile-stats"><div><span>This year</span><strong>'+W.total(h.season)+'</strong></div><div><span>All time</span><strong>'+W.total(h.record)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(h.reputation)+' · #'+M.schoolRank(s,h)+'</strong></div><div><span>Average overall</span><strong>'+average(list)+'</strong></div><div><span>Leading school</span><strong>'+(best.length?plural(best.length,'year'):'Never')+'</strong></div></div>'+HV.school(s,h)+'<h3>Fighters</h3>'+list.map(f=>row(s,f)).join('')+(past.length?'<h3>Remembered here</h3>'+past.map(f=>row(s,f)).join(''):'');
+    return '<button data-school="">← All schools</button>'+HV.crest(s,h,h===s.school?' · Your school':'')+'<div class="profile-stats"><div><span>This year</span><strong>'+W.total(h.season)+'</strong></div><div><span>All time</span><strong>'+W.total(h.record)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(h.reputation)+' · #'+M.schoolRank(s,h)+'</strong></div><div><span>Average overall</span><strong>'+average(list)+'</strong></div><div><span>Leading school</span><strong>'+(best.length?plural(best.length,'year'):'Never')+'</strong></div></div>'+HV.school(s,h)+'<h3>Fighters</h3>'+list.map(f=>row(s,f)).join('')+(past.length?'<h3>Remembered here</h3>'+past.map(f=>row(s,f)).join(''):'');
   }
   function options(entries,current){return entries.map(([v,label])=>'<option value="'+esc(v)+'"'+(v===current?' selected':'')+'>'+esc(label)+'</option>').join('');}
   function fighters(s,view){

@@ -55,7 +55,7 @@ test('only a school that wanted to keep somebody minds who signs them',()=>{
   assert.equal(left('money'),1);assert.equal(left('own'),1);assert.equal(left('age'),0);assert.equal(left(undefined),0);
 });
 test('the starts are different jobs, each with an aim of its own',()=>{
-  const jobs=ends.flatMap(s=>Object.values(Starts.openings(s)).map(x=>Starts.twist(s,x)));assert(new Set(jobs).size>=4,jobs.join());
+  const jobs=ends.flatMap(s=>Object.values(s.schools).map(h=>Starts.twist(s,H.school(s,h))));assert(new Set(jobs).size>=4,jobs.join());
   const found=new Set();
   for(const base of ends)for(const h of homes(base)){
     const x=H.school(base,h),key=Starts.twist(base,x);if(!key||found.has(key))continue;found.add(key);

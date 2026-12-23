@@ -97,7 +97,7 @@
     if(kind==='own'){
       const error=nameError(s,choice.name);if(error)throw Error(error);
       if(!freeTowns(s,choice.region).includes(choice.town))throw Error('Choose a town without a school.');
-      s.school={id:'own',name:choice.name.trim(),region:choice.region,town:choice.town,founded:P.yearOf(s.week),record:empty(),season:empty(),years:[]};
+      s.school={id:'own',name:choice.name.trim(),region:choice.region,town:choice.town,founded:P.yearOf(s.week),emblem:String(choice.emblem||''),record:empty(),season:empty(),years:[]};
       // Unknown beginners, and two older hands nobody else wanted.
       for(let i=0;i<Starts.OWN.beginners;i++)W.newcomer(s,{...s.school,level:1},W.between(s,...Starts.OWN.ages));
       const hands=market(s).filter(f=>f.age>=24&&f.age<=32&&P.bouts(f)>=8&&Ring.reached(f)<=1&&f.potential<=Starts.OWN.promise&&M.wage(f)<=Starts.OWN.wage).sort((a,b)=>E.overall(b)-E.overall(a)).slice(0,Starts.OWN.hands);

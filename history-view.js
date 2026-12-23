@@ -1,9 +1,9 @@
 /* History on the World screen: ages, legends, the time before the records and every year since; the story of a
    school; and where a fighter comes from. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./history.js'),require('./schools.js'),require('./economy.js'));
-  else root.HistoryView=factory(root.Arena,root.People,root.World,root.Titles,root.Tournaments,root.WorldData,root.History,root.Schools,root.Economy);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,B,T,D,H,House,M){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./history.js'),require('./schools.js'),require('./economy.js'),null);
+  else root.HistoryView=factory(root.Arena,root.People,root.World,root.Titles,root.Tournaments,root.WorldData,root.History,root.Schools,root.Economy,typeof Emblem==='undefined'?null:Emblem);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,B,T,D,H,House,M,Emblem){
   'use strict';
   const PAGES={ages:'Ages',legends:'Legends',years:'Year by year',before:'Before the records'},SHOWN=15;
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,6 +45,13 @@
   const page=(s,view)=>{const open=Object.hasOwn(PAGES,view.past)?view.past:'ages';return '<div class="rank-tabs" role="group" aria-label="History pages">'+Object.entries(PAGES).map(([k,label])=>'<button data-past="'+k+'" aria-pressed="'+(k===open)+'">'+label+'</button>').join('')+'</div>'+BODY[open](s);};
 
   /* ---- One school ---- */
+  const emblem=(h,size)=>Emblem?Emblem.html(h,size):''; // Tests run without a canvas.
+  // Emblem, name and overall of a school, and what the overall is made of.
+  function crest(s,h,line=''){
+    const {overall,parts}=H.rating(s,h);
+    return '<div class="crest">'+emblem(h,'mid')+'<div class="row-main"><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p></div><p class="school-overall"><strong>'+overall+'</strong> overall</p></div>'+ratings(parts);
+  }
+  const ratings=parts=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="meter" aria-hidden="true"><i style="width:'+parts[k]+'%"></i></span>'+parts[k]+'</dd></div>').join('')+'</dl>';
   // What a school is like and wants, in the words of the rules it follows. See schools.js.
   function character(s,h){
     const mine=h===s.school,taste=House.taste(h),a=House.ambition(h),row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
@@ -77,5 +84,5 @@
       (family.length?'<p class="legacy">In the family: '+family.map(x=>person(s,x.id)+' <span class="muted">('+W.RELATION[x.kin.relation]+')</span>').join(', ')+'</p>':'')+
       (style?'<p class="origin"><strong>'+style.name+'.</strong> '+esc(style.desc)+'</p>':'');
   }
-  return {PAGES,page,school,build,origins};
+  return {PAGES,page,school,crest,ratings,emblem,build,origins};
 });

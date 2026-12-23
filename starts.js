@@ -67,22 +67,6 @@
     const then={...s,school:{...x.h,treasury:TREASURY[x.h.wealth-1]},start:{week:s.week,beaten:0}};
     const best=Object.entries(TWISTS).filter(([,t])=>!t.aim.done(then)).map(([k,t])=>[k,t.when(s,x)]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])[0];return best?best[0]:null;
   }
-  /* The schools on the start screen: one at the top, one that has fallen or struggles, one from the provinces,
-     and one more that is unlike the others. No two are the same kind of job if that can be helped. */
-  function openings(s){
-    const all=Object.values(s.schools).map(h=>{const x=H.school(s,h),t=twist(s,x);return {x,t,kind:H.kind(x),odd:t?TWISTS[t].when(s,x):0};}),out={},used=new Set();
-    const pick=(key,test,score)=>{
-      const best=all.filter(o=>!Object.values(out).includes(o.x)&&test(o)).sort((a,b)=>(!!b.t&&!used.has(b.t))-(!!a.t&&!used.has(a.t))||score(b)-score(a))[0];
-      if(best){out[key]=best.x;if(best.t)used.add(best.t);}return best;
-    };
-    const low=o=>['fallen','struggling'].includes(o.kind),far=o=>o.x.h.region!=='Aurelia'&&o.x.rank>H.RULES.top*2;
-    pick('powerhouse',o=>o.kind==='powerhouse',o=>o.x.h.reputation+o.odd*3);
-    pick('fallen',low,o=>(o.kind==='fallen')*6+o.odd)||pick('fallen',()=>true,o=>o.x.rank);
-    pick('underdog',o=>far(o)&&!low(o),o=>(o.kind==='underdog')*3+o.odd)||pick('underdog',far,o=>o.x.rank);
-    pick('other',o=>o.t,o=>o.odd)||pick('other',()=>true,o=>o.odd);
-    return out;
-  }
-
   /* ---- The first aim ----
      Something to work towards. Nothing ends when it is reached or missed, except that the
      supporters of a powerhouse lose patience after every year outside the leading schools. */
@@ -118,5 +102,5 @@
     const a=chosen(s.start);if(a.done(s)){s.start.done=s.week;lines.push('You have done what you set out to do: '+a.title.toLowerCase()+'.');}
     return lines;
   }
-  return {OWN,NEW,AIMS,TWISTS,twist,openings,terms,opening,aim,week};
+  return {OWN,NEW,AIMS,TWISTS,twist,terms,opening,aim,week};
 });

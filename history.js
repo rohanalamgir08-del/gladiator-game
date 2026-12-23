@@ -43,6 +43,16 @@
     if(x.rank>=RULES.low)return 'struggling';
     return x.rank<=RULES.top*2?'contender':'steady';
   }
+  /* The overall of a school, on the same scale as a fighter's: six parts from 0 to 99 and their weights. Nothing
+     in the game is decided by it. The player's own school has a yard and a treasury in place of a level and a purse;
+     hands is what a school would hand over (terms in starts.js), to rate it as if it were taken over. */
+  const PARTS={fighters:['Fighters',.42],future:['Prospects',.13],fame:['Fame',.15],yard:['Trainers',.1],purse:['Purse',.1],fans:['Supporters',.1]};
+  function rating(s,h,hands=h===s.school?h:null){
+    const people=members(s,h),best=(list,n)=>{const top=list.sort((a,b)=>b-a).slice(0,n);return top.length?top.reduce((a,b)=>a+b,0)/top.length:40;},step=n=>35+n*12,part=n=>30+n*.65;
+    const parts={fighters:best(people.map(E.overall),5),future:best(people.filter(f=>f.age<=25).map(f=>f.potential),3),fame:part(h.reputation),yard:step(hands?hands.facilities.training:h.level),purse:step(hands?P.clamp(1+hands.treasury/700,1,5):h.wealth),fans:part((hands||h).fans)};
+    for(const k in parts)parts[k]=P.clamp(Math.round(parts[k]),0,99);
+    return {overall:Math.round(Object.entries(PARTS).reduce((a,[k,[,weight]])=>a+parts[k]*weight,0)),parts};
+  }
   // Its situation in one line, for a list of schools: purse, public, place, and what stands out on the roster.
   const PLACES={powerhouse:'at the top',contender:'close to the top',steady:'in the middle',underdog:'far from the capital',fallen:'long past its best days',struggling:'near the bottom'};
   function situation(x){
@@ -103,5 +113,5 @@
     }
     return out;
   }
-  return {situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
+  return {PARTS,rating,situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });
