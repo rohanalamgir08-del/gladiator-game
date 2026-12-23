@@ -1,27 +1,36 @@
-# gladiator-game — Bronze & Banner
-An original fictional gladiator school management prototype. Phase 1 is a small, non-lethal exhibition simulator, not a complete career game. The longer-term direction is in [docs/project-vision.md](docs/project-vision.md).
+# Bronze & Banner — Phase 2
+An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype, not the final visual design.
 
 ## Play
-Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer. Choose one of four school gladiators, choose one of three opponents and enter the arena. Watch live commentary, pause, speed up or finish immediately. Review results and spend earned training points. A win gives two points; a loss or draw gives one. Spend points on attributes (1 point for +1, capped at 99) or on class techniques: 2 to learn, 3 to practice, 4 to master. Advanced techniques require a prerequisite and sufficient Technique.
+Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
+1. Roster shows your eight fighters, their records, readiness and next booking. Select a fighter to open their profile and development.
+2. Calendar offers three match opportunities per week across the current week and the next three. Pick an eligible fighter and book. You can cancel pending bookings.
+3. Watch a current-week match with live commentary, pause, 4× speed and Finish now, or select Simulate for an immediate result.
+4. Complete or cancel all current-week bookings, then Advance week. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
+5. Opponents shows 20 persistent rivals; open a profile to inspect their records and history.
+6. Each win earns 2 training points; draws/losses earn 1. Spend points on attributes (+1), disciplines (+1; Prodigy +2) or techniques (2/3/4 points for learned/practiced/mastered, Quick Learner discount of 1).
 
-## Run and test locally
-No dependencies, account or server are needed. Download the repository (Code > Download ZIP), extract it and open index.html in a browser. For reliable storage behavior use the hosted site. If you have Node.js 18 or later, open a terminal in the extracted folder and run:
+## Run / test / deploy
+No server or account is needed. Download ZIP from GitHub, extract, open index.html. For reliable browser storage use the live site or a local static HTTP server. With Node.js 18+:
 ```
-node --test tests/engine.test.js
+node --test tests/*.test.js
 ```
-No npm install is necessary.
-
-## Deploy
-GitHub Pages is configured for main, / (root). Commit the project files to main and wait for the Pages build in the Actions tab, then open the play URL. All script and stylesheet paths are relative so the game works under /gladiator-game/.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
-- index.html: screens and controls
-- style.css: responsive, original retro interface
-- engine.js: fighter data, loadouts, attributes and independent event-based simulation
-- game.js: interface, match timing, basic training, local saves
-- tests/engine.test.js: deterministic simulations and balance checks
+- engine.js: fighter templates, loadouts, disciplines, technique mastery, traits, event simulation and report factors.
+- career.js: versioned saves, roster and opponents, schedule, eligibility, recovery, outcomes, history, training.
+- game.js: browser interface and live playback.
+- index.html / style.css: temporary responsive interface.
+- tests/: deterministic engine and career tests and optional browser smoke.
 
-## Provisional rules
-Four roster fighters, three fixed opponents. Five attributes (power, technique, agility, defense, endurance), each 1–99. Overall is their rounded arithmetic mean and is not used by the match engine.
-Each exhibition starts with 100 stamina and condition, ends at zero condition or after 30 exchanges, and involves no permanent injuries. Each exchange chooses from learned class techniques, guard and recovery based on attributes, personality, stamina, and momentum. Technique mastery improves accuracy and stamina efficiency; higher mastery also increases action selection weight. Agility and momentum affect initiative. Outcomes reflect accuracy, defense, equipment protection, fatigue, and random variation. Commentary reports actual resolution events and hit/block probabilities; momentum is a temporary match-only meter. Default playback is 2.2 seconds per exchange (0.55 seconds at 4x). At the time limit the score is remaining condition + 0.35 × pressure applied + 0.4 × successful challenges; a difference below 2 is a draw.
-Bulwark has higher block chance and armor but greater action stamina cost. Vanguard has better accuracy and lower stamina cost but less protection. Equipment modifiers and rules are in engine.js. Values and labels are placeholders, open to balance changes. Technique mastery, training, roster records, and 40 recent exhibition results are saved in localStorage (key bronze-banner-phase1-v1); a different browser/device has a separate save and clearing site data removes it. Reloading mid-match abandons that match; only completed matches award points. Every match starts fresh. No real-money mechanics, online multiplayer, recruitment, world generation, championships, or permanent careers yet.
+## Provisional rules and scope
+Seven attributes (power, speed, endurance, resilience, strength, dexterity, Combat IQ), 0–99 training cap. Overall is the rounded arithmetic mean; star ability is overall mapped to five stars in half-step increments. Neither rating is used as a match input. Potential is an estimate, not a simulated growth ceiling; ages and regions are fixed placeholders. Popularity grows on completed matches (win +3, draw/loss +1, Showman additional +2, capped at 100); no economic effect yet.
+Five universal disciplines and class-specific equipment disciplines have numerical proficiency. Each class has three discrete mastery techniques; prerequisites check relevant discipline and a learned technique. Disciplines influence the game engine separately from attributes. Specialist adds an effective bonus to the first class discipline. Multiple traits influence simulated choices, stamina, accuracy, development or popularity. Legacy Bulwark and Vanguard are now Murmillo and Retiarius; the stable IDs and technique IDs preserve development. Other classes: Thraex, Secutor, Dimachaerus, Hoplomachus. All six have their own equipment modifiers and techniques.
+Each match starts with fresh meters and runs up to 30 exchanges. Zero condition ends the contest; time-limit score is remaining condition + 0.35 × pressure applied + 0.4 × successful challenges; difference below 2 is a draw. The engine chooses abstract actions based on mastery, skills, attributes, traits and fatigue; equipment changes scoring/guard/stamina outcomes. Momentum affects initiative and accuracy. Default playback 2.2 seconds/exchange, 4× speed optional. Report condition and applied pressure comparisons are independent.
+Recovery is an abstract readiness cooldown, not a persistent injury system: 1–3 weeks based on final condition, stamina and endurance. Each fighter may compete once per week. Both opponents receive records, readiness and popularity changes. Opportunities rotate deterministically among the 20 opponents. Rivals do not compete offscreen. No costs, contracts, recruitment, rankings, championships, aging, full trees or generated world yet.
+
+## Saving and migration
+Career data uses `bronze-banner-career-v2` localStorage: week, pending/completed bookings, history, both competitors' records, popularity, recovery and development. Reloading a pending live match leaves it booked; restarting may produce a new result. A completed booking cannot be replayed. Use one open game tab at a time (no cross-tab coordination). No cloud/device sync: clearing browser/site data removes saves. If a save cannot be read, a session-only game avoids overwriting it.
+The old `bronze-banner-phase1-v1` key is retained as a backup. On first upgrade, the existing four fighter records, training points, techniques and previous attribute purchases migrate. Power/endurance remain; agility maps to speed, guard to resilience, technique to dexterity. Other new attributes/skills use provisional base values. Available older exhibition history is imported without dates, and opponent records reconstructed from those entries only (the previous game kept only 40 recent results and did not store opponent totals). New rivals start at zero. Week 1 begins the career; old matches count in lifetime school records but do not occupy the calendar.

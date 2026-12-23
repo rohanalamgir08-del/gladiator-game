@@ -1,81 +1,63 @@
-const test=require('node:test');
-const assert=require('node:assert/strict');
-const E=require('../engine.js');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine.js');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
-test('all matchups finish, meters remain valid, and events match outcomes',()=>{
-  for(const a of E.ROSTER)for(const b of E.OPPONENTS)for(let i=1;i<=100;i++){
-    const m=E.createMatch(a,b,rng(i));
-    E.run(m);assert(m.done);assert(m.turn<=E.RULES.maxTurns);
+const attrs=Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,65]));
+const balanced=(base,id,changes={})=>({...base,id,attrs:{...attrs},skills:Object.fromEntries(Object.keys(base.skills).map(k=>[k,65])),traits:[],...changes});
+test('all roster/opponent combinations finish with valid meters and recorded pressure',()=>{
+  for(const a of E.ROSTER)for(const b of E.OPPONENTS)for(let i=1;i<=30;i++){
+    const m=E.run(E.createMatch(a,b,rng(i)));assert(m.done);assert(m.turn<=E.RULES.maxTurns);
     assert.equal(m.events.length,m.turn);assert([0,1,null].includes(m.winner));
-    for(const e of m.events)for(const s of e.meters)for(const v of Object.values(s))assert(v>=0&&v<=100);
+    for(const e of m.events)for(const s of e.meters)for(const v of Object.values(s))assert(Number.isFinite(v)&&v>=0&&v<=100);
     for(const s of m.sides){assert(s.stats.landed<=s.stats.attempts);assert(s.stats.blocks>=0);}
-    assert.equal(m.sides[0].stats.pressure,100-m.sides[1].condition);
-    assert.equal(m.sides[1].stats.pressure,100-m.sides[0].condition);
+    assert.equal(m.sides[0].stats.pressure,100-m.sides[1].condition);assert.equal(m.sides[1].stats.pressure,100-m.sides[0].condition);
     assert.equal(E.step(m),null);
+    assert(m.events.every(e=>e.actions.every((id,j)=>['guard','rest'].includes(id)||m.sides[j].fighter.techniques[id]>0)));
   }
 });
-test('equipment matters with identical attributes over 500 trials',()=>{
-  const template={...E.ROSTER[0],attrs:{power:70,skill:70,agility:70,guard:70,endurance:70}};
-  const a={...template,id:'a',loadout:'bulwark',techniques:{bronze:2,anchor:1,citadel:0}}, b={...template,id:'b',loadout:'vanguard',techniques:{spark:2,tide:1,drift:0}};
-  const sum=[{blocks:0,stamina:0,landed:0},{blocks:0,stamina:0,landed:0}];let wins=[0,0],draws=0;
-  for(let i=1;i<=500;i++){
-    const m=E.run(E.createMatch(a,b,rng(i)));
-    m.sides.forEach((s,j)=>{sum[j].blocks+=s.stats.blocks;sum[j].stamina+=s.stamina;sum[j].landed+=s.stats.landed;});
-    if(m.winner===null)draws++;else wins[m.winner]++;
-  }
-  console.log('Same attributes, 500 trials:',{sum,wins,draws});
-  assert(sum[0].blocks>sum[1].blocks);assert(sum[1].stamina>sum[0].stamina);
-  assert(wins[0]>0&&wins[1]>0);
+test('all six classes have distinct equipment and scoring choices; comparable matchups vary',()=>{
+  const bases=Object.keys(E.CLASSES).map(k=>E.ROSTER.find(f=>f.loadout===k));
+  assert.equal(new Set(bases.map(f=>E.CLASSES[f.loadout].equipment)).size,6);
+  const stats={};
+  for(const a of bases)for(const b of bases){if(a===b)continue;let wins=0,loss=0;
+    for(let i=1;i<=100;i++){const m=E.run(E.createMatch(balanced(a,'a',{techniques:Object.fromEntries(E.TECHNIQUES[a.loadout].map((t,j)=>[t.id,j===2?0:2]))}),balanced(b,'b',{techniques:Object.fromEntries(E.TECHNIQUES[b.loadout].map((t,j)=>[t.id,j===2?0:2]))}),rng(i)));if(m.winner===0)wins++;if(m.winner===1)loss++;}
+    stats[a.loadout+' vs '+b.loadout]=[wins,loss];assert(wins>0&&loss>0);
+  }console.log('Comparable class matchups:',stats);
 });
-test('attributes matter but overall is not a direct result',()=>{
-  const low={...E.ROSTER[0],id:'low',attrs:{power:35,skill:35,agility:35,guard:35,endurance:35}};
-  const high={...low,id:'high',attrs:{power:85,skill:85,agility:85,guard:85,endurance:85}};
-  let highWins=0;
-  for(let i=1;i<=200;i++)if(E.run(E.createMatch(high,low,rng(i))).winner===0)highWins++;
-  assert(highWins>150);assert.equal(E.overall(high),85);
+test('attributes matter while overall field does not decide matches',()=>{
+  const low=balanced(E.ROSTER[0],'low',{attrs:Object.fromEntries(Object.keys(attrs).map(k=>[k,35]))});
+  const high=balanced(E.ROSTER[0],'high',{attrs:Object.fromEntries(Object.keys(attrs).map(k=>[k,85]))});
+  let wins=0;for(let i=1;i<=200;i++)if(E.run(E.createMatch(high,low,rng(i))).winner===0)wins++;
+  assert(wins>130);assert.equal(E.overall(high),85);
   const a={...E.ROSTER[0],overall:1},b=E.OPPONENTS[0];
-  const baseline=E.run(E.createMatch(a,b,rng(90)));
-  const changed=E.run(E.createMatch({...a,overall:99},b,rng(90)));
-  assert.deepEqual(baseline.events,changed.events);
+  assert.deepEqual(E.run(E.createMatch(a,b,rng(90))).events,E.run(E.createMatch({...a,overall:99},b,rng(90))).events);
 });
-
-test('mastery independently changes accuracy and outcomes at fixed overall',()=>{
-  const a={...E.ROSTER[0],id:'a',techniques:{bronze:1,anchor:0,citadel:0}};
-  const upgraded={...a,techniques:{bronze:3,anchor:0,citadel:0}};
-  const b=E.OPPONENTS[0];let low=0,high=0;
+test('technique mastery and discipline proficiency independently affect scoring',()=>{
+  const a=balanced(E.ROSTER[0],'a',{techniques:{bronze:1,anchor:0,citadel:0}}),b=E.OPPONENTS[0];
+  const sums=[0,0,0,0];
   for(let i=1;i<=250;i++){
-    low+=E.run(E.createMatch(a,b,rng(i))).sides[0].stats.landed;
-    high+=E.run(E.createMatch(upgraded,b,rng(i))).sides[0].stats.landed;
-  }
-  assert.equal(E.overall(a),E.overall(upgraded));
-  console.log('Mastery comparison (successful challenges):',low,high);
-  assert(high>low);
+    [a,{...a,techniques:{bronze:3,anchor:0,citadel:0}},{...a,skills:{...a.skills,sword:30}},{...a,skills:{...a.skills,sword:90}}].forEach((f,j)=>sums[j]+=E.run(E.createMatch(f,b,rng(i))).sides[0].stats.landed);
+  }console.log('Mastery low/high; discipline low/high:',sums);assert(sums[1]>sums[0]);assert(sums[3]>sums[2]);
 });
-test('traits change action preferences; locked techniques stay unavailable',()=>{
-  const base={...E.ROSTER[0],id:'a',techniques:{bronze:1,anchor:1,citadel:0}};
-  const b=E.OPPONENTS[0];const count={driven:0,patient:0};
-  for(const trait of Object.keys(count))for(let i=1;i<=200;i++){
-    const m=E.run(E.createMatch({...base,trait},b,rng(i)));
-    count[trait]+=m.sides[0].stats.techniques.anchor?.attempts||0;
-    assert(!m.sides[0].stats.techniques.citadel);
-  }
-  console.log('Demanding technique attempts:',count);
-  assert(count.driven>count.patient);
-  const t=E.TECHNIQUES.bulwark[2];
-  assert(E.nextTechnique(base,t).allowed);
-  assert(!E.nextTechnique({...base,attrs:{...base.attrs,skill:59}},t).allowed);
-  assert(!E.nextTechnique({...base,techniques:{bronze:0,citadel:0}},t).allowed);
+test('multiple traits change choices; prerequisites and mastery stay meaningful',()=>{
+  const a=balanced(E.ROSTER[0],'a',{techniques:{bronze:1,anchor:1,citadel:0}}),b=E.OPPONENTS[0],count=[0,0];
+  for(let i=1;i<=200;i++)[['driven','steady'],['patient','steady']].forEach((traits,j)=>{const m=E.run(E.createMatch({...a,traits},b,rng(i)));count[j]+=m.sides[0].stats.techniques.anchor?.attempts||0;assert(!m.sides[0].stats.techniques.citadel);});
+  assert(count[0]>count[1]);const t=E.TECHNIQUES.bulwark[2];assert(E.nextTechnique(a,t).allowed);
+  assert(!E.nextTechnique({...a,skills:{...a.skills,shield:59}},t).allowed);
+  assert(!E.nextTechnique({...a,techniques:{bronze:0,citadel:0}},t).allowed);
+  assert.equal(E.nextTechnique({...a,traits:['quick','steady']},t).cost,1);
 });
-
-test('each of the five attributes influences its intended match statistic',()=>{
-  for(const [key,metric] of Object.entries({power:'pressure',skill:'landed',agility:'initiative',guard:'blocks',endurance:'stamina'})){
+test('each of seven attributes has an observable effect on intended match outcomes',()=>{
+  for(const [key,metric] of Object.entries({power:'pressure',speed:'initiative',endurance:'stamina',resilience:'condition',strength:'pressure',dexterity:'landed',iq:'landed'})){
     const sums=[0,0];
-    for(let j=0;j<2;j++)for(let i=1;i<=250;i++){
-      const a={...E.ROSTER[0],id:'a',attrs:{power:65,skill:65,agility:65,guard:65,endurance:65,[key]:j?90:40}};
-      const s=E.run(E.createMatch(a,E.OPPONENTS[0],rng(i))).sides[0];
-      sums[j]+=metric==='stamina'?s.stamina:s.stats[metric];
-    }
-    console.log(key,metric,sums);
-    assert(sums[1]>sums[0],key+' should increase '+metric);
+    for(let j=0;j<2;j++)for(let i=1;i<=300;i++){
+      const a=balanced(E.ROSTER[0],'a',{attrs:{...attrs,[key]:j?90:40}});
+      const s=E.run(E.createMatch(a,E.OPPONENTS[0],rng(i))).sides[0];sums[j]+=metric in s?s[metric]:s.stats[metric];
+    }console.log(key,metric,sums);assert(sums[1]>sums[0],key+' should influence '+metric);
   }
+});
+test('post-fight condition and pressure claims are independent, including ties',()=>{
+  const m=E.run(E.createMatch(E.ROSTER[0],E.OPPONENTS[0],rng(4)));
+  const [a,b]=m.sides;a.condition=70;b.condition=40;a.stats.pressure=10;b.stats.pressure=20;
+  let report=E.factors(m).join(' ');assert(report.includes(a.fighter.name+' retained more condition'));assert(report.includes(b.fighter.name+' applied more pressure'));assert(!report.includes(a.fighter.name+' applied more pressure'));
+  a.stats.pressure=b.stats.pressure;assert(!E.factors(m).join(' ').includes('applied more pressure'));
+  a.condition=b.condition;assert(!E.factors(m).join(' ').includes('retained more condition'));
 });

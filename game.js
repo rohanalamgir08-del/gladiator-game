@@ -1,100 +1,115 @@
-/* Browser screens and persistence. The match engine lives in engine.js. */
+/* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const {ROSTER,OPPONENTS,CLASSES,ATTRS,RULES,TRAITS,TECHNIQUES,LEVELS,level,nextTechnique,overall,createMatch,step,factors}=Arena;
-const $=id=>document.getElementById(id);
-const SAVE='bronze-banner-phase1-v1';
-const fresh=()=>({version:1,records:{},training:{},upgrades:{},history:[],techniques:{}});
-let save=fresh(),canSave=true;
-try{
-  const raw=localStorage.getItem(SAVE);
-  if(raw){const parsed=JSON.parse(raw);if(parsed.version===1 && parsed.records && parsed.training && parsed.upgrades && Array.isArray(parsed.history))save=parsed;}
-}catch{canSave=false;}
+const E=Arena,C=Career,$=id=>document.getElementById(id);
+let save,canSave=true,storageWarning='',selected=E.ROSTER[0].id,view='rosterView';
+let match=null,bookingId=null,timer=null,paused=false,speed=1;
+try{save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function persist(){
-  try{localStorage.setItem(SAVE,JSON.stringify(save));canSave=true;}
-  catch{canSave=false;}
-  $('saveStatus').textContent=canSave?'Progress saved on this browser.':'Browser storage unavailable; progress lasts for this session.';
+  if(!canSave){$('saveStatus').textContent=storageWarning||'Progress is session only.';return;}
+  try{C.persist(save,localStorage);$('saveStatus').textContent='Progress saved on this browser.';}
+  catch{ $('saveStatus').textContent='Could not save; storage may be full or blocked.';}
 }
-let selected=ROSTER[0].id, match=null, timer=null, paused=false, speed=1;
-const fighter=id=>{
-  const base=ROSTER.find(f=>f.id===id);
-  return {...base,techniques:{...base.techniques,...(save.techniques?.[id]||{})},attrs:Object.fromEntries(Object.entries(base.attrs).map(([k,v])=>[k,Math.min(RULES.trainingCap,v+(save.upgrades[id]?.[k]||0))]))};
-};
-const record=id=>save.records[id]||{win:0,loss:0,draw:0};
-const points=id=>save.training[id]||0;
-const abbreviations={power:'PWR',skill:'TEC',agility:'AGI',guard:'DEF',endurance:'END'};
-function top(f){
-  const c=CLASSES[f.loadout];
-  return '<div class="fighter-top"><span class="portrait '+c.color+'" aria-hidden="true">'+(f.loadout==='bulwark'?'▣':'◈')+'</span><div><div class="fighter-name">'+f.name+'</div><div class="class-label">'+c.name+' · '+TRAITS[f.trait].name+'</div></div><div class="rating">'+overall(f)+'<small>OVR</small></div></div>';
+function notice(message=''){$('notice').textContent=message;}
+function action(fn){try{fn();persist();renderHall();notice();}catch(err){notice(err.message);}}
+const f=id=>C.fighter(save,id);
+const record=id=>{const r=C.record(save,id);return r.win+'W · '+r.loss+'L · '+r.draw+'D';};
+const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):'Ready';
+const classes=Object.keys(E.CLASSES);
+function top(a){
+  const c=E.CLASSES[a.loadout],stars=Math.round(E.overall(a)/10)/2;
+  return '<div class="fighter-top"><span class="portrait '+c.color+'" aria-hidden="true">'+['▣','◈','▱','◆','✦','⬡'][classes.indexOf(a.loadout)]+'</span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+'</div><div class="stars" aria-label="'+stars+' out of 5 stars">'+ '★'.repeat(Math.floor(stars))+(stars%1?'½':'')+' <span>'+stars+'/5</span></div></div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
 }
-function stats(f){return '<div class="stats">'+Object.entries(f.attrs).map(([k,v])=>'<div><small title="'+ATTRS[k]+'">'+abbreviations[k]+'</small><span>'+v+'</span></div>').join('')+'</div>';}
-function detail(f){const c=CLASSES[f.loadout];return '<div class="selection">'+top(f)+stats(f)+'<div class="equipment">'+c.equipment+'</div><p>'+c.desc+'</p><p>'+TRAITS[f.trait].desc+'</p><p class="muted">'+TECHNIQUES[f.loadout].map(t=>t.name+': '+LEVELS[level(f,t)]).join(' · ')+'</p></div>';}
+const traits=a=>a.traits.map(t=>'<span class="trait" title="'+esc(E.TRAITS[t].desc)+'">'+E.TRAITS[t].name+'</span>').join(' ');
+function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+E.ATTRS[k]+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
+function show(name){view=name;for(const id of ['rosterView','calendarView','profileView','rivalsView'])$(id).hidden=id!==view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));}
+function openProfile(id){selected=id;renderHall();show('profileView');window.scrollTo(0,0);}
 function renderHall(){
-  const sums=ROSTER.reduce((s,f)=>{const r=record(f.id);return {win:s.win+r.win,loss:s.loss+r.loss,draw:s.draw+r.draw};},{win:0,loss:0,draw:0});
-  $('summary').innerHTML=[['Gladiators',ROSTER.length],['Exhibitions',sums.win+sums.loss+sums.draw],['School wins',sums.win],['School losses',sums.loss]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
-  $('rosterCount').textContent=ROSTER.length+' available';
-  $('roster').innerHTML=ROSTER.map(base=>{
-    const f=fighter(base.id),r=record(f.id),c=CLASSES[f.loadout];
-    return '<button class="fighter-card '+(f.id===selected?'active':'')+'" data-fighter="'+f.id+'" aria-pressed="'+(f.id===selected)+'">'+top(f)+stats(f)+'<div class="equipment">'+c.equipment+'</div><div class="record">'+r.win+'W · '+r.loss+'L · '+r.draw+'D</div></button>';
+  $('weekTitle').textContent='Week '+save.week;
+  const due=C.due(save).length;
+  $('weekNote').textContent=due?due+' booked match'+(due===1?'':'es')+' to complete this week.':'No matches due. Book a match or advance the calendar.';
+  $('advance').disabled=due>0;
+  const sums=E.ROSTER.reduce((acc,a)=>{const r=C.record(save,a.id);return {win:acc.win+r.win,loss:acc.loss+r.loss,draw:acc.draw+r.draw};},{win:0,loss:0,draw:0});
+  $('summary').innerHTML=[['Roster',E.ROSTER.length],['Ready now',E.ROSTER.filter(a=>C.readyWeek(save,a.id)<=save.week).length],['School record',sums.win+'–'+sums.loss+'–'+sums.draw],['Upcoming',save.bookings.filter(b=>b.status==='booked').length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+  $('rosterCount').textContent=E.ROSTER.length+' fighters';
+  $('roster').innerHTML=E.ROSTER.map(base=>{const a=f(base.id),up=C.upcoming(save,a.id)[0],completed=save.bookings.find(b=>b.fighterId===a.id&&b.week===save.week&&b.status==='completed');
+    return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a)+'<div class="record">'+record(a.id)+'</div><div class="status-line">'+readiness(a.id)+'</div><div class="muted">'+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted">Training: '+C.points(save,a.id)+' pts</div></button>';
   }).join('');
-  $('roster').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.fighter;renderHall(); $('roster').querySelector('[data-fighter="'+selected+'"]').focus();}));
-  $('selected').innerHTML='<p class="eyebrow">YOUR CONTENDER</p>'+detail(fighter(selected));
-  $('opponentDetail').innerHTML=detail(OPPONENTS.find(f=>f.id===$('opponent').value)||OPPONENTS[0]);
-  $('trainingBalance').textContent=points(selected)+' points available';
-  const f=fighter(selected);
-  $('train').innerHTML='<p><strong>'+f.name+'</strong> · 1 point per attribute increase</p><div class="train-grid">'+Object.entries(f.attrs).map(([k,v])=>'<button data-train="'+k+'" '+(!points(f.id)||v>=RULES.trainingCap?'disabled':'')+'>'+ATTRS[k]+'<strong>'+v+' → '+Math.min(99,v+1)+'</strong> +1</button>').join('')+'</div>';
-  $('train').innerHTML+='<h2 class="tech-heading">Technique development</h2><p class="muted">Unlock new abilities or improve mastery using the same training points. Each stage changes match behavior.</p>'+TECHNIQUES[f.loadout].map(t=>{const n=level(f,t),next=nextTechnique(f,t);return '<div class="selection tech-card"><strong>'+t.name+'</strong> · '+LEVELS[n]+'<p class="muted">'+t.family+' · '+t.desc+'</p><button data-tech="'+t.id+'" '+(!next.allowed||points(f.id)<next.cost?'disabled':'')+'>'+ (next.allowed?next.reason+' · '+next.cost+' points':next.reason)+'</button></div>';}).join('');
-  $('train').querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>{const f=fighter(selected),t=TECHNIQUES[f.loadout].find(t=>t.id===b.dataset.tech),next=nextTechnique(f,t);if(!next.allowed||points(f.id)<next.cost)return;save.training[selected]=points(selected)-next.cost;save.techniques??={};save.techniques[selected]??={};save.techniques[selected][t.id]=level(f,t)+1;persist();renderHall();const nextButton=$('train').querySelector('[data-tech="'+t.id+'"]');if(nextButton&&!nextButton.disabled)nextButton.focus();else $('start').focus();}));
-  $('train').querySelectorAll('[data-train]').forEach(b=>b.addEventListener('click',()=>{
-    const k=b.dataset.train;if(points(selected)<1||fighter(selected).attrs[k]>=99)return;
-    save.training[selected]=points(selected)-1;save.upgrades[selected]??={};save.upgrades[selected][k]=(save.upgrades[selected][k]||0)+1;persist();renderHall();
-    const next=$('train').querySelector('[data-train="'+k+'"]');if(!next.disabled)next.focus();else $('start').focus();
-  }));
-  $('history').innerHTML=save.history.length?save.history.slice(0,8).map(h=>'<div class="history-row"><strong class="'+h.outcome+'">'+h.outcome.toUpperCase()+'</strong><span>'+h.fighter+' vs '+h.opponent+'</span><span class="muted">'+h.reason+'</span></div>').join(''):'<p class="muted">No exhibitions yet.</p>';
+  $('roster').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+  renderCalendar();renderProfile();
+  $('rivals').innerHTML=E.OPPONENTS.map(base=>{const a=f(base.id);return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a)+'<div class="record">'+record(a.id)+'</div><div class="muted">'+readiness(a.id)+'</div></button>';}).join('');
+  $('rivals').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+  show(view);
 }
+function renderCalendar(){
+  const offers=C.offers(save);
+  $('calendar').innerHTML=Array.from({length:C.RULES.horizon},(_,i)=>save.week+i).map(w=>'<section class="calendar-week"><h3>Week '+w+(w===save.week?' · Current':'')+'</h3>'+offers.filter(o=>o.week===w).map(o=>{
+    const rival=f(o.opponentId),b=o.booking;
+    let controls;
+    if(b){
+      controls='<p><strong>'+esc(f(b.fighterId).name)+'</strong> · '+(b.status==='completed'?b.outcome.toUpperCase():b.status==='missed'?'Missed (recovery)':'Booked')+'</p>';
+      if(b.status==='booked')controls+='<div class="booking-actions">'+(w===save.week?'<button class="primary" data-play="'+b.id+'">Watch match</button><button data-sim="'+b.id+'">Simulate</button>':'')+'<button data-cancel="'+b.id+'">Cancel</button></div>';
+    }else{
+      const eligible=E.ROSTER.filter(a=>!C.eligibility(save,a.id,o));
+      controls=eligible.length?'<label for="choose-'+o.id+'">Choose fighter</label><select id="choose-'+o.id+'">'+eligible.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+E.overall(f(a.id))+' OVR</option>').join('')+'</select><button class="primary" data-book="'+o.id+'">Book match</button>':'<p class="muted">No eligible fighters or opponent unavailable.</p>';
+    }
+    return '<article class="opportunity"><div class="muted">'+o.venue+'</div>'+top(rival)+'<div class="record">'+record(rival.id)+'</div>'+controls+'</article>';
+  }).join('')+'</section>').join('');
+  $('calendar').querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>action(()=>C.book(save,$('choose-'+b.dataset.book).value,b.dataset.book)));
+  $('calendar').querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>action(()=>C.cancel(save,b.dataset.cancel)));
+  $('calendar').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startMatch(b.dataset.play,false));
+  $('calendar').querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>startMatch(b.dataset.sim,true));
+}
+function renderProfile(){
+  const a=f(selected),own=E.ROSTER.some(x=>x.id===selected),c=E.CLASSES[a.loadout];
+  $('profileSelect').innerHTML='<optgroup label="School">'+E.ROSTER.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</optgroup><optgroup label="Opponents">'+E.OPPONENTS.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</optgroup>';
+  $('profileSelect').value=selected;
+  $('profile').innerHTML='<div class="selection">'+top(a)+'<p>Age '+a.age+' · '+a.region+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Record</span><strong>'+record(a.id)+'</strong></div><div><span>Potential (estimate)</span><strong>'+Math.max(a.potential,E.overall(a))+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div><div><span>Readiness</span><strong>'+readiness(a.id)+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.TECHNIQUES[a.loadout].map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
+  $('development').hidden=!own;$('trainingBalance').textContent=C.points(save,a.id)+' points';
+  $('train').innerHTML='<p>Win: +2 points. Draw/loss: +1. Attributes and disciplines cost 1 point per upgrade.</p><h3>Attributes</h3><div class="train-grid">'+Object.entries(a.attrs).map(([k,v])=>trainButton('attribute',k,E.ATTRS[k],v,Math.min(99,v+1),1)).join('')+'</div><h3>Disciplines</h3><div class="train-grid">'+Object.entries(a.skills).map(([k,v])=>trainButton('skill',k,E.DISCIPLINES[k],v,Math.min(99,v+(E.has(a,'prodigy')?2:1)),1)).join('')+'</div><h3>Techniques</h3>'+E.TECHNIQUES[a.loadout].map(t=>{const next=E.nextTechnique(a,t);return '<div class="selection tech-card"><strong>'+t.name+' · '+E.LEVELS[E.level(a,t)]+'</strong><p>'+t.desc+'</p><button data-kind="technique" data-key="'+t.id+'" '+(!next.allowed||C.points(save,a.id)<next.cost?'disabled':'')+'>'+esc(next.allowed?next.reason+' · '+next.cost+' pts':next.reason)+'</button></div>';}).join('');
+  $('train').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>action(()=>C.train(save,selected,b.dataset.kind,b.dataset.key)));
+  const rows=save.history.filter(h=>h.fighterId===a.id||h.opponentId===a.id);
+  $('history').innerHTML=rows.length?rows.map(h=>{const ownSide=h.fighterId===a.id, result=ownSide?h.outcome:h.outcome==='win'?'loss':h.outcome==='loss'?'win':'draw';return '<div class="history-row"><strong class="'+result+'">'+result.toUpperCase()+'</strong><span>'+esc(ownSide?h.opponent:h.fighter)+' · '+esc(h.reason)+'</span><span class="muted">'+(h.week===null?'Legacy exhibition':'Week '+h.week)+'</span></div>';}).join(''):'<p class="muted">No recorded matches.</p>';
+  const missed=save.bookings.filter(b=>b.status==='missed'&&(b.fighterId===a.id||b.opponentId===a.id));
+  if(missed.length)$('history').innerHTML+='<h3>Missed bookings</h3>'+missed.map(b=>'<p class="muted">Week '+b.week+' · '+esc(f(b.fighterId===a.id?b.opponentId:b.fighterId).name)+' · Recovery conflict (no record change)</p>').join('');
+}
+function trainButton(kind,k,name,v,next,cost){return '<button data-kind="'+kind+'" data-key="'+k+'" '+(v>=99||C.points(save,selected)<cost?'disabled':'')+'>'+name+'<strong>'+v+' → '+next+'</strong></button>';}
 function renderMeters(){
-  $('turnCount').textContent='EXCHANGE '+match.turn+' / '+RULES.maxTurns;
-  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter)+['condition','stamina','momentum'].map(k=>'<div class="meter-label"><span>'+k[0].toUpperCase()+k.slice(1)+'</span><strong>'+Math.round(s[k])+' / 100</strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+s.fighter.name+' '+k+'" aria-valuenow="'+Math.round(s[k])+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+s[k]+'%"></i></div>').join('')+'</div>').join('');
+  $('turnCount').textContent='EXCHANGE '+match.turn+' / '+E.RULES.maxTurns;
+  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter)+['condition','stamina','momentum'].map(k=>'<div class="meter-label"><span>'+k[0].toUpperCase()+k.slice(1)+'</span><strong>'+Math.round(s[k])+' / 100</strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuenow="'+Math.round(s[k])+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+s[k]+'%"></i></div>').join('')+'</div>').join('');
 }
 function appendEvent(e){
-  const div=document.createElement('div');div.className='event';
-  const heading=document.createElement('b');heading.textContent='EXCHANGE '+String(e.turn).padStart(2,'0');div.append(heading);
-  for(const line of e.lines){const p=document.createElement('p');p.textContent=line;div.append(p);}
-  $('feed').append(div);$('feed').scrollTop=$('feed').scrollHeight;
+  const div=document.createElement('div');div.className='event';const heading=document.createElement('b');heading.textContent='EXCHANGE '+String(e.turn).padStart(2,'0');div.append(heading);
+  for(const line of e.lines){const p=document.createElement('p');p.textContent=line;div.append(p);}$('feed').append(div);$('feed').scrollTop=$('feed').scrollHeight;
 }
-function tick(){
-  if(!match||match.done||paused)return;
-  appendEvent(step(match));renderMeters();
-  if(match.done)finishMatch();else schedule();
-}
-function schedule(){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick, speed===1?2200:550);}
-function startMatch(){
-  clearTimeout(timer);paused=false;speed=1;match=createMatch(fighter(selected),OPPONENTS.find(f=>f.id===$('opponent').value));
+function tick(){if(!match||match.done||paused)return;appendEvent(E.step(match));renderMeters();if(match.done)finishMatch();else schedule();}
+function schedule(){clearTimeout(timer);if(!paused&&!match.done)timer=setTimeout(tick,speed===1?2200:550);}
+function startMatch(id,instant){
+  if(match&&!match.done)return;
+  try{match=E.createMatch(...C.matchup(save,id));}catch(err){notice(err.message);return;}
+  bookingId=id;clearTimeout(timer);paused=false;speed=1;
   $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';$('speed').textContent='Speed: 1×';
-  $('matchTitle').textContent=match.sides[0].fighter.name+' vs '+match.sides[1].fighter.name;
-  $('feed').textContent='The exhibition begins. Both competitors are ready.';
-  renderMeters();window.scrollTo(0,0);schedule();
+  $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
+  $('feed').textContent='The non-lethal exhibition begins.';renderMeters();window.scrollTo(0,0);
+  if(instant)skip();else schedule();
 }
+function skip(){if(!match||match.done)return;clearTimeout(timer);while(!match.done)appendEvent(E.step(match));renderMeters();finishMatch();}
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
-  const [a,b]=match.sides;const id=a.fighter.id;const outcome=match.winner===null?'draw':match.winner===0?'win':'loss';
-  const earned=outcome==='win'?2:1;
-  save.records[id]=record(id);save.records[id][outcome]++;
-  save.training[id]=points(id)+earned;
-  save.history.unshift({fighter:a.fighter.name,opponent:b.fighter.name,outcome,reason:match.reason});save.history=save.history.slice(0,40);persist();
-  const title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
+  const {outcome,earned}=C.complete(save,bookingId,match);persist();
+  const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
   const rows=[['Successful challenges','landed'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+match.reason.toUpperCase()+'</p><h2 class="result-title">'+title+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' training point'+(earned===1?'':'s')+'</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+a.fighter.name+'</th><th scope="col">'+b.fighter.name+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'</tbody></table><h2>What stood out</h2><ul>'+factors(match).map(f=>'<li>'+f+'</li>').join('')+'</ul><p class="muted">At the time limit, condition remaining + 0.35 × pressure applied + 0.4 × successful challenges determines the decision (within 2 points is a draw).</p><div class="result-actions"><button id="back">Return to roster</button><button id="rematch" class="primary">Rematch →</button></div>';
-  $('result').hidden=false;$('back').onclick=()=>{$('arena').hidden=true;$('hall').hidden=false;renderHall();window.scrollTo(0,0);$('start').focus();};$('rematch').onclick=startMatch;
-  $('result').focus();
+  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(match.reason.toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' training points</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="muted">Time limit score: condition + 0.35 × pressure + 0.4 × successful challenges. Difference below 2 is a draw.</p><button id="back" class="primary">Return to calendar</button>';
+  $('result').hidden=false;$('back').onclick=()=>{match=null;$('arena').hidden=true;$('hall').hidden=false;view='calendarView';renderHall();window.scrollTo(0,0);};$('result').focus();
 }
-$('opponent').innerHTML=OPPONENTS.map(f=>'<option value="'+f.id+'">'+f.name+' · '+CLASSES[f.loadout].name+' · '+overall(f)+' OVR</option>').join('');
-$('opponent').addEventListener('change',()=>{$('opponentDetail').innerHTML=detail(OPPONENTS.find(f=>f.id===$('opponent').value));});
-$('start').onclick=startMatch;
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();show(b.dataset.view);});
+$('profileSelect').onchange=()=>openProfile($('profileSelect').value);
+$('advance').onclick=()=>action(()=>{C.advance(save);view='calendarView';});
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{speed=speed===1?4:1;$('speed').textContent='Speed: '+speed+'×';if(!paused)schedule();};
-$('skip').onclick=()=>{clearTimeout(timer);while(!match.done)appendEvent(step(match));renderMeters();finishMatch();};
-renderHall();if(!canSave)$('saveStatus').textContent='Browser storage unavailable; progress lasts for this session.';
-
+$('skip').onclick=skip;
+renderHall();persist();
+if(save.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
 })();
