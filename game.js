@@ -4,7 +4,9 @@
 const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,$=id=>document.getElementById(id);
 let save=null,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='homeView';
 let worldView=V.start(),marketView=S.start();
-let training=T.start();
+const LOOK_KEY='bronze-banner-upgrade-look';
+const freshTraining=()=>{let look;try{look=localStorage.getItem(LOOK_KEY);}catch{}return {...T.start(),...(Object.hasOwn(T.LOOKS,look||'')?{look}:{})};};
+let training=freshTraining();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
 let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
 try{if(C.saved(localStorage))save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
@@ -50,7 +52,7 @@ const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.figh
 function show(name){
   view=name;const part=PART_OF[view];
   for(const id of VIEWS)$(id).hidden=id!==view;
-  document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());
+  document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());document.body.classList.toggle('on-upgrades',onFighter()&&view==='trainingView');
   document.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===part));
   const pages=[...document.querySelectorAll('[data-in]')];
   pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===view);});
@@ -67,12 +69,14 @@ function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter())return;
   const a=f(selected),own=C.inSchool(save,selected);
   $('fighterBack').textContent='← '+({homeView:'School',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',marketView:'Recruit',worldView:'World',mapView:'Map',calendarView:'Schedule',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
-  $('fighterCard').innerHTML=top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>';
+  const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
+  strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
+  $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+'</div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>';
   $('fighterTabs').hidden=!own;
   $('fighterTabs').innerHTML=own?'<button data-tab="profile" aria-pressed="'+(view==='profileView')+'">Profile</button>'+T.tabs(a,view==='trainingView'?training.tab:null):'';
   $('fighterTabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
     const tab=b.dataset.tab;notice();
-    if(tab==='profile')openProfile(selected);else{training.tab=tab;openTraining(selected);}
+    if(tab==='profile')openProfile(selected);else openTraining(selected);
     $('fighterTabs').querySelector('[data-tab='+tab+']').focus({preventScroll:true});
   });
 }
@@ -287,7 +291,7 @@ function renderMembership(a,own){
 // Opens a career on the screen as if the game had just been loaded.
 function enter(s){
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
-  mapView=R.start(save);worldView=V.start();marketView=S.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
+  mapView=R.start(save);worldView=V.start();marketView=S.start();training=freshTraining();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
   home={place:null,open:false};cameFrom='rosterView';releasing=false;warnedWeek=null;match=null;view='homeView';$('signs').dataset.levels='';
   $('start').hidden=true;$('start').replaceChildren();$('careers').replaceChildren();$('hall').hidden=false;renderHall();persist();notice();window.scrollTo(0,0);
 }
@@ -335,11 +339,13 @@ function renderTraining(){
   const set=(change,focus)=>{Object.assign(training,change);renderTraining();box.querySelector(focus)?.focus({preventScroll:true});};
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   // The details panel sits over the bottom of the map, so keep the tapped node above it.
-  const reveal=()=>{const node=box.querySelector('.picked'),panel=box.querySelector('.node-panel');if(node&&panel&&innerWidth<900){const hidden=node.getBoundingClientRect().bottom+12-panel.getBoundingClientRect().top;if(hidden>0)window.scrollBy(0,hidden);}};
+  const reveal=()=>{const node=box.querySelector('.up-board [aria-pressed=true]'),panel=box.querySelector('.up-panel');if(node&&panel&&innerWidth<900){const hidden=node.getBoundingClientRect().bottom+12-panel.getBoundingClientRect().top;if(hidden>0)window.scrollBy(0,hidden);}};
   const act=(fn,focus)=>{action(fn);box.querySelector(focus)?.focus({preventScroll:true});};
   on('[data-open]',b=>{notice();openTraining(b.dataset.open||null);});
-  on('[data-node]',b=>{const node=b.dataset.node;set({node:training.node===node?null:node},'[data-node="'+node+'"]');reveal();});
-  on('[data-close]',()=>{const node=training.node;set({node:null},'[data-node="'+node+'"]');});
+  on('[data-node]',b=>{const node=b.dataset.node;set({node},'[data-node="'+node+'"]');reveal();});
+  on('[data-branch]',b=>set({branch:b.dataset.branch,node:null},'[data-branch='+b.dataset.branch+']'));
+  on('[data-look]',b=>{try{localStorage.setItem(LOOK_KEY,b.dataset.look);}catch{}set({look:b.dataset.look},'[data-look='+b.dataset.look+']');});
+  box.querySelectorAll('.up-all').forEach(d=>d.ontoggle=()=>{training.all=d.open;});
   on('[data-train]',b=>act(()=>C.train(save,training.fighter,...b.dataset.train.split(':')),'[data-train="'+b.dataset.train+'"]'));
   on('[data-goal]',b=>act(()=>C.setGoal(save,training.fighter,b.dataset.goal||null),'[data-goal]'));
   on('[data-train-goal]',b=>act(()=>C.trainGoal(save,b.dataset.trainGoal),'[data-train-goal="'+b.dataset.trainGoal+'"]'));

@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'rosterView');await page.locator('#roster [data-profile=cassian]').click();
  assert.equal(await page.locator('#history .history-row').count(),1);
  const before=(await page.locator('#profile').textContent()).match(/Speed\s*(\d+)/)[1];
- await page.locator('[data-tab=attributes]').click();
+ await page.locator('[data-tab=upgrades]').click();await page.locator('[data-branch=body]').click();await page.locator('[data-node="attribute:speed"]').click();
  await page.locator('[data-train="attribute:speed"]').click();
  await page.reload();await openView(page,'rosterView');
  await page.locator('#roster [data-profile=cassian]').click();
