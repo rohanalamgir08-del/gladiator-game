@@ -29,15 +29,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'rosterView');assert(await page.locator('.fighter-card').count()>=5);await shot('n-roster');await page.locator('.fighter-card').first().click();assert.match(await text('#career'),/Entered the arena at/);await shot('n-profile');
  await page.reload();assert.equal((await save()).school.id,'own');
  // Another career puts this one aside.
- await openView(page,'schoolView');assert.match(await text('#school .aim'),/Reputation 12 of 40/);await page.locator('#newCareer').click();await page.locator('[data-cancel]').waitFor();await page.locator('[data-cancel]').click();assert.equal((await save()).school.id,'own');
- await openView(page,'schoolView');await page.locator('#newCareer').click();await page.locator('.tile').first().waitFor();await page.locator('.tile').nth(9).click();const name=await text('.chosen h2');await page.locator('.chosen [data-begin]').click();
+ await openView(page,'schoolView');assert.match(await text('#school .aim'),/Reputation 12 of 40/);await openView(page,'careersView');await page.locator('#newCareer').click();await page.locator('[data-cancel]').waitFor();await page.locator('[data-cancel]').click();assert.equal((await save()).school.id,'own');
+ await openView(page,'careersView');await page.locator('#newCareer').click();await page.locator('.tile').first().waitFor();await page.locator('.tile').nth(9).click();const name=await text('.chosen h2');await page.locator('.chosen [data-begin]').click();
  await page.locator('#hall').waitFor();const second=await save();assert.equal(second.school.name,name);assert.match(second.school.id,/^s-/);
- await openView(page,'schoolView');await page.locator('.career-row').waitFor();assert.match(await text('.career-row'),/Pit & <b>Sons[^]*Year 300, week 1/);await page.locator('#careers').evaluate(e=>e.scrollIntoView());await shot('n-careers');await fits('with two careers');
+ await openView(page,'careersView');await page.locator('.career-row:has([data-shelf-file])').waitFor();assert.match(await text('.career-row:has([data-shelf-file])'),/Pit & <b>Sons[^]*Year 300, week 1/);await page.locator('#careers').evaluate(e=>e.scrollIntoView());await shot('n-careers');await fits('with two careers');
  // Back to the first, exactly as it was, and the other waits in its place.
  await page.locator('[data-continue]').click();await page.waitForFunction(()=>document.querySelector('#yearLine').textContent.includes('Sons'));assert.deepEqual(await save(),own);
- await openView(page,'schoolView');await page.locator('.career-row').waitFor();assert.equal(await page.locator('.career-row').count(),1);assert((await text('.career-row')).includes(name));
- await page.locator('[data-delete]').click();await page.locator('[data-keep-career]').click();assert.equal(await page.locator('.career-row').count(),1);
- await page.locator('[data-delete][aria-label]').click();await page.locator('[data-delete].primary').click();await page.waitForFunction(()=>!document.querySelector('.career-row'));
+ await openView(page,'careersView');await page.locator('.career-row:has([data-shelf-file])').waitFor();assert.equal(await page.locator('.career-row:has([data-shelf-file])').count(),1);assert((await text('.career-row:has([data-shelf-file])')).includes(name));
+ await page.locator('[data-delete]').click();await page.locator('[data-keep-career]').click();await page.locator('.career-row:has([data-shelf-file])').waitFor();assert.equal(await page.locator('.career-row:has([data-shelf-file])').count(),1);
+ await page.locator('[data-delete][aria-label]').click();await page.locator('[data-delete].primary').click();await page.waitForFunction(()=>!document.querySelector('[data-delete]'));
  assert.deepEqual(errors,[]);
  console.log('Browser start passed: years before, select screen, emblems, stars, notable fighters, own school, takeover, reload, two careers, switching, deleting, sizes.');
  }finally{await browser.close();}

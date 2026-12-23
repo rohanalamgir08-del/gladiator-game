@@ -243,6 +243,14 @@
     }
     const v1=storage.getItem(LEGACY);return v1?upgradeV3(upgradeV2(upgradeV1(JSON.parse(v1)))):fresh();
   }
+  // Opens a career from its text alone, whatever version of the game wrote it.
+  const KEYS=[LEGACY,SAVE_V2,SAVE_V3,SAVE_V4,SAVE];
+  function open(text){
+    const version=JSON.parse(text)?.version;
+    if(version>KEYS.length)throw Error('This career comes from a newer version of the game. Reload the page to update the game, then try again.');
+    check(Number.isInteger(version)&&version>0);
+    return load({getItem:k=>k===KEYS[version-1]?text:null});
+  }
   function checkWorld(s){
     check(Number.isInteger(s.seed)&&isObject(s.schools)&&isObject(s.school.season)&&['regions','years','news','digest'].every(k=>Array.isArray(s[k])));
     check(everyone(s).every(f=>f.schoolId===null||W.school(s,f.schoolId)));
@@ -262,6 +270,9 @@
   const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos'];
   const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
+
+  // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).
+  const backupDue=s=>!!s.backup&&s.week-s.backup.from>=P.YEAR_WEEKS;
 
   /* ---- Joining and leaving ---- */
   // Put a new person into the world. They start unattached; use join to bring them into the school.
@@ -672,5 +683,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
