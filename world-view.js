@@ -24,7 +24,12 @@
     const text=n.ids.reduce((t,id)=>s.fighters[id]?t.replace(esc(s.fighters[id].name),()=>person(s,id)):t,esc(n.text));
     return '<li'+(n.own?' class="own"':'')+'><span class="muted">'+when(n.week)+'</span><br>'+text+'</li>';
   }
-  const news=s=>s.news.length?'<ul class="news">'+s.news.map(n=>newsLine(s,n)).join('')+'</ul>':'<p class="muted">Nothing to report yet.</p>';
+  // Everybody at the top of the overall scale, the player's own included.
+  function greatest(s){
+    const list=Object.values(s.fighters).filter(f=>f.status==='active'&&W.isGreat(f)).sort((a,b)=>E.overall(b)-E.overall(a));
+    return '<h3>The greatest alive</h3><p class="muted">'+(list.length?'Fighters at '+W.RULES.great.at+' overall or more.':'Nobody has reached '+W.RULES.great.at+' overall.')+'</p>'+list.map(f=>row(s,f)).join('')+'<h3>Latest news</h3>';
+  }
+  const news=s=>greatest(s)+(s.news.length?'<ul class="news">'+s.news.map(n=>newsLine(s,n)).join('')+'</ul>':'<p class="muted">Nothing to report yet.</p>');
   const average=list=>list.length?Math.round(list.reduce((a,f)=>a+E.overall(f),0)/list.length):'–';
   function schools(s){
     return s.regions.map(r=>{
