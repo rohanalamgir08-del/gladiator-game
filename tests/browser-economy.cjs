@@ -22,7 +22,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView.enter(page,'1-0','cassian');await shot('calendar');await page.locator('#mapPanel [data-sim="1-0"]').click();
  assert.match(await page.locator('#result').textContent(),/dn prize/);await page.locator('#back').click();
  // Play on to the end of the year: a warning, then unrenewed contracts end.
- for(let w=1;w<24;w++)await page.locator('#advance').click();
+ // The new fighter or the school may have a place in a tournament or the Schools Cup: those matches come first.
+ const due=async()=>{
+   if(!await page.locator('#advance').isDisabled())return;
+   await open('cupView');if(await page.locator('[data-cup-send]').count())await page.locator('[data-cup-send]').click();
+   if(await page.locator('[data-cup-finish]').count())await page.locator('[data-cup-finish]').click();
+   for(await open('calendarView');await page.locator('#calendar [data-sim]').count();await open('calendarView')){await page.locator('#calendar [data-sim]').first().click();await page.locator('#back').click();}
+ };
+ for(let w=1;w<24;w++){await due();await page.locator('#advance').click();}
+ await due();
  assert.equal(await page.locator('#weekTitle').textContent(),'Week 24');await open('rosterView');assert((await page.locator('#digest').textContent()).includes('Contracts ending'));await shot('digest');
  await page.locator('#advance').click();assert.match(await notice(),/The year ends this week/);assert.equal(await page.locator('#weekTitle').textContent(),'Week 24');
  await page.locator('#school [data-profile=maro]').click();await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('renewal');
