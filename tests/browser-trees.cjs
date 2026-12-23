@@ -43,9 +43,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    if(width!==390)await shot('training-'+width);
  }
  await page.setViewportSize({width:390,height:844});
- await openView(page,'calendarView');const id=await page.locator('[data-book]').first().getAttribute('data-book');
- await page.locator('#choose-'+id).selectOption('tavia');await page.locator('[data-book="'+id+'"]').click();
- await page.locator('[data-play="'+id+'"]').click();await page.locator('[data-go]').click();await page.locator('#speed').click();
+ const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).find(o=>o.week===s.week&&!Career.eligibility(s,'tavia',o)).id;});
+ await openView.enter(page,id,'tavia');
+ await page.locator('#mapPanel .event [data-play="'+id+'"]').click();await page.locator('[data-go]').click();await page.locator('#speed').click();
  await page.waitForFunction(()=>document.querySelectorAll('#feed .say').length>=12,null,{timeout:20000});
  await page.locator('#pause').click();await shot('live');
  await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});

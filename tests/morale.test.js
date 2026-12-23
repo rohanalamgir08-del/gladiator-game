@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Mood=require('../morale'),D=require('../dilemmas'),C=require('../career'),S=require('../school-view'),V=require('../world-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Mood=require('../morale'),D=require('../dilemmas'),Ring=require('../circuits'),C=require('../career'),S=require('../school-view'),V=require('../world-view');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const plain=f=>{f.traits=[];f.hiddenTraits=[];return f;};
@@ -45,7 +45,7 @@ test('repeat meetings build grudges, which draw bigger crowds',()=>{
   const s=fresh(),id=C.offers(s)[0].opponentId,f=s.fighters.cassian,level=m=>{met(s,'cassian',id,m);return P.grudge(f,id);};
   assert.deepEqual([[1,0,0],[2,0,0],[2,1,0],[5,0,0],[3,2,0]].map(level),[0,1,2,1,3]);
   const crowd=n=>M.crowd(s,f,s.fighters[id],n);assert(crowd(1)>crowd(0)&&crowd(3)>crowd(1));
-  met(s,'cassian',id,[1,1,0]);C.book(s,'cassian','1-0');const expected=crowd(1),r=play(s,'1-0',0);assert.equal(r.heat,1);assert.equal(r.grew,2);assert.equal(r.income.crowd,expected);
+  met(s,'cassian',id,[1,1,0]);C.book(s,'cassian','1-0');const expected=M.crowd(s,f,s.fighters[id],1,Ring.LEVELS[0].crowd),r=play(s,'1-0',0);assert.equal(r.heat,1);assert.equal(r.grew,2);assert.equal(r.income.crowd,expected);
   assert(s.news.some(n=>n.own&&/bitter rivals/.test(n.text)));assert(V.career(s,C.fighter(s,'cassian')).includes('Bitter rivals'));
 });
 test('old opponents come back to the calendar more often than chance',()=>{

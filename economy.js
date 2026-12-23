@@ -169,9 +169,10 @@
   const prize=(opponent,result='win')=>Math.round(clamp(18+(opponent.rating-START_RATING)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
   // Famous fighters fill the seats, happy supporters pay more, and a grudge (level 1 to 3) draws a bigger crowd.
   const GRUDGE_CROWD=.25;
-  const crowd=(s,f,opponent,heat=0)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*(.5+s.school.fans/100)*(1+(level(s,'arena')-1)*.2)*(1+heat*GRUDGE_CROWD));
-  function matchIncome(s,f,opponent,result,heat=0){
-    const income={prize:prize(opponent,result),crowd:crowd(s,f,opponent,heat)};
+  const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*draw*(.5+s.school.fans/100)*(1+(level(s,'arena')-1)*.2)*(1+heat*GRUDGE_CROWD));
+  // won and draw come from the event: the prize money, and how much its arena multiplies the crowd.
+  function matchIncome(s,f,opponent,result,heat=0,won=prize(opponent,result),draw=1){
+    const income={prize:won,crowd:crowd(s,f,opponent,heat,draw)};
     pay(s,'prizes',income.prize);pay(s,'crowd',income.crowd);
     // Winning over the last doubters is hard, and spoiled supporters take defeats badly.
     const fans=s.school.fans;

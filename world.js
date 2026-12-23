@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring){
   'use strict';
   const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,coaching:10,playerFloor:4,prospects:7};
   const {clamp}=P;
@@ -57,7 +57,7 @@
     s.fighters[id]=P.normalize({id,name:newName(s,region),loadout,attrs,traits:shuffle(s,Object.keys(E.TRAITS)).slice(0,2),
       techniques:Object.fromEntries(E.TECHNIQUES[loadout].map(t=>[t.id,t===primary||t===second?1:0])),
       age,birthWeek:between(s,1,P.YEAR_WEEKS),region:home.region,potential,popularity:between(s,1,8),readyWeek:s.week,
-      rating:M.START_RATING,hiddenTraits:hiddenTraits(s),freeSince:s.week});
+      rating:M.START_RATING,hiddenTraits:hiddenTraits(s),freeSince:s.week,circuit:0});
     if(home.id)sign(s,s.fighters[id],home,between(s,2,3));
     return s.fighters[id];
   }
@@ -139,10 +139,11 @@
     const met=a.met[b.id];
     if(P.isRivalry(met)&&P.meetings(a,b.id)>=5)news(s,a.name+' and '+b.name+' meet again. Their rivalry stands at '+met[0]+'–'+met[1]+(met[2]?' with '+met[2]+' drawn':'')+'.',ids,own);
   }
-  // Rivals fight each other. The player's fighters only fight when booked, and anyone on a
-  // coming calendar offer rests, so an offered opponent is not lost to recovery.
+  // Rivals fight each other. The player's fighters only fight when booked. Opponents with a booking
+  // rest, and so do those in events so close that recovery from a match now could rule them out.
+  const LONGEST_RECOVERY=3;
   function matchDay(s){
-    const held=new Set([...s.offers.filter(o=>o.week>s.week),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId));
+    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId));
     const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&f.readyWeek<=s.week&&random(s)<RULES.matchChance));
     const ratings=new Map(free.map(f=>[f.id,E.overall(f)]));
     while(free.length>1){
@@ -265,6 +266,7 @@
       if(random(s)<(home?.level||0)*.04)f.xp+=RULES.coaching;
       spend(s,f);
     }
+    for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);
     s.week++;
     if(P.weekOfYear(s.week)===1)closeYear(s,P.yearOf(s.week-1));
     birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);

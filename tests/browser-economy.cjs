@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await open('schoolView');await shot('school',true);await page.locator('[data-upgrade=training]').click();assert.match(await notice(),/level 2/);
  assert((await page.locator('#school').innerText()).includes('Facility upgrades'));
  // A match pays a prize and a crowd.
- await open('calendarView');await shot('calendar');await page.locator('[data-book="1-0"]').click();await page.locator('[data-sim="1-0"]').click();
+ await openView.enter(page,'1-0','cassian');await shot('calendar');await page.locator('#mapPanel [data-sim="1-0"]').click();
  assert.match(await page.locator('#result').innerText(),/dn prize/);await page.locator('#back').click();
  // Play on to the end of the year: a warning, then unrenewed contracts end.
  for(let w=1;w<24;w++)await page.locator('#advance').click();

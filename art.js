@@ -368,5 +368,6 @@ function portraitURL(f){
   if(!portraits.has(key))portraits.set(key,portrait(F).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
-return {portraitURL,school,arena,look};
+// kit: the drawing tools, for map-art.js.
+return {portraitURL,school,arena,look,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken}};
 })();
