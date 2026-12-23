@@ -23,6 +23,12 @@ test('stars cost far more than prospects and want a respected school',()=>{
   assert(M.wage(s.fighters[star])>M.wage(s.fighters[prospect])*8);assert.match(C.terms(s,star,1).error,/reputation/);
   s.school.reputation=90;s.school.money=5000;assert.equal(C.terms(s,star,1).error,'');assert(C.terms(s,star,1).fee>C.terms(s,prospect,1).fee*3);
 });
+test('the free agents who want to join are those the school’s name is good enough for, whatever it can pay',()=>{
+  const s=fresh(),beginner=agent(s,60),star=agent(s,86),ids=()=>C.willing(s).map(f=>f.id);
+  assert(ids().includes(beginner)&&!ids().includes(star));assert(C.willing(s).every(f=>!/reputation/.test(C.terms(s,f.id,1).error)));
+  s.school.money=0;assert(ids().includes(beginner));s.school.reputation=100;assert(ids().includes(star));assert.equal(ids().length,C.market(s).length);
+  C.sign(Object.assign(s,{school:{...s.school,money:9000}}),beginner,1);assert(!ids().includes(beginner));
+});
 test('the wage limit, an empty purse and a full school each block a signing',()=>{
   const s=fresh(),id=agent(s,68);s.fighters.cassian.contract.wage=110;assert.throws(()=>C.sign(s,id,1),/wage limit/);
   const t=fresh(),other=agent(t,68);t.school.money=100;assert.throws(()=>C.sign(t,other,1),/Not enough budget/);assert.equal(t.school.money,100);
@@ -114,7 +120,7 @@ test('version 4 saves keep the career and gain contracts, money and rankings',()
 });
 test('school, market and contract panels render for everybody',()=>{
   const s=fresh();s.school.money=-20;toWeek(s,13);const bad=html=>/undefined|NaN|null/.test(html);
-  assert(!bad(S.school(s)));for(const group of ['all','prospects','proven','possible'])for(const sort of ['overall','potential','wage','young'])assert(!bad(S.market(s,{...S.start(),group,sort})));
+  assert(!bad(S.school(s)));for(const group of ['all','willing','prospects','proven','possible'])for(const sort of ['overall','potential','wage','young'])assert(!bad(S.market(s,{...S.start(),group,sort})));
   for(const f of Object.values(s.fighters))assert(!bad(S.contract(s,f)+S.stars(s,f)),f.name);
 });
 // A simple but sensible manager. Checks that the numbers allow a living without making it automatic.

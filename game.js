@@ -98,7 +98,7 @@ function renderHome(){
   on('[data-place]',b=>lookInto({place:b.dataset.place,open:true}));
   on('[data-week]',()=>lookInto({place:null,open:true}));
   on('[data-profile]',b=>openProfile(b.dataset.profile));
-  on('[data-to]',b=>{notice();visit(b.dataset.to);});
+  on('[data-to]',b=>{notice();if(b.dataset.group)marketView={...S.start(),group:b.dataset.group};visit(b.dataset.to);});
   on('[data-match]',b=>startMatch(b.dataset.match,false));
   on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
   wireTitles(box);

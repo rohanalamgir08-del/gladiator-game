@@ -68,7 +68,7 @@
   }
 
   /* ---- Market ---- */
-  const GROUPS={all:['Everyone',()=>true],prospects:['Prospects (21 or younger)',f=>f.age<=21],proven:['Proven (75 or better)',f=>E.overall(f)>=75],possible:['Can sign now',(f,s)=>[1,2,3].some(n=>!C.terms(s,f.id,n).error)]};
+  const GROUPS={all:['Everyone',()=>true],willing:['Want to join you',(f,s)=>!M.refusal(f,s.school)],prospects:['Prospects (21 or younger)',f=>f.age<=21],proven:['Proven (75 or better)',f=>E.overall(f)>=75],possible:['Can sign now',(f,s)=>[1,2,3].some(n=>!C.terms(s,f.id,n).error)]};
   const middle=(s,f)=>M.potential(s,f).reduce((a,b)=>a+b)/2;
   const SORTS={overall:['Overall',(s,f)=>E.overall(f)],potential:['Potential',middle],wage:['Lowest wage',(s,f)=>-M.wage(f)],young:['Youngest',(s,f)=>-f.age]};
   const start=()=>({group:'all',loadout:'',sort:'overall'});
