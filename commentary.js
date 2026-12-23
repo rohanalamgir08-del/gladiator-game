@@ -67,8 +67,9 @@
     split:['The final horn! The judges are split, two to one for {A}.','Time! It could hardly be closer, but two judges of three go for {A}.'],
     draw:['The final horn, and the judges cannot separate them. A draw!','Time! No winner on the cards. The match is a draw.']
   };
-  // What a discipline technique looks like when it comes into play.
+  // What a discipline technique, or a trait, looks like when it comes into play.
   const EDGES={
+    patient:'{A} has waited for this moment, and strikes.',
     circling:'{A} circles away from the heavy attacks.',unbroken:'Tired as {A} is, the guard holds firm.',reserves:'{A} finds something in reserve.',faststart:'{A} starts at a furious pace.',
     opening:'{A} pounces the moment {B} settles.',changeplan:'Behind, {A} changes the plan.',closering:'In front, {A} starts closing down the space.',
     highrim:'{A} lifts the shield rim to soften the heavy blows.',press:'{A} leans on the shield and makes {B} carry the weight.',longmeasure:'{A} strikes first and uses every inch of reach.',keepaway:'{A} keeps {B} at full reach.',drivepoint:'{A} steps in first and drives the point home.',
@@ -103,7 +104,7 @@
         .replace(/(^|[.!?] )([a-z])/g,(_,lead,ch)=>lead+ch.toUpperCase());
     }
     const say=(key,a,values)=>fill(pick(key,TALK[key]),a,values);
-    const named=(a,id)=>E.technique(people[a],id)?.name||'';
+    const named=(a,id)=>(E.technique(people[a],id)||E.TRAITS[id])?.name||'';
     const once=key=>!said.has(key)&&!!said.add(key);
     // Returns lines of {text, detail, tone, loss}. Tones, from quiet to loud: plain (miss, block,
     // rest), score (clean hit), hurt (significant strike), down (knockdown), end (decision), finish

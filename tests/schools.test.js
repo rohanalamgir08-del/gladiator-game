@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),B=require('../titles'),C=require('../career'),H=require('../history'),HV=require('../history-view'),V=require('../world-view'),SV=require('../school-view'),Starts=require('../starts'),S=require('../schools'),D=require('../world-data'),shape=require('./shape');
 const mean=l=>l.reduce((a,b)=>a+b,0)/l.length,homes=s=>Object.values(s.schools),next=s=>{while(C.due(s).length)C.cancel(s,C.due(s)[0].id);C.advance(s);};
 const clean=html=>{assert(!/undefined|NaN|null|\[object/.test(html),html.match(/.{0,40}(undefined|NaN|null|\[object).{0,40}/)?.[0]);return html;};
-// Two pasts, looked at once a year after the first ten. What the rosters of each taste were like.
+// Three pasts, looked at once a year after the first ten. What the rosters of each taste were like.
 const seen={},ends=[];let changes=0;
-for(const seed of [4,5]){
+for(const seed of [4,5,6]){
   const s=C.blank(1,seed);let n=0;
   for(const _ of W.past(s)){
     if(++n<10)continue;
@@ -34,7 +34,7 @@ test('schools end up with the people they look for',()=>{
 });
 test('rich, loved and strong are different things, and heads of schools change',()=>{
   const all=ends.flatMap(homes),spread=get=>new Set(all.map(get)).size;assert(spread(h=>h.wealth)>=4);assert(spread(S.standing)>=3);assert(spread(h=>h.ambition.key)>=3);
-  const top=[...all].sort((a,b)=>b.reputation-a.reputation).slice(0,8);assert(top.some(h=>h.wealth<=3)&&top.some(h=>h.fans<55));assert(changes>=5&&changes<120,String(changes));
+  const top=[...all].sort((a,b)=>b.reputation-a.reputation).slice(0,8);assert(top.some(h=>h.wealth<=3)&&top.some(h=>h.fans<55));assert(changes>=8&&changes<180,String(changes));
 });
 test('ambition decides who is kept and who is wanted',()=>{
   const s=world(),h=homes(s)[0],f=W.members(s,h.id)[0],as=(key,x={})=>{h.ambition.key=key;return S.keeps(s,h,{...f,hiddenTraits:[],...x});};

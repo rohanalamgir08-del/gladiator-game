@@ -12,7 +12,11 @@ function regional(reputation=95){
   const s=fresh();s.dilemmas.last=1e6;for(const f of C.roster(s))f.contract.until=320;
   // Below everybody but the third in line is still the second place.
   if(reputation<50)for(const h of K.standings(s,s.school.region).filter(h=>h!==s.school).slice(1))h.reputation=5;
-  s.school.reputation=reputation;until(s,5);assert(C.cupTie(s));return s;
+  s.school.reputation=reputation;until(s,5);assert(C.cupTie(s));
+  // The other school can fill all five places, whatever its luck in this world.
+  const foe=HouseRules.find(s,K.foe(s,C.cupTie(s).tie)),free=C.market(s).filter(f=>f.retireWeek===null&&!f.bid);
+  while(K.available(s,foe.id).length<K.RULES.team)W.sign(s,free.pop(),foe,3);
+  return s;
 }
 const wins=(s,n)=>{for(let i=0;i<n;i++)play(s,bout(s),0);};
 
