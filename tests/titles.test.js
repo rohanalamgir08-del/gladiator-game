@@ -82,11 +82,13 @@ test('careers from before titles start vacant with no invented champions, and fi
 });
 test('fifteen years with title matches accepted stay consistent, and pages always render',()=>{
   const s=fresh();let mine=0;const bad=h=>/undefined|NaN|null/.test(h);
+  // Dice of their own: the fixed ones would let luck decide who becomes a champion.
+  let n=1;const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;},fight=()=>{for(const b of C.due(s))C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),rng)));};
   for(const f of C.roster(s)){for(const k in f.attrs)f.attrs[k]=96;f.contract.until=400;f.age=20;}
   while(P.yearOf(s.week)<315){
     for(const o of C.offers(s).filter(o=>o.week===s.week&&!o.booking).reverse()){const f=C.roster(s).find(f=>!C.eligibility(s,f.id,o));if(f)C.book(s,f.id,o.id);}
     if(s.week%7===0&&B.asked(s)[0])C.refuseTitle(s,B.asked(s)[0]);
-    clear(s);if(s.week%10===0){assert(!bad(TV.page(s)));assert(!bad(MV.schedule(s)));assert(!bad(MV.page(s,MV.start(s))));}
+    fight();if(s.week%10===0){assert(!bad(TV.page(s)));assert(!bad(MV.schedule(s)));assert(!bad(MV.page(s,MV.start(s))));}
     C.advance(s);consistent(s);
   }
   mine=B.reigns(s,r=>r.school==='ember').length;assert(mine>3,'own reigns '+mine);assert(JSON.stringify(s.titles).length<60000);
