@@ -50,9 +50,9 @@
   // Emblem, name and stars of a school, and what the stars are made of.
   function crest(s,h,line=''){
     const r=H.rating(s,h);
-    return '<div class="crest">'+emblem(h,'mid')+'<div><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p>'+stars(r.stars)+'</div></div>'+ratings(r.parts);
+    return '<div class="crest">'+emblem(h,'mid')+'<div><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p>'+stars(r.stars)+'</div></div>'+ratings(r.numbers);
   }
-  const ratings=parts=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="sr-only">'+Math.round(parts[k]*100)+' of 100</span><span class="meter" aria-hidden="true"><i style="width:'+Math.max(4,parts[k]*100)+'%"></i></span></dd></div>').join('')+'</dl>';
+  const ratings=numbers=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="meter" aria-hidden="true"><i style="width:'+numbers[k]+'%"></i></span>'+numbers[k]+'</dd></div>').join('')+'</dl>';
 
   // What a school is like and wants, in the words of the rules it follows. See schools.js.
   function character(s,h){

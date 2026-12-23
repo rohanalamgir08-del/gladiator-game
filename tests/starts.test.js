@@ -54,6 +54,7 @@ test('the stars of a school use the whole scale and follow from its parts',()=>{
   // One great fighter lifts a weak school, but does not make it a leading one.
   const weak=schools(s).sort((a,b)=>H.rating(s,a.h).score-H.rating(s,b.h).score)[0],was=H.rating(s,weak.h);for(const k in weak.people.at(-1).attrs)weak.people.at(-1).attrs[k]=95;
   const now=H.rating(s,weak.h),top=H.notables(s,H.school(s,weak.h))[0];assert(now.stars>was.stars&&now.stars<Math.max(...stars));assert.equal(top.f,weak.people.at(-1));assert.equal(top.why,'Carries the school');
+  for(const x of schools(s)){const {numbers}=H.rating(s,x.h);assert.deepEqual(Object.keys(numbers).sort(),Object.keys(H.PARTS).sort());for(const n of Object.values(numbers))assert(Number.isInteger(n)&&n>=0&&n<=99);assert.equal(numbers.star,E.overall(H.school(s,x.h).people[0]));}
   // What the select screen promises is what the player gets.
   for(const x of schools(world()).slice(0,8)){const t=world();assert.deepEqual(H.rating(take(t,x),t.school),H.rating(BASE,BASE.schools[x.h.id],Starts.terms(x)),x.h.name);}
   const own=C.begin(world(),{kind:'own',name:'A',region:'Sareth',town:C.freeTowns(BASE,'Sareth')[0],emblem:'key'});assert.equal(own.school.emblem,'key');assert(H.rating(own,own.school).stars<=1.5);

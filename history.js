@@ -60,8 +60,12 @@
       honours:P.clamp((x.champions.length*3+x.led.filter(y=>y>=since).length*2+x.reigns.filter(r=>r.to===null||P.yearOf(r.to)>=since).length+x.cups.filter(c=>c.year>=since).length)/10,0,1),
       future:within(mean(x.people.filter(f=>f.age<=25).map(f=>f.potential).sort((a,b)=>b-a).slice(0,2)),62,92),
       fame:within(h.reputation,10,70),yard:(hands?hands.facilities.training:h.level)/5,purse:(hands?P.clamp(1+hands.treasury/700,1,5):h.wealth)/5,fans:within((hands||h).fans,10,85)};
+    /* The same parts as numbers to read, 0 to 99: fighters, the best one and prospects as their real overall
+       and potential, the rest on a similar scale. */
+    const step=n=>35+n*60,part=n=>30+n*.65,number=n=>P.clamp(Math.round(n),0,99),best=x.people.slice(0,5).map(E.overall),young=x.people.filter(f=>f.age<=25).map(f=>f.potential).sort((a,b)=>b-a).slice(0,2);
+    const numbers={fighters:number(mean(best)),star:number(best[0]||0),honours:number(parts.honours*99),future:number(mean(young)),fame:number(part(h.reputation)),yard:number(step(parts.yard)),purse:number(step(parts.purse)),fans:number(part((hands||h).fans))};
     const score=Object.entries(PARTS).reduce((a,[k,[,weight]])=>a+parts[k]*weight,0);
-    return {score,parts,stars:P.clamp(Math.round((STARS.at+(score-STARS.middle)*STARS.spread)*2)/2,.5,5)};
+    return {score,parts,numbers,stars:P.clamp(Math.round((STARS.at+(score-STARS.middle)*STARS.spread)*2)/2,.5,5)};
   }
   /* Up to three fighters worth knowing before anybody else, and why: champions, the best, the most promising,
      and a former champion. Somebody far above the rest carries the school. */
