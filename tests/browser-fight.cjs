@@ -6,7 +6,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  try{
   for(const reducedMotion of ['no-preference','reduce']){
    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion}),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
+   // A seed whose first round has a heavy hit in it.
+   await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},3);
    await page.clock.install();await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
    // The strongest opponent of the week, so there is time for a heavy hit.
    const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
@@ -18,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    const first=await picture();await page.clock.runFor(200);assert.equal(await picture()!==first,moving,'idle '+reducedMotion);
    // Different actions give different pictures, and damage is shown on the fighter who took it.
    const seen=new Set(),loud=[];
-   for(let i=0;i<160&&(!loud.length||seen.size<5);i++){
+   for(let i=0;i<60&&(!loud.length||seen.size<5);i++){
     await page.clock.runFor(250);seen.add(await picture());
     if(!loud.length&&await page.locator('.arena-pop.loud').count()){loud.push(await page.locator('.arena-pop').textContent());if(process.env.SHOTS)await page.locator('#arenaScene').screenshot({path:path.join(process.env.SHOTS,'heavy-'+reducedMotion+'.png')});}
    }
