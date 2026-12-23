@@ -35,7 +35,7 @@
     ],
     conditioning:[
       T('steadybreath','Steady Breath','Recovers a little more when regrouping.',{recovery:3}),
-      T('reserves','Deep Reserves','Attacks cost less stamina and stay more accurate when tired.',{thrift:2.5,accuracy:.08},{when:'tired'}),
+      T('reserves','Deep Reserves','Below 70 stamina, attacks cost less and are more accurate.',{thrift:1,accuracy:.03},{when:'winded'}),
       T('faststart','Fast Start','Hits harder in the first eight exchanges. Attacks more often.',{impact:1.2},{when:'opening',style:{attack:1.1}}),
       D('secondwind','Second Wind','Gets more stamina back in the break between rounds.',{breath:5},['reserves','faststart'])
     ],

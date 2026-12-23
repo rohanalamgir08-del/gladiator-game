@@ -69,7 +69,9 @@ test('a rival can take one of your own at the end of the contract, unless you re
   h.reputation=80;h.size=20;for(const x of W.members(s,h.id))x.contract={wage:2,until:P.yearOf(s.week)+3};
   s.week=24;f.bid={schoolId:h.id,wage:M.wage(f)+2,week:25};
   const u=structuredClone(s),g=u.fighters[f.id];C.sign(u,g.id,1,{extra:true});C.advance(u);assert(C.inSchool(u,g.id));assert.equal(g.bid,null);
-  C.advance(s);assert.equal(f.schoolId,h.id);assert(s.news.some(n=>n.own&&n.text.includes('leaves your school for '+h.name)));
+  C.advance(s);
+  // It may let them go again in the same week, to make room for one of the greats.
+  assert(f.moves.some(m=>m.type==='joined'&&m.schoolId===h.id));assert(s.news.some(n=>n.own&&n.text.includes('leaves your school for '+h.name)));
 });
 test('rivals make offers by themselves, and the save survives a reload with them',()=>{
   const s=structuredClone(WORLD);let seen=0,own=0;

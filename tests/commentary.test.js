@@ -56,7 +56,7 @@ test('loud lines come from what a strike cost, and the condition they announce a
   console.log('Lines over 200 matches:',seen);assert(seen.hurt>100&&seen.down>20&&seen.hurt<seen.score/2);
 });
 test('each action line says what to act out, and who did it',()=>{
-  const {m,out}=watch(E.ROSTER[0],E.OPPONENTS[0],8);
+  const {m,out}=watch(E.ROSTER[0],E.OPPONENTS[0],3); // A match with a heavy hit in it.
   m.events.forEach((e,i)=>{
     const acts=out[i].map(l=>l.act).filter(Boolean),hits=e.beats.filter(b=>b.type==='score'),falls=e.beats.filter(b=>b.type==='knockdown');
     // A knockdown shares its line with the hit that caused it.
