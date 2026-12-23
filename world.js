@@ -178,7 +178,8 @@
     if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people);
     const held=match.winner!==null&&['title','crown'].includes(event.circuit)&&Belt.KEYS.some(k=>s.titles[k].bout?.at.circuit===event.circuit&&s.titles[k].holder===people[1-match.winner].id&&[s.titles[k].bout.a,s.titles[k].bout.b].includes(people[match.winner].id));
     for(const text of House.met(s,...homes,match.winner,people,held))news(s,text,people.map(f=>f.id),homes.includes(s.school));
-    M.rate(...people,match.winner);
+    const elo=people.map(f=>f.rating);M.rate(...people,match.winner);
+    people.forEach((f,i)=>f.recent[0].push(f.rating-elo[i]));
     report(s,people,match.winner,before,ratings);
     return result;
   }

@@ -82,14 +82,14 @@ test('background matches use the same rounds and leave how they ended on both ca
   for(const f of all(s))for(const [week,id,result,method,round] of f.recent){
     assert(E.METHODS[method],f.name);assert(round>=1&&round<=E.RULES.rounds);seen.add(method);
     assert.equal(result==='draw',method.includes('draw'));if(!E.isEarly(method))assert.equal(round,E.RULES.rounds);
-    const other=s.fighters[id].recent.find(r=>r[0]===week&&r[1]===f.id);if(other)assert.deepEqual(other.slice(3),[method,round]);
+    const other=s.fighters[id].recent.find(r=>r[0]===week&&r[1]===f.id);if(other)assert.deepEqual(other.slice(3,5),[method,round]);
   }
   for(const m of ['knockout','spent','umpire','yield','unanimous','split'])assert(seen.has(m),m);
   const f=all(s).find(f=>f.recent.length);f.recent=[f.recent[0].slice(0,3)];assert(!V.career(s,f).includes('undefined'),'matches from before rounds');
 });
 test('every world page and profile renders, with names escaped',()=>{
   const s=fresh(),id=Object.keys(s.schools)[0];s.schools[id].name='<b>&';
-  for(const view of [{tab:'news'},{tab:'schools'},{tab:'schools',school:id},{tab:'schools',school:'ember'},{tab:'fighters',sort:'season',region:'Sareth'},{tab:'past'},{tab:'rankings'},{tab:'rankings',list:'thraex'},{tab:'rankings',list:'Sareth'}]){
+  for(const view of [{tab:'news'},{tab:'schools'},{tab:'schools',school:id},{tab:'schools',school:'ember'},{tab:'fighters',sort:'season',region:'Sareth'},{tab:'past'}]){
     const html=V.render(s,{...V.start(),...view});assert(html.length>300);assert(!html.includes('<b>&')&&!html.includes('undefined')&&!html.includes('NaN'),view.tab);
   }
   for(const f of all(s))assert(!V.career(s,f).includes('undefined'));

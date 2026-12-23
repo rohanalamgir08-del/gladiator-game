@@ -1,0 +1,55 @@
+/* Rankings screen: every fighter and school in order of Elo, and how the player's own fighters stand.
+   The order comes from economy.js; this only shows it. Builds HTML only; game.js wires the buttons. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./history-view.js'));
+  else root.RankingsView=factory(root.Arena,root.People,root.World,root.Economy,root.HistoryView);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,HV){
+  'use strict';
+  const PAGE=25;
+  const TABS={fighters:'Fighters',schools:'Schools',yours:'Your fighters'};
+  const start=()=>({tab:'fighters',list:'',shown:PAGE});
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+  const results=r=>plural(r.win,'win')+', '+plural(r.loss,'loss','losses')+(r.draw?', '+plural(r.draw,'draw'):'');
+  const side=(value,label)=>'<span class="row-side"><strong>'+value+'</strong><small>'+label+'</small></span>';
+  const place=n=>'<span class="rank-place">'+n+'</span>';
+  const schoolName=(s,f)=>W.school(s,f.schoolId)?.name||'Free agent';
+  const isOwn=(s,f)=>f.schoolId===s.school.id;
+
+  // Why a fighter has no place yet, or ''.
+  function missing(s,f){
+    if(M.isRanked(s,f))return '';
+    const more=M.RANKED_BOUTS-P.bouts(f);
+    return more>0?plural(more,'more match','more matches')+' to be ranked':'Fight once to be ranked again';
+  }
+  function row(s,f,n,short){ // short leaves out the school, where it is the same for all.
+    const {name}=E.CLASSES[f.loadout],wait=missing(s,f);
+    return '<button class="world-row'+(isOwn(s,f)?' mine':'')+'" data-profile="'+esc(f.id)+'">'+place(wait?'–':n)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+name+(short?'':' · '+esc(schoolName(s,f)))+'</small><small>'+(wait||results(f.record))+'</small></span>'+side(E.overall(f),'overall')+side(f.rating,'Elo')+'</button>';
+  }
+
+  /* ---- The three pages ---- */
+  const lists=s=>[['','Everyone',[['','Everyone',()=>true]]],['class','Class',Object.entries(E.CLASSES).map(([k,c])=>[k,c.name,f=>f.loadout===k])],['region','Region',s.regions.map(r=>[r.id,r.id,f=>f.region===r.id])]];
+  function fighters(s,view){
+    const groups=lists(s),all=groups.flatMap(g=>g[2]),[id,,only]=all.find(x=>x[0]===view.list)||all[0],list=M.rankings(s,only);
+    const option=([k,label])=>'<option value="'+esc(k)+'"'+(k===id?' selected':'')+'>'+esc(label)+'</option>';
+    return '<label class="rank-filter">Show <select data-rank-list>'+groups.map(([k,label,entries])=>k?'<optgroup label="'+label+'">'+entries.map(option).join('')+'</optgroup>':entries.map(option).join('')).join('')+'</select></label>'+
+      (list.slice(0,view.shown).map((f,i)=>row(s,f,i+1)).join('')||'<p class="muted">Nobody is ranked here yet.</p>')+(list.length>view.shown?'<button data-rank-more>Show more</button>':'');
+  }
+  function schools(s){
+    return M.schoolRankings(s).map((h,i)=>{
+      const best=M.best(s,h)[0];
+      return '<button class="world-row'+(h===s.school?' mine':'')+'" data-rank-school="'+esc(h.id)+'">'+place(i+1)+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(best?'Best: '+esc(best.name):'No fighters')+'</small></span>'+side(M.schoolElo(s,h),'Elo')+'</button>';
+    }).join('');
+  }
+  function yours(s){
+    const places=new Map(M.rankings(s).map((f,i)=>[f.id,i+1])),own=M.own(s);
+    return '<p class="muted">Their places in the whole world.</p>'+own.sort((a,b)=>(places.get(a.id)||Infinity)-(places.get(b.id)||Infinity)||b.rating-a.rating).map(f=>row(s,f,places.get(f.id),true)).join('');
+  }
+
+  const about='<details class="ladder"><summary>What is Elo?</summary><p>Elo shows how well a fighter has done. Overall shows how good they are.</p><ul><li>Everybody starts at '+M.START_RATING.toLocaleString('en-US')+'.</li><li>A win raises it and a loss lowers it. Beating somebody stronger is worth more.</li><li>It slips while a fighter rests for a long time, and moves a little towards '+M.START_RATING.toLocaleString('en-US')+' at the end of every year.</li><li>A place needs '+M.RANKED_BOUTS+' matches, one of them in the past year.</li><li>The top fighters get the title shots.</li><li>A school’s Elo is the average of its '+M.TEAM+' best fighters.</li></ul></details>';
+  function render(s,view){
+    const tab=Object.hasOwn(TABS,view.tab)?view.tab:'fighters',body={fighters,schools,yours}[tab](s,view);
+    return '<div class="world-tabs" role="group" aria-label="Rankings pages">'+Object.entries(TABS).map(([k,label])=>'<button data-rank-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+label+'</button>').join('')+'</div>'+about+body;
+  }
+  return {start,render,PAGE};
+});

@@ -94,6 +94,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 .world-row .portrait{width:48px;height:48px}.row-side{min-width:52px;text-align:center}.row-side strong{color:var(--gold);font-size:22px;white-space:nowrap}.rank-place{min-width:28px;text-align:right;font-size:22px}.world-row.mine{background:var(--warm)}
 .world-tabs{margin:0 -16px 14px;padding:0 12px}
 .rank-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.rank-tabs button{padding:4px 10px}
+.rank-filter{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--muted)}.rank-filter select{flex:1;max-width:320px}#ranks .ladder{margin:0 0 12px;border-top:0}#ranks .ladder p,#ranks .ladder ul{margin:4px 0 8px}
+@media(max-width:480px){.gamenav span{font-size:13px}}@media(max-width:350px){.gamenav span{font-size:11px}}
 .region{margin-bottom:22px}#world h3,#career h3,#school h3{margin:20px 0 6px}.news{list-style:none;margin:0;padding:0}.news li,.year{border-top:1px solid var(--edge);padding:9px 0}.news .own{border-left:5px solid var(--lit);padding-left:10px}.news .link,.year .link,.digest .link{padding:3px 0}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.filters label{color:var(--muted);min-width:0}
 .history-row{display:grid;grid-template-columns:54px 1fr auto;gap:10px;border-top:1px solid var(--edge);padding:7px 0}

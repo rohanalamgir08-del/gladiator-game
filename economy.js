@@ -76,7 +76,7 @@
   }
   const soonerChance=s=>(level(s,'medical')-1)*.15;
 
-  /* ---- Rankings: points move with results and with who they were against ---- */
+  /* ---- Rankings: Elo (f.rating) moves with results and with who they were against ---- */
   const START_RATING=1000,RANKED_BOUTS=5;
   const expected=(a,b,scale)=>1/(1+10**((b-a)/scale));
   function rate(a,b,winner){
@@ -93,6 +93,15 @@
   // One score, many lists: pass a test to rank only a class or a region.
   const rankings=(s,only=()=>true)=>Object.values(s.fighters).filter(f=>isRanked(s,f)&&only(f)).sort((a,b)=>b.rating-a.rating||b.record.win-a.record.win);
   const rank=(s,f,only)=>rankings(s,only).findIndex(x=>x.id===f.id)+1; // 0 means unranked.
+
+  // A school's Elo is the average of its best fighters, and only for show. An empty place counts as a beginner.
+  const TEAM=5;
+  const best=(s,home)=>Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId===home.id).sort((a,b)=>b.rating-a.rating).slice(0,TEAM);
+  const schoolElo=(s,home)=>{const list=best(s,home);return Math.round((list.reduce((a,f)=>a+f.rating,0)+(TEAM-list.length)*START_RATING)/TEAM);};
+  function schoolRankings(s){
+    const elo=new Map([s.school,...Object.values(s.schools)].map(h=>[h,schoolElo(s,h)]));
+    return [...elo.keys()].sort((a,b)=>elo.get(b)-elo.get(a)||b.reputation-a.reputation);
+  }
 
   /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
   // fighters are the two who met: beating somebody much weaker impresses nobody.
@@ -172,5 +181,5 @@
   }
   const patronage=s=>Math.round(14+s.school.reputation*.3);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

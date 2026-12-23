@@ -28,8 +28,9 @@
      seasons      one [year, wins, losses, draws, overall] per year with a match; a null
                   year holds results from before the world kept a calendar.
                   Their sum always equals record.
-     recent       latest matches, newest first: [week, opponent id, result, method, round];
-                  method and round are missing on matches from before rounds existed
+     recent       latest matches, newest first: [week, opponent id, result, method, round, Elo change];
+                  method and round are missing on matches from before rounds existed, and the change
+                  on those from before Elo was shown
      met          results against each opponent: {id: [wins, losses, draws]}
      streak       wins in a row now; bestStreak is the longest
      peak         highest overall reached
@@ -47,7 +48,7 @@
      freeSince    week a fighter without a school came onto the market
      circuit      highest circuit qualified for, 0 to 3; see circuits.js. null until first reviewed
      titleWait    wins still needed after a lost title match before another chance; see titles.js
-     rating       ranking points; null only while an old save is being upgraded */
+     rating       Elo, which orders the rankings; null only while an old save is being upgraded */
   // Kept apart from the match traits in engine.js: these shape a career, not a fight.
   const HIDDEN={
     loyal:{name:'Loyal',desc:'Asks for a fifth less to renew, and forgives more.'},
