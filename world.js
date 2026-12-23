@@ -116,7 +116,7 @@
   }
   function choosePath(s,f,tree){
     const bold=random(s)<clamp(.5+T.boldness(f)*.25,.1,.9);
-    return tree.find(t=>t.path&&D.BOLD_PATHS.includes(t.id)===bold);
+    return tree.find(t=>t.excludes&&D.BOLD_PATHS.includes(t.id)===bold);
   }
   // Pick something worth working towards. Fighters save up for it, so costly techniques get bought.
   function newGoal(s,f){
@@ -128,7 +128,8 @@
       if(!taken.length&&paths.some(t=>T.status(f,t).open))add(9*keen,'technique',choosePath(s,f,tree).id);
       for(const t of taken)add(4*keen,'technique',t.id);
       // The second path comes after the first is mastered.
-      if(taken.some(t=>E.level(f,t)===3))for(const t of paths)if(!taken.includes(t))add(3*keen,'technique',t.id);
+      if(taken.some(t=>E.level(f,t)===3))for(const t of paths)if(!t.deep&&!taken.includes(t))add(3*keen,'technique',t.id);
+      const deep=paths.find(t=>t.deep);if(!taken.includes(deep))add(5*keen,'technique',deep.id);
     });
     const suits=[...D.CLASS_LEAN[f.loadout],...(E.buildOf(f)?.up||[])];
     add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));

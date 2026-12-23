@@ -4,8 +4,8 @@ function watch(a,b,seed,wording=rng(seed+5)){const m=E.createMatch(a,b,rng(seed)
 test('every technique has wording',()=>{
   for(const t of Object.values(E.TECHNIQUES).flat())assert((t.defense?N.DEFENCES:N.MOVES)[t.id]?.length>=2,t.id);
   for(const t of Object.values(E.DISCIPLINE_TREES).flat()){
-    if(t.when||t.effects.blockdrain)assert(N.EDGES[t.id],t.id);
-    if(['counter','followup','snare'].some(k=>t.effects[k]))assert(N.TRIGGERS[t.id],t.id);
+    if(t.when||['blockdrain','missdrain','batter'].some(k=>t.effects[k]))assert(N.EDGES[t.id],t.id);
+    if(['counter','riposte','followup','snare'].some(k=>t.effects[k]))assert(N.TRIGGERS[t.id],t.id);
   }
 });
 test('all matchups read cleanly: filled templates, one to six lines, one ending that names the winner',()=>{

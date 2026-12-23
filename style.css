@@ -15,7 +15,7 @@ button{cursor:pointer;min-height:44px;padding:6px 14px 8px;color:var(--ink);back
 button:hover:not(:disabled){background:#6a3c51}button:is(.world-row,.fighter-card,.training-open,.tasks *,.subnav *,.fighter-tabs *,.world-tabs *):hover:not(:disabled){background:#3a2331}button:active:not(:disabled){box-shadow:inset 0 3px #381d2a}
 :is(.world-row,.link,.panel-close,.node,.gamenav button,.subnav button,.fighter-tabs button,.world-tabs button,.tasks button,.week-strip [data-week],.fighter-card,.training-open,.event-head,.find,.cups button,.board .rounds button){box-shadow:none!important}button:disabled{cursor:not-allowed;color:var(--muted);background:var(--off);border-color:var(--edge);box-shadow:none}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7cc4f5;outline-offset:2px}
-button[aria-pressed=true]{background:var(--lit);color:#1d0c10;box-shadow:inset 0 2px #ffd98a,inset 0 -3px #8f5a14}button[aria-pressed=true]:hover:not(:disabled){background:var(--gold)}
+button[aria-pressed=true]{background:var(--lit);color:#1d0c10;box-shadow:inset 0 2px #ffd98a,inset 0 -3px #8f5a14}button:not(.node)[aria-pressed=true]:hover:not(:disabled){background:var(--gold)}
 .primary{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;background:var(--gold);color:#2a1018;padding:7px 16px 10px;font:20px/1.1 var(--title);text-transform:uppercase;box-shadow:inset 0 2px #ffe08a,inset 0 -4px #a8641c}
 .primary:has(span+span){justify-content:space-between}.primary:hover:not(:disabled){background:#ffca5e}
 .muted{color:var(--muted)}.unmet,.need{color:var(--red)}.win{color:var(--green)}.loss{color:var(--red)}.draw{color:var(--gold)}
@@ -227,3 +227,9 @@ details.year summary strong{flex:none;width:52px;color:var(--gold);font-size:22p
 @media(max-width:760px){.start h1{margin:-14px -12px 12px;padding-inline:12px}}
 @media(max-width:899px){.start-grid.chosen .ways,.start-grid:not(.chosen) .start-detail{display:none}}
 @media(min-width:900px){.ways h1{margin:0 0 12px}.start-grid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;align-items:start}.start-back{display:none}.start-detail{border-left:2px solid var(--edge);padding-left:24px;min-height:420px}.start-scene{height:240px}}
+/* What a class, build or trait does: a small box beside the word */
+.info{min-height:0;font:inherit;line-height:1.2;text-align:left}button.info{position:relative;cursor:help}button.info::after{content:'';position:absolute;inset:-7px -3px}
+button.info.role,button.info.role:hover:not(:disabled){padding:0;border:0;background:none;box-shadow:none;color:inherit}.info.role{text-decoration:underline dotted 2px;text-underline-offset:4px}button.info.role:hover{color:var(--ink)}
+button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text-decoration:underline dotted 2px;text-underline-offset:4px}#fighterCard .trait-list{gap:12px 8px;margin:10px 0 12px}
+.info-box{position:fixed;z-index:60;width:max-content;max-width:min(340px,calc(100vw - 16px));padding:10px 14px;background:var(--panel);border:3px solid var(--gold);box-shadow:0 6px 20px #000b;color:var(--ink)}
+.info-box p{margin:0 0 4px}.info-box h3{font-size:20px;color:var(--red);margin-bottom:6px}.info-box ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}.info-box li{padding-left:18px;position:relative}.info-box li::before{content:'•';position:absolute;left:2px;color:var(--muted)}.info-box .good::before{content:'+';color:var(--green)}.info-box .bad::before{content:'−';color:var(--red)}

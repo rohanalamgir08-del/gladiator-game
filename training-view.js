@@ -30,11 +30,12 @@
     const v=E.proficiency(f,key),full=!!T.quote(f,'skill',key).error;
     return '<button class="node node-skill'+(picked?' picked':'')+'" data-node="skill:'+key+'" aria-pressed="'+picked+'"><em class="node-kind">Skill</em><strong>'+(SHORT[key]||E.DISCIPLINES[key])+'</strong><b class="node-value">'+v+'</b><small>'+(full?'At limit':xp(T.cost(f,'skill',key)))+'</small></button>';
   }
+  const kind=t=>t.deep?'Expert':t.path?'Technique':'Class move';
   function techniqueNode(f,t,picked){
     const s=T.status(f,t),blocked=s.needs.find(n=>!n.met),can=affordable(f,'technique',t.id);
     const state=s.level===3?'mastered':!s.open?'locked':can?'ready':s.level?'known':'open';
-    const line=s.level===3?'Mastered':s.closed?'Closed':blocked?(blocked.kind==='skill'?'Needs '+blocked.need:'Locked'):xp(T.cost(f,'technique',t.id));
-    return '<li class="'+(s.level?'learned':s.open?'met':'')+'"><button class="node node-tech '+state+(picked?' picked':'')+'" data-node="technique:'+t.id+'" aria-pressed="'+picked+'">'+(isGoal(f,t)?'<em class="goal-flag">Goal</em>':'')+'<em class="node-kind">'+(t.path?'Technique':'Class move')+'</em><strong>'+esc(t.name)+'</strong>'+pips(s.level)+'<span class="sr-only">'+E.LEVELS[s.level]+'.</span><small>'+line+'</small></button></li>';
+    const line=s.level===3?'Mastered':s.closed?'Closed':blocked?(blocked.kind==='skill'?'Needs '+blocked.need:t.after?.length>1?'Needs one above':'Needs '+blocked.name):xp(T.cost(f,'technique',t.id));
+    return '<li class="'+(s.level?'learned':s.open?'met':'')+'"><button class="node node-tech '+state+(picked?' picked':'')+'" data-node="technique:'+t.id+'" aria-pressed="'+picked+'">'+(isGoal(f,t)?'<em class="goal-flag">Goal</em>':'')+'<em class="node-kind">'+kind(t)+'</em><strong>'+esc(t.name)+'</strong>'+pips(s.level)+'<span class="sr-only">'+E.LEVELS[s.level]+'.</span><small>'+line+'</small></button></li>';
   }
   function map(f,view){
     const list=columns(f,view.tab);
@@ -62,8 +63,8 @@
   function techniquePanel(f,t){
     const s=T.status(f,t),n=s.level,goal=isGoal(f,t),way=n<3?T.route(f,t.id,n+1):null;
     const grows=t.path?'Practiced is 1.5 times as strong as Learned, and Mastered twice.':t.defense?'Each stage makes the guard firmer and restores more stamina.':'Each stage lands more often, hits harder and costs less stamina.';
-    const other=t.path&&T.RULES.exclusivePaths&&!n&&!s.closed?'<p class="need">Learning this closes '+esc(E.technique(f,t.excludes).name)+' for good.</p>':'';
-    return '<h3>'+esc(t.name)+'</h3><p class="panel-kind">'+(t.path?'Technique':'Class move')+' · '+(n||!s.open?E.LEVELS[n]:'Not learned')+' '+pips(n)+'</p><p>'+esc(t.desc)+' <span class="muted">'+grows+'</span></p>'+
+    const other=t.excludes&&T.RULES.exclusivePaths&&!n&&!s.closed?'<p class="need">Learning this closes '+esc(E.technique(f,t.excludes).name)+' for good.</p>':'';
+    return '<h3>'+esc(t.name)+'</h3><p class="panel-kind">'+kind(t)+' · '+(n||!s.open?E.LEVELS[n]:'Not learned')+' '+pips(n)+'</p><p>'+esc(t.desc)+' <span class="muted">'+grows+'</span></p>'+
       (n<3?s.needs.map(x=>'<p class="need'+(x.met?' met':'')+'">'+(x.met?'✓ ':'Needs ')+esc(x.name)+(x.kind==='skill'?' '+x.need+(x.met?'':' (now '+x.have+')'):x.met?'':' learned')+'</p>').join(''):'')+other+
       (s.closed?'<p class="need">Closed: '+esc(E.technique(f,t.excludes).name)+' was chosen.</p>':'')+(n<3?discounts(f,'technique',t.id):'')+
       (s.open?buyButton(f,'technique',t.id,STAGE_VERB[n+1]):'')+

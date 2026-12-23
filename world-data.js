@@ -87,6 +87,6 @@
   // Attributes that suit each class, used for newcomers and by rival trainers.
   const CLASS_LEAN={bulwark:['resilience','endurance'],vanguard:['speed','iq'],thraex:['dexterity','speed'],secutor:['endurance','speed'],dimachaerus:['power','strength'],hoplomachus:['dexterity','endurance']};
   // The path in each discipline that suits an aggressive fighter. The other suits a careful one.
-  const BOLD_PATHS=['firstin','answering','faststart','opening','closering','rolling','press','drivepoint','flurry','haulin','moving'];
+  const BOLD_PATHS=['firstin','answering','faststart','opening','closering','rolling','press','drivepoint','flurry','haulin','moving','sidestep','takedown','lastcut','turnshield','storm','drawcord','bearthrough'];
   return {REGIONS,SCHOOLS,LEGENDS,BACKGROUNDS,CLASS_LEAN,BOLD_PATHS};
 });

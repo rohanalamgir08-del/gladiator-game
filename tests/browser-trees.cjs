@@ -15,6 +15,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const xp=async()=>parseInt(await page.locator('#xpBalance').textContent(),10),node=id=>page.locator('[data-node="'+id+'"]');
  await openView(page,'trainingView');assert.equal(await page.locator('.training-row').count(),8);await shot('training-list');
  await page.locator('[data-open=tavia]').click();assert.equal(await xp(),300);await shot('training-map');
+ // What a class or trait does: opens on a tap, closes on the next one and with Escape, and stays on the screen.
+ const info=page.locator('#info');
+ for(const key of ['class:vanguard','trait:adaptive','trait:prodigy']){
+   const word=page.locator('#fighterCard [data-info="'+key+'"]');await page.mouse.move(1,1);await word.dispatchEvent('click');assert(await info.isVisible(),key);
+   const box=await info.boundingBox();assert(box.x>=0&&box.y>=0&&box.x+box.width<=390&&box.y+box.height<=844,key+' off screen');
+   await word.dispatchEvent('click');assert(!await info.isVisible());
+ }
+ await page.locator('#fighterCard [data-info="trait:adaptive"]').hover();assert((await info.textContent()).includes('Adaptive'));await page.keyboard.press('Escape');assert(!await info.isVisible());
  // Buy a technique, then the other one of the same skill: neither closes the other.
  for(const id of ['technique:tangle','technique:haulin']){await node(id).click();await page.locator('[data-train="'+id+'"]').click();}
  const left=await xp();assert(left<300);assert(!(await node('technique:tangle').textContent()).includes('Closed'));
