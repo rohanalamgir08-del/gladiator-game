@@ -368,7 +368,7 @@ function arenaFrame(back,fighters,places){
 // A still picture of one or two fighters. poses: one name from POSE for each. One fighter alone stands in the middle.
 function arena(W,H,time,fighters,poses){
   const gap=fighters.length>1?(poses.includes('down')?26:19):0;
-  return arenaFrame(arenaBack(W,H,time),fighters,poses.map((pose,i)=>({x:W/2+(i?1:-1)*gap,joints:POSE[pose]})));
+  return arenaFrame(arenaBack(W,H,time),fighters,fighters.map((_,i)=>({x:W/2+(i?1:-1)*gap,joints:POSE[poses[i]]})));
 }
 // Two poses are near enough to snap together.
 const near=(a,b)=>['hd','hw','ff'].every(k=>Math.abs(a[k][0]-b[k][0])+Math.abs(a[k][1]-b[k][1])<2);
@@ -384,5 +384,5 @@ function portraitURL(f){
   return portraits.get(key);
 }
 // kit: the drawing tools, for map-art.js.
-return {portraitURL,school,arena,arenaBack,arenaFrame,POSE,mix,near,shift,look,kit: the drawing tools, for map-art.js.
-return {portraitURL,school,arena,look,})();
+return {portraitURL,school,arena,arenaBack,arenaFrame,POSE,mix,near,shift,look,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken}};
+})();

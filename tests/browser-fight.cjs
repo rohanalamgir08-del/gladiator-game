@@ -8,8 +8,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
    await page.clock.install();await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
-   await openView(page,'calendarView');await page.locator('#choose-1-0').selectOption('cassian');await page.locator('[data-book="1-0"]').click();
-   await page.locator('[data-play="1-0"]').click();await page.locator('[data-go]').click();
+   // The strongest opponent of the week, so there is time for a heavy hit.
+   const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
+   await openView.enter(page,id,'cassian');await openView(page,'calendarView');await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-go]').click();
    const canvas=page.locator('#arenaScene canvas'),picture=()=>canvas.evaluate(c=>c.toDataURL()),moving=reducedMotion==='no-preference';
    // On a phone the fighters, their bars and the newest line are on screen together.
    assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('feed').getBoundingClientRect().bottom<=innerHeight),'fits a phone');
@@ -19,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    const seen=new Set(),loud=[];
    for(let i=0;i<60&&(!loud.length||seen.size<5);i++){
     await page.clock.runFor(250);seen.add(await picture());
-    if(!loud.length&&await page.locator('.arena-pop.loud').count()){loud.push(await page.locator('.arena-pop').innerText());if(process.env.SHOTS)await page.locator('#arenaScene').screenshot({path:path.join(process.env.SHOTS,'heavy-'+reducedMotion+'.png')});}
+    if(!loud.length&&await page.locator('.arena-pop.loud').count()){loud.push(await page.locator('.arena-pop').textContent());if(process.env.SHOTS)await page.locator('#arenaScene').screenshot({path:path.join(process.env.SHOTS,'heavy-'+reducedMotion+'.png')});}
    }
    assert(seen.size>4,reducedMotion+' pictures '+seen.size+' '+loud);assert.match(loud[0],/^−\d+$/);
    // Skipping to the end, resizing and leaving all keep working; nothing goes on drawing afterwards.

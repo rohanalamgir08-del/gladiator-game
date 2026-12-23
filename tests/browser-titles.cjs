@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  const shot=async(name,sel)=>{if(process.env.SHOTS){if(sel)await page.locator(sel).first().evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-120));await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')});}};
- const text=sel=>page.locator(sel).first().innerText(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
+ const text=sel=>page.locator(sel).first().textContent(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  await page.evaluate(()=>{const s=Career.fresh(1),f=s.fighters.cassian;for(const k in f.attrs)f.attrs[k]=95;Object.assign(f,{circuit:3,rating:2500,recent:[[1,Career.rivals(s)[0].id,'win']]});f.record.win=40;f.seasons=[[299,40,0,0,95]];s.titles.bulwark.bout=null;Titles.arrange(s,'bulwark',4);localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();
  // The offer is at the school, on the map, on the schedule and on the page with every title.

@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#calendar [data-play="'+id+'"]').click();assert(await page.locator('#feedPanel').isHidden());
  await page.locator('[data-pace=pressing]').click();await shot('plan');await page.locator('[data-advanced]').click();
  const tired=page.locator('[data-orders=tired]');await tired.locator('[data-mode=custom]').click();
- await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').innerText(),/Regroup 47%/);
+ await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').textContent(),/Regroup 47%/);
  await fits('in the plan');await tired.scrollIntoViewIfNeeded();await shot('advanced');
  await page.locator('[data-go]').click();assert(await page.locator('#corner').isHidden());
  // The feed can hide quiet lines, and playback choices last.
@@ -31,7 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  for(let i=0;i<200&&await page.locator('#result').isHidden();i++){
    await page.clock.runFor(1000);
    if(await page.locator('#corner').isVisible()){
-     breaks++;const title=await page.locator('#corner h2').innerText();assert(title.endsWith('round '+breaks),title);
+     breaks++;const title=await page.locator('#corner h2').textContent();assert(title.endsWith('round '+breaks),title);
      assert.equal(await page.locator('[data-pace=pressing]').getAttribute('aria-pressed'),'true');
      if(breaks===1){await fits('in the corner');await page.locator('#corner').evaluate(e=>e.scrollIntoView());await shot('corner');await page.locator('[data-pace=guarded]').click();await page.locator('[data-pace=pressing]').click();}
      await page.locator('[data-go]').click();
@@ -40,7 +40,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#result').waitFor({state:'visible'});rounds=await page.locator('.rounds thead th').count()-2;
  assert(breaks>0);assert.equal(breaks,rounds-1);
  assert(await page.locator('.moments li').count()>0);
- const report=await page.locator('#result').innerText();assert(report.includes('Your plan: Pressing with your own orders in round'));assert(report.includes('kept to the plan in'));
+ const report=await page.locator('#result').textContent();assert(report.includes('Your plan: Pressing with your own orders in round'));assert(report.includes('kept to the plan in'));
  await fits('in the report');await page.locator('#result').evaluate(e=>e.scrollIntoView());await shot('report');
  await page.locator('#back').click();
  const saved=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bronze-banner-career')).map(k=>JSON.parse(localStorage.getItem(k))).at(-1).fighters.cassian.battlePlan);
