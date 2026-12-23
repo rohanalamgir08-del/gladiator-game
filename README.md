@@ -5,7 +5,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
 1. You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has five parts: School, Fighters, Matches, Market and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
-2. Matches offers three match opportunities per week across the current week and the next three. Pick an eligible fighter and book. You can cancel pending bookings.
+2. Matches opens on the map. Tap a region to see its arenas and events for this week and the next three, or choose one fighter to see only what they can enter. Open an event for the opponent, the rewards, who can go and why others cannot, then press Book. Your schedule lists booked matches, and each fighter's climb through the circuits. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
 4. Complete or cancel all current-week bookings, then press Next week. The school then shows what happened. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
 5. World has News, Rankings (world, class and region lists), Schools (16 rivals in four regions), Fighters (filter and sort everyone active) and Past (retired greats and a line for every year). Names open full profiles: season by season results, rivalries and latest matches.
@@ -20,7 +20,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs` and `node tests/browser-morale.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs` and `node tests/browser-tournaments.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -29,6 +29,10 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - world-data.js: regions, towns, school and fighter names, class leanings.
 - world.js: world generation, the weekly step (rival matches, training, birthdays, newcomers, year end), news.
 - morale.js: what moves the morale of the player's fighters and what it changes.
+- circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
+- titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
+- tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets), the note at the school and wins on profiles.
+- map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
 - school-view.js: School and Market screens, contract panel and star display.
@@ -107,8 +111,51 @@ All numbers are first guesses, checked in simulated careers. They sit at the top
 - **Dilemmas** come at most every 4 weeks, in practice about four a year, one at a time. Each answer states its effects. Moving on without an answer takes the last one, which never costs money. A fighter sent out before recovering starts at 80 condition and 85 stamina.
 - **Grudges** grow from repeat meetings: Rivals after two, Bitter rivals after three and Sworn enemies after five, the last two only if each has won. Crowd takings rise by 25% per level, and both fighters gain a little extra popularity. The calendar brings back old opponents of a similar standard more often; about one match in five is a grudge match. A grudge does not change how the two fight.
 
+## Circuits and events (provisional)
+| Circuit | To qualify | Opponents around | Prize | Crowd | XP | Winner's extra popularity |
+|---|---|---|---|---|---|---|
+| Local | Open to everybody | 60 overall | ×0.7 | ×0.5 | ×1 | 0 |
+| Provincial | 5 career wins, top 80 in the world, 62 overall | 69 | ×1 | ×0.7 | ×1.3 | +1 |
+| Grand | 13 career wins, top 40, 70 overall | 76 | ×1.4 | ×1 | ×1.7 | +2 |
+| Imperial | 23 career wins, top 24, 76 overall | 83 | ×2.2 | ×1.6 | ×2.2 | +3 |
+
+- Each fighter climbs alone, and keeps a level for good (`circuit` on the fighter). Rivals climb by the same rules, checked every week, in the simulated past too. Lower events stay open. There are no travel costs and every region is open from the start.
+- Each week has eight events: a local one in every region, two provincial and one grand, which take turns between regions, and an imperial one in Aurelia. Local rings stand in the towns of the save's own schools; the great arenas in towns without one.
+- Opponents have qualified for the event and come from its region where possible. They are chosen around the overall in the table, moved about a third of the way towards your own fighters at that level. They stay the same until the week comes. Those in the next two weeks do not fight elsewhere, so they are fit.
+- Nobody fights twice in a week. Matches within two weeks of each other can be booked, with a warning, because recovery takes one to three weeks.
+- Simplified for now: rival matches are not shown as events. For XP they count as the highest level both fighters have reached. Booking every event earns far more than about three matches a week does, for which prizes were tuned.
+- Not built yet: the Schools Cup.
+
+## Championships (provisional)
+Seven titles: one for each class and the open Imperial Grand Championship. The rules are in titles.js, and `RULES` there holds the numbers.
+
+- Challengers: the highest ranked fighter who is fit gets the match. A class title takes a place in the top five of the class and the Grand circuit. The grand title takes a class title, or the top five in the world and the Imperial circuit.
+- Dates: class champions defend twice a year, from week 4 and week 16, one class a week. The grand title is fought in week 24. Opponents are named three weeks before, and a match waits up to four weeks for somebody who is recovering.
+- A draw keeps the champion. Without a champion, the top two challengers fight for the title. After losing a title match, a fighter needs two wins before another.
+- A champion may put a defense off once, by up to four weeks. Refusing again, or still being unfit after the wait, gives up the title. Retiring vacates it. Changing schools does not.
+- Your fighters get an offer, shown at the school, on the map and on the schedule. No answer by the next week means yes. A title match replaces an ordinary booking in the same week. Two fighters of your school can meet for a title.
+- A class title that becomes vacant is filled as soon as two challengers are fit, three weeks later. The grand title waits for week 24.
+- Class title matches pay ×3 prize and ×2.2 crowd, the grand title ×5 and ×3.5 (`TITLES` in circuits.js). In simulated careers of eight years they brought in about a tenth of all match income.
+- Rivals follow the same rules, in the simulated past too, so a new career starts with champions and past champions.
+
+## Tournaments (provisional)
+Four tournaments a year with eight fighters each: Provincial, Grand, Imperial, and one for a class that changes every year. The rules are in tournaments.js (`RULES`, `KINDS`).
+
+- Places are given out in week 8 by world ranking. Each circuit has its own tournament, so prospects have something to win. The class tournament takes the best of its class who are not in the Imperial one. A fighter can be in one tournament, a school can have several fighters in each, and a circuit with too few fighters fills up from the level below.
+- Rounds are in weeks 11, 13 and 15. Teammates are kept in opposite halves where possible, and fight normally if they meet. A draw sends the higher seed through.
+- Your fighters who qualify are entered automatically and their matches are booked. You can withdraw them: before the first round the next in line takes the place, after that the opponent goes through.
+- A fighter who has not recovered starts a round tired, with 80 condition and 85 stamina. Title matches wait for tournament rounds.
+- The winner gets a purse (60, 120, 250 dn, or 150 dn for the class). Winning the class or Imperial tournament also earns the next match for that title, whatever the fighter's ranking. Wins are kept apart from titles, and matches count towards career records.
+- Rivals follow the same rules, in the simulated past too.
+
 ## Saving and migration
 Version 4 careers upgrade to `bronze-banner-career-v5` and the old save is kept. Fighters, records, bookings and history are unchanged. Everyone gets a contract, ranking points are estimated from known results, and a roster too strong for the wage limit gets cheaper first contracts so nobody is lost.
+
+Circuits were added within version 5. Fighters in older careers are placed by the record and ranking they have, with no invented event history. Matches already on the calendar, booked or not, stay as exhibitions with their old opponents and prizes until their week passes.
+
+Championships were added within version 5 too. In an older career all seven titles start vacant with no past champions, because none were fought. The first champions are decided on the next title dates.
+
+Tournaments were added within version 5 as well. In an older career the first draw is the next week 8, with no past winners. Fighters keep the circuit they have reached, even if they would not meet the new minimum overall.
 
 Morale and dilemmas were added within version 5: careers without them start neutral, and nothing else changes.
 

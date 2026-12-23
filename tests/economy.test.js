@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),C=require('../career'),S=require('../school-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Ring=require('../circuits'),C=require('../career'),S=require('../school-view');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const attrs=n=>Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,n]));
@@ -53,7 +53,7 @@ test('hidden traits show themselves at renewal',()=>{
   assert(wage('loyal')<wage(null));assert(wage('ambitious')>wage(null));wage('restless');assert.match(C.terms(s,'maro',2).error,/one year/);assert.equal(C.terms(s,'maro',1).error,'');
 });
 test('matches pay a prize and crowd money; happier supporters and a better arena pay more',()=>{
-  const s=fresh(),money=s.school.money,treasury=s.school.treasury,b=C.book(s,'cassian','1-0'),shown=M.prize(s.fighters[b.opponentId]),{income}=play(s,b.id,0);
+  const s=fresh(),money=s.school.money,treasury=s.school.treasury,b=C.book(s,'cassian','1-0'),shown=Ring.prize(b,s.fighters[b.opponentId]),{income}=play(s,b.id,0);
   assert.equal(income.prize,shown);assert(income.crowd>0);assert.equal(s.school.money,money+income.prize);assert.equal(s.school.treasury,treasury+income.crowd);assert(s.school.fans>50);
   const pair=[s.fighters.cassian,s.fighters.tavia],was=M.crowd(s,...pair);s.school.fans=95;const happy=M.crowd(s,...pair);assert(happy>was);s.school.facilities.arena=5;assert(M.crowd(s,...pair)>happy);
 });

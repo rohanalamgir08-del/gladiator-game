@@ -362,8 +362,13 @@ function arenaFrame(back,fighters,places){
   const p=new Px(back.w,back.h),ground=back.h-6;p.d.set(back.d);
   places.forEach(({x})=>veil(p,x-15,ground-1,30,3,.3));
   // Whoever is on the ground is drawn first, so the other stands in front.
-  [0,1].sort((a,b)=>(places[b].joints===POSE.down)-(places[a].joints===POSE.down)).forEach(i=>figure(p,look(fighters[i]),Math.round(places[i].x),ground,i?-1:1,places[i].joints));
+  places.map((_,i)=>i).sort((a,b)=>(places[b].joints===POSE.down)-(places[a].joints===POSE.down)).forEach(i=>figure(p,look(fighters[i]),Math.round(places[i].x),ground,i?-1:1,places[i].joints));
   return p;
+}
+// A still picture of one or two fighters. poses: one name from POSE for each. One fighter alone stands in the middle.
+function arena(W,H,time,fighters,poses){
+  const gap=fighters.length>1?(poses.includes('down')?26:19):0;
+  return arenaFrame(arenaBack(W,H,time),fighters,poses.map((pose,i)=>({x:W/2+(i?1:-1)*gap,joints:POSE[pose]})));
 }
 // Two poses are near enough to snap together.
 const near=(a,b)=>['hd','hw','ff'].every(k=>Math.abs(a[k][0]-b[k][0])+Math.abs(a[k][1]-b[k][1])<2);
@@ -378,5 +383,6 @@ function portraitURL(f){
   if(!portraits.has(key))portraits.set(key,portrait(F).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
-return {portraitURL,school,arenaBack,arenaFrame,POSE,mix,near,shift,look};
-})();
+// kit: the drawing tools, for map-art.js.
+return {portraitURL,school,arena,arenaBack,arenaFrame,POSE,mix,near,shift,look,kit: the drawing tools, for map-art.js.
+return {portraitURL,school,arena,look,})();

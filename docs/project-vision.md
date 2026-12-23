@@ -15,4 +15,10 @@ The first milestone is a small playable match simulation and roster. Later miles
 
 ## Living world
 Done: generated regions, schools and fighters, a simulated past, weekly rival training and matches, aging, decline, retirement, rivalries and yearly records. README.md lists the provisional numbers.
-Next: free agency, contracts, scouting and money; then circuits, rankings, championships and the Schools Cup; then almanac, awards, legacy fighters, customization and pixel art. `contract`, `hiddenTraits`, school `level`, `seasons` and `years` are there for those phases.
+Also done: free agency, contracts, scouting, money, rankings, morale, and four circuits with events on a map of the regions, seven championships, and yearly tournaments.
+Next: the Schools Cup; then almanac, awards, legacy fighters, customization and pixel art. `contract`, `hiddenTraits`, school `level`, `seasons` and `years` are there for those phases.
+
+## Noted for later
+From the project owner, December 2026:
+- The next major phase after competitions: a world that exists independently of the player's school. Fighters gain experience, build reputations, compete, decline and retire without the player. Generated fighters vary in age, experience, overall, potential, attributes, class, specialization, traits, popularity, records and career history.
+- Open questions: whether overall should include technique as well as attributes, how rare elite gladiators should be, whether potential is a fixed ceiling or a flexible estimate, and whether age, popularity and achievements should change how good a fighter is thought to be without changing actual ability.
