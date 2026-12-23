@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await pick('own');assert.equal(await page.locator('.chosen [data-begin]').count(),0);await inside();await page.locator('[data-crest=anvil]').click();await page.locator('#startDetail [data-begin]').click();assert.match(await text('#ownError'),/name/);
  await page.locator('#ownRegion').selectOption('Vardania');await page.locator('#ownName').fill('Pit & <b>Sons');await shot('n-own',true);await fits('on the form');await page.locator('#startDetail [data-begin]').click();
  await page.locator('#hall').waitFor();assert.match(await page.locator('#yearLine').textContent(),/Pit & <b>Sons · Year 300/);const own=await save();assert.equal(own.school.region,'Vardania');assert.equal(own.school.emblem,'anvil');await shot('n-home');
- await openView(page,'rosterView');assert(await page.locator('.fighter-card').count()>=5);await shot('n-roster');await page.locator('.fighter-card').first().click();assert.match(await text('#profile'),/Entered the arena at/);await shot('n-profile');
+ await openView(page,'rosterView');assert(await page.locator('.fighter-card').count()>=5);await shot('n-roster');await page.locator('.fighter-card').first().click();assert.match(await text('#career'),/Entered the arena at/);await shot('n-profile');
  await page.reload();assert.equal((await save()).school.id,'own');
  // Another career puts this one aside.
  await openView(page,'schoolView');assert.match(await text('#school .aim'),/Reputation 12 of 40/);await page.locator('#newCareer').click();await page.locator('[data-cancel]').waitFor();await page.locator('[data-cancel]').click();assert.equal((await save()).school.id,'own');

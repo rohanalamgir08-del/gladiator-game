@@ -9,7 +9,7 @@
   const YEAR_WEEKS=24, FIRST_YEAR=300; // Week 1 opens year 300. Earlier weeks are zero or negative.
   const XP={win:20,draw:10,loss:10};   // Earned by each match, for everybody.
   const POINT_XP=10;                   // Saves from before XP stored training points.
-  const RECENT=6, RIVALRY=3;
+  const RECENT=12, FORM=6, LAST=3, RIVALRY=3; // Matches kept in full, how many say how things are going, and how many stay after retirement.
   const empty=()=>({win:0,loss:0,draw:0});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const inverse=r=>r==='win'?'loss':r==='loss'?'win':'draw';
@@ -31,7 +31,10 @@
      recent       latest matches, newest first: [week, opponent id, result, method, round, Elo change];
                   method and round are missing on matches from before rounds existed, and the change
                   on those from before Elo was shown
-     met          results against each opponent: {id: [wins, losses, draws]}
+     met          results against each opponent: {id: [wins, losses, draws]}, with the wins and losses
+                  that ended early as a fourth and fifth number once there are any
+     ends         how matches ended: a count for each of ENDS, first for wins and then for losses. Matches
+                  from before this was kept are missing; endsKnown says whether any are
      streak       wins in a row now; bestStreak is the longest
      peak         highest overall reached
      xp           experience to spend on training
@@ -64,6 +67,8 @@
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
     out.seasons=(f.seasons||[]).map(x=>[...x]);out.recent=(f.recent||[]).map(x=>[...x]);
+    if(!f.ends){out.ends=noEnds();for(const [,,result,method] of out.recent)countEnd(out,result,method);}
+    else out.ends=[...f.ends];
     out.met=Object.fromEntries(Object.entries(f.met||{}).map(([k,v])=>[k,[...v]]));
     // Fill disciplines the save does not know about, for new fighters and for ones added to the game later.
     const own=E.CLASSES[f.loadout].skills,base=(out.attrs.dexterity+out.attrs.iq)/2;
@@ -71,6 +76,13 @@
     out.peak=Math.max(out.peak,E.overall(out));
     return out;
   }
+  // The early endings, then everything the judges decide.
+  const ENDS=['knockout','umpire','spent','yield','decision'];
+  const noEnds=()=>Array(ENDS.length*2).fill(0);
+  function countEnd(f,result,method){if(method&&result!=='draw')f.ends[(result==='win'?0:ENDS.length)+ENDS.indexOf(E.isEarly(method)?method:'decision')]++;}
+  const endings=(f,result)=>result==='win'?f.ends.slice(0,ENDS.length):f.ends.slice(ENDS.length);
+  const ended=(f,result)=>endings(f,result).reduce((a,n)=>a+n,0);
+  const endsKnown=f=>ended(f,'win')===f.record.win&&ended(f,'loss')===f.record.loss;
   const bouts=f=>f.record.win+f.record.loss+f.record.draw;
   const {room,skillCap,quote,train}=T;
 
@@ -112,7 +124,7 @@
     const r=f.record;
     if(f.age>=40)return 1;
     if(f.age<31)return f.age>=25&&bouts(f)>=15&&r.loss>r.win*1.6?.3:0; // Some never break through.
-    const fading=f.peak-E.overall(f),form=f.recent.filter(x=>x[2]==='win').length/Math.max(1,f.recent.length);
+    const fading=f.peak-E.overall(f),last=f.recent.slice(0,FORM),form=last.filter(x=>x[2]==='win').length/Math.max(1,last.length);
     return clamp(LAST_SEASON[f.age]*(1+fading*.06)*(form>=.6?.6:1),0,1);
   }
 
@@ -126,10 +138,12 @@
     if(!season||season[0]!==year)f.seasons.push(season=[year,0,0,0,0]);
     season[index+1]++;season[4]=E.overall(f);
     f.recent.unshift([week,opponentId,result,...how]);f.recent.length=Math.min(RECENT,f.recent.length);
-    (f.met[opponentId]??=[0,0,0])[index]++;
+    const m=f.met[opponentId]??=[0,0,0];m[index]++;
+    if(E.isEarly(how[0])&&result!=='draw'){m[3]??=0;m[4]??=0;m[index+3]++;}
+    countEnd(f,result,how[0]);
     f.streak=result==='win'?f.streak+1:0;f.bestStreak=Math.max(f.bestStreak,f.streak);
   }
-  const meetings=(f,id)=>Object.hasOwn(f.met,id)?f.met[id].reduce((a,b)=>a+b,0):0;
+  const meetings=(f,id)=>Object.hasOwn(f.met,id)?f.met[id][0]+f.met[id][1]+f.met[id][2]:0;
   const isRivalry=m=>m[0]+m[1]+m[2]>=RIVALRY&&m[0]>0&&m[1]>0;
   /* Grudges grow by themselves when two fighters keep meeting: 0 is none, and GRUDGES names the
      rest. The second and third levels need a win on each side. */
@@ -139,8 +153,9 @@
   const rivalries=f=>Object.entries(f.met).filter(([id])=>grudge(f,id)).sort((a,b)=>meetings(f,b[0])-meetings(f,a[0]));
   function retire(f){
     f.status='retired';f.schoolId=null;f.contract=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];
+    f.recent.length=Math.min(LAST,f.recent.length);
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,applyResult,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,ENDS,endings,endsKnown,applyResult,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

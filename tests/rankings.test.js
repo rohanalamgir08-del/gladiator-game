@@ -24,8 +24,8 @@ test('each match keeps how much Elo it moved, and older matches do without',()=>
   const s=fresh();const before=new Map(Object.values(s.fighters).map(f=>[f.id,f.rating]));
   C.advance(s);const f=Object.values(s.fighters).find(f=>f.recent[0]?.[0]===s.week-1&&f.recent[0][2]==='win');
   assert(f.recent[0][5]>=0);assert.equal(before.get(f.id)+f.recent[0][5],f.rating);
-  const V=require('../world-view.js');assert.match(V.career(s,f),/Elo \+\d/);
-  f.recent=f.recent.map(r=>r.slice(0,5));assert(!/Elo|undefined/.test(V.career(s,f)));
+  const V=require('../fighter-view.js');assert.match(V.career(s,f),/Elo \+\d/);
+  f.recent=f.recent.map(r=>r.slice(0,5));assert(!/Elo [+−±]|undefined/.test(V.career(s,f)));
 });
 test('every page renders with names escaped',()=>{
   const s=fresh();C.roster(s)[0].name='<b>&';M.schoolRankings(s)[0].name='<b>&';

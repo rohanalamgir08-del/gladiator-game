@@ -54,22 +54,9 @@
     const select=(key,label,entries)=>'<label>'+label+'<select data-filter="'+key+'">'+options(entries,view[key])+'</select></label>';
     return '<div class="filters">'+select('region','Region',[['','All regions'],...s.regions.map(r=>[r.id,r.id])])+select('loadout','Class',[['','All classes'],...Object.entries(E.CLASSES).map(([k,c])=>[k,c.name])])+select('sort','Order by',Object.entries(SORTS).map(([k,x])=>[k,x[0]]))+'</div><p class="muted">'+plural(list.length,'active fighter')+', yours included.</p>'+list.slice(0,view.shown).map(f=>row(s,f)).join('')+(list.length>view.shown?'<button data-more>Show more</button>':'');
   }
-  function places(s,f){
-    if(!M.isRanked(s,f))return 'Unranked';
-    return '#'+M.rank(s,f)+' in the world<br>#'+M.rank(s,f,x=>x.loadout===f.loadout)+' '+E.CLASSES[f.loadout].name+'<br>#'+M.rank(s,f,x=>x.region===f.region)+' in '+esc(f.region);
-  }
   function render(s,view){
     const body={news:()=>news(s),schools:()=>view.school?schoolPage(s,view.school):schools(s),fighters:()=>fighters(s,view),past:()=>HV.page(s,view)}[view.tab]();
     return '<div class="world-tabs" role="group" aria-label="World pages">'+Object.entries(TABS).map(([k,label])=>'<button data-world-tab="'+k+'" aria-pressed="'+(k===view.tab)+'">'+label+'</button>').join('')+'</div>'+body;
   }
-  // Career so far, for a fighter's profile.
-  function career(s,f){
-    const foes=P.rivalries(f).slice(0,5);
-    const seasons=[...f.seasons].reverse().map(x=>'<tr><th scope="row">'+(x[0]===null?'Earlier':x[0])+'</th><td>'+x[1]+'</td><td>'+x[2]+'</td><td>'+x[3]+'</td><td>'+x[4]+'</td></tr>').join('');
-    return (seasons?'<h3>Season by season</h3><table class="result-table"><thead><tr><th scope="col">Year</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Drawn</th><th scope="col">Overall</th></tr></thead><tbody>'+seasons+'</tbody></table>':'')+
-      (f.bestStreak>=3?'<p>Longest winning run: '+f.bestStreak+(f.streak>=3?' · Current run: '+f.streak:'')+'</p>':'')+
-      (foes.length?'<h3>Rivalries</h3>'+foes.map(([id,m])=>'<p>'+person(s,id)+' · '+P.GRUDGES[P.grudge(f,id)]+' <span class="muted">Won '+m[0]+', lost '+m[1]+(m[2]?', drew '+m[2]:'')+'</span></p>').join(''):'')+
-      (f.recent.length?'<h3>Latest matches</h3>'+f.recent.map(([week,id,r,method,round,elo])=>'<div class="history-row"><strong class="'+r+'">'+r.toUpperCase()+'</strong><span>'+person(s,id)+(method?' <span class="muted">'+E.METHODS[method]+(E.isEarly(method)?', round '+round:'')+'</span>':'')+(Number.isFinite(elo)?' <span class="muted">Elo '+(elo<0?'−':'+')+Math.abs(elo)+'</span>':'')+'</span><span class="muted">'+when(week)+'</span></div>').join(''):'');
-  }
-  return {start,render,career,places,when,schoolName,PAGE};
+  return {start,render,when,schoolName,PAGE};
 });

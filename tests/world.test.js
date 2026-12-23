@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),C=require('../career'),V=require('../world-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),C=require('../career'),V=require('../world-view'),F=require('../fighter-view');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),all=s=>Object.values(s.fighters);
 const total=r=>r.win+r.loss+r.draw;
 // Things that must hold in any world, at any time.
@@ -85,12 +85,12 @@ test('background matches use the same rounds and leave how they ended on both ca
     const other=s.fighters[id].recent.find(r=>r[0]===week&&r[1]===f.id);if(other)assert.deepEqual(other.slice(3,5),[method,round]);
   }
   for(const m of ['knockout','spent','umpire','yield','unanimous','split'])assert(seen.has(m),m);
-  const f=all(s).find(f=>f.recent.length);f.recent=[f.recent[0].slice(0,3)];assert(!V.career(s,f).includes('undefined'),'matches from before rounds');
+  const f=all(s).find(f=>f.recent.length);f.recent=[f.recent[0].slice(0,3)];assert(!F.career(s,f).includes('undefined'),'matches from before rounds');
 });
 test('every world page and profile renders, with names escaped',()=>{
   const s=fresh(),id=Object.keys(s.schools)[0];s.schools[id].name='<b>&';
   for(const view of [{tab:'news'},{tab:'schools'},{tab:'schools',school:id},{tab:'schools',school:'ember'},{tab:'fighters',sort:'season',region:'Sareth'},{tab:'past'}]){
     const html=V.render(s,{...V.start(),...view});assert(html.length>300);assert(!html.includes('<b>&')&&!html.includes('undefined')&&!html.includes('NaN'),view.tab);
   }
-  for(const f of all(s))assert(!V.career(s,f).includes('undefined'));
+  for(const f of all(s))assert(!F.career(s,f).includes('undefined'));
 });
