@@ -49,3 +49,6 @@ test('the player is told when it moves, and the page says why without giving awa
   const x=C.market(s).find(x=>!M.known(s,x)),html=F.growth(s,x);assert(!html.includes(Can.STYLES[Can.style(x)].name));assert.match(html,/A scout can tell/);
   C.scout(s,x.id);assert(F.growth(s,s.fighters[x.id]).includes(Can.STYLES[Can.style(x)].name)||x.age>=31);
 });
+test('a result that hardly counts leaves nothing a save would change',()=>{
+  const f=young();Can.push(f,1,{fell:-1e-6});assert(Object.is(f.sway.fell,0));assert.deepEqual(JSON.parse(JSON.stringify(f.sway)),f.sway);
+});

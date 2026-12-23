@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const willing=()=>page.evaluate(()=>{const s=Career.load(localStorage);return Career.willing(s).map(f=>f.id);});
  await tower('normal','');const ids=await willing(),shown=await page.locator('#homeInfo [data-profile]').evaluateAll(list=>list.map(b=>b.dataset.profile));
  assert.equal(shown.length,5);assert(shown.every(id=>ids.includes(id)));assert((await text()).includes(ids.length+' free agents want to join you'));
- await page.locator('#homeInfo [data-group=willing]').click();assert.equal(await page.locator('[data-market=group]').inputValue(),'willing');assert.equal(await page.locator('#market .market-row').count(),ids.length);
+ await page.locator('#homeInfo [data-group=willing]').click();assert.equal(await page.locator('#market [data-group=willing]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#market .scout-row').count(),ids.length);
  // Willing, but the budget is empty: they stay on the list and the reason is given.
  await tower('poor','s.school.money=0;');assert.equal(await page.locator('#homeInfo [data-profile]').count(),5);assert.match(await text(),/budget/);
  // Only fighters who want a better school are left.

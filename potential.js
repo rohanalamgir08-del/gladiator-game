@@ -51,7 +51,7 @@
   function push(f,week,amounts){
     if(settled(f))return 0;
     const sway=f.sway??={};
-    for(const [k,n] of Object.entries(amounts))if(n)sway[k]=Math.round(((sway[k]||0)+n*weight(f))*1000)/1000;
+    for(const [k,n] of Object.entries(amounts))if(n)sway[k]=Math.round(((sway[k]||0)+n*weight(f))*1000)/1000||0; // Never −0, which a save would turn into 0.
     const sum=total(f),by=sum>=1?1:sum<=-1?-1:0;
     if(!by)return 0;
     const why=Object.entries(sway).sort((a,b)=>(b[1]-a[1])*by)[0][0];

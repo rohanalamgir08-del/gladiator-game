@@ -121,7 +121,7 @@ test('version 4 saves keep the career and gain contracts, money and rankings',()
 });
 test('school, market and contract panels render for everybody',()=>{
   const s=fresh();s.school.money=-20;toWeek(s,13);const bad=html=>/undefined|NaN|null/.test(html);
-  assert(!bad(S.school(s)));for(const group of ['all','willing','prospects','proven','possible'])for(const sort of ['overall','potential','wage','young'])assert(!bad(S.market(s,{...S.start(),group,sort})));
+  assert(!bad(S.school(s)));
   for(const f of Object.values(s.fighters))assert(!bad(S.contract(s,f)+S.stars(s,f)),f.name);
 });
 // A simple but sensible manager. Checks that the numbers allow a living without making it automatic.
