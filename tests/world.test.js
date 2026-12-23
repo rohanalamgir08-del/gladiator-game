@@ -33,9 +33,9 @@ test('rivals fight, train and choose paths each week without touching the player
   for(let i=0;i<12;i++)C.advance(s);
   consistent(s);
   const bouts=x=>all(x).filter(f=>!C.inSchool(x,f.id)).reduce((a,f)=>a+total(f.record),0);assert(bouts(s)>bouts(before)+100);
-  const skills=x=>C.rivals(x).reduce((a,f)=>a+Object.values(f.skills).reduce((p,q)=>p+q),0);assert(skills(s)/C.rivals(s).length>skills(before)/C.rivals(before).length);
+  const skills=x=>C.rivals(before).reduce((a,f)=>a+Object.values(x.fighters[f.id].skills).reduce((p,q)=>p+q),0);assert(skills(s)>skills(before));
   assert(C.rivals(s).some(f=>E.knownTechniques(f).some(t=>t.excludes)));
-  for(const f of C.roster(s)){const old=before.fighters[f.id];assert.deepEqual(f.record,old.record);assert.deepEqual(f.skills,old.skills);assert.deepEqual(f.techniques,old.techniques);assert.equal(f.points,old.points);}
+  for(const f of C.roster(s)){const old=before.fighters[f.id];assert.deepEqual(f.record,old.record);assert.deepEqual(f.skills,old.skills);assert.deepEqual(f.techniques,old.techniques);assert(f.points>=old.points&&f.points<=old.points+12);}
 });
 test('a booked opponent is still available when the week comes',()=>{
   const s=fresh();
@@ -59,24 +59,25 @@ test('the young improve, veterans fade, and Combat IQ lasts',()=>{
   const year=age=>{const f=structuredClone(WORLD.fighters.tavia);f.age=age;const was=E.overall(f),iq=f.attrs.iq;let k=1;const rng=()=>{k=(Math.imul(k,1664525)+1013904223)>>>0;return k/4294967296;};for(let i=0;i<P.YEAR_WEEKS*2;i++)P.grow(f,rng);return [E.overall(f)-was,f.attrs.iq-iq];};
   assert(year(19)[0]>=3);assert(year(35)[0]<=-4);assert.equal(year(35)[1],0);
 });
-test('retirement gives notice, keeps the record, and a trainee fills the place',()=>{
-  const s=fresh(),f=s.fighters.cassian;f.age=39;f.birthWeek=P.weekOfYear(s.week+1);f.record.win=3;f.seasons=[[null,3,0,0,68]];
+test('retirement gives notice, keeps the record, and leaves the place open',()=>{
+  const s=fresh(),f=s.fighters.cassian;for(const x of C.roster(s))x.contract.until=310;f.age=39;f.birthWeek=P.weekOfYear(s.week+1);f.record.win=3;f.seasons=[[null,3,0,0,68]];
   C.advance(s);assert.equal(f.age,40);assert.equal(f.retireWeek,s.week+12);assert(s.news.some(n=>n.own&&n.text.includes('will retire')));
   while(s.week<f.retireWeek-1)C.advance(s);
   const late=C.offers(s).find(o=>o.week>=f.retireWeek);assert.match(C.eligibility(s,'cassian',late),/retires/);
   C.advance(s);assert.equal(f.status,'retired');assert.deepEqual(f.record,{win:3,loss:0,draw:0});
-  const roster=C.roster(s);assert.equal(roster.length,8);const trainee=roster.find(x=>x.id.startsWith('f-'));assert(trainee.age<=20);
+  assert.equal(C.roster(s).length,7);
 });
 test('forty years on, the world is still populated, balanced and small enough to store',()=>{
   const s=fresh();while(P.yearOf(s.week)<P.FIRST_YEAR+40)C.advance(s);
   consistent(s);const rivals=C.rivals(s),mean=rivals.reduce((a,f)=>a+E.overall(f),0)/rivals.length;
   assert(rivals.length>=90&&rivals.length<=150,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
-  assert.equal(C.roster(s).length,8);
+  assert(C.roster(s).length>=W.RULES.playerFloor);
+  for(const h of Object.values(s.schools))assert(W.members(s,h.id).length>=2,h.name);
   const size=JSON.stringify(s).length;console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2e6);
 });
 test('every world page and profile renders, with names escaped',()=>{
   const s=fresh(),id=Object.keys(s.schools)[0];s.schools[id].name='<b>&';
-  for(const view of [{tab:'news'},{tab:'schools'},{tab:'schools',school:id},{tab:'schools',school:'ember'},{tab:'fighters',sort:'season',region:'Sareth'},{tab:'past'}]){
+  for(const view of [{tab:'news'},{tab:'schools'},{tab:'schools',school:id},{tab:'schools',school:'ember'},{tab:'fighters',sort:'season',region:'Sareth'},{tab:'past'},{tab:'rankings'},{tab:'rankings',list:'thraex'},{tab:'rankings',list:'Sareth'}]){
     const html=V.render(s,{...V.start(),...view});assert(html.length>300);assert(!html.includes('<b>&')&&!html.includes('undefined')&&!html.includes('NaN'),view.tab);
   }
   for(const f of all(s))assert(!V.career(s,f).includes('undefined'));

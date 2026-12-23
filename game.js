@@ -1,9 +1,9 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,$=id=>document.getElementById(id);
-let save,canSave=true,storageWarning='',selected,releasing=false,view='rosterView';
-let worldView=V.start();
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,$=id=>document.getElementById(id);
+let save,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='rosterView';
+let worldView=V.start(),marketView=S.start();
 let treeView={tab:'signature',confirming:null};
 let match=null,narrator=null,bookingId=null,timer=null,paused=false,speed=1;
 try{save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
@@ -22,12 +22,13 @@ const record=id=>{const r=C.record(save,id);return r.win+'W · '+r.loss+'L · '+
 const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):f(id).retireWeek!==null?'Ready · retires W'+f(id).retireWeek:'Ready';
 const classes=Object.keys(E.CLASSES);
 function top(a){
-  const c=E.CLASSES[a.loadout],stars=E.starRating(E.overall(a));
-  return '<div class="fighter-top"><span class="portrait '+c.color+'" aria-hidden="true">'+['▣','◈','▱','◆','✦','⬡'][classes.indexOf(a.loadout)]+'</span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+'</div><div class="stars" aria-label="'+stars+' out of 5 stars">'+ '★'.repeat(Math.floor(stars))+(stars%1?'½':'')+' <span>'+stars+'/5</span></div></div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
+  const c=E.CLASSES[a.loadout];
+  return '<div class="fighter-top"><span class="portrait '+c.color+'" aria-hidden="true">'+['▣','◈','▱','◆','✦','⬡'][classes.indexOf(a.loadout)]+'</span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+'</div><div class="stars">'+S.stars(save,a)+'</div></div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
 }
-const traits=a=>a.traits.map(t=>'<span class="trait" title="'+esc(E.TRAITS[t].desc)+'">'+E.TRAITS[t].name+'</span>').join(' ');
+const trait=(t,extra='')=>'<span class="trait'+extra+'" title="'+esc(t.desc)+'">'+t.name+'</span>';
+const traits=a=>[...a.traits.map(t=>trait(E.TRAITS[t])),...(M.known(save,a)?a.hiddenTraits.map(t=>trait(P.HIDDEN[t],' hidden-trait')):[])].join(' ');
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+E.ATTRS[k]+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
-function show(name){view=name;for(const id of ['rosterView','calendarView','profileView','worldView'])$(id).hidden=id!==view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));if(view==='worldView')renderWorld();}
+function show(name){view=name;for(const id of ['rosterView','calendarView','profileView','schoolView','marketView','worldView'])$(id).hidden=id!==view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='marketView')renderMarket();}
 function openProfile(id){if(id!==selected)treeView={tab:'signature',confirming:null};selected=id;releasing=false;renderHall();show('profileView');window.scrollTo(0,0);}
 function renderHall(){
   $('weekTitle').textContent='Week '+save.week;
@@ -35,11 +36,10 @@ function renderHall(){
   $('yearLine').textContent=save.school.name.toUpperCase()+' · YEAR '+P.yearOf(save.week)+', WEEK '+P.weekOfYear(save.week)+' OF '+P.YEAR_WEEKS;
   $('weekNote').textContent=due?due+' booked match'+(due===1?'':'es')+' to complete this week.':'No matches due. Book a match or advance the calendar.';
   $('advance').disabled=due>0;
-  const sums=save.school.record;
-  $('summary').innerHTML=[['Roster',roster.length],['Ready now',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length],['School record',sums.win+'–'+sums.loss+'–'+sums.draw],['Upcoming',save.bookings.filter(b=>b.status==='booked').length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+  $('summary').innerHTML=[['Free to spend',S.coin(M.spare(save))],['Weekly wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['Supporters',S.mood(save.school.fans)],['Ready now',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
   $('rosterCount').textContent=roster.length+' of '+C.RULES.rosterMax+' places filled';
   $('roster').innerHTML=roster.map(base=>{const a=f(base.id),up=C.upcoming(save,a.id)[0],completed=save.bookings.find(b=>b.fighterId===a.id&&b.week===save.week&&b.status==='completed');
-    return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a)+'<div class="record">'+record(a.id)+'</div><div class="status-line">'+readiness(a.id)+'</div><div class="muted">'+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted">Training: '+C.points(save,a.id)+' pts</div></button>';
+    return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a)+'<div class="record">'+record(a.id)+'</div><div class="status-line">'+readiness(a.id)+'</div><div class="muted">'+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted">Training: '+C.points(save,a.id)+' pts · '+a.contract.wage+' dn a week</div></button>';
   }).join('');
   $('roster').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   renderDigest();renderCalendar();renderProfile();
@@ -48,9 +48,23 @@ function renderHall(){
 // What changed for the player's own fighters when the week turned.
 function renderDigest(){
   const own=save.news.filter(n=>n.own&&n.week===save.week).map(n=>'<li>'+esc(n.text)+'</li>');
-  const grown=save.digest.filter(d=>C.inSchool(save,d.id)).map(d=>'<li>'+esc(f(d.id).name)+': '+Object.entries(d.change).map(([k,v])=>E.ATTRS[k]+' '+(v>0?'+':'−')+Math.abs(v)).join(', ')+'</li>');
+  const talks=C.talks(save),names=list=>list.map(x=>'<button class="link" data-profile="'+x.id+'">'+esc(x.name)+'</button>').join(', ');
+  if(talks.length)own.push('<li>Contracts ending with this year: '+names(talks)+'.</li>');
+  if(save.school.money<0)own.push('<li>Your school is '+S.coin(-save.school.money)+' in debt.</li>');
+  const grown=save.digest.filter(d=>C.inSchool(save,d.id)).map(d=>'<li>'+esc(f(d.id).name)+': '+Object.entries(d.change).map(([k,v])=>(k==='points'?'Training point':E.ATTRS[k])+' '+(v>0?'+':'−')+Math.abs(v)).join(', ')+'</li>');
   $('digest').hidden=!own.length&&!grown.length;
   $('digest').innerHTML='<h3>This week at your school</h3><ul>'+own.join('')+grown.join('')+'</ul>';
+  $('digest').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+}
+function renderSchool(){
+  const box=$('school');box.innerHTML=S.school(save);
+  box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+  box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>action(()=>{const key=b.dataset.upgrade;C.upgradeFacility(save,key);return M.FACILITIES[key].name+' is now level '+M.level(save,key)+'.';}));
+}
+function renderMarket(){
+  const box=$('market');box.innerHTML=S.market(save,marketView);
+  box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+  box.querySelectorAll('[data-market]').forEach(x=>x.onchange=()=>{const key=x.dataset.market;marketView[key]=x.value;renderMarket();box.querySelector('[data-market='+key+']').focus({preventScroll:true});});
 }
 function renderWorld(){
   const box=$('world');box.innerHTML=V.render(save,worldView);
@@ -59,6 +73,7 @@ function renderWorld(){
   on('[data-profile]',b=>openProfile(b.dataset.profile));
   on('[data-world-tab]',b=>set({tab:b.dataset.worldTab,school:null},'[data-world-tab='+b.dataset.worldTab+']'));
   on('[data-school]',b=>{set({tab:'schools',school:b.dataset.school||null},'[data-school]');window.scrollTo(0,0);});
+  on('[data-list]',b=>set({list:b.dataset.list,shown:V.PAGE},'[data-list="'+b.dataset.list+'"]'));
   on('[data-more]',()=>set({shown:worldView.shown+V.PAGE},'[data-more]'));
   box.querySelectorAll('[data-filter]').forEach(x=>x.onchange=()=>set({[x.dataset.filter]:x.value,shown:V.PAGE},'[data-filter='+x.dataset.filter+']'));
 }
@@ -74,7 +89,7 @@ function renderCalendar(){
       const eligible=C.roster(save).filter(a=>!C.eligibility(save,a.id,o));
       controls=eligible.length?'<label for="choose-'+o.id+'">Choose fighter</label><select id="choose-'+o.id+'">'+eligible.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+E.overall(f(a.id))+' OVR</option>').join('')+'</select><button class="primary" data-book="'+o.id+'">Book match</button>':'<p class="muted">No eligible fighters or opponent unavailable.</p>';
     }
-    return '<article class="opportunity"><div class="muted">'+o.venue+'</div>'+top(rival)+'<div class="muted">'+esc(V.schoolName(save,rival.schoolId))+'</div><div class="record">'+record(rival.id)+'</div>'+controls+'</article>';
+    return '<article class="opportunity"><div class="muted">'+o.venue+'</div>'+top(rival)+'<div class="muted">'+esc(V.schoolName(save,rival.schoolId))+'</div><div class="record">'+record(rival.id)+'</div>'+(b&&b.status!=='booked'?'':'<div class="muted">Prize '+S.coin(M.prize(rival))+' to win, '+M.prize(rival,'loss')+' if you lose, plus crowd takings</div>')+controls+'</article>';
   }).join('')+'</section>').join('');
   $('calendar').querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>action(()=>C.book(save,$('choose-'+b.dataset.book).value,b.dataset.book)));
   $('calendar').querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>action(()=>C.cancel(save,b.dataset.cancel)));
@@ -86,7 +101,7 @@ function renderProfile(){
   const group=(label,list)=>list.length?'<optgroup label="'+label+'">'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';
   $('profileSelect').innerHTML=group('School',C.roster(save))+group('Former members',Object.values(save.fighters).filter(x=>x.id!==a.id&&(C.formerMember(save,x.id)||x.moves.some(m=>m.type==='retired'&&m.schoolId===save.school.id))))+(own?'':group('Viewing',[a]));
   $('profileSelect').value=selected;
-  $('profile').innerHTML='<div class="selection">'+top(a)+'<p>Age '+a.age+' · '+P.stage(a)+' · '+esc(a.region)+'</p><p>'+(a.status==='retired'?'Retired. Peak overall '+a.peak+'.':esc(V.schoolName(save,a.schoolId)))+(a.retireWeek!==null&&a.status==='active'?' · Retires in week '+a.retireWeek:'')+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Record</span><strong>'+record(a.id)+'</strong></div><div><span>Potential</span><strong>'+a.potential+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div><div><span>Readiness</span><strong>'+readiness(a.id)+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
+  $('profile').innerHTML='<div class="selection">'+top(a)+'<p>Age '+a.age+' · '+P.stage(a)+' · '+esc(a.region)+'</p><p>'+(a.status==='retired'?'Retired. Peak overall '+a.peak+'.':esc(V.schoolName(save,a.schoolId)))+(a.retireWeek!==null&&a.status==='active'?' · Retires in week '+a.retireWeek:'')+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Record</span><strong>'+record(a.id)+'</strong></div><div><span>Potential</span><strong>'+(a.status==='retired'?a.potential:S.potential(save,a))+'</strong></div><div><span>Rankings</span><strong>'+V.places(save,a)+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div><div><span>Readiness</span><strong>'+readiness(a.id)+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p></div><div id="membership"></div><div class="selection"><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
   $('development').hidden=!own;$('trainingBalance').textContent=C.points(save,a.id)+' points';
   $('train').innerHTML='<p>Win: +2 points. Draw/loss: +1. Attributes and disciplines cost 1 point per upgrade. Overall cannot pass potential ('+a.potential+').'+(P.room(a)<1?' This fighter is there now, but disciplines and techniques can still improve.':'')+' Fighters also grow a little on their own while young, and fade from about 31.</p><h3>Attributes</h3><div class="train-grid">'+Object.entries(a.attrs).map(([k,v])=>trainButton('attribute',k,E.ATTRS[k],v,Math.min(99,v+1),1)).join('')+'</div>'+SkillTree.render(a,C.points(save,a.id),treeView);
   const train=$('train'),setTree=(change,focus)=>{Object.assign(treeView,change);renderProfile();train.querySelector(focus)?.focus({preventScroll:true});};
@@ -107,18 +122,27 @@ function renderProfile(){
   if(missed.length)$('history').innerHTML+='<h3>Missed bookings</h3>'+missed.map(b=>'<p class="muted">Week '+b.week+' · '+esc(f(b.fighterId===a.id?b.opponentId:b.fighterId).name)+' · Recovery conflict (no record change)</p>').join('');
 }
 function renderMembership(a,own){
-  const box=$('membership'),back=C.formerMember(save,a.id)&&a.status==='active';
-  box.hidden=!own&&!back;if(box.hidden)return;
-  const error=own?C.releaseError(save,a.id):C.joinError(save,a.id),pending=save.bookings.some(b=>b.status==='booked'&&(b.fighterId===a.id||b.opponentId===a.id));
-  const cancels=pending?' Matches booked with them will be cancelled.':'';
-  box.innerHTML='<h2>Place in the school</h2>'+(own&&releasing
-    ?'<p>Release '+esc(a.name)+'? They keep their record and development, train on their own, and can appear as an opponent.'+cancels+' You can invite them back later.</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
-    :'<p class="muted">'+(error?esc(error):own?'Release a fighter to free a place.':esc(a.name)+' used to fight for your school and can return.'+cancels)+'</p><button id="'+(own?'askRelease':'inviteBack')+'" '+(error?'disabled':'')+'>'+(own?'Release from school':'Invite back')+'</button>');
+  const box=$('membership');box.hidden=a.status!=='active';if(box.hidden)return;
+  let html=S.contract(save,a);
+  if(own){
+    const error=C.releaseError(save,a.id),pending=save.bookings.some(b=>b.status==='booked'&&b.fighterId===a.id);
+    html+=releasing
+      ?'<p>Release '+esc(a.name)+'? This costs '+S.coin(M.severance(a))+'. They become a free agent that any school can sign, and keep their record and development.'+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
+      :'<button id="askRelease" '+(error?'disabled':'')+'>Release from school</button>'+(error?'<p class="muted">'+esc(error)+'</p>':'');
+  }
+  box.innerHTML=html;
   const on=(id,fn)=>{if($(id))$(id).onclick=fn;};
   on('askRelease',()=>{releasing=true;renderProfile();$('confirmRelease').focus();});
   on('keepFighter',()=>{releasing=false;renderProfile();$('askRelease').focus();});
   on('confirmRelease',()=>{releasing=false;action(()=>C.release(save,a.id));});
-  on('inviteBack',()=>action(()=>C.join(save,a.id)));
+  box.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>action(()=>{
+    const t=C.sign(save,a.id,Number(b.dataset.sign));
+    return a.name+(own?' renews':' joins your school')+' to the end of year '+t.until+' for '+S.coin(t.wage)+' a week.';
+  }));
+  box.querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>action(()=>{
+    const known=C.scout(save,a.id);
+    return known.name+' can reach '+known.potential+' overall'+(known.hiddenTraits.length?', and is '+P.HIDDEN[known.hiddenTraits[0]].name.toLowerCase()+': '+P.HIDDEN[known.hiddenTraits[0]].desc:', with no hidden trait.');
+  }));
 }
 function trainButton(kind,k,name,v,next,cost){return '<button data-kind="'+kind+'" data-key="'+k+'" '+(P.quote(f(selected),kind,k).error||C.points(save,selected)<cost?'disabled':'')+'>'+name+'<strong>'+v+' → '+next+'</strong></button>';}
 function renderMeters(){
@@ -153,15 +177,19 @@ function startMatch(id,instant){
 function skip(){if(!match||match.done)return;clearTimeout(timer);while(!match.done)appendEvent(E.step(match));renderMeters();finishMatch();}
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
-  const {outcome,earned}=C.complete(save,bookingId,match);persist();
+  const {outcome,earned,income}=C.complete(save,bookingId,match);persist();
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
   const rows=[['Successful challenges','landed'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(match.reason.toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' training points</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="muted">Time limit score: condition + 0.35 × pressure + 0.4 × successful challenges. Difference below 2 is a draw.</p><button id="back" class="primary">Return to calendar</button>';
+  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(match.reason.toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' training points · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="muted">Time limit score: condition + 0.35 × pressure + 0.4 × successful challenges. Difference below 2 is a draw.</p><button id="back" class="primary">Return to calendar</button>';
   $('result').hidden=false;$('back').onclick=()=>{match=null;$('arena').hidden=true;$('hall').hidden=false;view='calendarView';renderHall();window.scrollTo(0,0);};$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();show(b.dataset.view);});
 $('profileSelect').onchange=()=>openProfile($('profileSelect').value);
-$('advance').onclick=()=>action(()=>{C.advance(save);view='calendarView';return save.news.filter(n=>n.own&&n.week===save.week).map(n=>n.text).reverse().join(' ');});
+$('advance').onclick=()=>action(()=>{
+  // One warning before contracts run out; a second press goes ahead.
+  const leaving=C.lastChance(save);
+  if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Advance week again.';}
+  C.advance(save);view='calendarView';return save.news.filter(n=>n.own&&n.week===save.week).map(n=>n.text).reverse().join(' ');});
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{speed=speed===1?4:1;$('speed').textContent='Speed: '+speed+'×';if(!paused)schedule();};
 $('skip').onclick=skip;

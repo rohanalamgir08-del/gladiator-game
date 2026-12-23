@@ -1,0 +1,180 @@
+/* Money, contracts, reputation, rankings and facilities. One set of contract rules serves the
+   player and every rival school. Works on a save; uses no randomness and no browser.
+   Every number here is provisional and was tuned in long simulated careers. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'));
+  else root.Economy=factory(root.Arena,root.People);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P){
+  'use strict';
+  const {clamp}=P;
+  const RULES={
+    wageLimit:120,        // Most any school may pay per week, the player's and rivals' alike.
+    firstBudget:1900,     // The first year's budget, and the least and most any later year brings.
+    budgetFloor:1400,
+    budgetShare:.85,      // Part of the treasury handed over each year, up to the most.
+    carryOver:.5,         // Part of an unspent budget the player keeps for the next year.
+    debtLimit:150,        // Deeper debt than this is settled by a patron, at a price.
+    maxYears:3,
+    renewWeeks:12,        // Renewal talks open this long before the end of the last year.
+    severanceWeeks:4,
+    reportsMax:3,         // Scouting reports that can be saved up...
+    reportEvery:2,        // ...and how many weeks each new one takes.
+    freeSigningBelow:6    // A school with fewer fighters than this signs beginners without a fee.
+  };
+  const LENGTHS={1:1,2:1.6,3:2.1}; // Signing fee multiplier by contract years.
+  const isOwn=(s,f)=>f.schoolId===s.school.id;
+  const own=s=>Object.values(s.fighters).filter(f=>f.status==='active'&&isOwn(s,f));
+
+  /* ---- The player's accounts ----
+     The treasury is the school's own wealth: crowds and patrons fill it. Each year the school
+     hands the player a budget from it. Prize money goes straight into the budget. The most a
+     year can bring depends on reputation, so wealth alone never makes choices free. */
+  const KINDS={carried:'Kept from last year',allotment:'Budget from the school',prizes:'Prize money',wages:'Wages',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
+  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you'};
+  const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
+  function pay(s,kind,amount){
+    s.school[Object.hasOwn(TREASURY,kind)?'treasury':'money']+=amount;
+    for(const page of [s.books.week,s.books.year])page[kind]=(page[kind]||0)+amount;
+    return amount;
+  }
+
+  const budgetMost=s=>Math.round(1400+s.school.reputation*22);
+  // What next year's budget would be if the year ended now, before anything kept over.
+  const nextBudget=s=>Math.round(clamp(s.school.treasury*RULES.budgetShare,RULES.budgetFloor,budgetMost(s)));
+  const weeksLeft=s=>P.YEAR_WEEKS+1-P.weekOfYear(s.week);
+  // Budget not yet spoken for by wages up to the end of the year.
+  const spare=(s,weekly=wages(s,s.school.id))=>Math.round(s.school.money-weekly*weeksLeft(s));
+  // Closes one year's accounts and opens the next.
+  function newYear(s){
+    const kept=s.school.money>0?Math.round(s.school.money*RULES.carryOver):s.school.money,back=s.school.money-kept;
+    if(back){pay(s,'returned',-back);pay(s,'unspent',back);}
+    const budget=nextBudget(s);
+    s.books.lastYear=s.books.year;s.books.year={};
+    if(kept)s.books.year.carried=kept;
+    // Patrons make up the difference when a poor school cannot fund the smallest budget.
+    pay(s,'funding',-Math.min(budget,s.school.treasury));pay(s,'allotment',budget);
+    return budget;
+  }
+
+  /* ---- Facilities ---- */
+  const FACILITIES={
+    training:{name:'Training yard',effect:n=>'Each fighter has a '+n*4+'% chance of an extra training point every week.'},
+    medical:{name:'Infirmary',effect:n=>n===1?'Basic care. Upgrades give a chance to recover a week sooner.':(n-1)*15+'% chance to recover a week sooner after a match.'},
+    arena:{name:'Home arena',effect:n=>n===1?'Plain benches. Upgrades raise crowd takings.':'Crowd takings are '+(n-1)*20+'% higher.'}
+  };
+  const COSTS=[0,0,200,400,700,1100],MAX_LEVEL=5; // COSTS[n] is the price of reaching level n.
+  const startFacilities=()=>({training:1,medical:1,arena:1});
+  const level=(s,key)=>s.school.facilities[key];
+  function upgradeError(s,key){
+    if(!Object.hasOwn(FACILITIES,key))return 'Unknown facility.';
+    if(level(s,key)>=MAX_LEVEL)return 'Fully upgraded.';
+    return spare(s)<COSTS[level(s,key)+1]?'Not enough budget left after this year’s wages.':'';
+  }
+  function upgrade(s,key){
+    const error=upgradeError(s,key);if(error)throw Error(error);
+    pay(s,'building',-COSTS[level(s,key)+1]);s.school.facilities[key]++;
+  }
+  const soonerChance=s=>(level(s,'medical')-1)*.15;
+
+  /* ---- Rankings: points move with results and with who they were against ---- */
+  const START_RATING=1000,RANKED_BOUTS=5;
+  const expected=(a,b,scale)=>1/(1+10**((b-a)/scale));
+  function rate(a,b,winner){
+    const score=winner===null?.5:winner===0?1:0,surprise=score-expected(a.rating,b.rating,400);
+    const step=f=>P.bouts(f)<=10?40:24; // New fighters find their level faster.
+    const [up,down]=[Math.round(step(a)*surprise),Math.round(step(b)*surprise)];
+    a.rating+=up;b.rating-=down;
+  }
+  // Old results count for less every year.
+  const fadeRating=f=>{f.rating=Math.round(f.rating+(START_RATING-f.rating)*.08);};
+  // A fighter who stops competing slips down the rankings.
+  const fadeIdle=(s,f)=>{if(f.rating>START_RATING&&f.recent.length&&f.recent[0][0]<s.week-8)f.rating=Math.max(START_RATING,f.rating-4);};
+  const isRanked=(s,f)=>f.status==='active'&&P.bouts(f)>=RANKED_BOUTS&&f.recent.length>0&&f.recent[0][0]>s.week-P.YEAR_WEEKS;
+  // One score, many lists: pass a test to rank only a class or a region.
+  const rankings=(s,only=()=>true)=>Object.values(s.fighters).filter(f=>isRanked(s,f)&&only(f)).sort((a,b)=>b.rating-a.rating||b.record.win-a.record.win);
+  const rank=(s,f,only)=>rankings(s,only).findIndex(x=>x.id===f.id)+1; // 0 means unranked.
+
+  /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
+  function shiftReputation(a,b,winner){
+    const score=winner===null?.5:winner===0?1:0,change=1.1*(score-expected(a.reputation,b.reputation,50));
+    a.reputation=clamp(a.reputation+change,0,100);b.reputation=clamp(b.reputation-change,0,100);
+  }
+  const schoolRank=(s,home)=>[s.school,...Object.values(s.schools)].filter(h=>h.reputation>home.reputation).length+1;
+
+  /* ---- What is known about a fighter ---- */
+  const known=(s,f)=>f.scouted||isOwn(s,f)||f.status==='retired';
+  const hash=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%99991,17);
+  // [low, high]. Without a report it is a range that always contains the truth, but not in its middle.
+  function potential(s,f){
+    if(known(s,f))return [f.potential,f.potential];
+    const off=hash(f.id)%9-4,now=E.overall(f);
+    return [clamp(f.potential+off-6,now,99),clamp(f.potential+off+6,now,99)];
+  }
+
+  /* ---- Contracts ---- */
+  const wages=(s,id)=>Object.values(s.fighters).reduce((a,f)=>a+(f.status==='active'&&f.schoolId===id&&f.contract?f.contract.wage:0),0);
+  // The going weekly wage. Better, better known and higher ranked fighters ask for more.
+  function wage(f){
+    const fame=1+f.popularity/250,standing=1+clamp((f.rating-1100)/1000,0,.35);
+    return Math.max(2,Math.round(4*Math.exp((E.overall(f)-60)*.075)*fame*standing));
+  }
+  // Reputation a school needs before this fighter listens.
+  const wanted=f=>Math.round(clamp((E.overall(f)-70)*3-(f.age>=33?10:0),0,75));
+  const refusal=(f,home)=>home.reputation<wanted(f)?'Wants a school with a reputation of '+wanted(f)+' or more.':'';
+  const inTalks=(s,f)=>isOwn(s,f)&&f.contract?.until===P.yearOf(s.week)&&P.weekOfYear(s.week)>P.YEAR_WEEKS-RULES.renewWeeks;
+  const hidden=(f,t)=>f.hiddenTraits.includes(t);
+  /* Terms for the player: {years, wage, fee, until, error}. The price uses only what the
+     player can see, so it never gives away hidden potential. Loyal, ambitious and restless
+     show themselves at renewal. */
+  function terms(s,f,years){
+    const renewing=isOwn(s,f),home=s.school,year=P.yearOf(s.week),size=own(s).length;
+    let pay=wage(f);
+    if(renewing&&hidden(f,'loyal'))pay=Math.max(2,Math.round(pay*.8));
+    if(renewing&&hidden(f,'ambitious')&&home.reputation<60)pay=Math.round(pay*1.2);
+    const [low,high]=potential({...s,school:{}},{...f,scouted:false}),promise=f.age<=23?Math.max(0,(low+high)/2-E.overall(f)-12):0;
+    let fee=Math.round((pay*(renewing?3:6)+(renewing?0:promise))*LENGTHS[years]);
+    if(!renewing&&size<RULES.freeSigningBelow&&pay<=5)fee=0;
+    // A new deal signed late in the year does not count the few weeks left as a whole year.
+    const until=renewing?year+years:year+years-(P.weekOfYear(s.week)<=P.YEAR_WEEKS/2?1:0);
+    const total=wages(s,home.id)-(renewing?f.contract?.wage||0:0)+pay;
+    let error='';
+    if(f.status!=='active')error='This fighter has retired.';
+    else if(f.retireWeek!==null)error='This fighter is about to retire.';
+    else if(renewing&&!inTalks(s,f))error='Talks open in the last '+RULES.renewWeeks+' weeks of the contract.';
+    else if(!renewing&&f.schoolId)error='Under contract with another school.';
+    else if(renewing&&hidden(f,'restless')&&years>1)error='Will only agree to one year at a time.';
+    else if(renewing?hidden(f,'ambitious')&&refusal(f,home):refusal(f,home))error=refusal(f,home);
+    else if(total>RULES.wageLimit)error='Over the wage limit ('+total+' of '+RULES.wageLimit+').';
+    else if((fee>0||renewing)&&spare(s,total)<fee)error='Not enough budget for '+(fee?'the fee and ':'')+'this year’s wages.';
+    return {years,wage:pay,fee,until,error};
+  }
+  const severance=f=>f.contract?f.contract.wage*RULES.severanceWeeks:0;
+  // Rival schools that would take this free agent today.
+  function suitors(s,f){
+    if(f.schoolId||f.status!=='active'||f.retireWeek!==null)return [];
+    return Object.values(s.schools).filter(h=>canSign(s,h,f));
+  }
+  function canSign(s,home,f){
+    if(refusal(f,home))return false;
+    let count=0,total=wage(f);
+    for(const x of Object.values(s.fighters))if(x.status==='active'&&x.schoolId===home.id){count++;total+=x.contract?.wage||0;}
+    return count<home.size&&total<=RULES.wageLimit;
+  }
+
+  /* ---- Match income ---- */
+  // Prize for beating an opponent; a draw pays half and a loss a quarter.
+  const prize=(opponent,result='win')=>Math.round(clamp(18+(opponent.rating-START_RATING)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
+  // Famous fighters fill the seats, and happy supporters pay more.
+  const crowd=(s,f,opponent)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*(.5+s.school.fans/100)*(1+(level(s,'arena')-1)*.2));
+  function matchIncome(s,f,opponent,result){
+    const income={prize:prize(opponent,result),crowd:crowd(s,f,opponent)};
+    pay(s,'prizes',income.prize);pay(s,'crowd',income.crowd);
+    // Winning over the last doubters is hard, and spoiled supporters take defeats badly.
+    const fans=s.school.fans;
+    s.school.fans=clamp(fans+(result==='win'?(100-fans)*.05:result==='loss'?-fans*.06:0),5,100);
+    return income;
+  }
+  const patronage=s=>Math.round(14+s.school.reputation*.3);
+  return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
+    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,suitors,canSign,prize,crowd,matchIncome,patronage};
+});

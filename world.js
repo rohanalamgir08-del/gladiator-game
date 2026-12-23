@@ -2,11 +2,11 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M){
   'use strict';
-  const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,playerFloor:8};
+  const RULES={schoolsPerRegion:4,pastYears:12,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,playerFloor:4,prospects:7};
   const {clamp}=P;
   const everyone=s=>Object.values(s.fighters);
   const actives=s=>everyone(s).filter(f=>f.status==='active');
@@ -40,7 +40,13 @@
     const base=choose(s,region.first)+' '+choose(s,region.last);
     for(let n=2;;n++)if(!used.has(base+' '+n))return base+' '+n;
   }
-  // A young adult at the start of a career. home is a school object.
+  function sign(s,f,home,years,wage=M.wage(f)){
+    f.schoolId=home.id;f.freeSince=null;f.contract={wage,until:P.yearOf(s.week)+years-1};
+    f.moves.push({week:s.week,type:'joined',schoolId:home.id});
+  }
+  function leave(s,f){f.moves.push({week:s.week,type:'left',schoolId:f.schoolId});f.schoolId=null;f.contract=null;f.freeSince=s.week;}
+  const hiddenTraits=s=>random(s)<.5?[choose(s,Object.keys(P.HIDDEN))]:[];
+  // A young adult at the start of a career. home is a school, or just {region} for somebody on the market.
   function newcomer(s,home,age=between(s,18,20)){
     const region=D.REGIONS.find(r=>r.id===home.region),favoured=s.regions.find(r=>r.id===home.region).classes;
     const loadout=random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),lean=[...D.CLASS_LEAN[loadout],...region.lean];
@@ -51,7 +57,8 @@
     s.fighters[id]=P.normalize({id,name:newName(s,region),loadout,attrs,traits:shuffle(s,Object.keys(E.TRAITS)).slice(0,2),
       techniques:Object.fromEntries(E.TECHNIQUES[loadout].map(t=>[t.id,t===primary||t===second?1:0])),
       age,birthWeek:between(s,1,P.YEAR_WEEKS),region:home.region,potential,popularity:between(s,1,8),readyWeek:s.week,
-      schoolId:home.id,moves:[{week:s.week,type:'joined',schoolId:home.id}]});
+      rating:M.START_RATING,hiddenTraits:hiddenTraits(s),freeSince:s.week});
+    if(home.id)sign(s,s.fighters[id],home,between(s,2,3));
     return s.fighters[id];
   }
 
@@ -97,6 +104,13 @@
     const workload=(100-side.condition)*.65+(100-side.stamina)*.35-side.fighter.attrs.endurance*.20;
     return workload>=55?3:workload>=25?2:1;
   }
+  // Care and constitution can shorten a recovery, but it always takes at least a week.
+  function recoveryFor(s,f,side){
+    let weeks=recovery(side);
+    if(f.hiddenTraits.includes('hardy'))weeks=Math.min(2,weeks);
+    if(weeks>1&&isOwn(s,f)&&random(s)<M.soonerChance(s))weeks--;
+    return weeks;
+  }
   function tally(s,id,result){const home=school(s,id);if(home){home.record[result]++;home.season[result]++;}}
   // Write a finished match into both careers and both schools. Used for every match in the world.
   function settle(s,match){
@@ -104,9 +118,12 @@
     const result=match.winner===null?'draw':match.winner===0?'win':'loss',results=[result,P.inverse(result)];
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
-      P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recovery(match.sides[i]));
+      P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]));
       f.points+=results[i]==='win'?2:1;tally(s,f.schoolId,results[i]);
     });
+    M.rate(...people,match.winner);
+    const homes=people.map(f=>school(s,f.schoolId));
+    if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner);
     report(s,people,match.winner,before,ratings);
     return result;
   }
@@ -143,13 +160,9 @@
   /* ---- Leaving and arriving ---- */
   const total=r=>r.win+'–'+r.loss+(r.draw?'–'+r.draw:'');
   function retire(s,f){
-    const own=isOwn(s,f),home=school(s,f.schoolId);
+    const own=isOwn(s,f);
     f.moves.push({week:s.week,type:'retired',schoolId:f.schoolId});P.retire(f);
     if(own||(P.bouts(f)>=30&&f.record.win>=f.record.loss*1.5))news(s,f.name+' retires at '+f.age+' with a record of '+total(f.record)+'.',[f.id],own);
-    // Stopgap until free agency: a retiring gladiator's place goes to a local trainee.
-    if(own&&members(s,s.school.id).length<RULES.playerFloor){
-      const t=newcomer(s,home);news(s,t.name+', '+t.age+', joins your school as a trainee.',[t.id],true);
-    }
   }
   function birthdays(s){
     const now=P.weekOfYear(s.week);
@@ -163,11 +176,51 @@
       else if(f.record.win>=25&&f.record.win>=f.record.loss*1.8)news(s,f.name+' announces a final season at '+f.age+'.',[f.id]);
     }
   }
-  function intake(s){
-    for(const home of Object.values(s.schools)){
-      if(members(s,home.id).length>=home.size||random(s)>=.06)continue;
+  // Contracts cover whole years. When one runs out, rivals decide by the same wage limit the
+  // player has. The player renews by hand, so an unrenewed fighter leaves.
+  function expire(s){
+    const year=P.yearOf(s.week);
+    for(const f of shuffle(s,actives(s).filter(f=>f.contract&&f.contract.until<year))){
+      if(f.retireWeek!==null){f.contract.until=year;continue;} // The last season is always seen out.
+      const home=school(s,f.schoolId);
+      if(isOwn(s,f)){leave(s,f);news(s,f.name+'’s contract has ended, and they are now a free agent.',[f.id],true);continue;}
+      const wage=M.wage(f),fits=M.wages(s,home.id)-f.contract.wage+wage<=M.RULES.wageLimit;
+      const keen=(f.age>=32?.55:.85)-(f.hiddenTraits.includes('loyal')?-.1:f.hiddenTraits.includes('ambitious')&&M.refusal(f,home)?.4:0);
+      if(fits&&random(s)<keen)f.contract={wage,until:year+(f.hiddenTraits.includes('restless')?0:between(s,0,2))};
+      else{leave(s,f);if(E.overall(f)>=80)news(s,f.name+' ('+E.overall(f)+') leaves '+home.name+' and is a free agent.',[f.id]);}
+    }
+  }
+  // Free agents a rival trainer would look at. Everybody spends at least a week on the market first.
+  function shop(s,home,market){
+    let best=null,high=-Infinity;
+    for(const f of market){
+      if(f.schoolId||!M.canSign(s,home,f))continue;
+      const score=E.overall(f)+Math.max(0,24-f.age)*3-Math.max(0,f.age-29)*2+(f.region===home.region?3:0)+random(s)*8;
+      if(score>high){high=score;best=f;}
+    }
+    return best;
+  }
+  function recruit(s){
+    const free=actives(s).filter(f=>!f.schoolId&&f.retireWeek===null),market=free.filter(f=>f.freeSince<s.week);
+    for(const home of shuffle(s,Object.values(s.schools))){
+      if(random(s)>=.09||members(s,home.id).length>=home.size)continue;
+      const pick=random(s)<.65?shop(s,home,market):null;
+      if(pick){
+        sign(s,pick,home,between(s,1,3));
+        if(E.overall(pick)>=80)news(s,home.name+' signs '+pick.name+' ('+E.overall(pick)+').',[pick.id]);
+        continue;
+      }
       const f=newcomer(s,home);s.yearDebuts++;
       if(f.potential>=90)news(s,'Word spreads of a gifted newcomer: '+f.name+', '+f.age+', of '+home.name+'.',[f.id]);
+    }
+    if(free.filter(f=>!f.schoolId&&f.age<=21).length<RULES.prospects&&random(s)<.5){newcomer(s,{region:choose(s,D.REGIONS).id});s.yearDebuts++;}
+    // Those nobody signs for a year drift out of the arena, with the usual notice.
+    for(const f of free)if(!f.schoolId&&f.freeSince<=s.week-P.YEAR_WEEKS&&random(s)<.05)f.retireWeek=s.week+P.YEAR_WEEKS/2;
+  }
+  // The player always has somebody to field: local trainees join a school that has almost emptied.
+  function fillFloor(s){
+    while(members(s,s.school.id).length<RULES.playerFloor){
+      const t=newcomer(s,s.school);news(s,t.name+', '+t.age+', joins your short-handed school as a trainee.',[t.id],true);
     }
   }
   function closeYear(s,year){
@@ -186,6 +239,7 @@
     }
     for(const h of houses)h.season=P.empty();
     for(const f of actives(s)){
+      M.fadeRating(f);
       f.popularity=Math.round(f.popularity*.8); // Fame fades unless it is renewed.
       for(const id of Object.keys(f.met))if(P.meetings(f,id)===1&&s.fighters[id].status==='retired')delete f.met[id];
     }
@@ -198,8 +252,13 @@
     matchDay(s);
     const changes=[];
     for(const f of actives(s)){
+      M.fadeIdle(s,f);
       const change=P.grow(f,roll(s));
-      if(isOwn(s,f)){if(Object.keys(change).length)changes.push({id:f.id,change});continue;}
+      if(isOwn(s,f)){
+        if(random(s)<M.level(s,'training')*.04){f.points++;change.points=1;}
+        if(Object.keys(change).length)changes.push({id:f.id,change});
+        continue;
+      }
       // Better schools add some coaching on top of what matches teach.
       const home=school(s,f.schoolId);
       if(random(s)<(home?.level||0)*.04)f.points++;
@@ -207,7 +266,8 @@
     }
     s.week++;
     if(P.weekOfYear(s.week)===1)closeYear(s,P.yearOf(s.week-1));
-    birthdays(s);intake(s);
+    birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);
+    recruit(s);
     return changes;
   }
 
@@ -226,6 +286,7 @@
       for(let i=0;i<RULES.schoolsPerRegion;i++){
         const id='s-'+(Object.keys(s.schools).length+1),town=towns[i];
         s.schools[id]={id,name:names.pop().replace('{town}',town),town,region:r.id,level:clamp(between(s,2,4)+r.standing,1,5),size:between(s,RULES.fightersMin,RULES.fightersMax),record:P.empty(),season:P.empty()};
+        s.schools[id].reputation=20+s.schools[id].level*10;
         // Everyone in the first generation is young, so nobody has an unexplained earlier career.
         for(let n=0;n<RULES.startingFighters;n++)newcomer(s,s.schools[id],between(s,18,24));
       }
@@ -237,8 +298,7 @@
   // Give an existing unattached fighter a place, preferring their own region and smaller schools.
   function place(s,f){
     const size=h=>members(s,h.id).length+(h.region===f.region?0:4);
-    const home=Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a);
-    f.schoolId=home.id;f.moves.push({week:s.week,type:'joined',schoolId:home.id});
+    sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
-  return {RULES,random,between,school,members,newcomer,news,recovery,settle,retire,step,generate,place,total};
+  return {RULES,random,between,school,members,newcomer,hiddenTraits,sign,leave,fillFloor,news,recovery,settle,retire,step,generate,place,total};
 });
