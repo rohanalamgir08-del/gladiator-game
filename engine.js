@@ -8,6 +8,8 @@
   // How hard a clean score lands on condition. Set so that many even matches reach the judges and many do not.
   const FORCE=.5;
   const FALL=[8,10]; // Condition lost in a knockdown: at least the first number, up to both together.
+  // Guarding makes a knockdown less likely; swinging hard leaves a fighter open to one.
+  const EXPOSED={quick:0,heavy:.02,defend:-.045,regroup:0};
   /* Three judges score every completed round from the same statistics, each caring about
      something different, so a close match can split them. A gap below even is a level round
      (10-10); from wide upwards it is 10-8 instead of 10-9. */
@@ -17,6 +19,35 @@
     {id:'tribune',name:'Tribune',looks:'initiative and boldness',value:r=>r.initiative*2+r.attempts*1.5+r.pressure*.6+r.knockdowns*5,even:.3,wide:32}
   ];
   const METHODS={knockout:'Knockout',spent:'Could not continue',umpire:'Umpire stoppage',yield:'Yielded',unanimous:'Unanimous decision',majority:'Majority decision',split:'Split decision',draw:'Draw','majority-draw':'Majority draw','split-draw':'Split draw'};
+  /* Fight plans. A plan is {pace, custom}. The pace shifts how often a fighter picks each kind of
+     action; 'own' leaves it to the fighter, who then also reacts to the cards in the last round.
+     custom may set exact shares for a situation: {tired:{quick:10,heavy:0,defend:40,regroup:50}}.
+     Rivals have no plan and use their own judgement. */
+  const PACES={
+    own:{name:'Own judgement',desc:'The fighter reads the match, and takes risks or protects a lead in the last round.'},
+    guarded:{name:'Guarded',desc:'More defence and rest, fewer heavy attacks. Saves strength, but gives away initiative with the judges.',quick:1,heavy:.6,defend:1.6,regroup:1.1},
+    pressing:{name:'Pressing',desc:'Attacks more and defends less. Costs more stamina.',quick:1.25,heavy:1.25,defend:.6,regroup:.75},
+    allout:{name:'All-out',desc:'Heavy attacks above all, hardly any defence. Tires quickly.',quick:1.1,heavy:2.6,defend:.25,regroup:.45}
+  };
+  const KINDS={quick:'Quick attacks',heavy:'Heavy attacks',defend:'Defend',regroup:'Regroup'};
+  // Checked in this order; the first that applies decides.
+  const SITUATIONS={
+    hurt:{name:'When hurt',desc:'35 condition or less',on:(s,d)=>s.condition<=35},
+    tired:{name:'When tired',desc:'under 40 stamina',on:(s,d)=>s.stamina<40},
+    finish:{name:'When they are hurt',desc:'opponent at 35 condition or less',on:(s,d)=>d.condition<=35},
+    usual:{name:'The rest of the time',desc:'none of the above',on:()=>true}
+  };
+  // A clean copy with only known, usable values, so a stored plan can never break a match.
+  function cleanPlan(plan){
+    const custom={};
+    for(const k of Object.keys(SITUATIONS)){
+      const x=plan?.custom?.[k];if(!x)continue;
+      const shares=Object.fromEntries(Object.keys(KINDS).map(q=>[q,Number.isFinite(x[q])?Math.max(0,Math.min(100,Math.round(x[q]))):0]));
+      if(Object.values(shares).some(v=>v>0))custom[k]=shares;
+    }
+    return {pace:Object.hasOwn(PACES,plan?.pace||'')?plan.pace:'own',custom};
+  }
+  const hasPlan=plan=>!!plan&&(plan.pace!=='own'||Object.keys(plan.custom).length>0);
   const isEarly=method=>['knockout','spent','umpire','yield'].includes(method);
   const ATTRS={power:'Power',speed:'Speed',endurance:'Endurance',resilience:'Resilience',strength:'Strength',dexterity:'Dexterity',iq:'Combat IQ'};
   const DISCIPLINES={footwork:'Footwork',defense:'Defense',conditioning:'Conditioning',awareness:'Combat awareness',control:'Arena control',sword:'Swordsmanship',shield:'Shield handling',polearm:'Polearm mastery',dual:'Dual wielding',net:'Net mastery',armor:'Heavy armor mastery'};
@@ -136,11 +167,16 @@
   }
   const side=f=>({
     known:treesFor(f).flatMap(k=>D.TREES[k]).filter(t=>level(f,t)>0).map(t=>({t,scale:D.STAGE_SCALE[level(f,t)]})),
-    snared:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:100,condition:100,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0},unanswered:0});
+    snared:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:100,condition:100,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
   function createMatch(a,b,rng=Math.random){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
     return {sides:[side(a),side(b)],turn:0,round:1,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,mark:null};
   }
+  // Give one side a plan, before the match or in a break. It holds until changed.
+  function setPlan(m,i,plan){const p=cleanPlan(plan);m.sides[i].plan=hasPlan(p)?p:null;}
+  // Clever fighters stick to a plan; impulsive ones stray and do what they feel like.
+  const discipline=f=>clamp(.7+f.attrs.iq*.003-(has(f,'impulsive')?.15:0),.5,.97);
+  const kindOf=act=>act.id==='rest'?'regroup':act.defense?'defend':act.cost>=10?'heavy':'quick';
   const trait=s=>({fatigue:(has(s.fighter,'steady')?.78:1)*(has(s.fighter,'adaptive')?.9:1)*(has(s.fighter,'veteran')?.85:1),tempo:(has(s.fighter,'driven')?1.7:1)*(has(s.fighter,'patient')?.75:1)*(has(s.fighter,'impulsive')?1.35:1)});
   const costFor=(f,act,thrift=0)=>Math.max(2,Math.round(act.cost-thrift+CLASSES[f.loadout].burden-f.attrs.endurance*.034-proficiency(f,'conditioning')*.010-(f.attrs.strength-60)*CLASSES[f.loadout].burden*.012-(level(f,act)-1)+(has(f,'driven')?1:0)));
   const recover={id:'rest',name:'Regroup'};
@@ -155,7 +191,16 @@
     return -Math.sign(votes);
   }
   const URGENCY={'1':{attack:1.25,demand:1.5,guard:.6},'0':{attack:1,demand:1,guard:1},'-1':{attack:1,demand:.75,guard:1.3}};
-  function pickAction(s,rng,urgent){
+  // Returns {act, planned, followed}: whether a plan applied, and whether the fighter kept to it.
+  function pickAction(m,i){
+    const s=m.sides[i],d=m.sides[1-i],{plan}=s;
+    if(!plan)return {act:choose(s,m.rng,urgency(m,i)),planned:false,followed:false};
+    const shares=plan.custom[Object.keys(SITUATIONS).find(k=>SITUATIONS[k].on(s,d))];
+    if(!shares&&plan.pace==='own')return {act:choose(s,m.rng,urgency(m,i)),planned:false,followed:false};
+    const followed=m.rng()<discipline(s.fighter);
+    return {act:choose(s,m.rng,0,followed?{shares,pace:PACES[plan.pace]}:null),planned:true,followed};
+  }
+  function choose(s,rng,urgent,orders){
     const f=s.fighter,a=f.attrs,c=CLASSES[f.loadout],tr=trait(s),need=URGENCY[urgent];
     const style=k=>s.known.reduce((x,{t})=>x*(t.style?.[k]||1),1),attack=style('attack')*need.attack,demanding=style('demand')*need.demand;
     const options=TECHNIQUES[f.loadout].filter(t=>level(f,t)>0&&s.stamina>=costFor(f,t));
@@ -166,6 +211,14 @@
     options.push(guard,recover);
     weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1)*style('guard')*need.guard*(options.some(t=>t.defense&&t!==guard)?GUARD_LEFT:1),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.5:1));
     if(s.stamina<8)return recover;
+    if(orders){
+      const kinds=options.map(kindOf),{shares,pace}=orders;
+      if(shares){
+        // Shares split between kinds; within a kind the fighter still picks the move.
+        const sums={};kinds.forEach((k,i)=>{sums[k]=(sums[k]||0)+weights[i];});
+        if(kinds.some(k=>shares[k]>0))kinds.forEach((k,i)=>{weights[i]*=shares[k]/sums[k];});
+      }else if(pace.quick)kinds.forEach((k,i)=>{weights[i]*=pace[k];});
+    }
     let x=rng()*weights.reduce((a,b)=>a+b,0);
     for(let i=0;i<weights.length;i++){x-=weights[i];if(x<0)return options[i];}
     return recover;
@@ -213,17 +266,18 @@
     const stats=m.sides.map((s,i)=>{const now=counts(s);return Object.fromEntries(COUNTED.map(k=>[k,now[k]-m.mark[i][k]]));});
     const bell=!m.done;
     // A round cut short is recorded but never scored.
-    m.rounds.push({round:m.round,stats,cards:bell?judge(stats):null,condition:m.sides.map(s=>s.condition)});
+    m.rounds.push({round:m.round,plans:m.sides.map(s=>s.plan),stats,cards:bell?judge(stats):null,condition:m.sides.map(s=>s.condition)});
     if(!bell)return;
     if(m.round===RULES.rounds)return decide(m);
     const quits=[0,1].sort((x,y)=>m.sides[x].condition-m.sides[y].condition).find(i=>yields(m,i));
     if(quits!==undefined)end(m,1-quits,'yield');
   }
+  const breakGain=s=>Math.min(100-s.stamina,Math.round(8+s.fighter.attrs.endurance*.14+proficiency(s.fighter,'conditioning')*.06));
   // The break: some breath comes back and momentum settles. Lost condition does not return.
   function rest(m){
     m.round++;
     return m.sides.map(s=>{
-      const gain=Math.min(100-s.stamina,Math.round(8+s.fighter.attrs.endurance*.14+proficiency(s.fighter,'conditioning')*.06));
+      const gain=breakGain(s);
       s.stamina+=gain;s.momentum=50+(s.momentum-50)*.5;s.snared=false;s.unanswered=0;return gain;
     });
   }
@@ -234,7 +288,8 @@
     if(gains||!m.turn)m.mark=m.sides.map(counts);
     m.turn++;
     const down=[false,false],out=[false,false]; // out: did not get up again.
-    const actions=m.sides.map((s,i)=>pickAction(s,rng,urgency(m,i)));
+    const picks=m.sides.map((_,i)=>pickAction(m,i)),actions=picks.map(p=>p.act);
+    m.sides.forEach((s,i)=>{s.stats.choices[kindOf(actions[i])]++;s.stats.planned+=picks[i].planned;s.stats.followed+=picks[i].followed;});
     const flat=s=>s.known.reduce((x,{t,scale})=>x+(t.effects.initiative||0)*scale,0)-(s.snared?.2:0);
     const initiative=clamp(.5+(a.fighter.attrs.speed-b.fighter.attrs.speed)/240+(proficiency(a.fighter,'footwork')-proficiency(b.fighter,'footwork'))/500+(a.momentum-b.momentum)/500+flat(a)-flat(b),.18,.82);
     const order=rng()<initiative?[0,1]:[1,0];
@@ -282,7 +337,10 @@
       const cost=costFor(s.fighter,act,bonus(mine,'thrift'));
       if(s.stamina<cost){mine.used.clear();regroup(i,true);continue;}
       const fatigue=(100-s.stamina)/100;
-      const chance=clamp(.55+(at.dexterity-dt.speed)*.0038+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(proficiency(s.fighter,'awareness')-60)*.001+c.accuracy+act.accuracy+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0),.15,.94);
+      // The same move again and again gets read, sooner by a clever opponent.
+      s.repeat=s.repeat.id===act.id?{id:act.id,n:s.repeat.n+1}:{id:act.id,n:1};
+      const read=Math.min(.12,Math.max(0,s.repeat.n-2)*.025)*dt.iq/70;
+      const chance=clamp(.55+(at.dexterity-dt.speed)*.0038+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(proficiency(s.fighter,'awareness')-60)*.001+c.accuracy+act.accuracy+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0)-read,.15,.94);
       const block=clamp(.09+proficiency(d.fighter,'defense')*.0025+(dt.resilience-60)*.001+(dt.strength-60)*.0007+(proficiency(d.fighter,'shield')-60)*.0006+dc.block+defenseBonus[1-i]-(100-d.stamina)*.002+bonus(theirs,'block')-bonus(mine,'pierce'),.04,.80);
       const force=bonus(mine,'impact'),soak=bonus(theirs,'soak');
       report();
@@ -311,7 +369,7 @@
       if(d.condition===0)continue;
       // Any clean score may floor an opponent, more easily one who is worn or tired. The fall
       // costs condition too, which is how a match can turn or end out of nowhere.
-      if(rng()<clamp(.035+(actual-5)*.008+(60-d.condition)*.0008+(50-d.stamina)*.0006-(dt.resilience-60)*.001,.01,.2)){
+      if(rng()<clamp(.035+(actual-5)*.008+(60-d.condition)*.0008+(50-d.stamina)*.0006-(dt.resilience-60)*.001+EXPOSED[kindOf(actions[1-i])],.005,.22)){
         const amount=apply(i,Math.round(FALL[0]+rng()*FALL[1]));
         down[1-i]=true;s.stats.knockdowns++;out[1-i]=d.condition>0&&rng()<clamp(.2+(80-d.condition)*.006-(dt.resilience-60)*.005,.03,.6);d.stamina=clamp(d.stamina-6);d.momentum=clamp(d.momentum-12);
         beats.push({type:'knockdown',fighter:i,amount});continue;
@@ -341,6 +399,7 @@
     else if(m.method==='umpire')lines.push('The umpire stepped in with '+loser.fighter.name+' at '+loser.condition+' condition after '+loser.unanswered+' scores without reply.');
     else if(m.method==='yield')lines.push(loser.fighter.name+' yielded at the break with '+loser.condition+' condition left.');
     else for(const i of [0,1]){const w=won(i);if(w.length)lines.push(name(i)+' took round'+(w.length>1?'s ':' ')+w.join(' and ').replace('1 and 2 and 3','1, 2 and 3')+' on most cards.');}
+    for(const s of m.sides)if(s.stats.planned){const c=s.stats.choices;lines.push(s.fighter.name+' kept to the plan in '+s.stats.followed+' of '+s.stats.planned+' exchanges. Choices over the whole match: '+c.quick+' quick attacks, '+c.heavy+' heavy attacks, '+c.defend+' defending, '+c.regroup+' regrouping.');}
     if(m.winner!==null&&won(1-m.winner).includes(1))lines.push(name(m.winner)+' came back after losing the first round.');
     if(a.stats.knockdowns||b.stats.knockdowns)for(const s of m.sides)if(s.stats.knockdowns)lines.push(s.fighter.name+' scored '+s.stats.knockdowns+' knockdown'+(s.stats.knockdowns>1?'s':'')+'.');
     if(a.condition!==b.condition){const s=a.condition>b.condition?a:b,d=s===a?b:a;lines.push(s.fighter.name+' retained more condition ('+s.condition+' vs '+d.condition+').');}
@@ -360,5 +419,5 @@
   const ending=h=>!h.method||!isEarly(h.method)?h.reason:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,RULES,ATTRS,DISCIPLINES,UNIVERSAL,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,technique,knownTechniques,nextTechnique,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
+  return {PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,RULES,ATTRS,DISCIPLINES,UNIVERSAL,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,technique,knownTechniques,nextTechnique,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
 });

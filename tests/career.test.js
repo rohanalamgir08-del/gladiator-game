@@ -74,7 +74,7 @@ test('releasing cancels pending matches only, keeps history and the school recor
   const after=C.fighter(s,'cassian');assert.deepEqual(after.moves.map(m=>m.type),['joined','left','joined']);assert.deepEqual({...after,moves:0,contract:0},{...before,moves:0,contract:0});
 });
 test('an opponent who joins or retires is replaced without moving other offers or finished matches',()=>{
-  for(const leave of [(s,id)=>{s.fighters[id].schoolId=null;C.join(s,id);},C.retire]){
+  for(const leave of [(s,id)=>{Object.assign(s.fighters[id],{schoolId:null,retireWeek:null});C.join(s,id);},C.retire]){
     const s=fresh();C.book(s,'cassian','1-0');play(s,'1-0');C.book(s,'tavia','2-0');
     const was=C.offers(s),gone=was.find(o=>o.id==='2-0').opponentId;leave(s,gone);leave(s,was[0].opponentId);
     const now=C.offers(s);assert.equal(now.length,12);assert(!s.bookings.some(b=>b.id==='2-0'));
@@ -119,4 +119,11 @@ test('history keeps the round, time and cards; matches from before rounds still 
   assert.equal(h.method,m.method);assert.equal(h.round,m.round);assert.equal(h.cards.length,m.rounds.length);assert.match(h.time,/^[0-3]:\d\d$/);
   s.history.push({id:'0-0',week:0,fighterId:'tavia',opponentId:'cassian',fighter:'Tavia Soren',opponent:'Cassian Vale',outcome:'win',reason:'Time limit decision',turns:30});
   const store=storage();C.persist(s,store);const old=C.load(store).history.at(-1);assert.equal(E.ending(old),'Time limit decision');
+});
+test('a fight plan is remembered for the fighter and survives a reload; older saves simply have none',()=>{
+  const s=fresh(),store=storage();C.setBattlePlan(s,'cassian',{pace:'pressing',custom:{tired:{quick:20,heavy:0,defend:40,regroup:40}}});
+  assert.throws(()=>C.setBattlePlan(s,rival(s),{pace:'pressing'}),/school/);
+  delete s.fighters.tavia.battlePlan;C.persist(s,store);const again=C.load(store);
+  assert.equal(C.fighter(again,'cassian').battlePlan.pace,'pressing');assert.equal(C.fighter(again,'cassian').battlePlan.custom.tired.defend,40);assert.equal(C.fighter(again,'tavia').battlePlan,null);
+  C.setBattlePlan(s,'cassian',{pace:'own'});assert.equal(s.fighters.cassian.battlePlan,null);
 });

@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.reload();await page.locator('[data-view=calendarView]').click();
  assert.equal(await page.locator('[data-play="1-0"]').count(),1);
  await page.locator('[data-play="1-0"]').click();
- await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});
+ await page.locator('[data-go]').click();await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});
  assert((await page.locator('#result').innerText()).includes('Next available'));
  await page.locator('#back').click();
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').innerText(),'Week 2');

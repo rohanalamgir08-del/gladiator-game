@@ -44,3 +44,11 @@
 .rank-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.rank-tabs button{padding:4px 10px;font-size:13px;min-height:36px}.rank-tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#352e28}.rank-place{min-width:28px;text-align:right;font:700 16px ui-monospace,monospace;color:var(--cream)}.world-row.mine{border-left:3px solid var(--gold)}.world-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .world-row small.unmet{color:#f1b48f}.digest .link{padding:2px 0}
 @media(max-width:540px){.world-tabs button{font-size:12px;padding:8px 2px}.facilities{grid-template-columns:1fr}.term{padding:8px 6px;font-size:12px}.career-nav button{min-width:calc(33.3% - 6px);padding:8px 4px;font-size:14px}}
+/* The corner: fight plan before a match and between rounds. */
+.corner h3{margin:14px 0 6px;color:var(--gold);font-size:16px}.corner ul{padding-left:18px;margin:8px 0}.corner:focus{outline:none}.corner button.primary,.corner .back{width:100%;margin-top:8px}
+.paces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pace-note{font-size:14px;margin:8px 0 12px;min-height:3em}.paces button[aria-pressed=true],.orders-mode button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#352e28}
+.orders{border:1px solid var(--edge);background:#1b222c;margin:0 0 10px;padding:6px 12px 10px;min-width:0}.orders legend{font-weight:700;color:var(--cream);padding:0 4px}.orders-head{display:flex;justify-content:space-between;gap:10px;font-size:13px}.orders-head strong{color:var(--gold);text-align:right}.orders-mode{display:flex;gap:6px;margin:6px 0}
+.share{display:grid;grid-template-columns:104px minmax(0,1fr) 42px;align-items:center;gap:8px;font-size:13px;min-height:44px}.share input{width:100%;accent-color:var(--gold);min-height:32px}.share output{text-align:right;color:var(--gold)}
+/* Misses recede, telling blows and endings stand out. */
+.say.plain{color:var(--muted)}.feed .say.big{border:1px solid #a9763f;background:#2c2620;padding:6px 8px}.feed .say.end{border:2px solid var(--gold);background:#3a2b22;padding:10px;margin:8px 0}
+@media(max-width:540px){.paces{grid-template-columns:repeat(2,minmax(0,1fr))}}

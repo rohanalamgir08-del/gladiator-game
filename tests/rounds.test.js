@@ -69,3 +69,41 @@ test('the report explains each kind of ending, and older results still read',()=
   });
   assert.equal(E.ending({reason:'Stoppage'}),'Stoppage');assert.equal(E.ending({reason:'Time limit decision'}),'Time limit decision');
 });
+
+/* ---- Fight plans ---- */
+const peer=E.OPPONENTS.find(o=>Math.abs(E.overall(o)-E.overall(E.ROSTER[0]))<=3);
+const withPlan=(plan,seed,a=E.ROSTER[0],b=peer)=>{const m=E.createMatch(a,b,rng(seed));E.setPlan(m,0,plan);return E.run(m);};
+const mix=plan=>{const t={quick:0,heavy:0,defend:0,regroup:0};for(let i=1;i<=150;i++)for(const [k,v] of Object.entries(withPlan(plan,i*7).sides[0].stats.choices))t[k]+=v;const sum=Object.values(t).reduce((a,b)=>a+b,0);for(const k in t)t[k]/=sum;return t;};
+test('pace changes what a fighter does; no plan means nothing changes',()=>{
+  const [own,guarded,pressing,allout]=['own','guarded','pressing','allout'].map(pace=>mix({pace}));
+  assert(guarded.defend>own.defend&&own.defend>pressing.defend&&pressing.defend>allout.defend);assert(allout.heavy>pressing.heavy&&pressing.heavy>guarded.heavy);
+  for(let i=1;i<=20;i++){const a=withPlan(null,i),b=withPlan({pace:'own',custom:{}},i);assert.deepEqual(a.events,b.events);assert.equal(a.sides[0].stats.planned,0);}
+});
+test('orders apply in their situation only, and clever fighters keep to them more often',()=>{
+  const m=withPlan({custom:{usual:{quick:0,heavy:0,defend:100,regroup:0}}},5);
+  const {choices,followed,planned}=m.sides[0].stats;assert(planned>0&&followed<=planned);assert(choices.defend>=followed);
+  const tired={custom:{tired:{quick:0,heavy:0,defend:0,regroup:100}}};let seen=0;
+  for(let i=1;i<=60;i++){const m=E.createMatch(E.ROSTER[0],peer,rng(i)),s=m.sides[0];E.setPlan(m,0,tired);while(!m.done){const applies=s.condition>35&&s.stamina<40&&m.turn%10!==0,on=m.turn%10!==0,was=s.stats.planned;E.step(m);if(on)assert.equal(s.stats.planned>was,applies);if(applies)seen++;}}
+  assert(seen>0);
+  const f=E.ROSTER[0],iq=n=>E.discipline({...f,attrs:{...f.attrs,iq:n}});assert(iq(90)>iq(40));assert(E.discipline({...f,traits:['impulsive']})<E.discipline({...f,traits:[]}));
+});
+test('a plan can change in a break, and each round remembers the one it was fought with',()=>{
+  for(let i=1;i<40;i++){
+    const m=E.createMatch(E.ROSTER[0],peer,rng(i));E.setPlan(m,0,{pace:'guarded'});while(!m.done&&m.turn<10)E.step(m);
+    if(m.done)continue;E.setPlan(m,0,{pace:'allout'});E.run(m);assert.equal(m.rounds[0].plans[0].pace,'guarded');assert.equal(m.rounds[1].plans[0].pace,'allout');assert.equal(m.rounds[1].plans[1],null);
+    assert(E.factors(m).some(x=>x.includes('kept to the plan in '+m.sides[0].stats.followed+' of '+m.turn)));return;
+  }assert.fail('no match reached a break');
+});
+test('stored plans are cleaned: unknown paces, bad numbers and empty orders are dropped',()=>{
+  assert.deepEqual(E.cleanPlan({pace:'constructor',custom:{tired:{quick:0,heavy:0},hurt:{quick:'9',defend:400,heavy:-5},nope:{quick:5}}}),{pace:'own',custom:{hurt:{quick:0,heavy:0,defend:100,regroup:0}}});
+  for(const x of [null,undefined,{},{pace:null,custom:null}])assert(!E.hasPlan(E.cleanPlan(x)));
+});
+test('no pace, and no single move repeated, is clearly best for equal fighters',()=>{
+  const only=q=>({custom:Object.fromEntries(Object.keys(E.SITUATIONS).map(k=>[k,{quick:0,heavy:0,defend:0,regroup:0,[q]:100}]))}),classes=Object.keys(E.CLASSES),share={};
+  const f=(c,id)=>({...E.ROSTER.find(x=>x.loadout===c),id,attrs:Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,68])),skills:Object.fromEntries(E.treesFor({loadout:c}).map(k=>[k,68])),traits:[]});
+  for(const [name,plan] of Object.entries({guarded:{pace:'guarded'},pressing:{pace:'pressing'},allout:{pace:'allout'},quickOnly:only('quick'),heavyOnly:only('heavy')})){
+    let won=0,n=0;for(const a of classes)for(const b of classes)for(let i=1;i<=40;i++){const m=withPlan(plan,i*31+n,f(a,'a'),f(b,'b'));n++;won+=m.winner===0?1:m.winner===null?.5:0;}
+    share[name]=+(won/n).toFixed(3);
+  }console.log('Wins against a fighter on own judgement:',share);
+  for(const v of Object.values(share))assert(v<.56);for(const k of ['guarded','pressing','allout'])assert(share[k]>.38,k);
+});
