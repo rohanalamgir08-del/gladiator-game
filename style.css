@@ -24,3 +24,12 @@
 .say small{color:var(--muted);font-weight:400;font-size:12px;white-space:nowrap}.say.score{color:var(--cream)}.say.big{color:var(--gold);font-weight:700}.say.edge{color:var(--jade)}.say.story{font-style:italic;color:#c9d0ee}.say.end{color:var(--gold);font-weight:700;font-size:16px}.feed .say{margin:4px 0}
 @media(max-width:540px){.feed{height:340px}}@media(max-width:380px){.tree-tabs button{font-size:11px;padding:6px 2px}}
 #membership{margin:20px 0}
+/* World screen and weekly digest. */
+.digest{border-left:3px solid var(--jade);background:#1b222c;padding:10px 14px;margin-bottom:14px;font-size:14px}.digest h3{margin:0 0 4px;font-size:15px;color:var(--cream)}.digest ul{margin:0;padding-left:18px}
+.world-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:16px}.world-tabs button{padding:8px 4px;font-size:14px}.world-tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#352e28}
+.world-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#1b222c;border:1px solid var(--edge);padding:9px 12px;margin-bottom:6px;font-weight:400;color:var(--ink)}.row-main{flex:1;min-width:0;overflow-wrap:anywhere}.row-main strong{color:var(--cream)}.world-row small{display:block;color:var(--muted);font-size:12px}.row-side{min-width:52px;text-align:center}.row-side strong{color:var(--gold);font:700 15px ui-monospace,monospace;white-space:nowrap}
+.region{margin-bottom:22px}#world h3,#career h3{color:var(--gold);margin:18px 0 6px;font-size:17px}#world p{margin:0 0 10px}
+.link{background:none;border:0;padding:0;min-height:0;color:var(--jade);font-weight:700;text-decoration:underline;text-underline-offset:3px;text-align:left}.link:hover{background:none;color:var(--cream)}
+.news{list-style:none;margin:0;padding:0}.news li,.year{border-top:1px solid #3b4652;padding:10px 0}.news .link,.year .link{padding:4px 0}.news .own{border-left:3px solid var(--gold);padding-left:10px}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.filters label{font-size:12px;color:var(--muted);min-width:0}
+@media(max-width:540px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.row-side{min-width:44px}.world-row{gap:6px;padding:9px 8px}}
