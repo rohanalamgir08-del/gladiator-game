@@ -37,7 +37,7 @@
   /* ---- Taste: whom a school looks for ----
      name, what it does in a sentence, the kind of fighter it likes (with the words for them), how often it
      looks on the market instead of training a beginner, and what being liked is worth there. */
-  const lean=(f,keys)=>keys.reduce((a,k)=>a+f.attrs[k],0)/keys.length-E.overall(f);
+  const lean=(f,keys)=>keys.reduce((a,k)=>a+f.attrs[k],0)/keys.length-E.average(f);
   const STRONG=['strength','power','resilience'],CLEVER=['iq','dexterity'];
   const TASTES={
     youth:{name:'Raises its own',text:()=>'Takes beginners and gives them time. It rarely buys a finished fighter.',kind:()=>'fighters of 22 or younger',market:.2,worth:14,likes:f=>f.age<=22},

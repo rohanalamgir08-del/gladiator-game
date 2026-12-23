@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),I=require('../info-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),I=require('../info-view'),C=require('../career'),K=require('../cup');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 const KEYS=Object.keys(E.CLASSES),ATTRS=Object.keys(E.ATTRS);
 // A plain fighter: everything at 72, every class move practiced, no traits.
@@ -24,8 +24,18 @@ test('every attribute helps, and the ones a class lives on make a better fighter
   for(const k of ATTRS){let p=0;for(const c of KEYS)p+=share(plain('a',c,{[k]:16}),plain('b',c),200)/KEYS.length;assert(p>.52,k+' '+p);}
   for(const c of KEYS){
     const lean=E.CLASSES[c].lean,shaped=plain('a',c,Object.fromEntries(ATTRS.map(k=>[k,lean.includes(k)?10:-4])));
-    assert.equal(E.overall(shaped),72);assert(E.fit(shaped)>.03);assert.equal(E.fit(plain('b',c)),0);
+    assert.equal(Math.round(E.average(shaped)),72);assert(E.rating(shaped)>E.rating(plain('b',c)));assert(E.fit(shaped)>.03);assert.equal(E.fit(plain('b',c)),0);
   }
+});
+test('the estimate shown before a match comes true about as often as it says',()=>{
+  const s=C.fresh(1),people=C.rivals(s).sort((a,b)=>a.id<b.id?-1:1),groups={};let r=rng(5),error=0,pairs=0,lopsided=0,even=0;for(let i=0;i<9;i++)r();
+  while(pairs<900){
+    const a=people[Math.floor(r()*people.length)],b=people[Math.floor(r()*people.length)];if(a===b||Math.abs(E.rating(a)-E.rating(b))>12)continue;
+    const p=K.chance({...s,week:1e6},a,b),real=share({...a,id:'a'},{...b,id:'b'},16),g=groups[Math.min(4,Math.floor(p*5))]??=[0,0,0];pairs++;g[0]+=p;g[1]+=real;g[2]++;
+    if(p>.44&&p<.56){even++;if(real>=.75||real<=.25)lopsided++;}
+  }
+  for(const [k,[p,real,n]] of Object.entries(groups))assert(Math.abs(p-real)/n<.05,k+': said '+(p/n).toFixed(2)+', was '+(real/n).toFixed(2));
+  console.log('Called even but one-sided:',lopsided,'of',even);assert(lopsided/even<.28);
 });
 test('no trait is a burden in a fight',()=>{
   for(const t of Object.keys(E.TRAITS)){let p=0;for(const c of KEYS)p+=share(plain('a',c,{traits:[t]}),plain('b',c),250)/KEYS.length;assert(p>.47,t+' '+p);}

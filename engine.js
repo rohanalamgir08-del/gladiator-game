@@ -181,12 +181,31 @@
      For display only; overall and the simulation do not use them. */
   const STARS=[[90,5],[86,4.5],[82,4],[78,3.5],[74,3],[70,2.5],[65,2],[60,1.5]];
   const starRating=overall=>(STARS.find(([least])=>overall>=least)||[0,1])[1];
-  const overall=f=>Math.round(Object.values(f.attrs).reduce((a,b)=>a+b,0)/Object.keys(ATTRS).length);
   // A foundation is never bought: it follows from proficiency. Stages bought in older saves still count.
   const level=(f,t)=>clamp(Math.max(f.techniques?.[t.id]??(t.requires||t.path||t.foundation?0:1),t.foundation?t.stages.filter(n=>proficiency(f,t.skill)>=n).length:0),0,3);
   const DISCIPLINE_TREES=D.TREES;
   // The general disciplines each class trains, best suited first. The rest stay at their natural level.
   const FOCUS={bulwark:['defense','conditioning','control'],vanguard:['footwork','awareness','conditioning'],thraex:['awareness','footwork','defense'],secutor:['conditioning','control','footwork'],dimachaerus:['control','footwork','awareness'],hoplomachus:['defense','control','awareness']};
+  /* Overall: how good a fighter is now. Half is the body: the seven attributes, where the two the class lives on
+     count double. The other half is craft: the skills of the class and those it trains, a little of the rest, and
+     points for every stage of a technique. The shares follow what each was worth in simulated matches between
+     fighters of generated worlds. start is taken off, so that craft runs on the same scale as the body.
+     The match itself never reads overall. */
+  const RATING={own:.4,focus:.4,rest:.2,attack:3,guard:1,tree:.4,start:13};
+  const attributes=Object.keys(ATTRS),BODY=attributes.length+2;
+  function body(f){const {lean}=CLASSES[f.loadout];let n=0;for(const k of attributes)n+=f.attrs[k]*(lean.includes(k)?2:1);return n/BODY;}
+  const TRAINED=Object.fromEntries(Object.keys(CLASSES).map(c=>[c,[...CLASSES[c].skills,...FOCUS[c]].flatMap(k=>D.TREES[k]).filter(t=>t.path).map(t=>t.id)]));
+  const average=f=>{let n=0;for(const k of attributes)n+=f.attrs[k];return n/attributes.length;};
+  function craft(f){
+    const c=CLASSES[f.loadout],mean=list=>{let n=0;for(const k of list)n+=proficiency(f,k);return n/list.length;};
+    let n=mean(c.skills)*RATING.own+mean(FOCUS[f.loadout])*RATING.focus+mean(UNIVERSAL.filter(k=>!FOCUS[f.loadout].includes(k)))*RATING.rest-RATING.start;
+    for(const t of TECHNIQUES[f.loadout])n+=level(f,t)*(t.defense?RATING.guard:RATING.attack);
+    for(const id of TRAINED[f.loadout])n+=(f.techniques?.[id]||0)*RATING.tree;
+    return n;
+  }
+  // Overall before rounding.
+  const rating=f=>clamp((body(f)+craft(f))/2,0,99);
+  const overall=f=>Math.round(rating(f));
   // Anything already learned elsewhere (older saves) stays open.
   const focusFor=f=>[...FOCUS[f.loadout],...UNIVERSAL.filter(k=>!FOCUS[f.loadout].includes(k)&&D.TREES[k].some(t=>t.path&&level(f,t)>0))];
   const trainedBy=f=>[...CLASSES[f.loadout].skills,...focusFor(f)];
@@ -496,5 +515,5 @@
   const ending=h=>!h.method||!isEarly(h.method)?h.reason:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {FORM,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,STARS,starRating,createMatch,step,run,factors};
+  return {FORM,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,formOf,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,RATING,average,body,craft,rating,overall,STARS,starRating,createMatch,step,run,factors};
 });

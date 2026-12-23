@@ -75,7 +75,7 @@
       fresh.forEach((f,i)=>{f.rating=next[i];});
     }
     for(const f of people){M.estimateLine(f);f.peakElo=Math.max(f.peakElo??f.rating,f.rating);} // Saves from before the present scale can hold a peak from the old one.
-    s.elo=1;
+    s.elo=1;s.craft=1;
     for(const f of people)if(f.status==='active'&&!f.schoolId)f.freeSince??=s.week;
     const signed=people.filter(f=>f.status==='active'&&f.schoolId&&!f.contract),mine=signed.filter(f=>f.schoolId===s.school.id);
     for(const f of signed)f.contract={wage:M.wage(f),until:year+W.between(s,0,2)};
@@ -185,7 +185,7 @@
     openAccounts(s);
     for(const [id,f] of Object.entries(old.fighters)){
       const a=s.fighters[id]=normalize({...f,birthWeek:birthWeek(id),region:RENAMED[f.region]||f.region});
-      a.potential=Math.max(a.potential,E.overall(a)); // Potential now limits growth, so it can never be below what was already reached.
+      P.revalue(a);a.potential=Math.max(a.potential,E.overall(a)); // Potential now limits growth, so it can never be below what was already reached.
       if(P.bouts(a))a.seasons=[[null,a.record.win,a.record.loss,a.record.draw,E.overall(a)]];
     }
     // Known meetings and recent results come from the stored matches.
@@ -204,7 +204,7 @@
   }
   // Version 4 to version 5 (contracts, money, reputation and rankings).
   function upgradeV4(s){
-    s.version=5;openAccounts(s);
+    s.version=5;openAccounts(s);for(const f of everyone(s))P.revalue(f);
     s.school.reputation=clamp(START_REPUTATION+(s.school.record.win-s.school.record.loss)*.3,20,60);
     for(const h of Object.values(s.schools))h.reputation=20+h.level*10;
     for(const f of everyone(s))if(f.status==='active'&&!f.hiddenTraits.length)f.hiddenTraits=W.hiddenTraits(s);
@@ -226,6 +226,8 @@
       check(s.titles===undefined||isObject(s.titles)&&Belt.KEYS.every(k=>isObject(s.titles[k])&&Array.isArray(s.titles[k].reigns)&&(s.titles[k].holder===null||Object.hasOwn(s.fighters,s.titles[k].holder))));
       check(s.tours===undefined||isObject(s.tours)&&Array.isArray(s.tours.now)&&Array.isArray(s.tours.past)&&s.tours.now.every(t=>isObject(t)&&Array.isArray(t.field)&&Array.isArray(t.rounds)&&t.field.every(id=>Object.hasOwn(s.fighters,id))));
       check(s.cup===undefined||isObject(s.cup)&&Array.isArray(s.cup.past)&&(s.cup.now===null||isObject(s.cup.now)&&Array.isArray(s.cup.now.rounds)&&s.cup.now.rounds.flat().every(t=>isObject(t)&&W.school(s,t.a)&&W.school(s,t.b)&&Array.isArray(t.bouts)&&Array.isArray(t.teams)&&t.teams.every(x=>x===null||Array.isArray(x)&&x.every(id=>id===null||Object.hasOwn(s.fighters,id))))));
+      // Saves from when overall left out skills and techniques.
+      if(!s.craft)for(const f of everyone(s))P.revalue(f);
       // Saves from before Elo had its present scale.
       if(!s.elo)for(const f of everyone(s))M.widen(f);
       if(settleIn(s))fillOffers(s);

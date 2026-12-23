@@ -154,7 +154,7 @@
   const hash=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%99991,17);
   // [low, high]. Without a report it is a range that always contains the truth, but not in its middle.
   function potential(s,f){
-    if(known(s,f))return [f.potential,f.potential];
+    if(known(s,f)){const most=Math.max(f.potential,E.overall(f));return [most,most];}
     const off=hash(f.id)%9-4,now=E.overall(f);
     return [clamp(f.potential+off-6,now,99),clamp(f.potential+off+6,now,99)];
   }

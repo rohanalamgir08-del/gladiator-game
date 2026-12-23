@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),M=require('../economy'),W=require('../world'),B=require('../titles'),Ring=require('../circuits'),C=require('../career'),TV=require('../title-view'),MV=require('../map-view'),FV=require('../fights-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),M=require('../economy'),W=require('../world'),B=require('../titles'),Ring=require('../circuits'),C=require('../career'),TV=require('../title-view'),MV=require('../map-view'),FV=require('../fights-view'),shape=require('./shape');
 // Any seed whose Murmillo champion and challengers are free for the first weeks will do.
 const WORLD=C.fresh(8),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
@@ -25,7 +25,7 @@ test('a new world has a title history that fits its fighters',()=>{
 });
 test('challengers need a top place and the right circuit, and wait after a loss',()=>{
   const s=fresh();star(s);assert.equal(B.contenders(s,'bulwark')[0].id,'cassian');assert.equal(B.contenders(s,'bulwark')[0].error,'');assert(!B.contenders(s,'thraex').some(c=>c.id==='cassian'));
-  s.fighters.cassian.circuit=1;assert.match(B.contenders(s,'bulwark')[0].error,/Grand/);s.fighters.cassian.circuit=2;assert.match(B.contenders(s,'grand')[0].error,/Imperial/);
+  s.fighters.cassian.circuit=1;assert.match(B.contenders(s,'bulwark')[0].error,/Grand/);s.fighters.cassian.circuit=2;assert.match(B.contenders(s,'grand').find(c=>c.id==='cassian').error,/Imperial/);
   s.fighters.cassian.titleWait=2;assert.match(B.contenders(s,'bulwark')[0].error,/2 more wins/);
   assert(B.contenders(s,'bulwark').length<=B.RULES.contenders);for(const k of B.KEYS)assert(!B.contenders(s,k).some(c=>c.id===s.titles[k].holder));
   for(const k of B.KEYS.slice(1))if(s.titles[k].holder)assert(B.contenders(s,'grand').some(c=>c.id===s.titles[k].holder)||s.titles.grand.holder===s.titles[k].holder,'class champions may challenge');
@@ -85,7 +85,7 @@ test('fifteen years with title matches accepted stay consistent, and pages alway
   const s=fresh();let mine=0;const bad=h=>/undefined|NaN|null/.test(h);
   // Dice of their own: the fixed ones would let luck decide who becomes a champion.
   let n=1;const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;},fight=()=>{for(const b of C.due(s))C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),rng)));};
-  for(const f of C.roster(s)){for(const k in f.attrs)f.attrs[k]=96;f.contract.until=400;f.age=20;}
+  for(const f of C.roster(s)){shape(f,96);f.contract.until=400;f.age=20;}
   while(P.yearOf(s.week)<315){
     for(const o of C.offers(s).filter(o=>o.week===s.week&&!o.booking).reverse()){const f=C.roster(s).find(f=>!C.eligibility(s,f.id,o));if(f)C.book(s,f.id,o.id);}
     if(s.week%7===0&&B.asked(s)[0])C.refuseTitle(s,B.asked(s)[0]);

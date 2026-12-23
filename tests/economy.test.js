@@ -1,8 +1,8 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Ring=require('../circuits'),C=require('../career'),S=require('../school-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),Ring=require('../circuits'),C=require('../career'),S=require('../school-view'),shape=require('./shape');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const attrs=n=>Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,n]));
-const agent=(s,n,changes={})=>C.addFighter(s,{name:'Test Agent '+s.nextId,loadout:'thraex',attrs:attrs(n),traits:['steady'],age:26,region:'Aurelia',potential:Math.max(n,80),popularity:10,...changes});
+const agent=(s,n,changes={})=>C.addFighter(s,shape({name:'Test Agent '+s.nextId,loadout:'thraex',traits:['steady'],age:26,region:'Aurelia',potential:Math.max(n,80),popularity:10,...changes},n));
 const play=(s,id,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,id),()=>.4));if(winner!==undefined)m.winner=winner;return C.complete(s,id,m);};
 const toWeek=(s,week)=>{while(s.week<week)C.advance(s);};
 
@@ -38,7 +38,7 @@ test('the wage limit, an empty purse and a full school each block a signing',()=
 });
 test('potential is a range that holds the truth, and price does not give it away',()=>{
   const s=fresh();
-  for(const f of C.rivals(s)){const [a,b]=M.potential(s,f);assert(a<=f.potential&&f.potential<=b,f.name);}
+  for(const f of C.rivals(s)){const [a,b]=M.potential(s,f);const most=Math.max(f.potential,E.overall(f));assert(a<=most&&most<=b,f.name);}
   const id=agent(s,60,{age:19,potential:84,hiddenTraits:['late']}),before=C.terms(s,id,1);assert.notEqual(...M.potential(s,s.fighters[id]));
   assert(!S.contract(s,C.fighter(s,id)).includes('Late'));C.scout(s,id);
   assert.deepEqual(M.potential(s,s.fighters[id]),[84,84]);assert.equal(C.terms(s,id,1).fee,before.fee);assert.throws(()=>C.scout(s,id),/known/);
@@ -55,7 +55,7 @@ test('renewal talks open for the last half year; without a deal the fighter beco
   assert(C.market(s).some(f=>f.id==='sila'),'can still be signed back this week');
 });
 test('hidden traits show themselves at renewal',()=>{
-  const s=fresh(),wage=trait=>{s.fighters.maro.hiddenTraits=trait?[trait]:[];return C.terms(s,'maro',1).wage;};toWeek(s,13);s.school.money=3000;s.fighters.maro.attrs=attrs(75);
+  const s=fresh(),wage=trait=>{s.fighters.maro.hiddenTraits=trait?[trait]:[];return C.terms(s,'maro',1).wage;};toWeek(s,13);s.school.money=3000;shape(s.fighters.maro,75);
   assert(wage('loyal')<wage(null));assert(wage('ambitious')>wage(null));wage('restless');assert.match(C.terms(s,'maro',2).error,/one year/);assert.equal(C.terms(s,'maro',1).error,'');
 });
 test('matches pay a prize and crowd money; happier supporters and a better arena pay more',()=>{
@@ -111,7 +111,8 @@ test('version 4 saves keep the career and gain contracts, money and rankings',()
   for(const f of Object.values(old.fighters)){for(const k of ['rating','scouted','freeSince'])delete f[k];f.contract=null;f.hiddenTraits=[];}
   for(const f of C.roster(old))f.attrs=attrs(90); // A far stronger roster than the wage limit would normally allow.
   const store=storage(),raw=JSON.stringify(old);store.setItem(C.SAVE_V4,raw);const s=C.load(store);
-  for(const f of Object.values(old.fighters))for(const k of ['name','attrs','skills','techniques','record','schoolId','moves','seasons'])assert.deepEqual(s.fighters[f.id][k],f[k]);
+  for(const f of Object.values(old.fighters))for(const k of ['name','attrs','skills','techniques','record','schoolId','moves'])assert.deepEqual(s.fighters[f.id][k],f[k]);
+  for(const f of Object.values(old.fighters))assert.deepEqual(s.fighters[f.id].seasons.map(x=>x.slice(0,4)),f.seasons.map(x=>x.slice(0,4)));
   assert.deepEqual(s.bookings,old.bookings);assert.deepEqual(s.history,old.history);assert.equal(s.week,old.week);
   assert(C.roster(s).every(f=>f.contract.until>300-1&&f.contract.wage>=2));assert(M.wages(s,'ember')<=M.RULES.wageLimit);assert(C.market(s).some(f=>f.id==='maro'));
   assert(M.rankings(s).length>60);const top=M.rankings(s)[0];assert(top.record.win>top.record.loss);

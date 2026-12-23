@@ -77,9 +77,9 @@
     ],
     net:[
       T('casting','Casting Hand','Clean scores drain a little of the opponent’s stamina.',{drain:1}),
-      T('tangle','Tangle','A clean score may tangle the opponent for the next exchange.',{snare:.28}),
-      T('haulin','Haul In','More accurate, and hits harder, against a tired opponent.',{accuracy:.06,impact:1.2},{when:'foeTired'}),
-      D('drawcord','Draw the Cord','Much more dangerous while the opponent is tangled.',{accuracy:.08,impact:2},['tangle'],{when:'foeTangled'})
+      T('tangle','Tangle','A clean score may tangle the opponent for the next exchange.',{snare:.42}),
+      T('haulin','Haul In','More accurate, and hits harder, against a tired opponent.',{accuracy:.10,impact:2.4},{when:'foeTired'}),
+      D('drawcord','Draw the Cord','Much more dangerous while the opponent is tangled.',{accuracy:.12,impact:4.2},['tangle'],{when:'foeTangled'})
     ],
     armor:[
       T('carried','Carried Weight','Attacks cost slightly less stamina.',{thrift:.25}),

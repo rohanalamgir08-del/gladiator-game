@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine.js'),T=require('../development.js');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine.js'),T=require('../development.js'),shape=require('./shape');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 const attrs=Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,65]));
 const balanced=(base,id,changes={})=>({...base,id,attrs:{...attrs},skills:Object.fromEntries(Object.keys(base.skills).map(k=>[k,65])),traits:[],...changes});
@@ -26,7 +26,7 @@ test('attributes matter while overall field does not decide matches',()=>{
   const low=balanced(E.ROSTER[0],'low',{attrs:Object.fromEntries(Object.keys(attrs).map(k=>[k,35]))});
   const high=balanced(E.ROSTER[0],'high',{attrs:Object.fromEntries(Object.keys(attrs).map(k=>[k,85]))});
   let wins=0;for(let i=1;i<=200;i++)if(E.run(E.createMatch(high,low,rng(i))).winner===0)wins++;
-  assert(wins>130);assert.equal(E.overall(high),85);
+  assert(wins>130);assert(E.overall(high)>E.overall(low));
   const a={...E.ROSTER[0],overall:1},b=E.OPPONENTS[0];
   assert.deepEqual(E.run(E.createMatch(a,b,rng(90))).events,E.run(E.createMatch({...a,overall:99},b,rng(90))).events);
 });
@@ -63,6 +63,16 @@ test('post-fight condition and pressure claims are independent, including ties',
 });
 
 
+test('overall counts craft: skills and techniques, and most those of the class',()=>{
+  for(const c of Object.keys(E.CLASSES)){
+    const f=shape({id:'a',loadout:c},70),raise=(kind,key,by)=>E.rating({...f,[kind]:{...f[kind],[key]:(f[kind][key]||0)+by}})-E.rating(f),rest=E.UNIVERSAL.find(k=>!E.FOCUS[c].includes(k));
+    assert.equal(E.overall(f),70,c);
+    for(const k of [...E.CLASSES[c].skills,...E.FOCUS[c]])assert(raise('skills',k,10)>raise('skills',rest,10)&&raise('skills',rest,10)>0,c+' '+k);
+    assert(raise('attrs',E.CLASSES[c].lean[0],10)>raise('attrs',Object.keys(E.ATTRS).find(k=>!E.CLASSES[c].lean.includes(k)),10));
+    for(const t of E.trainedBy(f).flatMap(k=>E.DISCIPLINE_TREES[k]).filter(t=>t.path))assert(raise('techniques',t.id,1)>0,t.name);
+    assert.equal(E.overall({...f,attrs:Object.fromEntries(Object.keys(f.attrs).map(k=>[k,99])),skills:Object.fromEntries(Object.keys(f.skills).map(k=>[k,99]))}),99,'never above 99');
+  }
+});
 test('provisional star bands handle every threshold',()=>{
   // The scale is a table that is meant to be changed, so only its shape is checked.
   assert.equal(E.starRating(0),1);assert.equal(E.starRating(100),5);

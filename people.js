@@ -78,8 +78,15 @@
     // Fill disciplines the save does not know about, for new fighters and for ones added to the game later.
     const own=E.CLASSES[f.loadout].skills,base=(out.attrs.dexterity+out.attrs.iq)/2;
     out.skills={...Object.fromEntries([...E.UNIVERSAL,...own].map(k=>[k,clamp(Math.round(base+(own.includes(k)?3:-3)),0,99)])),...f.skills};
-    out.peak=Math.max(out.peak,E.overall(out));
+    out.peak=f.peak||E.overall(out);
     return out;
+  }
+  /* Overall once was the plain average of the attributes. Moves everything a save keeps on that scale by as much
+     as the fighter's own overall moved. Potential also gains the part that only craft can reach, so that nobody
+     gains or loses room to grow. */
+  function revalue(f){
+    const by=E.overall(f)-Math.round(E.average(f)),shift=n=>clamp(n+by,0,99);
+    f.potential=shift(f.potential+T.RULES.bodyMargin);f.peak=shift(f.peak);for(const x of f.seasons)x[4]=shift(x[4]);
   }
   // The early endings, then everything the judges decide.
   const ENDS=['knockout','umpire','spent','yield','decision'];
@@ -92,9 +99,9 @@
   const {room,skillCap,quote,train}=T;
 
   /* ---- Growth and aging ---- */
-  // Overall gained or lost in a year, by age, before potential is considered.
-  const RATES=[[20,3.2],[23,2.6],[26,1.8],[28,1],[30,.3],[31,-.3],[32,-.8],[33,-1.3],[34,-1.9],[35,-2.6]];
-  const yearlyRate=age=>(RATES.find(([limit])=>age<=limit)||[0,-3.4])[1];
+  // Average of the attributes gained or lost in a year, by age, before potential is considered. Overall moves by about half as much.
+  const RATES=[[20,3.2],[23,2.6],[26,1.8],[28,1],[30,.3],[31,-1],[32,-2.5],[33,-4],[34,-5.5],[35,-7]];
+  const yearlyRate=age=>(RATES.find(([limit])=>age<=limit)||[0,-9])[1];
   // A late bloomer grows like somebody three years younger, then ages like anyone else.
   const rateFor=f=>yearlyRate(f.hiddenTraits.includes('late')&&f.age<=32?f.age-3:f.age);
   const stage=f=>f.status==='retired'?'Retired':f.retireWeek!==null?'Final season':f.age<=23?'Rising':f.age<=30?'Prime':'Declining';
@@ -106,15 +113,13 @@
     return list[list.length-1][0];
   }
   // One week of natural change. The gifted grow faster, and growth slows as a fighter nears potential. Returns {attribute: change}.
-  // held: gains nothing this week, but still ages.
-  function grow(f,rng,held){
+  function grow(f,rng){
     const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),build=E.buildOf(f),changes={};
-    const speed=rate>0?rate*clamp(room(f)/attributes/10,.25,2.2):rate;
-    if(held&&rate>0)return changes;
+    const speed=rate>0?rate*clamp(room(f)/10,.25,2.2):rate;
     for(let n=Math.floor(Math.abs(speed)*attributes/YEAR_WEEKS+rng());n>0;n--){
       if(rate>0){
         const open=Object.fromEntries(Object.keys(f.attrs).filter(k=>f.attrs[k]<99).map(k=>[k,build?.up.includes(k)?1.4:build?.down.includes(k)?.7:1]));
-        if(room(f)<1||!Object.keys(open).length)break;
+        if(room(f)<=0||!Object.keys(open).length)break;
         const k=pick(open,rng);f.attrs[k]++;changes[k]=(changes[k]||0)+1;
       }else{
         const k=pick(FADES,rng);if(f.attrs[k]>30){f.attrs[k]--;changes[k]=(changes[k]||0)-1;}
@@ -163,5 +168,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,yearlyRate,stage,grow,retireChance,ENDS,endings,endsKnown,applyResult,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,ENDS,endings,endsKnown,applyResult,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

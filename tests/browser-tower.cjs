@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Willing, but the budget is empty: they stay on the list and the reason is given.
  await tower('poor','s.school.money=0;');assert.equal(await page.locator('#homeInfo [data-profile]').count(),5);assert.match(await text(),/budget/);
  // Only fighters who want a better school are left.
- await tower('nobody','s.school.money=1900;s.school.reputation=20;for(const f of Career.market(s)){for(const k in f.attrs)f.attrs[k]=88;f.age=26;}');
+ await tower('nobody','s.school.money=1900;s.school.reputation=20;for(const f of Career.market(s)){for(const x of [f.attrs,f.skills])for(const k in x)x[k]=88;for(const t of Arena.TECHNIQUES[f.loadout])f.techniques[t.id]=2;f.age=26;}');
  assert.equal((await willing()).length,0);assert.match(await text(),/Nobody wants to join you yet/);assert.match(await text(),/Interest \d+ of 60/);assert.equal(await page.locator('#homeInfo [data-profile]').count(),1);
  await tower('empty','for(const f of Career.market(s))f.retireWeek=s.week+12;');assert.match(await text(),/no free agents right now/);
  await page.setViewportSize({width:1280,height:800});await openView.begin(page);await tower('wide','');

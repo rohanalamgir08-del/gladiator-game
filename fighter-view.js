@@ -20,7 +20,7 @@
     const retired=f.status==='retired',belt=Belt.tag(s,f);
     return '<section class="sheet">'+(belt?'<p>'+belt+'</p>':'')+
       '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires in week '+f.retireWeek:'')+'</p>')+
-      tiles([['Potential',retired?f.potential:S.potential(s,f)],['Best overall',f.peak],['Circuit',Ring.LEVELS[Ring.reached(f)].name],['Popularity',f.popularity]])+
+      tiles([['Potential',retired?Math.max(f.potential,f.peak):S.potential(s,f)],['Best overall',f.peak],['Circuit',Ring.LEVELS[Ring.reached(f)].name],['Popularity',f.popularity]])+
       (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
   }
 
@@ -130,7 +130,7 @@
   function abilities(f){
     const more=k=>{const n=E.proficiency(f,k)-f.skills[k];return n>0?' <small>+'+n+'</small>':'';};
     const known=E.knownTechniques(f);
-    return section('Attributes','<div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(E.ATTRS[k],v)).join('')+'</div>')+
+    return section('Attributes','<p class="muted">Overall '+E.overall(f)+' is half body ('+Math.round(E.body(f))+', these attributes) and half craft ('+Math.min(99,Math.round(E.craft(f)))+', their skills and techniques).</p><div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(E.ATTRS[k],v)).join('')+'</div>')+
       section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(E.DISCIPLINES[k],v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
   }
 
