@@ -10,13 +10,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const stage=async change=>{await page.evaluate(code=>{const s=Career.load(localStorage);new Function('s',code)(s);localStorage.setItem(Career.SAVE,JSON.stringify(s));},change);await page.reload();};
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // A full school with fighters at every level, and one of them recovering.
- await stage(`const r=Career.rivals(s)[0].id;for(const [id,wins] of [['cassian',28],['tavia',14],['maro',5]]){const f=s.fighters[id];f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,r,'win']];f.rating=1250;}
+ await stage(`const r=Career.rivals(s)[0].id;for(const [id,wins,level] of [['cassian',28,80],['tavia',14,72],['maro',5,66]]){const f=s.fighters[id];for(const k in f.attrs)f.attrs[k]=level;f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,r,'win']];f.rating=1250;}
   Circuits.review(s);s.fighters.vira.readyWeek=3;for(let i=0;i<7;i++){const f=Career.rivals(s).filter(f=>!f.schoolId)[0]||null;if(f){f.retireWeek=null;Career.join(s,f.id);}}`);
  await openView(page,'mapView');assert(await page.evaluate(()=>document.getElementById('land').toDataURL().length>5000));assert.equal(await page.locator('#mapSigns .sign').count(),4);await shot('map');
  for(const region of ['Vardania','Thessara','Sareth','Aurelia']){await page.locator('#mapSigns [data-region='+region+']').click();assert.match(await text('#mapPanel h2:not(.title-offer h2)'),new RegExp(region));assert.equal(await page.locator('#mapPanel [data-event]').count()>=5,true);}
  // An imperial event: one may enter, everybody else is told why not.
  const imperial=(await save()).offers.find(o=>o.circuit===3&&o.week===1).id;await openView.event(page,imperial);await page.locator('[data-event="'+imperial+'"]').evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-120));await shot('imperial');
- assert.equal(await page.locator('[data-book="'+imperial+'"][data-with=tavia]').count(),0);await page.locator('.event details summary').click();assert.match(await text('.event details'),/Tavia Soren[^]*Imperial events need 28 career wins \(has 14\)/);await shot('reasons');
+ assert.equal(await page.locator('[data-book="'+imperial+'"][data-with=tavia]').count(),0);await page.locator('.event details summary').click();assert.match(await text('.event details'),/Tavia Soren[^]*Imperial events need 23 career wins \(has 14\)/);await shot('reasons');
  await page.locator('[data-book="'+imperial+'"][data-with=cassian]').click();assert.match(await text('#notice'),/Cassian Vale will fight/);
  // Following one fighter, with a warning when matches are close.
  await page.locator('[data-map=fighter]').selectOption('cassian');await page.locator('[data-map=week]').selectOption('2');const near=page.locator('#mapPanel [data-event]').first();await near.click();assert.match(await text('.event.open .entrants >> nth=0'),/Also booked in week 1/);
