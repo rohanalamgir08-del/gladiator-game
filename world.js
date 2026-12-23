@@ -2,11 +2,11 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:65,spread:13,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:10,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
   // forget: how much of a school's distance from the average is lost every year.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
@@ -190,6 +190,10 @@
     return weeks;
   }
   function tally(s,id,result){const home=school(s,id);if(home){home.record[result]++;home.season[result]++;}}
+  // Tells the player that potential of one of their fighters has moved.
+  function turn(s,f,by){
+    if(by&&isOwn(s,f))news(s,f.name+'’s potential '+(by>0?'rises':'falls')+' to '+f.potential+': '+Can.REASONS[f.turns[0][2]].toLowerCase()+'.',[f.id],true);
+  }
   // Write a finished match into both careers and both schools. Used for every match in the world.
   // Rivals have no named events, so a match of theirs counts as the level both have reached.
   function settle(s,match,event){
@@ -198,6 +202,7 @@
     event??={circuit:Math.min(...people.map(Ring.reached))};
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
+      turn(s,f,Can.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week));
       P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]),[match.method,match.round]);
       if(results[i]==='win'&&f.titleWait)f.titleWait--;
       f.xp+=Ring.xp(event,results[i]);tally(s,f.schoolId,results[i]);
@@ -402,6 +407,7 @@
     const changes=[];
     for(const f of actives(s)){
       M.fadeIdle(s,f);
+      turn(s,f,Can.week(f,s.week,isOwn(s,f)?Mood.band(f).tone:''));
       const change=P.grow(f,roll(s));
       if(isOwn(s,f)){
         if(random(s)<M.level(s,'training')*.04){f.xp+=RULES.coaching;change.xp=RULES.coaching;}
