@@ -39,12 +39,14 @@
                   the player chose it. plan lists the disciplines a trainer would work on.
      auto         true when one of the player's fighters spends XP without being asked
      battlePlan   the last fight plan the player gave, reused for the next match; see PACES in engine.js
-     contract     {wage per week, until: last year it covers}, or null when unattached
+     contract     {wage per week, until: last year it covers}, or null when unattached. extra is the part of the
+                  wage above the usual one, and forced marks somebody whom only money brought to the player
      hiddenTraits traits from HIDDEN, seen only once scouted
      scouted      the player knows this fighter's exact potential and hidden trait
      morale       0 to 100 for the player's fighters, null for everybody else; see morale.js
      moraleLog    what moved it lately, newest first: [week, reason, change]
      promise      last week in which a promised match keeps the promise, or null
+     bid          open offer of a rival school: {schoolId, wage, week it is settled}, or null; see interest.js
      freeSince    week a fighter without a school came onto the market
      circuit      highest circuit qualified for, 0 to 3; see circuits.js. null until first reviewed
      titleWait    wins still needed after a lost title match before another chance; see titles.js
@@ -60,7 +62,7 @@
     hardy:{name:'Hardy',desc:'Never needs more than two weeks to recover.'}
   };
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
@@ -141,7 +143,7 @@
   const rivalries=f=>Object.entries(f.met).filter(([id])=>grudge(f,id)).sort((a,b)=>meetings(f,b[0])-meetings(f,a[0]));
   function retire(f){
     if(f.elos.length>KEPT)f.elos=Array.from({length:KEPT},(x,i)=>f.elos[Math.round(i*(f.elos.length-1)/(KEPT-1))]);
-    f.status='retired';f.schoolId=null;f.contract=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];
+    f.status='retired';f.schoolId=null;f.contract=f.bid=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
