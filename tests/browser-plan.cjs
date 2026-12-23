@@ -1,6 +1,6 @@
 // Optional browser test for fight plans and corner breaks: requires Playwright and Chromium installed locally.
 // Set SHOTS to a folder to keep screenshots.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path'),openView=require('./open-view.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const fits=async where=>{for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+where);}await page.setViewportSize({width:390,height:844});};
  await page.clock.install();
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
- await page.locator('[data-view=calendarView]').click();await page.locator('#choose-1-0').selectOption('cassian');await page.locator('[data-book="1-0"]').click();
+ await openView(page,'calendarView');await page.locator('#choose-1-0').selectOption('cassian');await page.locator('[data-book="1-0"]').click();
  // Leaving before the match starts keeps the booking.
  await page.locator('[data-play="1-0"]').click();await page.locator('[data-back]').click();assert.equal(await page.locator('[data-play="1-0"]').count(),1);
  await page.locator('[data-play="1-0"]').click();assert(await page.locator('#feedPanel').isHidden());

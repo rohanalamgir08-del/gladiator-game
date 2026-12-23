@@ -1,12 +1,12 @@
 // Optional browser test for contracts, the market, the school screen and rankings. Same requirements as browser-smoke.cjs.
 // Set SHOTS to a folder to keep screenshots.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path'),openView=require('./open-view.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  const shot=async(name,fullPage=false)=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png'),fullPage});};
- const open=view=>page.locator('[data-view='+view+']').click(),notice=()=>page.locator('#notice').innerText(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
+ const open=view=>openView(page,view),notice=()=>page.locator('#notice').innerText(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await shot('roster');
  // Find a prospect, scout and sign.
  await open('marketView');await shot('market');await page.locator('[data-market=group]').selectOption('possible');await page.locator('[data-market=sort]').selectOption('wage');
@@ -28,7 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#school [data-profile=maro]').click();await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('renewal');
  await page.locator('[data-sign]:not([disabled])').first().click();assert.match(await notice(),/Maro Sen renews/);
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').innerText(),'Week 25');
- const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId,null);assert.match(await notice(),/budget of/);
+ const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.equal(year.fighters.sila.schoolId,null);assert.match(await page.locator('#digest').innerText(),/budget of/);
  await open('worldView');await page.locator('[data-world-tab=rankings]').click();await shot('rankings');await page.locator('#world').evaluate(e=>e.scrollIntoView());await shot('rankings2');await page.locator('[data-list=secutor]').click();
  const classes=await page.locator('#world .row-main small').allTextContents();assert(classes.length>3&&classes.every(x=>x.includes('Secutor')));
  await page.locator('#world .world-row').first().click();assert.match(await page.locator('#profile').innerText(),/#1 Secutor/);await shot('profile');

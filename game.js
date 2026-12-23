@@ -1,10 +1,11 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,$=id=>document.getElementById(id);
-let save,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='rosterView';
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,$=id=>document.getElementById(id);
+let save,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='homeView';
 let worldView=V.start(),marketView=S.start();
 let training=T.start();
+let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
 let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
 try{save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
 selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
@@ -15,9 +16,9 @@ function persist(){
   catch{ $('saveStatus').textContent='Could not save; storage may be full or blocked.';}
 }
 let noticeTimer=null;
-// In the training screens the page is usually scrolled down, so the message floats and then fades.
+// At the school and in training the message floats over the page and then fades.
 function notice(message=''){
-  const box=$('notice'),floats=view==='trainingView';clearTimeout(noticeTimer);
+  const box=$('notice'),floats=['trainingView','homeView'].includes(view);clearTimeout(noticeTimer);
   box.textContent=message;box.classList.toggle('floating',floats);
   if(message&&floats)noticeTimer=setTimeout(()=>{box.textContent='';},5000);
 }
@@ -26,29 +27,94 @@ function action(fn){try{const message=fn();persist();renderHall();notice(typeof 
 const f=id=>C.fighter(save,id);
 const record=id=>{const r=C.record(save,id);return r.win+'W · '+r.loss+'L · '+r.draw+'D';};
 const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):f(id).retireWeek!==null?'Ready · retires W'+f(id).retireWeek:'Ready';
-const classes=Object.keys(E.CLASSES);
-function top(a){
+// extra: more lines under the name.
+function top(a,extra=''){
   const c=E.CLASSES[a.loadout];
-  return '<div class="fighter-top"><span class="portrait '+c.color+'" aria-hidden="true">'+['▣','◈','▱','◆','✦','⬡'][classes.indexOf(a.loadout)]+'</span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+'</div><div class="stars">'+S.stars(save,a)+'</div></div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
+  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
 }
 const trait=(t,extra='')=>'<span class="trait'+extra+'" title="'+esc(t.desc)+'">'+t.name+'</span>';
 const traits=a=>[...a.traits.map(t=>trait(E.TRAITS[t])),...(M.known(save,a)?a.hiddenTraits.map(t=>trait(P.HIDDEN[t],' hidden-trait')):[])].join(' ');
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+E.ATTRS[k]+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
-function show(name){view=name;for(const id of ['rosterView','calendarView','profileView','trainingView','schoolView','marketView','worldView'])$(id).hidden=id!==view;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='marketView')renderMarket();}
-function openProfile(id){selected=id;releasing=false;renderHall();show('profileView');window.scrollTo(0,0);}
+/* ---- Getting around: five parts, some with pages of their own ---- */
+const VIEWS=['homeView','rosterView','calendarView','profileView','trainingView','schoolView','marketView','worldView'];
+const PARTS={
+  school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
+  fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
+  matches:['Matches','calendarView',['#.......#','##.....##','.##...##.','..##.##..','...###...','..##.##..','#.#...#.#','.#.....#.','#.#...#.#']],
+  market:['Market','marketView',['...###...','..#...#..','...###...','..#####..','.##.#.##.','.#.###.#.','.##.#.##.','.#######.','..#####..']],
+  world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
+};
+const PART_OF={homeView:'school',schoolView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',calendarView:'matches',marketView:'market',worldView:'world'};
+const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
+$('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
+// A fighter's page is their profile or their own training. Both share one head with tabs.
+const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.fighter;
+function show(name){
+  view=name;const part=PART_OF[view];
+  for(const id of VIEWS)$(id).hidden=id!==view;
+  document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());
+  document.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===part));
+  const pages=[...document.querySelectorAll('[data-in]')];
+  pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===view);});
+  $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
+  renderFighterHead();scene.run(view==='homeView');
+  if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='marketView')renderMarket();
+}
+function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
+function openProfile(id){
+  if(!onFighter())cameFrom=view;
+  selected=id;releasing=false;training.fighter=null;view='profileView';renderHall();window.scrollTo(0,0);
+}
+function renderFighterHead(){
+  $('fighterHead').hidden=!onFighter();if(!onFighter())return;
+  const a=f(selected),own=C.inSchool(save,selected);
+  $('fighterBack').textContent='← '+({homeView:'School',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',marketView:'Market',worldView:'World',calendarView:'Matches'}[cameFrom]);
+  $('fighterCard').innerHTML=top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''));
+  $('fighterTabs').hidden=!own;
+  $('fighterTabs').innerHTML=own?'<button data-tab="profile" aria-pressed="'+(view==='profileView')+'">Profile</button>'+T.tabs(a,view==='trainingView'?training.tab:null):'';
+  $('fighterTabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+    const tab=b.dataset.tab;notice();
+    if(tab==='profile')openProfile(selected);else{training.tab=tab;openTraining(selected);}
+    $('fighterTabs').querySelector('[data-tab='+tab+']').focus({preventScroll:true});
+  });
+}
+// Next or previous fighter of the school, staying on the same tab.
+function stepFighter(by){
+  const list=C.roster(save),i=list.findIndex(x=>x.id===selected),next=list[((i<0?by>0?-1:0:i)+by+list.length)%list.length].id;
+  notice();if(view==='trainingView')openTraining(next);else openProfile(next);
+}
+/* ---- The school grounds ---- */
+const scene=H.scene($('scene'),()=>save.school.facilities,spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
+function lookInto(change){Object.assign(home,change);renderHome();if(home.open)$('homePanel').focus({preventScroll:true});}
+function renderHome(){
+  const box=$('homeView');
+  if(!$('signs').children.length||$('signs').dataset.levels!==JSON.stringify(save.school.facilities)){$('signs').innerHTML=H.signs(save,home.place);$('signs').dataset.levels=JSON.stringify(save.school.facilities);scene.redraw();}
+  document.querySelectorAll('#signs .sign').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===home.place));
+  $('homePanel').classList.toggle('open',home.open);$('homePanel').classList.toggle('inside',!!home.place);
+  $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save);
+  $('weekStrip').innerHTML=H.strip(save);renderDigest();
+  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+  on('[data-place]',b=>lookInto({place:b.dataset.place,open:true}));
+  on('[data-week]',()=>lookInto({place:null,open:true}));
+  on('[data-profile]',b=>openProfile(b.dataset.profile));
+  on('[data-to]',b=>{notice();visit(b.dataset.to);});
+  on('[data-match]',b=>startMatch(b.dataset.match,false));
+  on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
+}
+const upgrade=key=>action(()=>{C.upgradeFacility(save,key);return M.FACILITIES[key].name+' is now level '+M.level(save,key)+'.';});
 function renderHall(){
   $('weekTitle').textContent='Week '+save.week;
   const due=C.due(save).length,roster=C.roster(save);
-  $('yearLine').textContent=save.school.name.toUpperCase()+' · YEAR '+P.yearOf(save.week)+', WEEK '+P.weekOfYear(save.week)+' OF '+P.YEAR_WEEKS;
-  $('weekNote').textContent=due?due+' booked match'+(due===1?'':'es')+' to complete this week.':'No matches due. Book a match or advance the calendar.';
-  $('advance').disabled=due>0;
-  $('summary').innerHTML=[['Free to spend',S.coin(M.spare(save))],['Weekly wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['Supporters',S.mood(save.school.fans)],['Ready now',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+  $('yearLine').innerHTML='<span>'+esc(save.school.name)+' · </span>Year '+P.yearOf(save.week)+', week '+P.weekOfYear(save.week)+' of '+P.YEAR_WEEKS;
+  $('weekNote').textContent=due?due+' booked match'+(due===1?'':'es')+' to complete or cancel before next week.':'No match is waiting. Book one below, or move to the next week.';
+  $('advance').disabled=due>0;$('advance').title=due?'Finish this week’s matches first':'';
+  $('summary').innerHTML=[['To spend',S.coin(M.spare(save))],['Wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['Supporters',S.mood(save.school.fans)],['Ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
   $('rosterCount').textContent=roster.length+' of '+C.RULES.rosterMax+' places filled';
   $('roster').innerHTML=roster.map(base=>{const a=f(base.id),up=C.upcoming(save,a.id)[0],completed=save.bookings.find(b=>b.fighterId===a.id&&b.week===save.week&&b.status==='completed');
-    return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a)+'<div class="record">'+record(a.id)+'</div><div class="status-line">'+readiness(a.id)+'</div><div class="muted">'+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted">'+a.xp+' XP · '+a.contract.wage+' dn a week</div><div class="muted">'+(a.goal?.length===3?'Goal: ':'')+esc(T.goalStatus(a).title)+'</div></button>';
+    return '<button class="fighter-card" data-profile="'+a.id+'">'+top(a,'<div class="record">'+record(a.id)+' · '+readiness(a.id)+'</div>')+'<div class="muted card-line">'+(up?'Booked W'+up.week+' · '+esc(f(up.opponentId).name):completed?'Completed this week':'No upcoming match')+'</div><div class="muted card-line">'+a.xp+' XP · '+(a.goal?.length===3?'Goal: ':'')+esc(T.goalStatus(a).title)+'</div></button>';
   }).join('');
   $('roster').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
-  renderDigest();renderCalendar();renderProfile();renderTraining();
+  renderHome();renderCalendar();renderProfile();renderTraining();
   show(view);
 }
 // What changed for the player's own fighters when the week turned.
@@ -65,7 +131,7 @@ function renderDigest(){
 function renderSchool(){
   const box=$('school');box.innerHTML=S.school(save);
   box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
-  box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>action(()=>{const key=b.dataset.upgrade;C.upgradeFacility(save,key);return M.FACILITIES[key].name+' is now level '+M.level(save,key)+'.';}));
+  box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgrade(b.dataset.upgrade));
 }
 function renderMarket(){
   const box=$('market');box.innerHTML=S.market(save,marketView);
@@ -107,9 +173,7 @@ function renderProfile(){
   const group=(label,list)=>list.length?'<optgroup label="'+label+'">'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';
   $('profileSelect').innerHTML=group('School',C.roster(save))+group('Former members',Object.values(save.fighters).filter(x=>x.id!==a.id&&(C.formerMember(save,x.id)||x.moves.some(m=>m.type==='retired'&&m.schoolId===save.school.id))))+(own?'':group('Viewing',[a]));
   $('profileSelect').value=selected;
-  $('profile').innerHTML='<div class="selection">'+top(a)+'<p>Age '+a.age+' · '+P.stage(a)+' · '+esc(a.region)+'</p><p>'+(a.status==='retired'?'Retired. Peak overall '+a.peak+'.':esc(V.schoolName(save,a.schoolId)))+(a.retireWeek!==null&&a.status==='active'?' · Retires in week '+a.retireWeek:'')+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Record</span><strong>'+record(a.id)+'</strong></div><div><span>Potential</span><strong>'+(a.status==='retired'?a.potential:S.potential(save,a))+'</strong></div><div><span>Rankings</span><strong>'+V.places(save,a)+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div><div><span>Readiness</span><strong>'+readiness(a.id)+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p></div><div id="membership"></div><div class="selection"><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
-  $('development').hidden=!own;
-  if(own){const g=T.goalStatus(a);$('development').innerHTML='<button class="primary" id="openTraining"><span>Train '+esc(a.name)+'</span><span>'+a.xp+' XP</span></button><p class="muted">'+(a.goal?.length===3?'Goal: ':'')+esc(g.title)+(g.detail?'. '+esc(g.detail):'')+'</p>';$('openTraining').onclick=()=>openTraining(a.id);}
+  $('profile').innerHTML='<div class="selection"><p>Age '+a.age+' · '+P.stage(a)+' · '+esc(a.region)+'</p><p>'+(a.status==='retired'?'Retired. Peak overall '+a.peak+'.':esc(V.schoolName(save,a.schoolId)))+(a.retireWeek!==null&&a.status==='active'?' · Retires in week '+a.retireWeek:'')+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Potential</span><strong>'+(a.status==='retired'?a.potential:S.potential(save,a))+'</strong></div><div><span>Rankings</span><strong>'+V.places(save,a)+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p></div><div id="membership"></div><div class="selection"><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
   renderMembership(a,own);
   $('career').innerHTML=V.career(save,a);$('career').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   const rows=save.history.filter(h=>h.fighterId===a.id||h.opponentId===a.id);
@@ -143,7 +207,10 @@ function renderMembership(a,own){
   }));
 }
 /* ---- Training ---- */
-function openTraining(id){Object.assign(training,{fighter:id,node:null});renderTraining();show('trainingView');$('trainingView').scrollIntoView();}
+function openTraining(id){
+  if(id){if(!onFighter())cameFrom=view;selected=id;releasing=false;renderProfile();}
+  Object.assign(training,{fighter:id,node:null});renderTraining();show('trainingView');window.scrollTo(0,0);
+}
 function renderTraining(){
   const list=C.roster(save).map(x=>f(x.id)),box=$('trainingView');
   if(!list.some(x=>x.id===training.fighter))training.fighter=null;
@@ -152,11 +219,9 @@ function renderTraining(){
   const set=(change,focus)=>{Object.assign(training,change);renderTraining();box.querySelector(focus)?.focus({preventScroll:true});};
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   // The details panel sits over the bottom of the map, so keep the tapped node above it.
-  const reveal=()=>{const node=box.querySelector('.picked'),panel=box.querySelector('.node-panel');if(node&&panel){const hidden=node.getBoundingClientRect().bottom+12-panel.getBoundingClientRect().top;if(hidden>0)window.scrollBy(0,hidden);}};
+  const reveal=()=>{const node=box.querySelector('.picked'),panel=box.querySelector('.node-panel');if(node&&panel&&innerWidth<900){const hidden=node.getBoundingClientRect().bottom+12-panel.getBoundingClientRect().top;if(hidden>0)window.scrollBy(0,hidden);}};
   const act=(fn,focus)=>{action(fn);box.querySelector(focus)?.focus({preventScroll:true});};
   on('[data-open]',b=>{notice();openTraining(b.dataset.open||null);});
-  on('[data-step]',b=>{notice();const i=list.findIndex(x=>x.id===training.fighter);openTraining(list[(i+Number(b.dataset.step)+list.length)%list.length].id);box.querySelector('[data-step="'+b.dataset.step+'"]').focus({preventScroll:true});});
-  on('[data-tab]',b=>set({tab:b.dataset.tab,node:null},'[data-tab='+b.dataset.tab+']'));
   on('[data-node]',b=>{const node=b.dataset.node;set({node:training.node===node?null:node},'[data-node="'+node+'"]');reveal();});
   on('[data-close]',()=>{const node=training.node;set({node:null},'[data-node="'+node+'"]');});
   on('[data-train]',b=>act(()=>C.train(save,training.fighter,...b.dataset.train.split(':')),'[data-train="'+b.dataset.train+'"]'));
@@ -308,13 +373,19 @@ function finishMatch(){
   $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+keyMoments()+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
   $('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='trainingView')openTraining(null);else show(b.dataset.view);});
-$('profileSelect').onchange=()=>openProfile($('profileSelect').value);
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='homeView')home={place:null,open:false};visit(b.dataset.view);if(view==='homeView')renderHome();});
+$('profileSelect').onchange=()=>{const id=$('profileSelect').value;if(view==='trainingView'&&C.inSchool(save,id))openTraining(id);else openProfile(id);};
+$('fighterBack').onclick=()=>{notice();visit(cameFrom);};
+$('fighterHead').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>stepFighter(Number(b.dataset.step)));
+$('homeClose').onclick=()=>lookInto({place:null,open:false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view==='homeView'&&home.open)lookInto({place:null,open:false});});
 $('advance').onclick=()=>action(()=>{
   // One warning before contracts run out; a second press goes ahead.
   const leaving=C.lastChance(save);
-  if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Advance week again.';}
-  C.advance(save);view='calendarView';return save.news.filter(n=>n.own&&n.week===save.week).map(n=>n.text).reverse().join(' ');});
+  if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Next week again.';}
+  // The panel at the school then shows what happened.
+  C.advance(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
+});
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;

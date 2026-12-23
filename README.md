@@ -1,18 +1,19 @@
 # Bronze & Banner — Contracts and rankings
-An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype, not the final visual design.
+An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype. Its look is called Living Ludus: a Roman school in daylight, with pixel art drawn by code as a placeholder for final art.
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. Roster shows your eight fighters, their records, readiness and next booking. Select a fighter to open their profile and development.
-2. Calendar offers three match opportunities per week across the current week and the next three. Pick an eligible fighter and book. You can cancel pending bookings.
+1. You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
+   The bar at the bottom has five parts: School, Fighters, Matches, Market and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
+2. Matches offers three match opportunities per week across the current week and the next three. Pick an eligible fighter and book. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
-4. Complete or cancel all current-week bookings, then Advance week. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
+4. Complete or cancel all current-week bookings, then press Next week. The school then shows what happened. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
 5. World has News, Rankings (world, class and region lists), Schools (16 rivals in four regions), Fighters (filter and sort everyone active) and Past (retired greats and a line for every year). Names open full profiles: season by season results, rivalries and latest matches.
-6. Training is where fighters are built. Each win earns 20 XP, a draw or loss 10. The Training tab lists the whole school; open a fighter for Attributes, Weapons and Combat. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
+6. Each win earns 20 XP, a draw or loss 10. Attributes has a +1 button for each; Weapons and Combat are skill trees. Fighters, then Training, lists the whole school with goals. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
 8. Market lists free agents. Scout one to learn their exact potential and any hidden trait, or sign them for one, two or three years from their profile. Releasing a fighter costs four weeks of wages and puts them on the market.
-9. School shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
+9. School, then Money and contracts, shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
 
 ## Run / test / deploy
 No server or account is needed. Download ZIP from GitHub, extract, open index.html. For reliable browser storage use the live site or a local static HTTP server. With Node.js 18+:
@@ -37,7 +38,10 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - plan-view.js: fight plan panel, before a match and between rounds.
 - training-view.js: Training screens (roster list, attributes, skill maps).
 - game.js: browser interface and live playback.
-- index.html / style.css: temporary responsive interface.
+- art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities.
+- home-view.js: the school grounds, its buildings and the This week panel.
+- index.html / style.css: page layout and the Living Ludus look. Colours are variables at the top of style.css.
+- fonts/: Jersey 15, under the SIL Open Font License (fonts/OFL.txt).
 - tests/: deterministic engine and career tests and optional browser smoke.
 
 ## Provisional rules and scope
