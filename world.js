@@ -338,7 +338,7 @@
       }
       // Better schools add some coaching on top of what matches teach.
       const home=school(s,f.schoolId);
-      if(random(s)<(home?.level||0)*.04)f.xp+=RULES.coaching;
+      if(random(s)<((home?.level||0)+House.care(home,f))*.04)f.xp+=RULES.coaching;
       spend(s,f);
     }
     for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);

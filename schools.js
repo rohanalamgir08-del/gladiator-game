@@ -21,7 +21,7 @@
     patience:4,          // Years without success before a school gets a new head with another ambition.
     settle:.02,          // Part of the way back to its own warmth that the mood of its supporters moves each week.
     win:.02,loss:.025,   // What one match moves it, as a part of the way to 100 or to 0.
-    achieved:6,missed:-3,// Supporters after a year with or without success.
+    achieved:6,missed:-2,// Supporters after a year with or without success.
     dropped:-5,          // Letting a favourite go.
     idol:30,             // Popularity that makes a favourite.
     lore:2,most:4,       // Heat of a grudge from before the records, and the most any reaches.
@@ -41,7 +41,7 @@
   const STRONG=['strength','power','resilience'],CLEVER=['iq','dexterity'];
   const TASTES={
     youth:{name:'Raises its own',text:()=>'Takes beginners and gives them time. It rarely buys a finished fighter.',kind:()=>'fighters of 22 or younger',market:.2,worth:14,likes:f=>f.age<=22},
-    proven:{name:'Buys proven names',text:()=>'Wants fighters who have done it before, and pays for them. Beginners wait elsewhere.',kind:()=>'veterans of 27 or older',market:.95,worth:12,likes:f=>f.age>=27&&P.bouts(f)>=25},
+    proven:{name:'Buys proven names',text:()=>'Wants fighters who have done it before, and pays for them. Beginners wait elsewhere.',kind:()=>'veterans of 27 or older',market:.9,worth:9,likes:f=>f.age>=27&&P.bouts(f)>=25},
     loyal:{name:'Keeps to one class',text:h=>'Trains '+E.CLASSES[h.favours].name+' fighters before all others, and looks for more of them.',kind:h=>E.CLASSES[h.favours].name+' fighters',market:.65,worth:16,likes:(f,h)=>f.loadout===h.favours},
     local:{name:'Signs its neighbours',text:h=>'Wants people from '+h.region+', and keeps them for life if it can.',kind:h=>'fighters from '+h.region,market:.65,worth:18,likes:(f,h)=>f.region===h.region},
     show:{name:'Loves a show',text:()=>'Signs whoever fills the seats, whatever the record says.',kind:()=>'crowd favourites',market:.8,worth:14,likes:f=>f.popularity>=25||E.has(f,'showman')},
@@ -53,6 +53,9 @@
   const likes=(h,f)=>!!taste(h)?.likes(f,h);
   // What a beginner at this school tends to be like, for World.newcomer.
   const bent=h=>({loyal:{loadout:h.favours},strong:{up:STRONG},clever:{up:CLEVER}}[h.taste]||{});
+
+  // Extra coaching, in levels of a school, for beginners where they are what a school lives for.
+  const care=(h,f)=>h?.taste==='youth'&&f.age<=23?3:0;
 
   /* ---- Purse and public ---- */
   const PURSES=['Poor','Modest','Comfortable','Wealthy','Rich'],LIMITS=[95,105,115,120,120];
@@ -66,14 +69,14 @@
   /* ---- Ambition: what a rival wants from the coming years ----
      text says what it does about it, goal how the school judges a year, now where it stands. */
   const holders=(s,h)=>B.KEYS.filter(k=>s.titles[k].holder&&s.fighters[s.titles[k].holder].schoolId===h.id).length;
-  const COMING=74,risen=(s,h)=>active(s,h).filter(f=>f.age<=23&&E.overall(f)>=COMING).length;
-  const COSTLY=15,thrift=(s,h)=>Math.round(limit(s,h)*.7); // A high weekly wage, and what a thrifty school wants to pay in all.
+  const COMING=72,risen=(s,h)=>active(s,h).filter(f=>f.age<=23&&E.overall(f)>=COMING).length;
+  const COSTLY=15; // A high weekly wage.
   const count=(n,word)=>n+' '+word+(n===1?'':'s');
   const foe=(s,h)=>{const [id]=Object.entries(h.foes||{}).filter(([id])=>find(s,id)).sort((a,b)=>b[1].heat-a[1].heat)[0]||[];return id?find(s,id):null;};
   const duel=(h,id)=>h.duels?.[id]||[0,0,0];
   const AMBITIONS={
     titles:{name:'Championships',text:()=>'Buys and keeps the best it can afford, and spends what it has.',goal:()=>'hold a championship when the year ends',done:(s,h)=>holders(s,h)>0,now:(s,h)=>holders(s,h)?'Holds '+count(holders(s,h),'title'):'Holds no title'},
-    profit:{name:'A full chest',text:()=>'Lets expensive fighters go, however good they are.',goal:(s,h)=>'pay less than '+thrift(s,h)+' dn a week in wages',done:(s,h)=>M.wages(s,h.id)<thrift(s,h),now:(s,h)=>'Pays '+M.wages(s,h.id)+' dn a week'},
+    profit:{name:'A full chest',text:()=>'Lets expensive fighters go, however good they are, until there is money to spend.',goal:()=>'be a wealthy school again',done:(s,h)=>h.wealth>=4,now:(s,h)=>'Its purse is '+purse(h).toLowerCase()},
     future:{name:'The next generation',text:()=>'Makes room for the young, and says goodbye early.',goal:()=>'have a fighter of 23 or younger at '+COMING+' overall',done:(s,h)=>risen(s,h)>0,now:(s,h)=>risen(s,h)?'Has '+count(risen(s,h),'such fighter'):'Has none yet'},
     revenge:{name:'Revenge',text:(s,h)=>'Seeks out '+(foe(s,h)?.name||'its enemies')+' and signs whoever leaves there.',goal:(s,h)=>'beat '+(foe(s,h)?.name||'its enemies')+' more often than it loses to them',done:(s,h)=>{const x=foe(s,h),[w,l]=duel(h,x?.id);return w>l;},now:(s,h)=>{const [w,l,d]=duel(h,foe(s,h)?.id);return w+l+d?'Won '+w+', lost '+l+' this year':'They have not met this year';}}
   };
@@ -81,7 +84,7 @@
   // Which ambitions suit a tradition, as weights.
   const SUITS={youth:{future:4},proven:{titles:3},loyal:{titles:2,revenge:1},local:{future:1,revenge:1},show:{titles:2,profit:1},outcast:{profit:1,revenge:2},strong:{revenge:2,titles:1},clever:{future:2,profit:2}};
   function newAmbition(s,h,year,rng){
-    const weights=Object.fromEntries(Object.keys(AMBITIONS).filter(k=>k!==h.ambition?.key&&(k!=='revenge'||foe(s,h))).map(k=>[k,1+(SUITS[h.taste]?.[k]||0)+(k==='profit'&&h.wealth<=2?2:0)]));
+    const weights=Object.fromEntries(Object.keys(AMBITIONS).filter(k=>k!==h.ambition?.key&&(k!=='revenge'||foe(s,h))&&(k!=='profit'||h.wealth<=3)).map(k=>[k,1+(SUITS[h.taste]?.[k]||0)+(k==='profit'&&h.wealth<=2?3:0)]));
     h.ambition={key:P.pick(weights,rng),since:year,missed:0};
   }
 
@@ -109,7 +112,7 @@
     const want=h.ambition?.key,wage=M.wage(f),marks=[];let chance=f.age>=32?.55:.85;
     const mark=(n,why)=>{chance+=n;if(n<0)marks.push([n,why]);};
     if(M.wages(s,h.id)-f.contract.wage+wage>limit(s,h))return {chance:0,why:'limit'};
-    if(likes(h,f))mark(h.taste==='proven'?.3:.12);else if(['loyal','local','strong','clever'].includes(h.taste))mark(-.12,'place');
+    if(likes(h,f))mark(h.taste==='proven'?.2:.12);else if(['loyal','local','strong','clever'].includes(h.taste))mark(-.12,'place');
     if(h.taste==='youth'&&f.age>=28)mark(-.2,'age');
     if(want==='titles'&&E.overall(f)>=78)mark(.12);
     if(want==='future')mark(f.age<=24?.1:f.age>=29?-.3:0,'age');
@@ -171,8 +174,10 @@
       const a=ambition(h),done=a.done(s,h);
       h.fans=clamp(h.fans+(done?RULES.achieved:RULES.missed),5,100);h.ambition.missed=done?0:h.ambition.missed+1;h.ambition.last=done;
       // Money follows success, supporters and thrift, and leaks away in the hunt for titles.
-      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.5+(8.5-rank(h))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.12:0)-(h.wealth-3)*.12,.05,.95)?1:-1),1,5);
-      if(h.ambition.missed>=RULES.patience){newAmbition(s,h,y+1,rng);lines.push(h.name+' has a new head, who wants '+{titles:'championships',profit:'a full chest',future:'a new generation',revenge:'revenge on '+foe(s,h)?.name}[h.ambition.key]+'.');}
+      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.45+(8.5-rank(h))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.15:0)-(h.wealth-3)*.14,.05,.95)?1:-1),1,5);
+      // A full chest is there to be spent; and a school that keeps failing looks for somebody new.
+      const full=done&&h.ambition.key==='profit',failed=h.ambition.missed>=RULES.patience;
+      if(full||failed){newAmbition(s,h,y+1,rng);lines.push(h.name+(full?' has filled its chest, and now wants ':' has a new head, who wants ')+{titles:'championships',profit:'a full chest',future:'a new generation',revenge:'revenge on '+foe(s,h)?.name}[h.ambition.key]+'.');}
     }
     for(const h of homes(s)){
       h.duels={};
@@ -193,5 +198,5 @@
     h.foes??=lore&&find(s,lore.foe)?{[lore.foe]:{heat:RULES.lore,why:['lore',null]}}:{};
     if(!isOwn(s,h)&&!h.ambition)newAmbition(s,h,P.yearOf(s.week),rng);
   }
-  return {RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,taste,likes,bent,purse,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,dropped,week,year,settle};
+  return {RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,find,taste,likes,bent,care,purse,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,dropped,week,year,settle};
 });
