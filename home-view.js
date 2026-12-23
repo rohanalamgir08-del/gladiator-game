@@ -68,6 +68,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest){
     add(s.school.reports>=1,'place="scouts"',plural(Math.floor(s.school.reports),'scouting report')+' to use');
         const low=roster.filter(f=>Mood.band(f).tone==='low'),promised=roster.filter(f=>f.promise!==null&&!Mood.booked(s,f)).sort((a,b)=>a.promise-b.promise)[0];
     add(promised,'to="calendarView"',promised&&esc(promised.name)+' was promised a match by week '+promised.promise);
+    add(C.backupDue(s),'to="careersView"','Save a backup file of your career');
     add(low.length,'place="barracks"',plural(low.length,'fighter')+' '+(low.length===1?'is':'are')+' unhappy');
     const hurt=roster.filter(f=>C.readyWeek(s,f.id)>s.week);
     add(hurt.length,'place="barracks"',plural(hurt.length,'fighter')+' recovering');

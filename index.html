@@ -2,57 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#3a1622"><title>Bronze & Banner</title>
-<link rel="stylesheet" href="./style.css?v=27">
-<script defer src="./techniques.js?v=27"></script>
-<script defer src="./engine.js?v=27"></script>
-<script defer src="./world-data.js?v=27"></script>
-<script defer src="./development.js?v=27"></script>
-<script defer src="./people.js?v=27"></script>
-<script defer src="./morale.js?v=27"></script>
-<script defer src="./economy.js?v=27"></script>
-<script defer src="./circuits.js?v=27"></script>
-<script defer src="./titles.js?v=27"></script>
-<script defer src="./tournaments.js?v=27"></script>
-<script defer src="./schools.js?v=27"></script>
-<script defer src="./cup.js?v=27"></script>
-<script defer src="./interest.js?v=27"></script>
-<script defer src="./world.js?v=27"></script>
-<script defer src="./dilemmas.js?v=27"></script>
-<script defer src="./history.js?v=27"></script>
-<script defer src="./starts.js?v=27"></script>
-<script defer src="./career.js?v=27"></script>
-<script defer src="./art.js?v=27"></script>
-<script defer src="./emblem-art.js?v=27"></script>
-<script defer src="./map-art.js?v=27"></script>
-<script defer src="./arena-view.js?v=27"></script>
-<script defer src="./icon-art.js?v=27"></script>
-<script defer src="./training-view.js?v=27"></script>
-<script defer src="./commentary.js?v=27"></script>
-<script defer src="./history-view.js?v=27"></script>
-<script defer src="./world-view.js?v=27"></script>
-<script defer src="./rankings-view.js?v=27"></script>
-<script defer src="./school-view.js?v=27"></script>
-<script defer src="./title-view.js?v=27"></script>
-<script defer src="./tournament-view.js?v=27"></script>
-<script defer src="./cup-view.js?v=27"></script>
-<script defer src="./fighter-view.js?v=27"></script>
-<script defer src="./map-view.js?v=27"></script>
-<script defer src="./events-view.js?v=27"></script>
-<script defer src="./fights-view.js?v=27"></script>
-<script defer src="./plan-view.js?v=27"></script>
-<script defer src="./info-view.js?v=27"></script>
-<script defer src="./home-view.js?v=27"></script>
-<script defer src="./shelf.js?v=27"></script>
-<script defer src="./start-view.js?v=27"></script>
-<script defer src="./game.js?v=27"></script>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' file:"><meta name="theme-color" content="#3a1622"><title>Bronze & Banner</title>
+<link rel="stylesheet" href="./style.css?v=28">
+<script defer src="./techniques.js?v=28"></script>
+<script defer src="./engine.js?v=28"></script>
+<script defer src="./world-data.js?v=28"></script>
+<script defer src="./development.js?v=28"></script>
+<script defer src="./people.js?v=28"></script>
+<script defer src="./morale.js?v=28"></script>
+<script defer src="./economy.js?v=28"></script>
+<script defer src="./circuits.js?v=28"></script>
+<script defer src="./titles.js?v=28"></script>
+<script defer src="./tournaments.js?v=28"></script>
+<script defer src="./schools.js?v=28"></script>
+<script defer src="./cup.js?v=28"></script>
+<script defer src="./interest.js?v=28"></script>
+<script defer src="./world.js?v=28"></script>
+<script defer src="./dilemmas.js?v=28"></script>
+<script defer src="./history.js?v=28"></script>
+<script defer src="./starts.js?v=28"></script>
+<script defer src="./career.js?v=28"></script>
+<script defer src="./art.js?v=28"></script>
+<script defer src="./emblem-art.js?v=28"></script>
+<script defer src="./map-art.js?v=28"></script>
+<script defer src="./arena-view.js?v=28"></script>
+<script defer src="./icon-art.js?v=28"></script>
+<script defer src="./training-view.js?v=28"></script>
+<script defer src="./commentary.js?v=28"></script>
+<script defer src="./history-view.js?v=28"></script>
+<script defer src="./world-view.js?v=28"></script>
+<script defer src="./rankings-view.js?v=28"></script>
+<script defer src="./school-view.js?v=28"></script>
+<script defer src="./title-view.js?v=28"></script>
+<script defer src="./tournament-view.js?v=28"></script>
+<script defer src="./cup-view.js?v=28"></script>
+<script defer src="./fighter-view.js?v=28"></script>
+<script defer src="./map-view.js?v=28"></script>
+<script defer src="./events-view.js?v=28"></script>
+<script defer src="./fights-view.js?v=28"></script>
+<script defer src="./plan-view.js?v=28"></script>
+<script defer src="./info-view.js?v=28"></script>
+<script defer src="./home-view.js?v=28"></script>
+<script defer src="./shelf.js?v=28"></script>
+<script defer src="./backup.js?v=28"></script>
+<script defer src="./careers-view.js?v=28"></script>
+<script defer src="./start-view.js?v=28"></script>
+<script defer src="./game.js?v=28"></script>
 </head>
 <body>
 <main id="app">
 <section id="start" class="start" hidden></section>
 <section id="hall" hidden>
 <header class="hud"><div class="hud-title"><p id="yearLine"></p><h1 id="weekTitle">Week 1</h1></div><div class="summary" id="summary"></div><button id="advance" class="primary">Next week</button></header>
-<nav class="subnav" id="subnav" aria-label="Pages in this part"><button data-view="homeView" data-in="school">Grounds</button><button data-view="schoolView" data-in="school">Money and contracts</button><button data-view="calendarView" data-in="matches">Fights</button><button data-view="eventsView" data-in="matches">Big events</button><button data-view="mapView" data-in="matches">Map</button><button data-view="rosterView" data-in="fighters">Roster</button><button data-view="trainingView" data-in="fighters">Training</button></nav>
+<nav class="subnav" id="subnav" aria-label="Pages in this part"><button data-view="homeView" data-in="school">Grounds</button><button data-view="schoolView" data-in="school">Money and contracts</button><button data-view="careersView" data-in="school">Careers</button><button data-view="calendarView" data-in="matches">Fights</button><button data-view="eventsView" data-in="matches">Big events</button><button data-view="mapView" data-in="matches">Map</button><button data-view="rosterView" data-in="fighters">Roster</button><button data-view="trainingView" data-in="fighters">Training</button></nav>
 <p id="notice" role="status" class="notice"></p>
 <section id="homeView" class="home"><div class="scene"><canvas id="scene" role="img" aria-label="Your gladiator school"></canvas><p id="homeName"></p><div id="signs"></div></div><div id="weekStrip" class="week-strip"></div><aside id="homePanel" class="home-panel" tabindex="-1" aria-label="Details"><button class="panel-close" id="homeClose" aria-label="Close">×</button><div id="homeInfo"></div><div id="digest" class="digest" hidden></div></aside></section>
 <section id="rosterView" class="panel" hidden><div class="section-head"><h2>Your gladiators</h2><span id="rosterCount"></span></div><div id="roster" class="roster"></div></section>
@@ -65,7 +67,8 @@
 <section id="fighterHead" class="panel fighter-head" hidden><div class="picker"><button id="fighterBack">Back</button><div class="up-strip" id="fighterStrip" role="group" aria-label="Your fighters"></div><button data-step="-1" aria-label="Previous fighter">‹</button><label class="sr-only" for="profileSelect">Fighter</label><select id="profileSelect"></select><button data-step="1" aria-label="Next fighter">›</button></div><div id="fighterCard"></div><div class="fighter-tabs" id="fighterTabs" role="group" aria-label="Fighter pages"></div></section>
 <section id="profileView" class="panel" hidden><div id="profile"></div><div id="membership" hidden></div><div id="career"></div></section>
 <section id="trainingView" class="panel" hidden></section>
-<section id="schoolView" class="panel" hidden><div class="section-head"><h2>Your school</h2></div><div id="school"></div><div id="careers"></div></section>
+<section id="schoolView" class="panel" hidden><div class="section-head"><h2>Your school</h2></div><div id="school"></div></section>
+<section id="careersView" class="panel" hidden><div class="section-head"><h2>Your careers</h2></div><div id="careers"></div></section>
 <section id="marketView" class="panel" hidden><div class="section-head"><h2>Free agents</h2><span>New fighters for your school</span></div><div id="market"></div></section>
 <section id="ranksView" class="panel" hidden><div class="section-head"><h2>Rankings</h2></div><div id="ranks"></div></section>
 <section id="worldView" class="panel" hidden><div class="section-head"><h2>The world</h2></div><div id="world"></div></section>
