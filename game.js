@@ -1,15 +1,14 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,$=id=>document.getElementById(id);
-let save,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='homeView';
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,$=id=>document.getElementById(id);
+let save=null,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='homeView';
 let worldView=V.start(),marketView=S.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
 let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
-try{save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
-selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
-let mapView=R.start(save);
+try{if(C.saved(localStorage))save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
+let mapView=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function persist(){
   if(!canSave){$('saveStatus').textContent=storageWarning||'Progress is session only.';return;}
@@ -31,7 +30,7 @@ const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek
 // extra: more lines under the name.
 function top(a,extra=''){
   const c=E.CLASSES[a.loadout];
-  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
+  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+c.name+(HV.build(a)?' · '+HV.build(a):'')+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
 }
 const trait=(t,extra='')=>'<span class="trait'+extra+'" title="'+esc(t.desc)+'">'+t.name+'</span>';
 const traits=a=>[...a.traits.map(t=>trait(E.TRAITS[t])),...(M.known(save,a)?a.hiddenTraits.map(t=>trait(P.HIDDEN[t],' hidden-trait')):[])].join(' ');
@@ -94,6 +93,7 @@ function renderHome(){
   $('scene').setAttribute('aria-label','Your gladiator school, '+{day:'by day',dusk:'at dusk',night:'at night'}[H.time(save)]);
   $('homePanel').classList.toggle('open',home.open);$('homePanel').classList.toggle('inside',!!home.place);
   $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save);
+  $('homeName').textContent=save.school.name;
   $('weekStrip').innerHTML=H.strip(save);renderDigest();
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   on('[data-place]',b=>lookInto({place:b.dataset.place,open:true}));
@@ -136,6 +136,7 @@ function renderSchool(){
   const box=$('school');box.innerHTML=S.school(save);
   box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgrade(b.dataset.upgrade));
+  renderCareers();
 }
 function renderMarket(){
   const box=$('market');box.innerHTML=S.market(save,marketView);
@@ -149,6 +150,7 @@ function renderWorld(){
   on('[data-profile]',b=>openProfile(b.dataset.profile));
   on('[data-world-tab]',b=>set({tab:b.dataset.worldTab,school:null},'[data-world-tab='+b.dataset.worldTab+']'));
   on('[data-school]',b=>{set({tab:'schools',school:b.dataset.school||null},'[data-school]');window.scrollTo(0,0);});
+  on('[data-past]',b=>set({past:b.dataset.past},'[data-past='+b.dataset.past+']'));
   on('[data-list]',b=>set({list:b.dataset.list,shown:V.PAGE},'[data-list="'+b.dataset.list+'"]'));
   on('[data-more]',()=>set({shown:worldView.shown+V.PAGE},'[data-more]'));
   box.querySelectorAll('[data-filter]').forEach(x=>x.onchange=()=>set({[x.dataset.filter]:x.value,shown:V.PAGE},'[data-filter='+x.dataset.filter+']'));
@@ -221,7 +223,7 @@ function renderProfile(){
   const group=(label,list)=>list.length?'<optgroup label="'+label+'">'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';
   $('profileSelect').innerHTML=group('School',C.roster(save))+group('Former members',Object.values(save.fighters).filter(x=>x.id!==a.id&&(C.formerMember(save,x.id)||x.moves.some(m=>m.type==='retired'&&m.schoolId===save.school.id))))+(own?'':group('Viewing',[a]));
   $('profileSelect').value=selected;
-  $('profile').innerHTML='<div class="selection"><p>Age '+a.age+' · '+P.stage(a)+' · '+esc(a.region)+'</p><p>'+(a.status==='retired'?'Retired. Peak overall '+a.peak+'.':esc(V.schoolName(save,a.schoolId)))+(a.retireWeek!==null&&a.status==='active'?' · Retires in week '+a.retireWeek:'')+'</p><p>'+Belt.tag(save,a)+'</p><div class="trait-list">'+traits(a)+'</div><div class="profile-stats"><div><span>Potential</span><strong>'+(a.status==='retired'?a.potential:S.potential(save,a))+'</strong></div><div><span>Circuit</span><strong>'+R.levelBadge(a)+'</strong></div><div><span>Rankings</span><strong>'+V.places(save,a)+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p>'+(own?'<p class="climb">'+R.next(save,a)+'</p>':'')+'</div><div id="membership"></div><div class="selection"><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
+  $('profile').innerHTML='<div class="selection"><p>Age '+a.age+' · '+P.stage(a)+' · '+esc(a.region)+'</p><p>'+(a.status==='retired'?'Retired. Peak overall '+a.peak+'.':esc(V.schoolName(save,a.schoolId)))+(a.retireWeek!==null&&a.status==='active'?' · Retires in week '+a.retireWeek:'')+'</p><p>'+Belt.tag(save,a)+'</p><div class="trait-list">'+traits(a)+'</div>'+HV.origins(save,a)+'<div class="profile-stats"><div><span>Potential</span><strong>'+(a.status==='retired'?a.potential:S.potential(save,a))+'</strong></div><div><span>Circuit</span><strong>'+R.levelBadge(a)+'</strong></div><div><span>Rankings</span><strong>'+V.places(save,a)+'</strong></div><div><span>Popularity</span><strong>'+a.popularity+'</strong></div></div><p>'+c.equipment+'</p><p class="muted">'+c.desc+'</p>'+(own?'<p class="climb">'+R.next(save,a)+'</p>':'')+'</div><div id="membership"></div><div class="selection"><h3>Attributes</h3>'+stats(a)+'<h3>Disciplines</h3><div class="profile-stats">'+Object.entries(a.skills).map(([k,v])=>'<div><span>'+E.DISCIPLINES[k]+'</span><strong>'+v+(E.proficiency(a,k)>v?' (+'+(E.proficiency(a,k)-v)+')':'')+'</strong></div>').join('')+'</div><h3>Techniques</h3><p>'+E.knownTechniques(a).map(t=>t.name+' · '+E.LEVELS[E.level(a,t)]).join(' / ')+'</p></div>';
   renderMembership(a,own);
   $('career').innerHTML=Belt.career(save,a)+Tour.career(save,a)+V.career(save,a);$('career').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   const rows=save.history.filter(h=>h.fighterId===a.id||h.opponentId===a.id);
@@ -254,6 +256,45 @@ function renderMembership(a,own){
     const known=C.scout(save,a.id);
     return known.name+' can reach '+known.potential+' overall'+(known.hiddenTraits.length?', and is '+P.HIDDEN[known.hiddenTraits[0]].name.toLowerCase()+': '+P.HIDDEN[known.hiddenTraits[0]].desc:', with no hidden trait.');
   }));
+}
+/* ---- Careers: starting one, and putting one aside for another ---- */
+// Opens a career on the screen as if the game had just been loaded.
+function enter(s){
+  save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
+  mapView=R.start(save);worldView=V.start();marketView=S.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};
+  home={place:null,open:false};cameFrom='rosterView';releasing=false;warnedWeek=null;match=null;view='homeView';$('signs').dataset.levels='';
+  $('start').hidden=true;$('start').replaceChildren();$('careers').replaceChildren();$('hall').hidden=false;renderHall();persist();notice();window.scrollTo(0,0);
+}
+const careerLine=s=>'Year '+P.yearOf(s.week)+', week '+P.weekOfYear(s.week)+' · '+esc(s.school.region)+' · Reputation '+Math.round(s.school.reputation);
+const putAside=swap=>Shelf.put(save.school.name,careerLine(save),JSON.stringify(save),swap);
+function openStart(){
+  document.body.classList.remove('at-home','on-fighter');scene.run(false);$('hall').hidden=true;$('start').hidden=false;window.scrollTo(0,0);
+  StartView.mount($('start'),{onCancel:save&&(()=>enter(save)),onBegin:async made=>{
+    if(save&&canSave){
+      try{await putAside();}catch(err){throw Error('Your current career could not be put aside, so nothing was changed. '+(err?.message||''));}
+    }
+    enter(made);
+  }});
+}
+let deleting=null;
+async function renderCareers(){
+  const box=$('careers');let list=[],trouble='';
+  try{list=await Shelf.list();}catch{trouble='This browser does not let the game keep more than one career.';}
+  box.innerHTML='<h3>Your careers</h3><p class="muted">Starting again puts this career aside, and you can return to it here.</p>'+list.map(x=>'<div class="career-row"><span class="row-main"><strong>'+esc(x.name)+'</strong><small>'+x.line+'</small></span>'+(deleting===x.id?'<button data-delete="'+x.id+'" class="primary">Delete for good</button><button data-keep-career>Keep</button>':'<button data-continue="'+x.id+'">Continue</button><button data-delete="'+x.id+'" aria-label="Delete '+esc(x.name)+'">Delete</button>')+'</div>').join('')+
+    (trouble?'<p class="unmet">'+trouble+'</p>':'<button id="newCareer"'+(canSave&&list.length<Shelf.MOST?'':' disabled')+'>Start another career</button>'+(list.length>=Shelf.MOST?'<p class="muted">Delete a career to make room.</p>':''));
+  if($('newCareer'))$('newCareer').onclick=openStart;
+  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(Number(Object.values(b.dataset)[0])));
+  on('[data-keep-career]',()=>{deleting=null;renderCareers();});
+  on('[data-delete]',async id=>{if(deleting!==id){deleting=id;return renderCareers();}deleting=null;await Shelf.remove(id);renderCareers();});
+  on('[data-continue]',async id=>{
+    // The other career leaves the shelf only when both are safely stored.
+    try{
+      const text=await Shelf.read(id);if(!text)throw Error('Missing career.');
+      const other=C.load({getItem:k=>k===C.SAVE?text:null}),kept=await putAside(true);
+      try{C.persist(other,localStorage);}catch(err){await Shelf.remove(kept);throw err;}
+      await Shelf.remove(id);enter(other);
+    }catch{notice('That career could not be opened. This one is unchanged.');renderCareers();}
+  });
 }
 /* ---- Training ---- */
 function openTraining(id){
@@ -455,6 +496,6 @@ $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textConten
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
 addEventListener('resize',()=>{drawArena();drawTours();});
-renderHall();persist();
-if(save.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
+if(save)enter(save);else openStart();
+if(save?.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
 })();

@@ -1,13 +1,13 @@
 /* World screen: news, schools, fighters and past years. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'));
-  else root.WorldView=factory(root.Arena,root.People,root.World,root.Economy);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./history-view.js'));
+  else root.WorldView=factory(root.Arena,root.People,root.World,root.Economy,root.HistoryView);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,HV){
   'use strict';
   const PAGE=30;
-  const TABS={news:'News',rankings:'Rankings',schools:'Schools',fighters:'Fighters',past:'Past'};
+  const TABS={news:'News',rankings:'Rankings',schools:'Schools',fighters:'Fighters',past:'History'};
   const SORTS={overall:['Overall',f=>E.overall(f)],season:['Wins this year',(f,year)=>thisYear(f,year)[1]],wins:['Career wins',f=>f.record.win],popularity:['Popularity',f=>f.popularity],young:['Youngest',f=>-f.age]};
-  const start=()=>({tab:'news',school:null,region:'',loadout:'',sort:'overall',list:'world',shown:PAGE});
+  const start=()=>({tab:'news',school:null,region:'',loadout:'',sort:'overall',list:'world',past:'ages',shown:PAGE});
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const thisYear=(f,year)=>{const x=f.seasons[f.seasons.length-1];return x&&x[0]===year?x:[year,0,0,0,0];};
   const when=week=>'Year '+P.yearOf(week)+', week '+P.weekOfYear(week);
@@ -39,7 +39,7 @@
     const h=W.school(s,id),list=W.members(s,id).sort((a,b)=>E.overall(b)-E.overall(a));
     const best=s.years.filter(y=>y.school[0]===id).map(y=>y.year);
     const past=Object.values(s.fighters).filter(f=>f.status==='retired'&&f.moves[f.moves.length-1].schoolId===id).sort((a,b)=>b.record.win-a.record.win).slice(0,5);
-    return '<button data-school="">← All schools</button><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+(h===s.school?' · Your school':'')+'</p><div class="profile-stats"><div><span>This year</span><strong>'+W.total(h.season)+'</strong></div><div><span>All time</span><strong>'+W.total(h.record)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(h.reputation)+' · #'+M.schoolRank(s,h)+'</strong></div><div><span>Average overall</span><strong>'+average(list)+'</strong></div><div><span>Leading school</span><strong>'+(best.length?plural(best.length,'year'):'Never')+'</strong></div></div>'+list.map(f=>row(s,f)).join('')+(past.length?'<h3>Remembered here</h3>'+past.map(f=>row(s,f)).join(''):'');
+    return '<button data-school="">← All schools</button><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+(h===s.school?' · Your school':'')+'</p><div class="profile-stats"><div><span>This year</span><strong>'+W.total(h.season)+'</strong></div><div><span>All time</span><strong>'+W.total(h.record)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(h.reputation)+' · #'+M.schoolRank(s,h)+'</strong></div><div><span>Average overall</span><strong>'+average(list)+'</strong></div><div><span>Leading school</span><strong>'+(best.length?plural(best.length,'year'):'Never')+'</strong></div></div>'+HV.school(s,h)+'<h3>Fighters</h3>'+list.map(f=>row(s,f)).join('')+(past.length?'<h3>Remembered here</h3>'+past.map(f=>row(s,f)).join(''):'');
   }
   function options(entries,current){return entries.map(([v,label])=>'<option value="'+esc(v)+'"'+(v===current?' selected':'')+'>'+esc(label)+'</option>').join('');}
   function fighters(s,view){
@@ -59,13 +59,8 @@
     if(!M.isRanked(s,f))return 'Unranked';
     return '#'+M.rank(s,f)+' in the world<br>#'+M.rank(s,f,x=>x.loadout===f.loadout)+' '+E.CLASSES[f.loadout].name+'<br>#'+M.rank(s,f,x=>x.region===f.region)+' in '+esc(f.region);
   }
-  function past(s){
-    const great=Object.values(s.fighters).filter(f=>f.status==='retired').sort((a,b)=>b.record.win-a.record.win||a.record.loss-b.record.loss).slice(0,10);
-    const line=r=>W.total({win:r[1],loss:r[2],draw:r[3]});
-    return '<h3>Most wins among the retired</h3>'+(great.length?great.map(f=>row(s,f)).join(''):'<p class="muted">Nobody has retired yet.</p>')+'<h3>Year by year</h3>'+[...s.years].reverse().map(y=>'<div class="year"><strong>Year '+y.year+'</strong><p>Best season: '+person(s,y.best[0])+' '+line(y.best)+'<br>Leading school: '+house(s,y.school[0])+' '+line(y.school)+'<br><span class="muted">'+plural(y.debuts,'newcomer')+' · '+plural(y.retired,'retirement')+'</span></p></div>').join('');
-  }
   function render(s,view){
-    const body={news:()=>news(s),rankings:()=>rankings(s,view),schools:()=>view.school?schoolPage(s,view.school):schools(s),fighters:()=>fighters(s,view),past:()=>past(s)}[view.tab]();
+    const body={news:()=>news(s),rankings:()=>rankings(s,view),schools:()=>view.school?schoolPage(s,view.school):schools(s),fighters:()=>fighters(s,view),past:()=>HV.page(s,view)}[view.tab]();
     return '<div class="world-tabs" role="group" aria-label="World pages">'+Object.entries(TABS).map(([k,label])=>'<button data-world-tab="'+k+'" aria-pressed="'+(k===view.tab)+'">'+label+'</button>').join('')+'</div>'+body;
   }
   // Career so far, for a fighter's profile.

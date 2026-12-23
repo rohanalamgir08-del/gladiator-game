@@ -1,14 +1,15 @@
-# Bronze & Banner — Contracts and rankings
+# Bronze & Banner
 An original fictional gladiator school management game. The exhibitions are non-lethal, abstract sporting contests. This is an early career prototype. Its look is called Living Ludus: dark menus around a Roman school that goes from morning to night as the week is played, with pixel art drawn by code as a placeholder for final art.
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
+1. A new career plays thirty years of history while you watch, then asks where your story begins: found your own school, rebuild a struggling one, lead a powerhouse, rise from the provinces, take the School of the Ember, or choose any of the sixteen schools of that world. School, then Money and contracts, can put a career aside and start another.
+   You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has five parts: School, Fighters, Matches, Market and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on the map. Tap a region to see its arenas and events for this week and the next three, or choose one fighter to see only what they can enter. Open an event for the opponent, the rewards, who can go and why others cannot, then press Book. Your schedule lists booked matches, and each fighter's climb through the circuits. You can cancel pending bookings.
 3. Watch a current-week match: choose a fight plan, follow the live commentary and change the plan between rounds. Pause, 4× speed and Finish now are available, or select Simulate for an immediate result.
 4. Complete or cancel all current-week bookings, then press Next week. The school then shows what happened. Unbooked fighters can rest; booking is optional. An earlier match that extends recovery past a future booking makes that booking missed when its week arrives (no loss, no training reward).
-5. World has News, Rankings (world, class and region lists), Schools (16 rivals in four regions), Fighters (filter and sort everyone active) and Past (retired greats and a line for every year). Names open full profiles: season by season results, rivalries and latest matches.
+5. World has News, Rankings (world, class and region lists), Schools (16 rivals in four regions), Fighters (filter and sort everyone active) and History (ages, legends, every year, and what is told of the time before the records). Names open full profiles: season by season results, rivalries and latest matches.
 6. Each win earns 20 XP, a draw or loss 10. Attributes has a +1 button for each; Weapons and Combat are skill trees. Fighters, then Training, lists the whole school with goals. Tap a skill or technique to see what it does, what it needs and its price. Fighters also grow a little by themselves while young and fade from about 31.
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
@@ -20,13 +21,13 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs` and `node tests/browser-tournaments.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs` and `node tests/browser-tournaments.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
 - engine.js: starting fighters (used only to begin a career or upgrade an old save), loadouts, disciplines, technique mastery, traits, event simulation and report factors.
 - people.js: rules for one fighter, the same for the player and rivals: record format, growth, aging, retirement odds, results.
-- world-data.js: regions, towns, school and fighter names, class leanings.
+- world-data.js: regions, towns, the established schools and their stories, legends, backgrounds, fighter names, class leanings.
 - world.js: world generation, the weekly step (rival matches, training, birthdays, newcomers, year end), news.
 - morale.js: what moves the morale of the player's fighters and what it changes.
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
@@ -37,7 +38,10 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
 - school-view.js: School and Market screens, contract panel and star display.
 - world-view.js: World screen and career pages.
-- career.js: versioned saves and upgrades, joining, leaving and retiring, schedule, eligibility, the player's matches and training.
+- history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
+- starts.js: what each way to begin hands the player, and the first aim. start-view.js: the start screen.
+- shelf.js: careers put aside, in IndexedDB.
+- career.js: beginning a career, versioned saves and upgrades, joining, leaving and retiring, schedule, eligibility, the player's matches and training.
 - techniques.js: discipline trees as data (names, effects, conditions, paths).
 - development.js: what each training step needs and costs, natural strengths, goals.
 - commentary.js: turns the engine's event beats into varied text; its randomness is separate from the match.
@@ -75,18 +79,27 @@ Tuned by simulation: close matches between the starting fighters go to the judge
 Recovery is an abstract readiness cooldown, not a persistent injury system: 1–3 weeks based on final condition, stamina and endurance. Each fighter may compete once per week. Both opponents receive records, readiness and popularity changes. Opportunities rotate among the active opponents and are stored in the save; if an opponent leaves the pool, only their own open offers get a replacement. Each week offers one opponent well below one of your fighters, one a little below and one about level. A signature defence steadies stamina and momentum as well as raising guard. No championships yet.
 
 ## The living world
-A new career generates four regions, 16 rival schools and their fighters from one stored seed, then plays 12 years of matches with the same weekly rules used afterwards, so every record in the past was really fought. Everybody in the first generation starts young, so nobody has unexplained results.
+A new career generates four regions, 16 rival schools and their fighters from one stored seed, then plays 30 years of matches with the same weekly rules used afterwards, so every record in the past was really fought. Everybody in the first generation starts young, so nobody has unexplained results.
 
 Each week rivals who are ready may fight someone near their level, usually from their own region and sometimes an old foe. Fighters on your calendar for coming weeks rest, so they stay available. Rivals earn XP as you do, plus a little coaching from better schools, and spend them by the same rules on attributes, skills and techniques; aggressive and careful traits steer which technique they learn first. Schools gain or lose level at the end of a year depending on results.
 
 All of these numbers are first guesses, tuned by simulation:
 - A year is 24 weeks. Careers come out at about 60 to 90 matches.
 - World: 4 regions, 4 rival schools each, 7 to 9 fighters per school, about 120 in all.
-- Newcomers are 18 to 20. Natural growth is about 3 overall a year at 20, near zero by 30, and slows close to potential. Decline starts at 31 and reaches 3 or more a year from 36. Speed goes first; Combat IQ does not fade.
+- Newcomers are 18 to 27, by background. Natural growth is about 3 overall a year at 20, near zero by 30, and slows close to potential. Decline starts at 31 and reaches 3 or more a year from 36. Speed goes first; Combat IQ does not fade.
 - Potential caps overall; disciplines may exceed it by 10.
 - From 31 each birthday carries a rising chance of a last season (4% at 31, 24% at 34, 65% at 37, certain at 40), higher after a steep decline, lower in good form. Fighters who lose heavily may stop from 25.
 
 Region names follow the design outline; Vespera and Nerath from earlier versions became Thessara and Vardania.
+
+### Schools, history and ways to begin (provisional)
+- **Schools.** 24 established schools have a fixed name, town, founding story, favoured class and old grudge (`SCHOOLS` in world-data.js). A world opens four in every region. Who is rich, ruined or champion, and every fighter, comes from the simulated years.
+- **History.** Everything after year 270 is taken from results. An age is the school with the most leading years, championships and tournaments in ten years; a legend needs 45 points for wins, titles, defenses, tournaments and streaks. Only the stories in `LEGENDS` and `SCHOOLS`, which are set before the records begin, are written by hand.
+- **Fighters.** Each class has three builds (`BUILDS` in engine.js) that raise and lower attributes and shift how a fighter chooses between attacking, demanding actions and guarding. Nine backgrounds set the starting age, first skills and likely traits. At equal overall, builds won about 38 to 60% of simulated matches. The starting eight have neither.
+- **Legacy fighters.** About one newcomer in thirty is a child, grandchild or younger sibling of a former fighter of the same region who won a title or 40 matches (`legacy` in world.js), at most two for each. They bring a family name, a story and a little early popularity. Potential is drawn as for everybody else.
+- **Ways to begin** (`TERMS` in starts.js). The first budget is a year of wages plus 250 (fallen), 400 (struggling), 700 (underdog), 900 (steady or your own), 1,100 (contender) or 1,500 dn (powerhouse), and treasury, supporters and facilities follow the same order. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
+- **First aims.** Each start sets one, shown on the school page. Nothing ends if it is missed, but supporters of a powerhouse lose patience after every year outside the three leading schools until it has kept its place for five.
+- **Reputation** is a place among the schools. Beating a much weaker fighter adds little, titles and tournaments are balanced by a yearly correction towards an average of 45, and a tenth of the distance from it fades each year.
 
 ## Money, contracts and rankings
 All amounts, in denarii (dn), are first guesses, checked in simulated careers of up to 40 years with several kinds of manager.
@@ -100,7 +113,7 @@ All amounts, in denarii (dn), are first guesses, checked in simulated careers of
 - **Matches** pay a prize set by the opponent's ranking points (half for a draw, a quarter for a loss), and crowd takings set by both fighters' popularity, your supporters' mood and the arena.
 - **Facilities** have five levels (200, 400, 700 and 1,100 dn). Training gives extra XP, the infirmary shortens some recoveries and the arena raises crowd takings. There is no upkeep.
 - **Never stuck.** Debt past 150 is cleared by a patron, but the best-paid fighter leaves and supporters are unhappy. Trainees join a school that falls below four fighters.
-- **Rankings.** One Elo-style score from results, filtered into world, class and region lists. Upsets count most, scores drift a little towards 1,000 each year, and fighters idle for over eight weeks slip. It is separate from overall, stars, potential and popularity. School reputation (0 to 100) moves the same way when schools meet.
+- **Rankings.** One Elo-style score from results, filtered into world, class and region lists. Upsets count most, scores drift a little towards 1,000 each year, and fighters idle for over eight weeks slip. It is separate from overall, stars, potential and popularity. School reputation (0 to 100) moves in a similar way when schools meet.
 
 ## Morale, dilemmas and grudges
 All numbers are first guesses, checked in simulated careers. They sit at the top of morale.js and dilemmas.js, in FORM (engine.js), GRUDGE_CROWD (economy.js) and REMATCH (career.js).
@@ -148,6 +161,10 @@ Four tournaments a year with eight fighters each: Provincial, Grand, Imperial, a
 - Rivals follow the same rules, in the simulated past too.
 
 ## Saving and migration
+The current career is in localStorage. Up to five others can be put aside in IndexedDB (`bronze-banner-shelf`). A career is stored there before another takes its place.
+
+Builds, backgrounds, legacy fighters, school stories and aims were added within version 5. Older careers keep their schools and fighters as they are; the new kinds of fighters arrive with the next newcomers, and there is no first aim. History shows the years they have.
+
 Version 4 careers upgrade to `bronze-banner-career-v5` and the old save is kept. Fighters, records, bookings and history are unchanged. Everyone gets a contract, ranking points are estimated from known results, and a roster too strong for the wage limit gets cheaper first contracts so nobody is lost.
 
 Circuits were added within version 5. Fighters in older careers are placed by the record and ranking they have, with no invented event history. Matches already on the calendar, booked or not, stay as exhibitions with their old opponents and prizes until their week passes.

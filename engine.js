@@ -67,6 +67,19 @@
     dimachaerus:{name:'Dimachaerus',equipment:'Paired blades · Light armor',desc:'Offensive tempo; high scoring potential with little protection.',armor:0,block:0,burden:1,impact:3,accuracy:.03,color:'jade',skills:['dual']},
     hoplomachus:{name:'Hoplomachus',equipment:'Spear · Round shield',desc:'Balanced reach and guard; steady scoring opportunities.',armor:0,block:.07,burden:1,impact:0,accuracy:.05,color:'jade',skills:['polearm','shield']}
   };
+  /* Builds: ways to be a fighter of one class. up and down are attributes that run higher and lower and
+     grow faster and slower; the pairs are chosen so that every build is worth about the same. style multiplies how often attacks, demanding actions and guards are chosen.
+     Fighters from before builds, and the starting eight, have none and fight as they always did. */
+  const build=(name,up,down,attack,demand,guard,desc)=>({name,up,down,style:{attack,demand,guard},desc});
+  const BUILDS={
+    bulwark:{wall:build('Wall',['resilience','endurance'],['speed','iq'],.9,.8,1.3,'Hides behind the shield and lets others tire.'),breaker:build('Breaker',['power','resilience'],['speed','iq'],1.1,1.4,.75,'Uses the shield as a second weapon and wants it over early.'),warden:build('Warden',['dexterity','iq'],['speed','strength'],1.05,.9,1.05,'Gives ground on purpose and punishes the step that follows.')},
+    vanguard:{runner:build('Runner',['speed','endurance'],['dexterity','power'],1.05,.85,1.1,'Never stands still, and wins the last round on legs alone.'),angler:build('Angler',['dexterity','iq'],['endurance','power'],1,1.1,1,'Waits for one mistake, then the net is already in the air.'),harrier:build('Harrier',['speed','power'],['dexterity','resilience'],1.15,1.35,.75,'Attacks from the first bell and trusts reach to do the rest.')},
+    thraex:{duelist:build('Duelist',['dexterity','iq'],['endurance','resilience'],1.05,.9,1.05,'Clean, exact and hard to surprise.'),raider:build('Raider',['speed','power'],['dexterity','endurance'],1.15,1.35,.75,'In and out before the shield comes round.'),brawler:build('Brawler',['strength','resilience'],['iq','endurance'],1.05,1.2,.95,'Takes one to give two.')},
+    secutor:{chaser:build('Chaser',['speed','endurance'],['dexterity','power'],1.1,1,.9,'Always one step behind, and closing.'),hammer:build('Hammer',['power','strength'],['iq','endurance'],1.05,1.4,.8,'Slow, heavy and patient until the one that lands.'),grinder:build('Grinder',['endurance','resilience'],['power','speed'],.95,.8,1.2,'Leans on people until they fold.')},
+    dimachaerus:{storm:build('Storm',['speed','power'],['resilience','iq'],1.15,1.35,.7,'All attack, no plan, terrible to face.'),dancer:build('Dancer',['dexterity','iq'],['power','resilience'],1.05,.85,1.15,'Two blades, and an answer ready for each of yours.'),cleaver:build('Cleaver',['strength','power'],['iq','endurance'],1,1.4,.9,'Fewer cuts than the others, and nobody asks for more.')},
+    hoplomachus:{sentinel:build('Sentinel',['resilience','iq'],['speed','strength'],.95,.8,1.25,'Holds the middle of the sand and will not be moved from it.'),skirmisher:build('Skirmisher',['speed','iq'],['power','resilience'],1.1,.95,.95,'Touches, leaves, and touches again.'),lancer:build('Lancer',['power','dexterity'],['endurance','resilience'],1.1,1.35,.8,'Puts everything behind the point of the spear.')}
+  };
+  const buildOf=f=>f.build&&BUILDS[f.loadout][f.build]||null;
   const TRAITS={
     steady:{name:'Steady',desc:'Less affected by fatigue and lost momentum. Morale moves less.',fatigue:.78,tempo:.95},
     driven:{name:'Driven',desc:'Favors demanding actions; higher stamina cost. Soon minds waiting for a match.',fatigue:1,tempo:1.7},
@@ -200,7 +213,7 @@
   }
   function choose(s,rng,urgent,orders){
     const f=s.fighter,a=f.attrs,c=CLASSES[f.loadout],tr=trait(s),need=URGENCY[urgent];
-    const style=k=>s.known.reduce((x,{t})=>x*(t.style?.[k]||1),1),attack=style('attack')*need.attack,demanding=style('demand')*need.demand;
+    const own=buildOf(f)?.style,style=k=>s.known.reduce((x,{t})=>x*(t.style?.[k]||1),own?.[k]||1),attack=style('attack')*need.attack,demanding=style('demand')*need.demand;
     const options=TECHNIQUES[f.loadout].filter(t=>level(f,t)>0&&s.stamina>=costFor(f,t));
     const weights=options.map(t=>{
       const n=level(f,t),demand=t.cost>=10;
@@ -434,5 +447,5 @@
   const ending=h=>!h.method||!isEarly(h.method)?h.reason:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {FORM,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
+  return {FORM,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BUILDS,buildOf,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
 });

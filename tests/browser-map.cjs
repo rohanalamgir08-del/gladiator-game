@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const shot=async name=>{if(process.env.SHOTS){await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')});}};
  const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5'))),text=sel=>page.locator(sel).innerText();
  const stage=async change=>{await page.evaluate(code=>{const s=Career.load(localStorage);new Function('s',code)(s);localStorage.setItem(Career.SAVE,JSON.stringify(s));},change);await page.reload();};
- await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+ await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
  // A full school with fighters at every level, and one of them recovering.
  await stage(`const r=Career.rivals(s)[0].id;for(const [id,wins,level] of [['cassian',28,80],['tavia',14,72],['maro',5,66]]){const f=s.fighters[id];for(const k in f.attrs)f.attrs[k]=level;f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,r,'win']];f.rating=1250;}
   Circuits.review(s);s.fighters.vira.readyWeek=3;for(let i=0;i<7;i++){const f=Career.rivals(s).filter(f=>!f.schoolId)[0]||null;if(f){f.retireWeek=null;Career.join(s,f.id);}}`);

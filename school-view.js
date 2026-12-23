@@ -1,8 +1,8 @@
 /* School and Market screens, and the contract panel on a profile. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'));
-  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'));
+  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const coin=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' dn';
@@ -93,10 +93,15 @@
     if(!used.length)return '<p class="muted">The first entries appear after a match or at the end of the week.</p>';
     return '<table class="result-table"><thead><tr><th scope="col">Denarii</th>'+pages.map(([t])=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead><tbody>'+used.map(k=>'<tr><th scope="row">'+kinds[k]+'</th>'+pages.map(([,p])=>cell(p[k])).join('')+'</tr>').join('')+'<tr class="total"><th scope="row">Total</th>'+pages.map(([,p])=>cell(net(p))).join('')+'</tr></tbody></table>';
   }
+  // The first aim of this career, and how it is going.
+  function aim(s){
+    const a=Starts.aim(s);
+    return a?'<div class="aim'+(a.done?' done':'')+'"><h3>'+a.title+'</h3><p>'+a.text+'</p><p class="muted">'+a.now+'.</p></div>':'';
+  }
   function school(s){
     const home=s.school,wages=M.wages(s,home.id),left=M.weeksLeft(s),spare=M.spare(s);
     const people=C.roster(s).sort((a,b)=>(a.contract.until-b.contract.until)||b.contract.wage-a.contract.wage);
-    return '<div class="profile-stats"><div><span>Your budget</span><strong>'+coin(home.money)+'</strong></div><div><span>Free to spend</span><strong>'+coin(spare)+'</strong></div><div><span>School treasury</span><strong>'+coin(home.treasury)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(home.reputation)+' · #'+M.schoolRank(s,home)+' of '+(Object.keys(s.schools).length+1)+'</strong></div><div><span>Supporters</span><strong>'+mood(home.fans)+' · '+Math.round(home.fans)+'</strong></div><div><span>All-time record</span><strong>'+total(home.record)+'</strong></div></div>'+
+    return '<div class="profile-stats"><div><span>Your budget</span><strong>'+coin(home.money)+'</strong></div><div><span>Free to spend</span><strong>'+coin(spare)+'</strong></div><div><span>School treasury</span><strong>'+coin(home.treasury)+'</strong></div><div><span>Reputation</span><strong>'+Math.round(home.reputation)+' · #'+M.schoolRank(s,home)+' of '+(Object.keys(s.schools).length+1)+'</strong></div><div><span>Supporters</span><strong>'+mood(home.fans)+' · '+Math.round(home.fans)+'</strong></div><div><span>All-time record</span><strong>'+total(home.record)+'</strong></div></div>'+aim(s)+
       '<p>Your budget pays wages, signings and upgrades. '+coin(wages*left)+' of it is set aside for '+plural(left,'more week')+' of wages. Prize money adds to it.</p><p class="muted">Crowds and patrons fill the treasury instead, and the school gives you a new budget from it every year. On today’s figures the next one is '+coin(M.nextBudget(s))+(M.nextBudget(s)>=M.budgetMost(s)?', the most a school of your reputation allows':'')+'. You also keep half of what you do not spend.</p>'+
       (home.money<0?'<p class="unmet">You are in debt. Past '+coin(M.RULES.debtLimit)+', a patron clears it and your best-paid fighter leaves.</p>':'')+
       '<h3>Facilities</h3><div class="facilities">'+Object.entries(M.FACILITIES).map(([k,x])=>{
@@ -107,5 +112,5 @@
       people.map(f=>'<button class="world-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+(f.retireWeek!==null?' · Final season':M.inTalks(s,f)?' · <b class="unmet">Renewal talks open</b>':'')+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>overall</small></span><span class="row-side"><strong>'+f.contract.wage+' dn</strong><small>a week</small></span><span class="row-side"><strong>'+f.contract.until+'</strong><small>ends</small></span></button>').join('')+
       ledger(s);
   }
-  return {morale,moralePanel,stars,potential,contract,contractLine,market,school,start,coin,mood};
+  return {aim,morale,moralePanel,stars,potential,contract,contractLine,market,school,start,coin,mood};
 });

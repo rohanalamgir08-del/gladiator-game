@@ -7,10 +7,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // The same matches every run, so the result and the XP it brings are known.
  await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
  const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
- await page.goto(url);
+ await page.goto(url);await openView.begin(page);
  assert.equal(await page.locator('#roster .fighter-card').count(),8);
  // The school grounds: look into every building, upgrade one, close with Escape.
- for(const place of ['scouts','gate','barracks','medical','arena','training']){await page.locator('#signs [data-place='+place+']').click();assert(await page.locator('#homeInfo h2').isVisible(),place);await page.locator('#homeClose').click();}
+ for(const place of ['scouts','gate','barracks','medical','arena','training']){await page.locator('#signs [data-place='+place+']').click();await page.locator('#homeInfo h2').waitFor();await page.locator('#homeClose').click();}
  await page.locator('#signs [data-place=training]').click();await page.locator('#homeInfo [data-upgrade=training]').click();
  assert.match(await page.locator('#notice').innerText(),/level 2/);assert((await page.locator('#signs [data-place=training]').innerText()).includes('2'));
  await page.keyboard.press('Escape');await page.locator('#homePanel').waitFor({state:'hidden'});

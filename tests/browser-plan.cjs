@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const shot=name=>process.env.SHOTS?page.screenshot({path:path.join(process.env.SHOTS,name+'.png')}):null;
  const fits=async where=>{for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+where);}await page.setViewportSize({width:390,height:844});};
  await page.clock.install();
- await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+ await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page,2);
  // The strongest opponent of the week, so the match lasts long enough to look at.
  const id=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem(Career.SAVE))||Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
  await openView.enter(page,id,'cassian');await openView(page,'calendarView');
