@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
  // A full school with fighters at every level, and one of them recovering.
  await stage(`const r=Career.rivals(s)[0].id;for(const [id,wins,level] of [['cassian',28,80],['tavia',14,72],['maro',5,66]]){const f=s.fighters[id];for(const k in f.attrs)f.attrs[k]=level;f.record.win=wins;f.seasons=[[299,wins,0,0,70]];f.recent=[[s.week,r,'win']];f.rating=1250;}
-  Circuits.review(s);s.fighters.vira.readyWeek=3;for(let i=0;i<7;i++){const f=Career.rivals(s).filter(f=>!f.schoolId)[0]||null;if(f){f.retireWeek=null;Career.join(s,f.id);}}`);
+  Circuits.review(s);s.fighters.vira.readyWeek=3;for(let i=0;i<2;i++){const f=Career.rivals(s).filter(f=>!f.schoolId)[0]||null;if(f){f.retireWeek=null;Career.join(s,f.id);}}`);
  await openView(page,'mapView');assert(await page.evaluate(()=>document.getElementById('land').toDataURL().length>5000));assert.equal(await page.locator('#mapSigns .sign').count(),4);await shot('map');
  for(const region of ['Vardania','Thessara','Sareth','Aurelia']){await page.locator('#mapSigns [data-region='+region+']').click();assert.match(await text('#mapPanel h2:not(.title-offer h2)'),new RegExp(region));assert.equal(await page.locator('#mapPanel [data-event]').count()>=5,true);}
  // An imperial event: one may enter, everybody else is told why not.

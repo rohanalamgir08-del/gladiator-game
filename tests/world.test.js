@@ -20,7 +20,7 @@ function consistent(s){
 }
 test('a new world has regions, schools, fighters and a past that adds up',()=>{
   const s=fresh();consistent(s);
-  assert.equal(s.regions.length,4);assert.equal(Object.keys(s.schools).length,16);assert.equal(s.years.length,W.RULES.pastYears);assert.equal(P.yearOf(s.week),P.FIRST_YEAR);
+  assert.equal(s.regions.length,4);assert.equal(Object.keys(s.schools).length,24);assert.equal(s.years.length,W.RULES.pastYears);assert.equal(P.yearOf(s.week),P.FIRST_YEAR);
   for(const h of Object.values(s.schools)){assert(W.members(s,h.id).length>=3,h.name);assert(total(h.record)>0);}
   assert(C.retired(s).length>=10);assert(C.rivals(s).some(f=>total(f.record)>=40));
   assert(C.roster(s).every(f=>total(f.record)===0));assert.equal(total(s.school.record),0);
@@ -72,10 +72,10 @@ test('retirement gives notice, keeps the record, and leaves the place open',()=>
 test('forty years on, the world is still populated, balanced and small enough to store',()=>{
   const s=fresh();while(P.yearOf(s.week)<P.FIRST_YEAR+40)C.advance(s);
   consistent(s);const rivals=C.rivals(s),mean=rivals.reduce((a,f)=>a+E.overall(f),0)/rivals.length;
-  assert(rivals.length>=90&&rivals.length<=165,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
+  assert(rivals.length>=135&&rivals.length<=248,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
   assert(C.roster(s).length>=W.RULES.playerFloor);
   for(const h of Object.values(s.schools))assert(W.members(s,h.id).length>=2,h.name);
-  const size=JSON.stringify(s).length;console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2.2e6);
+  const size=JSON.stringify(s).length;console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<3.2e6);
 });
 test('background matches use the same rounds and leave how they ended on both careers',()=>{
   const s=fresh(),seen=new Set();

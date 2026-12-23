@@ -93,7 +93,7 @@
   function chase(s,f,places){
     if(f.retireWeek!==null)return {text:'Retires in week '+f.retireWeek,far:1e4};
     const at=Ring.reached(f),place=M.rank(s,f);
-    if(!at)return {text:'First the Provincial circuit: '+Ring.needs(f,1,place).filter(x=>!x.ok).map(x=>x.text.toLowerCase()+' ('+x.now+')').join(', '),far:1000+Math.max(0,Ring.LEVELS[1].wins-f.record.win)};
+    if(!at)return {text:'First the Provincial circuit: '+Ring.needs(s,f,1,place).filter(x=>!x.ok).map(x=>x.text.toLowerCase()+' ('+x.now+')').join(', '),far:1000+Math.max(0,Ring.LEVELS[1].wins-f.record.win)};
     if(!place)return {text:'Needs '+M.RANKED_BOUTS+' matches, one of them in the last year, to be ranked',far:900};
     const key=Object.keys(T.KINDS).find(k=>T.KINDS[k].circuit===at),x=places.find(x=>x.key===key),least=x.ids.length===T.RULES.size&&s.fighters[x.ids.at(-1)];
     if(!least)return {text:'Waiting for enough fighters in the '+T.name(key),far:800};

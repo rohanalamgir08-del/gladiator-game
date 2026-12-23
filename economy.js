@@ -104,6 +104,10 @@
   }
   const schoolRank=(s,home)=>[s.school,...Object.values(s.schools)].filter(h=>h.reputation>home.reputation).length+1;
 
+  // How big a world is, where 1 is sixteen schools: places in a list mean the same share of the world in all.
+  // A school beside the others, such as one the player founds, does not count.
+  const size=s=>Math.max(1,Math.round((1+Object.keys(s.schools||{}).length)/8)/2);
+
   /* ---- What is known about a fighter ---- */
   const known=(s,f)=>f.scouted||isOwn(s,f)||f.status==='retired';
   const hash=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%99991,17);
@@ -172,5 +176,5 @@
   }
   const patronage=s=>Math.round(14+s.school.reputation*.3);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    rate,fadeRating,isRanked,rankings,rank,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

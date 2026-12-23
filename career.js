@@ -5,7 +5,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
-  const RULES={horizon:4,rosterMax:15,detailedHistory:60};
+  const RULES={horizon:4,rosterMax:10,detailedHistory:60};
   const OLD_OFFERS=3,VENUES=['Sand Court','Ember Circle','Laurel Grounds']; // The calendar of version 2.
   const HOME={id:'ember',name:'School of the Ember',region:'Aurelia'};
   const START_REPUTATION=35;
@@ -127,7 +127,8 @@
     if(kind!=='ember')W.news(s,Starts.opening(s.school,Starts.TWISTS[twist]?.name),[],true);
     return s;
   }
-  // The original start, all at once. A given seed always produces the same world.
+  // The original start with the eight of the School of the Ember, all at once. The game no longer offers it, but
+  // careers begun there go on, and tests use it. A given seed always produces the same world.
   const fresh=seed=>begin(W.generate(blank(1,seed)),{kind:'ember'});
   // Whether there is a career in this browser, of any version.
   const saved=storage=>[SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY].some(k=>storage.getItem(k));
@@ -264,13 +265,15 @@
     s.fighters[id]=normalize({readyWeek:s.week,birthWeek:birthWeek(id),rating:M.START_RATING,freeSince:s.week,circuit:0,...spec,id,schoolId:null,status:'active',moves:[]});
     fillOffers(s);return id;
   }
+  // Careers from when a school had more places keep everybody they have.
+  const places=s=>{const n=roster(s).length;return n+' of '+RULES.rosterMax+' places filled.'+(n>RULES.rosterMax?' Everybody can stay, but nobody new can join until you have fewer than '+RULES.rosterMax+'.':'');};
   function joinError(s,id){
     const f=entry(s,id);
     if(f.status!=='active')return 'This fighter has retired.';
     if(f.schoolId===s.school.id)return 'Already in your school.';
     if(f.schoolId)return 'This fighter belongs to another school.';
     if(f.retireWeek!==null)return 'This fighter is about to retire.';
-    if(roster(s).length>=RULES.rosterMax)return 'Your school is full ('+RULES.rosterMax+' fighters).';
+    if(roster(s).length>=RULES.rosterMax)return 'Your school is full: '+roster(s).length+' of '+RULES.rosterMax+' places filled.';
     return '';
   }
   // Pending matches are called off; finished ones and all history stay.
@@ -356,7 +359,7 @@
       const o=Ring.event(s,week,slot),fits=pool.filter(f=>Ring.reached(f)>=o.circuit&&!busy.get(week).has(f.id)&&!reserved.has(f.id)&&!cups.get(week).has(f.id)&&staysUntil(f,week));
       if(!fits.length)continue;
       // Aim at your fighters whose own level this is, then at anybody of yours who may enter.
-      const may=people.filter(f=>Ring.reached(f)>=o.circuit),level=may.filter(f=>Ring.reached(f)===o.circuit),aim=level.length?level:may,{top,standard}=Ring.LEVELS[o.circuit];
+      const may=people.filter(f=>Ring.reached(f)>=o.circuit),level=may.filter(f=>Ring.reached(f)===o.circuit),aim=level.length?level:may,{standard}=Ring.LEVELS[o.circuit],top=Ring.top(s,o.circuit);
       const near=aim.length?E.overall(aim[Math.floor(rng()*aim.length)])+OFFER_STEPS[Math.floor(rng()*OFFER_STEPS.length)]:standard,target=standard+(near-standard)*OWN_PULL;
       let best=null,low=Infinity;
       for(const f of fits){
@@ -644,5 +647,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

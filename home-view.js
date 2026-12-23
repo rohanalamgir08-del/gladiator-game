@@ -18,7 +18,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
   }
   const byPotential=(s,a,b)=>M.potential(s,b)[1]-M.potential(s,a)[1]||a.age-b.age;
   const INSIDE={
-    barracks:s=>'<p class="muted">'+C.roster(s).length+' of '+C.RULES.rosterMax+' places filled.</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join(''),
+    barracks:s=>'<p class="muted">'+C.places(s)+'</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join(''),
     scouts:s=>{
       const list=C.market(s).filter(f=>!M.known(s,f)).sort((a,b)=>byPotential(s,a,b)).slice(0,LISTED);
       return '<p>'+plural(Math.floor(s.school.reports),'scouting report')+' ready. A new one arrives every '+M.RULES.reportEvery+' weeks.</p><h3>Worth a closer look</h3>'+(list.map(f=>person(s,f,f.age+' · Could reach '+S.potential(s,f))).join('')||'<p class="muted">Every free agent is scouted.</p>')+goTo('marketView','See all free agents');

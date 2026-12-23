@@ -20,7 +20,7 @@
   /* ---- A fighter's climb ---- */
   function next(s,f){
     const n=Ring.reached(f)+1;if(n>=Ring.LEVELS.length)return 'Nothing is closed to them.';
-    return 'For '+Ring.LEVELS[n].name+': '+Ring.needs(f,n,M.rank(s,f)).map(x=>'<span class="'+(x.ok?'met':'unmet')+'">'+(x.ok?'✓ ':'')+x.text.toLowerCase()+' ('+x.now+')</span>').join(', ')+'.';
+    return 'For '+Ring.LEVELS[n].name+': '+Ring.needs(s,f,n,M.rank(s,f)).map(x=>'<span class="'+(x.ok?'met':'unmet')+'">'+(x.ok?'✓ ':'')+x.text.toLowerCase()+' ('+x.now+')</span>').join(', ')+'.';
   }
 
   /* ---- Filters and the list of events ---- */

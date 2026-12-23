@@ -14,6 +14,7 @@
   const list=a=>a.join(', ').replace(/, ([^,]*)$/,' and $1');
 
   /* ---- Schools ---- */
+  // Places are for a world of sixteen schools, and stretch with a bigger one; see size in economy.js.
   const RULES={
     top:3,        // Places in reputation that make a powerhouse.
     low:14,       // Place from which a school is struggling.
@@ -22,11 +23,11 @@
     prospect:84,  // Potential of a promising fighter of 23 or younger.
     legend:45     // Honour points that make a legend; see honour.
   };
-  // Everything the choice of a school rests on. rank is its place by reputation, best the year it stood highest.
+  // Everything the choice of a school rests on. rank is its place by reputation, place the same as if there were sixteen schools, best the year it stood highest.
   function school(s,h){
     const people=members(s,h).sort((a,b)=>E.overall(b)-E.overall(a)),reigns=B.reigns(s,r=>r.school===h.id),cups=T.wins(s,x=>x.school===h.id);
     const best=(h.years||[]).reduce((a,y)=>!a||y[1]>a[1]?y:a,null),rank=M.schoolRank(s,h),champion=id=>B.KEYS.find(k=>s.titles[k].holder===id);
-    return {h,rank,people,reigns,cups,schoolsCups:Cup.wins(s,x=>x.school===h.id),peak:best?{year:best[0],reputation:best[1]}:null,
+    return {h,rank,place:rank/M.size(s),people,reigns,cups,schoolsCups:Cup.wins(s,x=>x.school===h.id),peak:best?{year:best[0],reputation:best[1]}:null,
       led:s.years.filter(y=>y.school[0]===h.id).map(y=>y.year),
       champions:people.filter(f=>champion(f.id)),
       veterans:people.filter(f=>f.age>=30&&!champion(f.id)&&B.reigns(s,r=>r.id===f.id).length),
@@ -36,19 +37,21 @@
   }
   const KINDS={powerhouse:'Established powerhouse',contender:'Ambitious contender',steady:'Steady school',underdog:'Promising underdog',fallen:'Fallen giant',struggling:'Struggling school'};
   const lost=x=>x.peak?x.peak.reputation-x.h.reputation:0;
+  const nearTop=x=>x.place<=RULES.top*2;
   function kind(x){
-    if(x.rank<=RULES.top)return 'powerhouse';
-    if(x.rank>=RULES.fallen&&lost(x)>=RULES.fall)return 'fallen';
-    if(x.rank>RULES.top*2&&x.h.region!=='Aurelia'&&x.prospects.length)return 'underdog';
-    if(x.rank>=RULES.low)return 'struggling';
-    return x.rank<=RULES.top*2?'contender':'steady';
+    if(x.place<=RULES.top)return 'powerhouse';
+    if(x.place>=RULES.fallen&&lost(x)>=RULES.fall)return 'fallen';
+    if(!nearTop(x)&&x.h.region!=='Aurelia'&&x.prospects.length)return 'underdog';
+    if(x.place>=RULES.low)return 'struggling';
+    return nearTop(x)?'contender':'steady';
   }
   /* The stars of a school say where it stands among the others, so that every world has one leading school and
      choices all the way down to the bottom. Its place comes from a score of eight parts from 0 to 1, each with
      its weight: a great fighter lifts a modest school, and a good roster is not enough without results. Nothing
      in the game is decided by it. */
   const PARTS={fighters:['Fighters',.27],star:['Best fighter',.17],honours:['Honours',.13],future:['Prospects',.12],fame:['Fame',.12],yard:['Trainers',.08],purse:['Purse',.06],fans:['Supporters',.05]};
-  // Stars for each place. The seventeenth is for a school beside the sixteen, such as one the player founds.
+  // Stars for each place among sixteen schools, and one more for a school beside them, such as one the player
+  // founds. More schools share the same steps, but there is only ever one at the top.
   const LADDER=[5,4.5,4,4,3.5,3.5,3,3,3,2.5,2.5,2,2,1.5,1.5,1,.5];
   const HONOUR_YEARS=5,LINEUP=5,GAP=50; // An empty place in the lineup counts as a fighter of GAP overall.
   const within=(v,low,high)=>P.clamp((v-low)/(high-low),0,1),mean=list=>list.length?list.reduce((a,b)=>a+b,0)/list.length:0;
@@ -69,7 +72,7 @@
   // Every school by id: {score, parts, numbers, stars}. Before a career begins, the player has no school yet.
   function ratings(s){
     const all=homes(s).filter(h=>h!==s.school||h.facilities).map(h=>[h.id,score(s,h)]).sort((a,b)=>b[1].score-a[1].score);
-    return Object.fromEntries(all.map(([id,r],i)=>[id,{...r,stars:LADDER[Math.min(i,LADDER.length-1)]}]));
+    return Object.fromEntries(all.map(([id,r],i)=>[id,{...r,stars:LADDER[Math.min(Math.round(i/M.size(s)),LADDER.length-1)]}]));
   }
   /* Up to three fighters worth knowing before anybody else, and why: champions, the best, the most promising,
      and a former champion. Somebody far above the rest carries the school. */
@@ -93,7 +96,7 @@
     const roster=x.champions.length>1?plural(x.champions.length,'champion')+' on its roster':x.champions.length?'a reigning champion':x.veterans.length?'an aging champion':x.prospects.length>1?'promising young fighters':young>=n*.45?'a young roster':old>=n*.35?'an experienced roster':'no big names';
     return S.purse(x.h)+' and '+S.standing(x.h).toLowerCase()+', '+PLACES[kind(x)]+', with '+roster;
   }
-  const standing=x=>kind(x)==='fallen'?'Formerly high':x.rank<=5?'High':x.rank<=10?'Medium':'Low';
+  const standing=x=>kind(x)==='fallen'?'Formerly high':x.place<=5?'High':x.place<=10?'Medium':'Low';
   // Up to four facts about a school, the most telling first.
   function facts(s,x){
     const out=[],names=a=>list(a.slice(0,3).map(f=>f.name)),former=x.reigns.filter(r=>r.to!==null).length,k=kind(x);
@@ -148,5 +151,5 @@
     }
     return out;
   }
-  return {PARTS,LADDER,ratings,notables,situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
+  return {PARTS,LADDER,ratings,notables,situation,standing,RULES,nearTop,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });

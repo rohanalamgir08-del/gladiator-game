@@ -33,7 +33,7 @@ test('arenas stand in towns of the save, with the great ones away from the schoo
 test('newcomers may enter local events only, and are told exactly what is missing',()=>{
   const s=fresh();for(const f of C.roster(s))assert.equal(f.circuit,0);
   for(const o of C.offers(s))assert.equal(!C.eligibility(s,'cassian',o),o.circuit===0,o.id);
-  assert.match(C.eligibility(s,'cassian',at(s,1)),/Provincial events need 5 career wins \(has 0\) and top 80 in the world \(unranked/);
+  assert.match(C.eligibility(s,'cassian',at(s,1)),/Provincial events need 5 career wins \(has 0\) and top 120 in the world \(unranked/);
   assert.throws(()=>C.book(s,'cassian',at(s,3).id),/Imperial/);
 });
 test('wins, ranking and overall are all needed; whoever qualifies keeps the level',()=>{

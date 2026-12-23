@@ -98,10 +98,9 @@
     return E.overall(f)*(want==='titles'?1.4:1)+Math.max(0,24-f.age)*(want==='future'?5:3)-(h.taste==='proven'?0:Math.max(0,f.age-29)*(want==='future'?5:2))+
       (f.region===h.region?3:0)+(likes(h,f)?taste(h).worth:0)-(want==='profit'?Math.max(0,M.wage(f)-COSTLY*.6)*3:0)+(enemy&&last?.type==='left'&&last.schoolId===enemy.id?14:0)+luck;
   }
-  // Whether the wage of a free agent fits, and they would come. count and total describe the roster already there.
-  function canSign(s,h,f){
-    if(M.refusal(f,h))return false;
-    const all=active(s,h);return all.length<h.size&&M.wage(f)+all.reduce((a,x)=>a+(x.contract?.wage||0),0)<=limit(s,h);
+  // Whether the wage of a free agent fits, and they would come. all is the roster already there; pass it to ask about many.
+  function canSign(s,h,f,all=active(s,h)){
+    return !M.refusal(f,h)&&all.length<h.size&&M.wage(f)+all.reduce((a,x)=>a+(x.contract?.wage||0),0)<=limit(s,h);
   }
   // Schools that would take this free agent today, the keenest first.
   function suitors(s,f){
@@ -184,7 +183,7 @@
       const a=ambition(h),done=a.done(s,h);
       h.fans=clamp(h.fans+(done?RULES.achieved:RULES.missed),5,100);h.ambition.missed=done?0:h.ambition.missed+1;h.ambition.last=done;
       // Money follows success, supporters and thrift, and leaks away in the hunt for titles.
-      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.45+(8.5-rank(h))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.15:0)-(h.wealth-3)*.14,.05,.95)?1:-1),1,5);
+      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.45+(8.5-rank(h)/M.size(s))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.15:0)-(h.wealth-3)*.14,.05,.95)?1:-1),1,5);
       // A full chest is there to be spent; and a school that keeps failing looks for somebody new.
       const full=done&&h.ambition.key==='profit',failed=h.ambition.missed>=RULES.patience;
       if(full||failed){newAmbition(s,h,y+1,rng);lines.push(h.name+(full?' has filled its chest, and now wants ':' has a new head, who wants ')+{titles:'championships',profit:'a full chest',future:'a new generation',revenge:'revenge on '+foe(s,h)?.name}[h.ambition.key]+'.');}

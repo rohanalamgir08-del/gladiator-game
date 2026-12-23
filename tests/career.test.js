@@ -100,6 +100,13 @@ test('retired fighters stay on record but cannot act; roster limits hold; an emp
   while(C.rivals(s).length)C.retire(s,C.rivals(s)[0].id);
   assert.equal(C.offers(s).length,0);C.advance(s);assert(C.roster(s).length>=4);C.addFighter(s,spec());assert(C.offers(s).length>=4);
 });
+test('a career from when schools had fifteen places keeps everybody, and signs again once there is room',()=>{
+  const s=fresh(),most=C.RULES.rosterMax;assert.equal(most,10);try{C.RULES.rosterMax=15;while(C.roster(s).length<13)C.join(s,C.addFighter(s,spec()));}finally{C.RULES.rosterMax=most;}
+  const store=storage();C.persist(s,store);const v=C.load(store),extra=C.addFighter(v,spec());assert.equal(C.roster(v).length,13);C.advance(v);assert.equal(C.roster(v).length,13);
+  assert.match(C.places(v),/^13 of 10 places filled\. Everybody can stay/);assert.match(C.joinError(v,extra),/full: 13 of 10/);
+  v.week=22;v.fighters.cassian.contract.until=300;assert(!/full/.test(C.terms(v,'cassian',1).error),'their own can still renew');
+  while(C.roster(v).length>9)C.release(v,C.roster(v).at(-1).id);assert.equal(C.places(v),'9 of 10 places filled.');C.join(v,extra);assert.equal(C.roster(v).length,10);
+});
 test('version 3 saves keep the whole career and gain a world around it',()=>{
   // The shape the previous version stored.
   const store=storage(),v3={version:3,week:30,nextId:2,school:{id:'ember',name:'School of the Ember',record:{win:5,loss:1,draw:0}},fighters:{},offers:[],offerCursor:3,bookings:[],history:[{id:'9-0',week:9,venue:'Sand Court',fighterId:'cassian',opponentId:'daro',fighter:'Cassian Vale',opponent:'Daro Flint',outcome:'win',reason:'Stoppage'}],legacyImported:false};
