@@ -104,7 +104,7 @@ test('version 4 saves keep the career and gain contracts, money and rankings',()
   for(const f of Object.values(old.fighters)){for(const k of ['rating','scouted','freeSince'])delete f[k];f.contract=null;f.hiddenTraits=[];}
   for(const f of C.roster(old))f.attrs=attrs(90); // A far stronger roster than the wage limit would normally allow.
   const store=storage(),raw=JSON.stringify(old);store.setItem(C.SAVE_V4,raw);const s=C.load(store);
-  for(const f of Object.values(old.fighters))for(const k of ['name','attrs','skills','techniques','record','points','schoolId','moves','seasons'])assert.deepEqual(s.fighters[f.id][k],f[k]);
+  for(const f of Object.values(old.fighters))for(const k of ['name','attrs','skills','techniques','record','schoolId','moves','seasons'])assert.deepEqual(s.fighters[f.id][k],f[k]);
   assert.deepEqual(s.bookings,old.bookings);assert.deepEqual(s.history,old.history);assert.equal(s.week,old.week);
   assert(C.roster(s).every(f=>f.contract.until>300-1&&f.contract.wage>=2));assert(M.wages(s,'ember')<=M.RULES.wageLimit);assert(C.market(s).some(f=>f.id==='maro'));
   assert(M.rankings(s).length>60);const top=M.rankings(s)[0];assert(top.record.win>top.record.loss);
@@ -130,7 +130,7 @@ test('ten years of ordinary management stays solvent without running away',()=>{
         if(f)C.book(s,f.id,o.id);
       }
       for(const b of C.due(s)){played++;if(C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),rng))).outcome==='win')wins++;}
-      for(const f of C.roster(s))while(f.points&&!P.quote(f,'attribute','iq').error)C.train(s,f.id,'attribute','iq');
+      for(const f of C.roster(s))while(!P.quote(f,'attribute','iq').error&&P.quote(f,'attribute','iq').cost<=f.xp)C.train(s,f.id,'attribute','iq');
       C.advance(s);if(s.books.lastWeek.relief)rescued++;
       assert(M.wages(s,'ember')<=M.RULES.wageLimit);
     }

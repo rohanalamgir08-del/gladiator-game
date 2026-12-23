@@ -1,7 +1,9 @@
-/* Discipline trees: pure data. Every discipline has one foundation, then an
-   either/or choice between two paths. The engine reads effects and conditions;
+/* Discipline trees: pure data. Every discipline has one foundation, which
+   grows by itself with the skill, and two techniques (paths) to buy. The engine reads
+   effects and conditions; prices are in development.js, and
    nothing here depends on the browser or on particular fighters.
 
+   excludes the other path; only used when development.js makes paths exclusive
    effects  amounts at Learned; Practiced and Mastered scale them (STAGE_SCALE)
    when     condition for the effects (omitted = always); see WHEN in engine.js
    style    multipliers on how often a fighter picks a kind of action:
@@ -14,7 +16,7 @@
   else root.Techniques=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const FOUNDATION_SKILL=65, PATH_SKILL=70, PATH_STAGE=2, STAGE_SCALE=[0,1,1.5,2];
+  const FOUNDATION_SKILLS=[65,75,85], PATH_SKILL=70, STAGE_SCALE=[0,1,1.5,2];
   const T=(id,name,desc,effects,extra={})=>({id,name,desc,effects,...extra});
   const TREES={
     footwork:[
@@ -75,9 +77,9 @@
   };
   const BY_ID={};
   for(const [skill,[foundation,left,right]] of Object.entries(TREES)){
-    Object.assign(foundation,{skill,foundation:true,minSkill:FOUNDATION_SKILL});
-    for(const [t,other] of [[left,right],[right,left]])Object.assign(t,{skill,requires:foundation.id,requiresStage:PATH_STAGE,minSkill:PATH_SKILL,excludes:other.id});
+    Object.assign(foundation,{skill,foundation:true,stages:FOUNDATION_SKILLS});
+    for(const [t,other] of [[left,right],[right,left]])Object.assign(t,{skill,path:true,minSkill:PATH_SKILL,excludes:other.id});
     for(const t of [foundation,left,right])BY_ID[t.id]=t;
   }
-  return {TREES,BY_ID,FOUNDATION_SKILL,PATH_SKILL,PATH_STAGE,STAGE_SCALE};
+  return {TREES,BY_ID,FOUNDATION_SKILLS,PATH_SKILL,STAGE_SCALE};
 });

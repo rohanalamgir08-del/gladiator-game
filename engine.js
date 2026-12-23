@@ -35,12 +35,12 @@
     driven:{name:'Driven',desc:'Favors demanding actions; higher stamina cost.',fatigue:1,tempo:1.7},
     patient:{name:'Patient',desc:'Regroups and uses defensive actions more often.',fatigue:1,tempo:.75},
     adaptive:{name:'Adaptive',desc:'Favors options suited to the current exchange.',fatigue:.9,tempo:1},
-    prodigy:{name:'Prodigy',desc:'Gains two discipline proficiency per training point.'},
-    quick:{name:'Quick Learner',desc:'Technique upgrades cost one fewer training point.'},
+    prodigy:{name:'Prodigy',desc:'Every skill costs 40% less XP.'},
+    quick:{name:'Quick Learner',desc:'Every technique costs 30% less XP.'},
     showman:{name:'Showman',desc:'Gains extra popularity from each career match.'},
     veteran:{name:'Veteran Instinct',desc:'Reduces the accuracy penalty from fatigue.'},
     impulsive:{name:'Impulsive',desc:'More likely to select demanding actions.'},
-    specialist:{name:'Specialist',desc:'Receives a proficiency bonus in the first class discipline.'}
+    specialist:{name:'Specialist',desc:'Fights better with the main weapon, and learns it for less XP.'}
   };
   const LEVELS=['Locked','Learned','Practiced','Mastered'];
   const TECHNIQUES={
@@ -98,25 +98,17 @@
   // Provisional display-only star bands; overall and the simulation remain unchanged.
   const starRating=overall=>overall>=90?5:overall>=80?4.5:overall>=75?4:overall>=70?3.5:overall>=65?3:overall>=60?2.5:overall>=55?2:overall>=50?1.5:1;
   const overall=f=>Math.round(Object.values(f.attrs).reduce((a,b)=>a+b,0)/Object.keys(ATTRS).length);
-  // A discipline foundation is learned free of charge once proficiency reaches
-  // its threshold, so saves and fighters without the newer ids need no conversion.
-  const level=(f,t)=>clamp(Math.max(f.techniques?.[t.id]??(t.requires||t.foundation?0:1),t.foundation&&proficiency(f,t.skill)>=t.minSkill?1:0),0,3);
+  // A foundation is never bought: it follows from proficiency. Stages bought in older saves still count.
+  const level=(f,t)=>clamp(Math.max(f.techniques?.[t.id]??(t.requires||t.path||t.foundation?0:1),t.foundation?t.stages.filter(n=>proficiency(f,t.skill)>=n).length:0),0,3);
   const DISCIPLINE_TREES=D.TREES;
+  // The general disciplines each class trains, best suited first. The rest stay at their natural level.
+  const FOCUS={bulwark:['defense','conditioning','control'],vanguard:['footwork','awareness','conditioning'],thraex:['awareness','footwork','defense'],secutor:['conditioning','control','footwork'],dimachaerus:['control','footwork','awareness'],hoplomachus:['defense','control','awareness']};
+  // Anything already learned elsewhere (older saves) stays open.
+  const focusFor=f=>[...FOCUS[f.loadout],...UNIVERSAL.filter(k=>!FOCUS[f.loadout].includes(k)&&D.TREES[k].some(t=>t.path&&level(f,t)>0))];
+  const trainedBy=f=>[...CLASSES[f.loadout].skills,...focusFor(f)];
   const treesFor=f=>[...UNIVERSAL,...CLASSES[f.loadout].skills];
   const technique=(f,id)=>TECHNIQUES[f.loadout].find(t=>t.id===id)||(D.BY_ID[id]&&treesFor(f).includes(D.BY_ID[id].skill)?D.BY_ID[id]:undefined);
   const knownTechniques=f=>[...TECHNIQUES[f.loadout],...treesFor(f).flatMap(k=>D.TREES[k])].filter(t=>level(f,t)>0);
-  function nextTechnique(f,t){
-    const n=level(f,t),deny=reason=>({allowed:false,cost:0,reason});
-    if(n>=3)return deny('Mastered');
-    const other=t.excludes&&D.BY_ID[t.excludes];
-    if(other&&level(f,other)>0)return {...deny('Closed: '+other.name+' was chosen'),closed:true};
-    if(n===0&&t.foundation)return deny('Learned free at '+DISCIPLINES[t.skill]+' '+t.minSkill);
-    if(t.requires){
-      const stage=t.requiresStage||1,base=technique(f,t.requires);
-      if(level(f,base)<stage||proficiency(f,t.skill)<t.minSkill)return deny('Requires '+base.name+' ('+LEVELS[stage].toLowerCase()+') and '+DISCIPLINES[t.skill]+' '+t.minSkill);
-    }
-    return {allowed:true,cost:Math.max(1,[2,3,4][n]-(has(f,'quick')?1:0)),reason:LEVELS[n+1]};
-  }
   // Situations in which a discipline technique applies. c is a context from step().
   const WHEN={
     opening:c=>c.turn<=8, tired:c=>c.s.stamina<50, fresh:c=>c.s.stamina>=55, foeTired:c=>c.d.stamina<50,
@@ -360,5 +352,5 @@
   const ending=h=>!h.method||!isEarly(h.method)?h.reason:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,RULES,ATTRS,DISCIPLINES,UNIVERSAL,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,technique,knownTechniques,nextTechnique,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
+  return {JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,starRating,createMatch,step,run,factors};
 });
