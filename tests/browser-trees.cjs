@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.evaluate(()=>{localStorage.clear();localStorage.setItem('bronze-banner-career-v2',JSON.stringify({version:2,week:5,records:{tavia:{win:3,loss:1,draw:0}},training:{tavia:30},upgrades:{},skills:{tavia:{net:2}},techniques:{tavia:{spark:3}},ready:{},popularity:{},bookings:[],history:[],legacyImported:false}));});
  await page.reload();assert.equal(await page.locator('#weekTitle').textContent(),'Week 5');
  await openView(page,'rosterView');await page.locator('#roster [data-profile=tavia]').click();
- const profile=await page.locator('#profile').textContent();assert(profile.includes('Silver Spark · Mastered'));assert(profile.includes('Casting Hand · Mastered'));
+ const profile=await page.locator('#career').textContent();assert(profile.includes('Silver Spark · Mastered'));assert(profile.includes('Casting Hand · Mastered'));
  const xp=async()=>parseInt(await page.locator('#xpBalance').textContent(),10),node=id=>page.locator('.up-board [data-node="'+id+'"]'),branch=k=>page.locator('[data-branch='+k+']').click();
  await openView(page,'trainingView');assert.equal(await page.locator('.training-row').count(),8);await shot('training-list');
  await page.locator('[data-open=tavia]').click();assert.equal(await xp(),300);await shot('training-map');
@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-train-all]').click();assert((await page.locator('#notice').textContent()).includes('Make Them Chase learned, goal reached'));
  // Auto-train is a choice and is remembered.
  await page.locator('[data-open=tavia]').click();assert(!await page.locator('[data-auto]').isChecked());await page.locator('[data-auto]').check();const spent=await xp();assert(spent<left);
- await page.reload();await openView(page,'rosterView');await page.locator('#roster [data-profile=tavia]').click();assert((await page.locator('#profile').textContent()).includes('Tangle · '));
+ await page.reload();await openView(page,'rosterView');await page.locator('#roster [data-profile=tavia]').click();assert((await page.locator('#career').textContent()).includes('Tangle · '));
  await page.locator('[data-tab=upgrades]').click();assert(await page.locator('[data-auto]').isChecked());await page.locator('[data-auto]').uncheck();
  await page.locator('#fighterStrip [data-open=maro]').click();assert((await page.locator('#fighterCard').textContent()).includes('Maro'));
  for(const width of [320,390,768,1440]){

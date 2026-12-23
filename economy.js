@@ -146,8 +146,8 @@
   const schoolRank=(s,home)=>[s.school,...Object.values(s.schools)].filter(h=>h.reputation>home.reputation).length+1;
 
   // How big a world is, where 1 is sixteen schools: places in a list mean the same share of the world in all.
-  // A school beside the others, such as one the player founds, does not count.
-  const size=s=>Math.max(1,Math.round((1+Object.keys(s.schools||{}).length)/8)/2);
+  // A school beside the others, such as one the player founds, does not count: every world has four regions of the same number.
+  const size=s=>Math.max(1,Math.floor((1+Object.keys(s.schools||{}).length)/4)/4);
 
   /* ---- What is known about a fighter ---- */
   const known=(s,f)=>f.scouted||isOwn(s,f)||f.status==='retired';

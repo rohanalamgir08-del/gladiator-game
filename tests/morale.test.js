@@ -46,7 +46,7 @@ test('repeat meetings build grudges, which draw bigger crowds',()=>{
   assert.deepEqual([[1,0,0],[2,0,0],[2,1,0],[5,0,0],[3,2,0]].map(level),[0,1,2,1,3]);
   const crowd=n=>M.crowd(s,f,s.fighters[id],n);assert(crowd(1)>crowd(0)&&crowd(3)>crowd(1));
   met(s,'cassian',id,[1,1,0]);C.book(s,'cassian','1-0');const expected=M.crowd(s,f,s.fighters[id],1,Ring.LEVELS[0].crowd),r=play(s,'1-0',0);assert.equal(r.heat,1);assert.equal(r.grew,2);assert(Math.abs(r.income.crowd-expected)<=1,'the winner is a little more popular by then');
-  assert(s.news.some(n=>n.own&&/bitter rivals/.test(n.text)));assert(V.career(s,C.fighter(s,'cassian')).includes('Bitter rivals'));
+  assert(s.news.some(n=>n.own&&/bitter rivals/.test(n.text)));assert(require('../fighter-view').career(s,C.fighter(s,'cassian')).includes('Bitter rivals'));
 });
 test('old opponents come back to the calendar more often than chance',()=>{
   let again=0,all=0;const s=fresh();for(const f of C.roster(s))f.contract.until=320;

@@ -12,21 +12,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // Nothing is stored yet: the years go by, then the choice.
  await page.locator('.chronicle li').nth(3).waitFor();await shot('n-years');assert.equal(await save(),null);
- await page.locator('.tile').first().waitFor();assert.equal(await page.locator('.tile').count(),25);await shot('n-select',true);await fits('on the select screen');
+ await page.locator('.tile').first().waitFor();assert.equal(await page.locator('.tile').count(),21);await shot('n-select',true);await fits('on the select screen');
  // Every school has an emblem of its own and stars, and the chosen one shows its notable fighters.
- const looks=await page.locator('.tile .emblem').evaluateAll(a=>a.map(e=>e.style.backgroundImage));assert(looks.every(x=>x.startsWith('url("data:image/png')));assert.equal(new Set(looks).size,25);
+ const looks=await page.locator('.tile .emblem').evaluateAll(a=>a.map(e=>e.style.backgroundImage));assert(looks.every(x=>x.startsWith('url("data:image/png')));assert.equal(new Set(looks).size,21);
  const ids=await page.locator('.tile').evaluateAll(a=>a.map(e=>e.dataset.pick));assert.equal(ids.at(-1),'own');assert(!ids.includes('ember'));
  for(const id of ids.slice(0,-1)){
    await pick(id);assert.equal(await page.locator('.tile[aria-pressed=true]').count(),1);const n=await page.locator('.tile[aria-pressed=true] .star-bar').getAttribute('aria-label');assert.match(n,/^[\d.]+ out of 5 stars$/);assert.equal(await page.locator('#startStage .star-bar').getAttribute('aria-label'),n);assert(await page.locator('.chosen .notables .why').count()>=2);assert.match(await text('.chosen .career'),/^(Stay on top|Chase the top|Break out of the middle|Rebuild|Start from the bottom)$/);const bars=await page.locator('.chosen .parts dd').allTextContents();assert.equal(bars.length,8);assert(bars.every(t=>/^\d{1,2}$/.test(t)),bars.join());
  }
  // Stars stay readable on the chosen tile, also under the pointer.
  await page.locator('.tile[aria-pressed=true]').hover();assert.notEqual(...await page.locator('.tile[aria-pressed=true]').evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e.querySelector('.now')).color]));
- for(const [n,id] of [ids[5],ids[20]].entries()){await pick(id);await inside();assert.match(await text('#startDetail'),/Best fighters[^]*Your first aim/i);await shot('n-inside-'+n,true);await fits('inside a school');await back();}
+ for(const [n,id] of [ids[5],ids[16]].entries()){await pick(id);await inside();assert.match(await text('#startDetail'),/Best fighters[^]*Your first aim/i);await shot('n-inside-'+n,true);await fits('inside a school');await back();}
  // A school of your own needs a name, which may hold anything.
  await pick('own');assert.equal(await page.locator('.chosen [data-begin]').count(),0);await inside();await page.locator('[data-crest=anvil]').click();await page.locator('#startDetail [data-begin]').click();assert.match(await text('#ownError'),/name/);
  await page.locator('#ownRegion').selectOption('Vardania');await page.locator('#ownName').fill('Pit & <b>Sons');await shot('n-own',true);await fits('on the form');await page.locator('#startDetail [data-begin]').click();
  await page.locator('#hall').waitFor();assert.match(await page.locator('#yearLine').textContent(),/Pit & <b>Sons · Year 300/);const own=await save();assert.equal(own.school.region,'Vardania');assert.equal(own.school.emblem,'anvil');await shot('n-home');
- await openView(page,'rosterView');assert(await page.locator('.fighter-card').count()>=5);await shot('n-roster');await page.locator('.fighter-card').first().click();assert.match(await text('#profile'),/Entered the arena at/);await shot('n-profile');
+ await openView(page,'rosterView');assert(await page.locator('.fighter-card').count()>=5);await shot('n-roster');await page.locator('.fighter-card').first().click();assert.match(await text('#career'),/Entered the arena at/);await shot('n-profile');
  await page.reload();assert.equal((await save()).school.id,'own');
  // Another career puts this one aside.
  await openView(page,'schoolView');assert.match(await text('#school .aim'),/Reputation 12 of 40/);await page.locator('#newCareer').click();await page.locator('[data-cancel]').waitFor();await page.locator('[data-cancel]').click();assert.equal((await save()).school.id,'own');

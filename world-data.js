@@ -31,6 +31,7 @@
       last:list('Kallis Therakis Lyros Argyros Petrakos Myron Xenakis Doukas Kyrios Selinos Alkaios Pallas Melanthos Delios Euandros Phaidros Kastor Lykos Nereus Zephyros Theodorou Aetos Damaris Philon')}
   ];
   /* The established schools. Name, home, founding story and tradition are the same in every world;
+     each world leaves one out of every region, so two of its three pairs of old enemies are always there, and
      the simulated years decide who is rich, ruined or champion.
      favours is the class a school likes to raise, and foe the school it has never forgiven. */
   const school=(id,name,region,town,founded,favours,foe,story)=>({id:'s-'+id,name,region,town,founded,favours,foe:'s-'+foe,story});

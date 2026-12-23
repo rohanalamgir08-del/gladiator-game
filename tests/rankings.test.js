@@ -16,7 +16,7 @@ test('your own fighters are all shown, with what a place still needs',()=>{
 });
 test('a school stands by its five best fighters, and empty places count as beginners',()=>{
   const s=fresh(),list=M.schoolRankings(s),elo=list.map(h=>M.schoolElo(s,h));
-  assert.equal(list.length,25);assert(elo.every((x,i)=>!i||x<=elo[i-1]));
+  assert.equal(list.length,21);assert(elo.every((x,i)=>!i||x<=elo[i-1]));
   const best=M.best(s,list[0]);assert(best.length<=M.TEAM&&best.every(f=>f.schoolId===list[0].id));
   while(C.roster(s).length>1)C.release(s,C.roster(s)[0].id);C.roster(s)[0].rating=2000;assert.equal(M.schoolElo(s,s.school),1600);
 });
@@ -24,8 +24,8 @@ test('each match keeps how much Elo it moved, and older matches do without',()=>
   const s=fresh();const before=new Map(Object.values(s.fighters).map(f=>[f.id,f.rating]));
   C.advance(s);const f=Object.values(s.fighters).find(f=>f.recent[0]?.[0]===s.week-1&&f.recent[0][2]==='win');
   assert(f.recent[0][5]>=0);assert.equal(before.get(f.id)+f.recent[0][5],f.rating);
-  const V=require('../world-view.js');assert.match(V.career(s,f),/Elo \+\d/);
-  f.recent=f.recent.map(r=>r.slice(0,5));assert(!/Elo|undefined/.test(V.career(s,f)));
+  const V=require('../fighter-view.js');assert.match(V.career(s,f),/Elo \+\d/);
+  f.recent=f.recent.map(r=>r.slice(0,5));assert(!/Elo [+−±]|undefined/.test(V.career(s,f)));
 });
 test('champions stand near 2,200, contenders below them, and the best of all time near 2,600',()=>{
   const s=fresh(),mean=a=>a.reduce((x,y)=>x+y,0)/a.length,ever=new Set(B.reigns(s,()=>true).map(r=>r.id));

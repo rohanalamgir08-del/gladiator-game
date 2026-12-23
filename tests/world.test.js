@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),C=require('../career'),V=require('../world-view');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),C=require('../career'),V=require('../world-view'),F=require('../fighter-view');
 const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),all=s=>Object.values(s.fighters);
 const total=r=>r.win+r.loss+r.draw;
 // Things that must hold in any world, at any time.
@@ -20,7 +20,7 @@ function consistent(s){
 }
 test('a new world has regions, schools, fighters and a past that adds up',()=>{
   const s=fresh();consistent(s);
-  assert.equal(s.regions.length,4);assert.equal(Object.keys(s.schools).length,24);assert.equal(s.years.length,W.RULES.pastYears);assert.equal(P.yearOf(s.week),P.FIRST_YEAR);
+  assert.equal(s.regions.length,4);assert.equal(Object.keys(s.schools).length,20);assert.equal(s.years.length,W.RULES.pastYears);assert.equal(P.yearOf(s.week),P.FIRST_YEAR);
   for(const h of Object.values(s.schools)){assert(W.members(s,h.id).length>=3,h.name);assert(total(h.record)>0);}
   assert(C.retired(s).length>=10);assert(C.rivals(s).some(f=>total(f.record)>=40));
   assert(C.roster(s).every(f=>total(f.record)===0));assert.equal(total(s.school.record),0);
@@ -72,10 +72,10 @@ test('retirement gives notice, keeps the record, and leaves the place open',()=>
 test('forty years on, the world is still populated, balanced and small enough to store',()=>{
   const s=fresh();while(P.yearOf(s.week)<P.FIRST_YEAR+40)C.advance(s);
   consistent(s);const rivals=C.rivals(s),mean=rivals.reduce((a,f)=>a+E.overall(f),0)/rivals.length;
-  assert(rivals.length>=135&&rivals.length<=248,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
+  assert(rivals.length>=112&&rivals.length<=206,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
   assert(C.roster(s).length>=W.RULES.playerFloor);
   for(const h of Object.values(s.schools))assert(W.members(s,h.id).length>=2,h.name);
-  let size=0;C.persist(s,{setItem:(k,v)=>{size=v.length;}});console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2.9e6);
+  let size=0;C.persist(s,{setItem:(k,v)=>{size=v.length;}});console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2.6e6);
 });
 test('background matches use the same rounds and leave how they ended on both careers',()=>{
   const s=fresh(),seen=new Set();
@@ -85,12 +85,12 @@ test('background matches use the same rounds and leave how they ended on both ca
     const other=s.fighters[id].recent.find(r=>r[0]===week&&r[1]===f.id);if(other)assert.deepEqual(other.slice(3,5),[method,round]);
   }
   for(const m of ['knockout','spent','umpire','yield','unanimous','split'])assert(seen.has(m),m);
-  const f=all(s).find(f=>f.recent.length);f.recent=[f.recent[0].slice(0,3)];assert(!V.career(s,f).includes('undefined'),'matches from before rounds');
+  const f=all(s).find(f=>f.recent.length);f.recent=[f.recent[0].slice(0,3)];assert(!F.career(s,f).includes('undefined'),'matches from before rounds');
 });
 test('every world page and profile renders, with names escaped',()=>{
   const s=fresh(),id=Object.keys(s.schools)[0];s.schools[id].name='<b>&';
   for(const view of [{tab:'news'},{tab:'schools'},{tab:'schools',school:id},{tab:'schools',school:'ember'},{tab:'fighters',sort:'season',region:'Sareth'},{tab:'past'}]){
     const html=V.render(s,{...V.start(),...view});assert(html.length>300);assert(!html.includes('<b>&')&&!html.includes('undefined')&&!html.includes('NaN'),view.tab);
   }
-  for(const f of all(s))assert(!V.career(s,f).includes('undefined'));
+  for(const f of all(s))assert(!F.career(s,f).includes('undefined'));
 });
