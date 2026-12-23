@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await tower('poor','s.school.money=0;');assert.equal(await page.locator('#homeInfo [data-profile]').count(),5);assert.match(await text(),/budget/);
  // Only fighters who want a better school are left.
  await tower('nobody','s.school.money=1900;s.school.reputation=20;for(const f of Career.market(s)){for(const k in f.attrs)f.attrs[k]=88;f.age=26;}');
- assert.equal((await willing()).length,0);assert.match(await text(),/Nobody wants to join you yet/);assert.match(await text(),/reputation of 54. Yours is 20/);assert.equal(await page.locator('#homeInfo [data-profile]').count(),1);
+ assert.equal((await willing()).length,0);assert.match(await text(),/Nobody wants to join you yet/);assert.match(await text(),/Interest \d+ of 60/);assert.equal(await page.locator('#homeInfo [data-profile]').count(),1);
  await tower('empty','for(const f of Career.market(s))f.retireWeek=s.week+12;');assert.match(await text(),/no free agents right now/);
  await page.setViewportSize({width:1280,height:800});await openView.begin(page);await tower('wide','');
  assert.deepEqual(errors,[]);console.log('Browser tower passed: willing fighters only, full list, no budget, nobody willing, empty market.');

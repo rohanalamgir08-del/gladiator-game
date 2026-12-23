@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup,Interest){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -19,9 +19,9 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
   const byPotential=(s,a,b)=>M.potential(s,b)[1]-M.potential(s,a)[1]||a.age-b.age;
   // The tower when no free agent would come: who is closest, and what would change their mind.
   function nobody(s){
-    const near=C.market(s).sort((a,b)=>M.wanted(a)-M.wanted(b)||E.overall(b)-E.overall(a))[0];
+    const near=C.market(s).map(f=>({f,x:Interest.of(s,f,s.school)})).sort((a,b)=>b.x.total-a.x.total||E.overall(b.f)-E.overall(a.f))[0];
     if(!near)return '<p>There are no free agents right now. New ones arrive through the year.</p>';
-    return '<p>Nobody wants to join you yet.</p><h3>Closest to saying yes</h3>'+person(s,near,'Wants a school with a reputation of '+M.wanted(near)+'. Yours is '+Math.floor(s.school.reputation)+'.')+'<p class="muted">Winning matches raises your reputation. New fighters also arrive through the year.</p>';
+    return '<p>Nobody wants to join you yet.</p><h3>Closest to saying yes</h3>'+person(s,near.f,'Interest '+near.x.total+' of '+Interest.RULES.signs)+'<p class="muted">'+esc(Interest.advice(s,near.f,s.school,near.x))+' New fighters also arrive through the year.</p>';
   }
   const INSIDE={
     barracks:s=>'<p class="muted">'+C.roster(s).length+' of '+C.RULES.rosterMax+' places filled.</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join(''),
@@ -108,4 +108,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Tour,Cup){
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,featured,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,TournamentView,CupView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,TournamentView,CupView,Interest);
