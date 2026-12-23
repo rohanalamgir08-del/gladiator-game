@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  const shot=async(name,fullPage=false)=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png'),fullPage});};
  const open=view=>openView(page,view),notice=()=>page.locator('#notice').textContent(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
- await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await shot('roster');
+ await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);await shot('roster');
  // Find a prospect, scout and sign.
  await open('marketView');await shot('market');await page.locator('[data-market=group]').selectOption('possible');await page.locator('[data-market=sort]').selectOption('wage');
  const found=page.locator('#market .world-row').first(),id=await found.getAttribute('data-profile'),before=await save();await found.click();

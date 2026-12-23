@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:15,detailedHistory:60};
@@ -31,16 +31,15 @@
   const retired=s=>everyone(s).filter(f=>f.status==='retired');
 
   /* ---- Saves ---- */
+  const anySeed=()=>Math.floor(Math.random()*4294967296)|0;
+  // A save with nobody in it. The player's school has no standing until a career begins.
+  const blank=(week=1,seed=anySeed())=>({version:5,week,seed,nextId:1,school:{...HOME,record:empty(),season:empty(),reputation:0},fighters:{},offers:[],bookings:[],history:[],digest:[],dilemmas:D.start(),legacyImported:false});
+  const starters=()=>Object.fromEntries(E.ROSTER.map(f=>[f.id,normalize({...f,birthWeek:birthWeek(f.id),schoolId:HOME.id,moves:[{week:1,type:'joined',schoolId:HOME.id}]})]));
   // The starting eight and their school, before the wider world exists.
-  function bare(week=1,seed=Math.floor(Math.random()*4294967296)|0){
-    const s={version:5,week,seed,nextId:1,school:{...HOME,record:empty(),season:empty()},fighters:{},offers:[],bookings:[],history:[],digest:[],dilemmas:D.start(),legacyImported:false};
-    openAccounts(s);
-    for(const f of E.ROSTER)s.fighters[f.id]=normalize({...f,birthWeek:birthWeek(f.id),schoolId:HOME.id,moves:[{week:1,type:'joined',schoolId:HOME.id}]});
-    return s;
-  }
-  function openAccounts(s){
-    Object.assign(s.school,{money:0,treasury:300,fans:50,reputation:START_REPUTATION,reports:M.RULES.reportsMax,facilities:M.startFacilities()});
-    s.books=M.newBooks();M.pay(s,'allotment',M.RULES.firstBudget);
+  function bare(week,seed){const s=blank(week,seed);openAccounts(s);s.fighters=starters();return s;}
+  function openAccounts(s,{budget=M.RULES.firstBudget,...rest}={}){
+    Object.assign(s.school,{money:0,treasury:300,fans:50,reputation:START_REPUTATION,reports:M.RULES.reportsMax,facilities:M.startFacilities()},rest);
+    s.books=M.newBooks();M.pay(s,'allotment',budget);
   }
   /* Give rankings, contracts and market standing to anybody who lacks them: the starting
      eight in a new career, and everybody in a save from before contracts existed. */
@@ -78,8 +77,47 @@
   }
   // A fixed, spread-out birthday for fighters who were created without one.
   const birthWeek=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7)%P.YEAR_WEEKS+1;
-  // A given seed always produces the same world.
-  function fresh(seed){const s=W.generate(bare(1,seed));settleIn(s);fillOffers(s);return s;}
+  /* ---- Beginning a career ----
+     First comes a world with its past (W.past plays it year by year), then the player's place in it.
+     starts.js has the money, facilities and first aim of every kind of school. */
+  const NAME_LENGTH=32;
+  function nameError(s,name){
+    const text=String(name||'').trim();
+    if(!text)return 'Give your school a name.';
+    if(text.length>NAME_LENGTH)return 'Keep the name to '+NAME_LENGTH+' letters.';
+    return Object.values(s.schools).some(h=>h.name.toLowerCase()===text.toLowerCase())?'Another school already has that name.':'';
+  }
+  // Towns of a region without a school, where a new one can open.
+  const freeTowns=(s,region)=>W.towns(region).filter(t=>!Object.values(s.schools).some(h=>h.town===t));
+  // choice: {kind:'ember'}, {kind:'own', name, region, town} or {kind:'take', id}. Turns the world into the player's save.
+  function begin(s,choice){
+    let kind=choice.kind;
+    if(kind==='own'){
+      const error=nameError(s,choice.name);if(error)throw Error(error);
+      if(!freeTowns(s,choice.region).includes(choice.town))throw Error('Choose a town without a school.');
+      s.school={id:'own',name:choice.name.trim(),region:choice.region,town:choice.town,founded:P.yearOf(s.week),record:empty(),season:empty(),years:[]};
+      // Unknown beginners, and two older hands nobody else wanted.
+      for(let i=0;i<Starts.OWN.beginners;i++)W.newcomer(s,{...s.school,level:1},W.between(s,...Starts.OWN.ages));
+      const hands=market(s).filter(f=>f.age>=24&&f.age<=32&&P.bouts(f)>=8&&Ring.reached(f)<=1&&f.potential<=Starts.OWN.promise&&M.wage(f)<=Starts.OWN.wage).sort((a,b)=>E.overall(b)-E.overall(a)).slice(0,Starts.OWN.hands);
+      for(const f of hands)W.sign(s,f,s.school,1);
+    }else if(kind==='take'){
+      const h=Object.hasOwn(s.schools,choice.id||'')?s.schools[choice.id]:null;if(!h)throw Error('Unknown school.');
+      kind=History.kind(History.school(s,h));s.school=h;delete s.schools[choice.id];
+    }else{s.fighters={...starters(),...s.fighters};s.school={...HOME,record:empty(),season:empty()};}
+    if(kind==='ember'){openAccounts(s);settleIn(s);}
+    else{
+      const terms=Starts.terms(kind,M.wages(s,s.school.id),s.school.reputation);openAccounts(s,terms);settleIn(s);
+      for(const f of roster(s))Object.assign(f,{scouted:true,morale:Mood.START,plan:null,goal:null,auto:false});
+    }
+    s.start={kind,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
+    syncTitles(s);fillOffers(s);
+    if(kind!=='ember')W.news(s,Starts.opening(kind,s.school),[],true);
+    return s;
+  }
+  // The original start, all at once. A given seed always produces the same world.
+  const fresh=seed=>begin(W.generate(blank(1,seed)),{kind:'ember'});
+  // Whether there is a career in this browser, of any version.
+  const saved=storage=>[SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY].some(k=>storage.getItem(k));
   // Version 1 (exhibition prototype) to version 2 (differences from the starting fighters).
   function upgradeV1(old){
     const s={version:2,week:1,records:{},training:{},upgrades:{},skills:{},techniques:{},ready:{},popularity:{},bookings:[],history:[],legacyImported:false};
@@ -416,6 +454,7 @@
     for(const k of Belt.asked(s))acceptTitle(s,k);
     const lapsed=D.lapse(s,calendar);
     closeWeek(s);s.digest=W.step(s);openWeek(s);syncTitles(s);
+    for(const line of Starts.week(s))W.news(s,line,[],true);
     if(lapsed)W.news(s,lapsed,[],true);
     // A later booking can become incompatible with recovery after an earlier match.
     for(const b of due(s))if(!b.tour&&(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week))b.status='missed';
@@ -547,5 +586,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,persist,roster,rivals,retired,inSchool,addFighter,join,joinError,terms,sign,scout,scoutError,market,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

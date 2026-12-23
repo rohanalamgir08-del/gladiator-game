@@ -1,0 +1,93 @@
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),C=require('../career'),H=require('../history'),HV=require('../history-view'),V=require('../world-view'),S=require('../school-view'),Starts=require('../starts'),D=require('../world-data');
+const BASE=W.generate(C.blank(1,4)),world=()=>structuredClone(BASE),all=s=>Object.values(s.fighters),FIRST=P.FIRST_YEAR-W.RULES.pastYears;
+const clean=html=>{assert(html.length>40);assert(!/undefined|NaN|null|\[object/.test(html),html.match(/.{40}(undefined|NaN|null|\[object).{40}/)?.[0]);return html;};
+const store=()=>{const m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v;}};};
+// Moves on a week, leaving out any title or tournament match that is due.
+const next=s=>{while(C.due(s).length)C.cancel(s,C.due(s)[0].id);C.advance(s);};
+const begin=(s,kind)=>C.begin(s,{kind:'take',id:H.openings(s)[kind].h.id});
+
+test('the past can be watched year by year and gives the same world',()=>{
+  const s=C.blank(1,4),years=[...W.past(s)];
+  assert.deepEqual(years,Array.from({length:W.RULES.pastYears},(_,i)=>FIRST+i));assert.deepEqual(s,BASE);
+});
+test('the established schools and their stories hold together',()=>{
+  const ids=D.SCHOOLS.map(h=>h.id);assert.equal(new Set(ids).size,24);assert.equal(new Set(D.SCHOOLS.map(h=>h.name)).size,24);
+  for(const h of D.SCHOOLS){
+    const region=D.REGIONS.find(r=>r.id===h.region);assert(region.towns.includes(h.town),h.name);assert(ids.includes(h.foe)&&h.foe!==h.id,h.name);assert(E.CLASSES[h.favours],h.name);assert(h.founded<FIRST&&h.story.length>40,h.name);
+  }
+  for(const h of Object.values(BASE.schools))assert.equal(H.lore(h).name,h.name);
+  assert.notDeepEqual(Object.values(W.generate(C.blank(1,5)).schools).map(h=>Math.round(h.reputation)),Object.values(BASE.schools).map(h=>Math.round(h.reputation)));
+});
+test('newcomers differ in age, background and build, and builds change how they fight',()=>{
+  const people=all(BASE).filter(f=>f.background);assert(people.length>300);
+  assert(new Set(people.map(f=>f.background)).size===Object.keys(D.BACKGROUNDS).length);assert(people.some(f=>f.debut>=25)&&people.every(f=>f.debut>=18&&f.debut<=27));
+  for(const f of people){assert(E.BUILDS[f.loadout][f.build],f.name);assert(D.REGIONS.find(r=>r.id===f.region).towns.includes(f.from));}
+  for(const [k,builds] of Object.entries(E.BUILDS)){assert(Object.keys(builds).length>=3,k);for(const b of Object.values(builds))for(const a of [...b.up,...b.down])assert(E.ATTRS[a],a);}
+});
+test('legacy fighters are rare, belong to a real former fighter and are not promised greatness',()=>{
+  let kin=[],others=[];
+  for(const s of [BASE,W.generate(C.blank(1,2)),W.generate(C.blank(1,3))]){
+    const mine=all(s).filter(f=>f.kin);kin.push(...mine);others.push(...all(s).filter(f=>!f.kin));
+    assert(mine.length>=5&&mine.length<=35,String(mine.length));
+    for(const f of mine){
+      const old=s.fighters[f.kin.id],from=f.seasons[0]?.[0]??300;
+      assert.equal(old.status,'retired');assert(P.yearOf(old.moves.at(-1).week)<=from,f.name);assert(W.RELATION[f.kin.relation]);assert.equal(f.name.split(' ')[1],old.name.split(' ')[1]);
+      assert(all(s).filter(x=>x.kin?.id===old.id).length<=W.RULES.legacy.each);clean(HV.origins(s,f));clean(HV.origins(s,old));
+    }
+  }
+  const mean=list=>list.reduce((a,f)=>a+f.potential,0)/list.length;assert(Math.abs(mean(kin)-mean(others))<5);assert(kin.some(f=>f.potential<72));
+});
+test('history names only what the records show',()=>{
+  const s=world(),known=H.legends(s);assert(known.length>=10);
+  for(const x of known)assert(x.f.record.win>0&&(x.reigns.length||x.cups.length||x.f.record.win>40));
+  const ages=H.ages(s);assert.equal(ages.length,3);for(const a of ages)assert(s.schools[a.id]&&(a.led||a.reigns||a.cups));
+  for(const y of s.years){assert(H.headline(s,y.year,known).length>10);const x=H.year(s,y.year,known);for(const k of x.farewells)assert.equal(P.yearOf(k.f.moves.at(-1).week),y.year);}
+  for(const h of Object.values(s.schools)){const x=H.school(s,h);assert(H.KINDS[H.kind(x)]);clean(H.situation(x)+H.facts(s,x).join(' ')+HV.school(s,h));assert.equal(h.years.length,W.RULES.pastYears);}
+  for(const past of Object.keys(HV.PAGES))clean(V.render(s,{...V.start(),tab:'past',past}));
+  const mean=Object.values(s.schools).reduce((a,h)=>a+h.reputation,0)/16;assert(mean>35&&mean<58,'reputation is a place among the schools: '+mean);
+});
+test('the provincial start is never in the capital’s region or at the top, even when nobody is promising',()=>{
+  const s=world();for(const f of all(s))f.potential=E.overall(f);
+  const {underdog}=H.openings(s);assert.equal(underdog.prospects.length,0);assert.notEqual(underdog.h.region,'Aurelia');assert(underdog.rank>8);
+});
+test('every way to begin leads to a sound career that saves and moves on',()=>{
+  const open=H.openings(world());assert.equal(new Set(Object.values(open).map(x=>x.h.id)).size,3);assert.notEqual(open.underdog.h.region,'Aurelia');assert(open.powerhouse.rank<=3);
+  const made={ember:C.begin(world(),{kind:'ember'}),own:C.begin(world(),{kind:'own',name:' House of <b> ',region:'Sareth',town:C.freeTowns(BASE,'Sareth')[0]})};
+  for(const k of ['fallen','powerhouse','underdog'])made[k]=begin(world(),k);
+  for(const h of Object.values(BASE.schools).slice(0,6))made[h.id]=C.begin(world(),{kind:'take',id:h.id});
+  for(const [name,s] of Object.entries(made)){
+    const {school}=s;assert(C.roster(s).length>=4,name);assert.equal(Object.keys(s.schools).length,['ember','own'].includes(name)?16:15);assert(!s.schools[school.id]);
+    assert(C.roster(s).every(f=>f.scouted&&f.contract&&f.morale!==null),name);assert(M.wages(s,school.id)<=M.RULES.wageLimit);assert(M.spare(s)>=200,name+' '+M.spare(s));
+    assert(s.offers.length>=20&&s.offers.every(o=>!C.inSchool(s,o.opponentId)));const st=store();C.persist(s,st);assert(C.saved(st));assert.deepEqual(C.load(st),s,name);
+    assert(Starts.aim(s)&&!Starts.aim(s).done,name);clean(S.school(s));clean(V.render(s,{...V.start(),tab:'schools',school:school.id}));
+    for(let i=0;i<26;i++)next(s);assert(C.roster(s).length>=4,name);assert.equal(s.years.length,W.RULES.pastYears+1);
+  }
+  assert.equal(made.own.school.name,'House of <b>');assert(!V.render(made.own,{...V.start(),tab:'schools'}).includes('<b>'));
+  assert(made.powerhouse.school.treasury>made.fallen.school.treasury);
+});
+test('taking over a school keeps its people, its record and its champions’ titles',()=>{
+  const s=world(),h=Object.values(s.schools).find(h=>W.members(s,h.id).some(f=>Object.values(s.titles).some(t=>t.holder===f.id))),before=structuredClone(h),people=W.members(s,h.id).map(f=>f.id).sort();
+  C.begin(s,{kind:'take',id:h.id});assert.deepEqual(C.roster(s).map(f=>f.id).sort(),people);assert.deepEqual(s.school.record,before.record);
+  for(const id of people)assert.deepEqual([s.fighters[id].record,s.fighters[id].contract],[BASE.fighters[id].record,BASE.fighters[id].contract]);
+  assert.deepEqual(Object.values(s.titles).map(t=>t.holder),Object.values(BASE.titles).map(t=>t.holder));
+});
+test('a new school needs a name of its own and a free town',()=>{
+  const s=world(),town=C.freeTowns(s,'Thessara')[0],taken=Object.values(s.schools)[0],own=x=>({kind:'own',name:'New Hope',region:'Thessara',town,...x});
+  for(const [x,error] of [[{name:'  '},/name/],[{name:'x'.repeat(33)},/32/],[{name:taken.name.toUpperCase()},/already/],[{town:'Atlantis'},/town/],[{town:Object.values(s.schools).find(h=>h.region==='Thessara').town},/town/]])assert.throws(()=>C.begin(s,own(x)),error);
+  assert.throws(()=>C.begin(s,{kind:'take',id:'nobody'}),/Unknown/);assert.deepEqual(s,BASE);
+  C.begin(s,own({}));assert(C.roster(s).length>=5&&C.roster(s).length<=7);assert(s.school.reputation<20);assert(C.roster(s).filter(f=>f.age<=23).length>=5);
+});
+test('aims are noticed once, and a powerhouse is held to its standard',()=>{
+  const s=C.begin(world(),{kind:'own',name:'A',region:'Vardania',town:C.freeTowns(BASE,'Vardania')[0]});
+  s.school.reputation=60;C.advance(s);assert(Starts.aim(s).done);assert.equal(s.news.filter(n=>n.text.includes('set out to do')).length,1);C.advance(s);assert.equal(s.news.filter(n=>n.text.includes('set out to do')).length,1);
+  const p=begin(world(),'powerhouse');while(p.week<24)next(p);p.school.reputation=5;const fans=p.school.fans;next(p);
+  assert.equal(p.start.kept,0);assert(p.school.fans<fans-10);assert(p.news.some(n=>n.text.includes('expected better')));
+  const old=C.fresh(1);delete old.start;assert.equal(Starts.aim(old),null);C.advance(old);assert.equal(S.aim(old),'');
+});
+test('careers from before builds, backgrounds and lore still load, show and carry on',()=>{
+  const s=C.fresh(1);delete s.start;for(const f of all(s))for(const k of ['build','background','from','debut','kin'])delete f[k];
+  s.schools=Object.fromEntries(Object.values(s.schools).map((h,i)=>{const id='school-'+(i+1);for(const f of all(s)){if(f.schoolId===h.id)f.schoolId=id;for(const m of f.moves)if(m.schoolId===h.id)m.schoolId=id;}for(const y of s.years)if(y.school[0]===h.id)y.school[0]=id;for(const t of Object.values(s.titles))for(const r of t.reigns)if(r.school===h.id)r.school=id;for(const p of s.tours.past)if(p.school===h.id)p.school=id;delete h.years;delete h.favours;return [id,{...h,id}];}));
+  const st=store();st.setItem(C.SAVE,JSON.stringify(s));const old=C.load(st);
+  for(const past of Object.keys(HV.PAGES))clean(V.render(old,{...V.start(),tab:'past',past}));for(const h of H.homes(old))clean(V.render(old,{...V.start(),tab:'schools',school:h.id}));
+  for(let i=0;i<26;i++)next(old);assert(C.roster(old).some(f=>f.build===null));assert.equal(HV.origins(old,old.fighters.cassian),'');
+});

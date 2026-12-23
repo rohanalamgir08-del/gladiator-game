@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const fits=async where=>{for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+where);}await page.setViewportSize({width:390,height:844});};
  // Changes the stored career, then opens it again.
  const stage=async change=>{await page.evaluate(code=>{const s=Career.load(localStorage);new Function('s',code)(s);Career.persist(s,localStorage);},change);await page.reload();};
- await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+ await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
  // A dilemma, two unhappy fighters and an old enemy on this week's calendar.
  await stage(`Object.assign(s.fighters.maro,{morale:35,moraleLog:[[1,'bench',-14],[1,'loss',-5]]});s.fighters.oren.morale=12;s.fighters.lyra.morale=90;
   const foe=s.offers[0].opponentId;s.fighters.cassian.met[foe]=[3,2,0];s.fighters[foe].met.cassian=[2,3,0];

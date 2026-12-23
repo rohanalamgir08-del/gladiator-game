@@ -18,6 +18,10 @@
   const weekOfYear=week=>mod(week-1,YEAR_WEEKS)+1;
 
   /* A fighter record. Fields beyond identity, attributes and techniques:
+     build        a key of BUILDS in engine.js, and background one of BACKGROUNDS in world-data.js; both null
+                  for the starting eight and anybody from before they existed. from is the town of the
+                  background and debut the age at which they entered the arena
+     kin          {id, relation} of a former fighter in the family (child, grandchild or sibling), or null
      schoolId     null means unattached; status is active or retired
      birthWeek    week of the year (1-24) when age goes up
      retireWeek   set when a fighter announces a last season
@@ -53,7 +57,7 @@
     hardy:{name:'Hardy',desc:'Never needs more than two weeks to recover.'}
   };
   function normalize(f){
-    const out={hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,scouted:false,freeSince:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
@@ -85,11 +89,11 @@
   }
   // One week of natural change. Growth slows as a fighter nears potential. Returns {attribute: change}.
   function grow(f,rng){
-    const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),changes={};
+    const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),build=E.buildOf(f),changes={};
     const speed=rate>0?rate*clamp(room(f)/attributes/10,.15,1.2):rate;
     for(let n=Math.floor(Math.abs(speed)*attributes/YEAR_WEEKS+rng());n>0;n--){
       if(rate>0){
-        const open=Object.fromEntries(Object.keys(f.attrs).filter(k=>f.attrs[k]<99).map(k=>[k,1]));
+        const open=Object.fromEntries(Object.keys(f.attrs).filter(k=>f.attrs[k]<99).map(k=>[k,build?.up.includes(k)?1.4:build?.down.includes(k)?.7:1]));
         if(room(f)<1||!Object.keys(open).length)break;
         const k=pick(open,rng);f.attrs[k]++;changes[k]=(changes[k]||0)+1;
       }else{

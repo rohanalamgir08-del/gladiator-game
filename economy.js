@@ -95,8 +95,11 @@
   const rank=(s,f,only)=>rankings(s,only).findIndex(x=>x.id===f.id)+1; // 0 means unranked.
 
   /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
-  function shiftReputation(a,b,winner){
-    const score=winner===null?.5:winner===0?1:0,change=1.1*(score-expected(a.reputation,b.reputation,50));
+  // fighters are the two who met: beating somebody much weaker impresses nobody.
+  const REPUTATION={match:.8,fighters:.6};
+  function shiftReputation(a,b,winner,fighters){
+    const byName=expected(a.reputation,b.reputation,50),byRank=fighters?expected(fighters[0].rating,fighters[1].rating,400):byName;
+    const score=winner===null?.5:winner===0?1:0,change=REPUTATION.match*(score-(byRank*REPUTATION.fighters+byName*(1-REPUTATION.fighters)));
     a.reputation=clamp(a.reputation+change,0,100);b.reputation=clamp(b.reputation-change,0,100);
   }
   const schoolRank=(s,home)=>[s.school,...Object.values(s.schools)].filter(h=>h.reputation>home.reputation).length+1;
