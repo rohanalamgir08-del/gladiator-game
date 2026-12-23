@@ -88,9 +88,11 @@
     return list[list.length-1][0];
   }
   // One week of natural change. The gifted grow faster, and growth slows as a fighter nears potential. Returns {attribute: change}.
-  function grow(f,rng){
+  // held: gains nothing this week, but still ages.
+  function grow(f,rng,held){
     const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),build=E.buildOf(f),changes={};
     const speed=rate>0?rate*clamp(room(f)/attributes/10,.25,2.2):rate;
+    if(held&&rate>0)return changes;
     for(let n=Math.floor(Math.abs(speed)*attributes/YEAR_WEEKS+rng());n>0;n--){
       if(rate>0){
         const open=Object.fromEntries(Object.keys(f.attrs).filter(k=>f.attrs[k]<99).map(k=>[k,build?.up.includes(k)?1.4:build?.down.includes(k)?.7:1]));

@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),M=require('../economy'),W=require('../world'),B=require('../titles'),Ring=require('../circuits'),C=require('../career'),TV=require('../title-view'),MV=require('../map-view');
 // Any seed whose Murmillo champion and challengers are free for the first weeks will do.
-const WORLD=C.fresh(6),fresh=()=>structuredClone(WORLD);
+const WORLD=C.fresh(8),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const play=(s,b,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;return C.complete(s,b.id,m);};
 const clear=s=>{for(const b of C.due(s))C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),()=>.4)));};
