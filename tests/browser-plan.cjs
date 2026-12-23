@@ -5,6 +5,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // The same match every run, one that lasts all three rounds.
+ await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
  const shot=name=>process.env.SHOTS?page.screenshot({path:path.join(process.env.SHOTS,name+'.png')}):null;
  const fits=async where=>{for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+where);}await page.setViewportSize({width:390,height:844});};
  await page.clock.install();
@@ -18,6 +20,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').innerText(),/Regroup 47%/);
  await fits('in the plan');await tired.scrollIntoViewIfNeeded();await shot('advanced');
  await page.locator('[data-go]').click();assert(await page.locator('#corner').isHidden());
+ // The feed can hide quiet lines, and playback choices last.
+ await page.clock.runFor(9000);const quiet=page.locator('#feed .say.plain').first();assert(await quiet.isVisible());await fits('in the live feed');await shot('feed');
+ await page.locator('[data-feed-mode=highlights]').click();assert(await quiet.isHidden());await page.locator('[data-feed-mode=play]').click();await page.locator('#speed').click();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-match-view')),'{"speed":2,"feed":"play"}');
  // Play up to the first break. Pausing on the way must not skip or repeat it.
  let breaks=0,rounds=0;
  for(let i=0;i<200&&await page.locator('#result').isHidden();i++){
@@ -30,7 +36,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    }else if(i%9===4&&await page.locator('#pause').isEnabled()){await page.locator('#pause').click();await page.clock.runFor(5000);assert(await page.locator('#corner').isHidden());await page.locator('#pause').click();}
  }
  await page.locator('#result').waitFor({state:'visible'});rounds=await page.locator('.rounds thead th').count()-2;
- assert.equal(breaks,rounds-1);
+ assert.equal(breaks,2);assert.equal(rounds,3);
+ assert(await page.locator('.moments li').count()>0);
  const report=await page.locator('#result').innerText();assert(report.includes('Your plan: Pressing with your own orders in round'));assert(report.includes('kept to the plan in'));
  await fits('in the report');await page.locator('#result').evaluate(e=>e.scrollIntoView());await shot('report');
  await page.locator('#back').click();

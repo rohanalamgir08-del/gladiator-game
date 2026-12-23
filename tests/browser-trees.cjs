@@ -46,10 +46,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-view=calendarView]').click();const id=await page.locator('[data-book]').first().getAttribute('data-book');
  await page.locator('#choose-'+id).selectOption('tavia');await page.locator('[data-book="'+id+'"]').click();
  await page.locator('[data-play="'+id+'"]').click();await page.locator('[data-go]').click();await page.locator('#speed').click();
- await page.waitForFunction(()=>document.querySelectorAll('#feed .event').length>=7,null,{timeout:20000});
+ await page.waitForFunction(()=>document.querySelectorAll('#feed .say').length>=12,null,{timeout:20000});
  await page.locator('#pause').click();await shot('live');
  await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});
- assert.equal(await page.locator('#feed .say.end').count(),1);
+ assert.equal(await page.locator('#feed :is(.say.end,.say.finish)').count(),1);
  assert(await page.evaluate(()=>{const f=document.getElementById('feed');return f.scrollWidth<=f.clientWidth+1;}));
  await shot('end');assert.deepEqual(errors,[]);
  console.log('Browser training passed: old save, both techniques, goal, train all, auto-train, reload, layouts, live commentary.');

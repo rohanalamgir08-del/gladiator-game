@@ -4,6 +4,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // The same matches every run, so the result and the XP it brings are known.
+ await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
  const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
  await page.goto(url);
  assert.equal(await page.locator('#roster .fighter-card').count(),8);

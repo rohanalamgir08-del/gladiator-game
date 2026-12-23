@@ -5,7 +5,7 @@ const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingVie
 let save,canSave=true,storageWarning='',selected,releasing=false,warnedWeek=null,view='rosterView';
 let worldView=V.start(),marketView=S.start();
 let training=T.start();
-let match=null,narrator=null,bookingId=null,timer=null,paused=false,speed=1,inCorner=false,restedRound=0;
+let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
 try{save=C.load(localStorage);}catch{save=C.fresh();canSave=false;storageWarning='Existing storage could not be read. This session will not overwrite it.';}
 selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -165,38 +165,81 @@ function renderTraining(){
   on('[data-train-all]',()=>act(()=>C.trainAll(save),'[data-train-all]'));
   box.querySelectorAll('[data-auto]').forEach(x=>x.onchange=()=>act(()=>C.setAuto(save,training.fighter,x.checked),'[data-auto]'));
 }
+const METERS=['condition','stamina','momentum'];
+// shown is what the viewer has seen so far; it catches up with the match card by card.
 function renderMeters(){
-  const left=E.RULES.roundSeconds-E.elapsed(match);
-  $('turnCount').textContent=match.done?'FINISHED':'ROUND '+match.round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':'BREAK');
-  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter)+['condition','stamina','momentum'].map(k=>'<div class="meter-label"><span>'+k[0].toUpperCase()+k.slice(1)+'</span><strong>'+Math.round(s[k])+' / 100</strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuenow="'+Math.round(s[k])+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+s[k]+'%"></i></div>').join('')+'</div>').join('');
+  shown=match.sides.map(s=>Object.fromEntries(METERS.map(k=>[k,s[k]])));
+  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter)+METERS.map(k=>'<div class="meter-label"><span>'+k[0].toUpperCase()+k.slice(1)+'</span><strong data-value="'+k+'"></strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuemin="0" aria-valuemax="100"><i></i></div>').join('')+'</div>').join('');
+  updateMeters();
 }
-function appendEvent(e){
-  const div=document.createElement('div');div.className='event';const heading=document.createElement('b');heading.textContent='ROUND '+e.round+' · '+E.clock(e.left)+' LEFT';div.append(heading);
-  const lines=narrator.narrate(e);
-  // The break sits between two exchanges, outside either one.
-  for(const l of lines)if(l.tone!=='bell')div.append(feedLine(l));
-  if(e.gains)$('feed').append(feedLine(lines[0]));
-  $('feed').append(div);
-  if(e.bell&&!match.done)$('feed').append(feedLine(lines[lines.length-1]));
-  $('feed').scrollTop=$('feed').scrollHeight;return lines.length;
+// Changes numbers in place, so the bars can move.
+function updateMeters(){
+  $('fighters').querySelectorAll('.combatant').forEach((box,i)=>METERS.forEach(k=>{
+    const v=Math.round(shown[i][k]),bar=box.querySelector('.meter.'+k);
+    box.querySelector('[data-value='+k+']').textContent=v+' / 100';bar.setAttribute('aria-valuenow',v);bar.firstElementChild.style.width=v+'%';
+  }));
 }
-function feedLine({text,detail,tone}){
-  const p=document.createElement('p');p.className='say '+tone;p.textContent=text;
+function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':'BREAK');}
+
+/* ---- Live playback ----
+   One exchange becomes a few cards, shown one at a time. How long each stays depends on how much it matters. */
+const HOLD={plain:330,edge:500,story:650,score:650,hurt:1200,down:1900,bell:1100,end:1500,finish:1800};
+const FEEDS={highlights:['Highlights',['hurt','down','bell','end','finish']],play:['Play by play',['score','hurt','down','edge','story','bell','end','finish']],all:['All actions',Object.keys(HOLD)]};
+const SPEEDS=[1,2,4],VIEW_KEY='bronze-banner-match-view';
+// Playback choices belong to the viewer, not to a career.
+function loadViewing(){
+  try{const v=JSON.parse(localStorage.getItem(VIEW_KEY));if(SPEEDS.includes(v?.speed)&&Object.hasOwn(FEEDS,v?.feed||''))return {speed:v.speed,feed:v.feed};}catch{}
+  return {speed:1,feed:'all'};
+}
+function setViewing(change){
+  Object.assign(viewing,change);try{localStorage.setItem(VIEW_KEY,JSON.stringify(viewing));}catch{}
+  showViewing();
+}
+function showViewing(){
+  $('speed').textContent='Speed: '+viewing.speed+'×';$('feed').dataset.feed=viewing.feed;
+  $('feedSwitch').innerHTML=Object.entries(FEEDS).map(([k,[name]])=>'<button data-feed-mode="'+k+'" aria-pressed="'+(k===viewing.feed)+'">'+name+'</button>').join('');
+  $('feedSwitch').querySelectorAll('[data-feed-mode]').forEach(b=>b.onclick=()=>{setViewing({feed:b.dataset.feedMode});$('feedSwitch').querySelector('[aria-pressed=true]').focus();$('feed').scrollTop=$('feed').scrollHeight;});
+}
+const viewing=loadViewing();
+const visible=line=>FEEDS[viewing.feed][1].includes(line.tone);
+function feedLine({text,detail,tone},stamp=''){
+  const p=document.createElement('p');p.className='say '+tone;
+  if(stamp){const time=document.createElement('span');time.className='stamp';time.textContent=stamp;p.append(time,' ');}
+  p.append(text);
   if(detail){const small=document.createElement('small');small.textContent=detail;p.append(' ',small);}
   return p;
 }
+// Runs the next exchange and lines up its cards.
+function nextExchange(){
+  const e=E.step(match),stamp='R'+e.round+' '+E.clock(e.left);
+  const lines=narrator.narrate(e);
+  queue=lines.map((line,i)=>({line,stamp:line.tone==='bell'?'':stamp,left:e.left,round:e.round,meters:i===lines.length-1?e.meters:null}));
+}
+function showCard({line,stamp,left,round,meters},quiet){
+  $('feed').append(feedLine(line,stamp));
+  if(quiet)return;
+  showClock(left,round);
+  if(line.loss){
+    shown[line.loss.fighter].condition=Math.max(0,shown[line.loss.fighter].condition-line.loss.amount);
+    if(['hurt','down'].includes(line.tone)){
+      const box=$('fighters').children[line.loss.fighter];box.classList.remove('struck');void box.offsetWidth;box.classList.add('struck');
+    }
+  }
+  if(meters)shown=meters.map(m=>({...m}));
+  updateMeters();$('feed').scrollTop=$('feed').scrollHeight;
+}
 function tick(){
-  if(!match||match.done||paused||inCorner)return;
-  const lines=appendEvent(E.step(match));renderMeters();
-  if(match.done)finishMatch();else schedule(lines);
+  if(!match||paused||inCorner)return;
+  if(!queue.length){
+    if(match.done)return finishMatch();
+    if(match.rounds.length===match.round&&restedRound<match.round)return cornerBreak();
+    nextExchange();
+  }
+  const card=queue.shift();showCard(card);
+  // Cards the viewer has switched off take almost no time.
+  hold=visible(card.line)?HOLD[card.line.tone]:60;schedule();
 }
-// Busier exchanges stay up a little longer.
-function schedule(lines=2){
-  clearTimeout(timer);if(paused||match.done||inCorner)return;
-  // Paused or changed speed right on the horn: the corner still comes next.
-  if(match.rounds.length===match.round&&restedRound<match.round)timer=setTimeout(cornerBreak,1800/speed);
-  else timer=setTimeout(tick,(2200+Math.max(0,lines-2)*700)/speed);
-}
+function schedule(){clearTimeout(timer);if(!paused&&!inCorner)timer=setTimeout(tick,hold/viewing.speed);}
 function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hidden=false;$('pause').disabled=$('speed').disabled=false;}
 function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
@@ -226,20 +269,30 @@ function startMatch(id,instant){
   if(match&&!match.done)return;
   try{match=E.createMatch(...C.matchup(save,id));}catch(err){notice(err.message);return;}
   E.setPlan(match,0,match.sides[0].fighter.battlePlan);
-  bookingId=id;restedRound=0;clearTimeout(timer);paused=false;speed=1;
+  bookingId=id;restedRound=0;clearTimeout(timer);paused=false;queue=[];hold=600;
   $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
-  $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';$('speed').textContent='Speed: 1×';
+  $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match);$('feed').replaceChildren(feedLine(narrator.intro()));renderMeters();
+  narrator=Commentary.create(match);$('feed').replaceChildren(feedLine(narrator.intro()));renderMeters();showClock(E.RULES.roundSeconds);
   window.scrollTo(0,0);
   if(instant)skip();else beforeMatch();
 }
-function skip(){if(!match||match.done)return;clearTimeout(timer);closeCorner();while(!match.done)appendEvent(E.step(match));renderMeters();finishMatch();}
+function skip(){
+  if(!match||match.done&&!queue.length)return;
+  clearTimeout(timer);closeCorner();
+  do{while(queue.length)showCard(queue.shift(),true);if(!match.done)nextExchange();}while(queue.length);
+  finishMatch();
+}
+// The strikes that mattered most, as they were recorded.
+function keyMoments(){
+  const list=E.moments(match),name=i=>esc(match.sides[i].fighter.name);
+  return list.length?'<h2>Key moments</h2><ul class="moments">'+list.map(m=>'<li><span class="stamp">R'+m.round+' '+E.clock(m.left)+'</span> '+name(m.fighter)+(m.down?' floors ':' hurts ')+name(1-m.fighter)+' <small>'+E.technique(match.sides[m.fighter].fighter,m.technique).name+' · −'+m.amount+' condition</small></li>').join('')+'</ul>':'';
+}
 // Each judge's card, then what they had to go on. A round that was cut short has no score.
 function roundTable(){
   const rounds=match.rounds,totals=E.totals(match),scored=rounds.some(r=>r.cards),cell=pair=>pair.join('–');
   const row=(label,cells,last)=>'<tr><th scope="row">'+label+'</th>'+cells.map(c=>'<td>'+c+'</td>').join('')+'<td>'+last+'</td></tr>';
-  const facts=[['Clean scores','landed'],['Pressure','pressure'],['Knockdowns','knockdowns']];
+  const facts=[['Clean scores','landed'],['Significant strikes','significant'],['Pressure','pressure'],['Knockdowns','knockdowns']];
   return '<h2>Round by round</h2><p class="muted">'+match.sides.map(s=>esc(s.fighter.name)).join(' – ')+'</p><table class="result-table rounds"><thead><tr><th scope="col">Judge</th>'+rounds.map(r=>'<th scope="col">R'+r.round+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+
     (scored?E.JUDGES.map((j,i)=>row(j.name,rounds.map(r=>r.cards?cell(r.cards[i]):'·'),'<strong>'+cell(totals[i])+'</strong>')).join(''):'')+
     facts.map(([label,k])=>row(label,rounds.map(r=>cell(r.stats.map(x=>x[k]))),cell(match.sides.map(s=>s.stats[k])))).join('')+'</tbody></table>'+
@@ -248,10 +301,11 @@ function roundTable(){
 }
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
+  renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
   const {outcome,earned,income,trained}=C.complete(save,bookingId,match);persist();
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
-  const rows=[['Clean scores','landed'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
+  const rows=[['Clean scores','landed'],['Significant strikes','significant'],['Attempts','attempts'],['Blocks','blocks'],['Recovery actions','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
+  $('result').innerHTML='<p class="eyebrow">FINAL RESULT · '+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2><p class="'+outcome+'">Your fighter: '+outcome.toUpperCase()+' · +'+earned+' XP · +'+S.coin(income.prize)+' prize · +'+S.coin(income.crowd)+' from the crowd'+(trained?' · '+esc(trained):'')+'</p><p>Next available: '+esc(a.fighter.name)+' · Week '+C.readyWeek(save,a.fighter.id)+'; '+esc(b.fighter.name)+' · Week '+C.readyWeek(save,b.fighter.id)+'.</p>'+keyMoments()+roundTable()+'<h2>Whole match</h2><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h2>What stood out</h2><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button id="back" class="primary">Return to calendar</button>';
   $('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='trainingView')openTraining(null);else show(b.dataset.view);});
@@ -262,7 +316,7 @@ $('advance').onclick=()=>action(()=>{
   if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Advance week again.';}
   C.advance(save);view='calendarView';return save.news.filter(n=>n.own&&n.week===save.week).map(n=>n.text).reverse().join(' ');});
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
-$('speed').onclick=()=>{speed=speed===1?4:1;$('speed').textContent='Speed: '+speed+'×';if(!paused)schedule();};
+$('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
 renderHall();persist();
 if(save.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
