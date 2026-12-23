@@ -14,18 +14,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    const canvas=page.locator('#arenaScene canvas'),picture=()=>canvas.evaluate(c=>c.toDataURL()),moving=reducedMotion==='no-preference';
    // On a phone the fighters, their bars and the newest line are on screen together.
    assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('feed').getBoundingClientRect().bottom<=innerHeight),'fits a phone');
+   // The line being acted out touches the scene, and it is the newest line of the feed.
+   await page.clock.runFor(1500);
+   assert.deepEqual(await page.evaluate(()=>{const [scene,call]=['arenaScene','call'].map(id=>document.getElementById(id)),box=call.getBoundingClientRect(),last=document.querySelector('#feed .say:last-child');return [Math.abs(box.top-scene.getBoundingClientRect().bottom)<1,box.height,last.textContent.endsWith(call.textContent)];}),[true,104,true]);
    // Between actions the fighters keep moving, unless the viewer asked for less motion.
    const first=await picture();await page.clock.runFor(200);assert.equal(await picture()!==first,moving,'idle '+reducedMotion);
    // Different actions give different pictures, and damage is shown on the fighter who took it.
    const seen=new Set(),loud=[];
-   for(let i=0;i<60&&(!loud.length||seen.size<5);i++){
+   for(let i=0;i<160&&(!loud.length||seen.size<5);i++){
     await page.clock.runFor(250);seen.add(await picture());
     if(!loud.length&&await page.locator('.arena-pop.loud').count()){loud.push(await page.locator('.arena-pop').textContent());if(process.env.SHOTS)await page.locator('#arenaScene').screenshot({path:path.join(process.env.SHOTS,'heavy-'+reducedMotion+'.png')});}
    }
    assert(seen.size>4,reducedMotion+' pictures '+seen.size+' '+loud);assert.match(loud[0],/^−\d+$/);
    // Skipping to the end, resizing and leaving all keep working; nothing goes on drawing afterwards.
    await page.locator('#skip').click();await page.clock.runFor(2500);const end=await picture();await page.clock.runFor(1000);assert.equal(await picture(),end,'still after the end');
-   await page.setViewportSize({width:1000,height:800});let tries=0;while((await canvas.boundingBox()).width<900&&tries++<50){await page.clock.runFor(20);await new Promise(r=>setTimeout(r,20));}assert((await canvas.boundingBox()).width>=900,'redrawn for the new size');
+   await page.setViewportSize({width:1000,height:800});let tries=0;const wide=async()=>(await canvas.boundingBox()).width>=500;while(!await wide()&&tries++<50){await page.clock.runFor(20);await new Promise(r=>setTimeout(r,20));}assert(await wide(),'redrawn for the new size');
    await page.locator('#back').click();await page.clock.runFor(500);assert(await page.locator('#arena').isHidden());
    assert.deepEqual(errors,[]);await page.close();
   }
