@@ -17,7 +17,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-play="1-0"]').click();assert(await page.locator('#feedPanel').isHidden());
  await page.locator('[data-pace=pressing]').click();await shot('plan');await page.locator('[data-advanced]').click();
  const tired=page.locator('[data-orders=tired]');await tired.locator('[data-mode=custom]').click();
- await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').innerText(),/Regroup 47%/);
+ await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').innerText(),/Regroup 80%/);
+ // Dragging one bar by hand moves the other three, and the total stays at 100.
+ const bars=()=>tired.locator('[data-share]').evaluateAll(list=>list.map(x=>[+x.value,parseInt(x.nextElementSibling.textContent)]));
+ const thumb=tired.locator('[data-share=regroup]');await thumb.scrollIntoViewIfNeeded();
+ const area=await thumb.boundingBox(),y=area.y+area.height/2,before=await bars();
+ await page.mouse.move(area.x+8+(area.width-16)*.8,y);await page.mouse.down();await page.mouse.move(area.x+area.width*.6,y,{steps:4});await page.mouse.move(area.x+area.width*.4,y,{steps:4});await page.mouse.up();
+ const after=await bars();assert(after[3][0]<50,'the dragged bar follows the pointer');
+ for(let i=0;i<3;i++)assert(after[i][0]>before[i][0],'bar '+i+' moves too');
+ for(const list of [before,after]){assert.equal(list.reduce((n,x)=>n+x[0],0),100);for(const [bar,text] of list)assert.equal(bar,text);}
+ await thumb.fill('80');
  await fits('in the plan');await tired.scrollIntoViewIfNeeded();await shot('advanced');
  await page.locator('[data-go]').click();assert(await page.locator('#corner').isHidden());
  // The feed can hide quiet lines, and playback choices last.
