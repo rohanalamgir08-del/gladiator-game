@@ -30,24 +30,24 @@
     defense:[
       T('setguard','Set Guard','A slightly firmer guard, all match long.',{block:.015}),
       T('answering','Answering Guard','May answer straight back after blocking.',{counter:.11}),
-      T('unbroken','Unbroken Guard','Guard stays strong when stamina is low.',{block:.08},{when:'tired'}),
+      T('unbroken','Unbroken Guard','Guard stays strong when stamina is low.',{block:.12},{when:'tired'}),
       D('planted','Planted Feet','Much harder to knock down.',{poise:.016},['answering','unbroken'])
     ],
     conditioning:[
       T('steadybreath','Steady Breath','Recovers a little more when regrouping.',{recovery:3}),
-      T('reserves','Deep Reserves','Attacks cost less stamina when tired.',{thrift:1.8},{when:'tired'}),
-      T('faststart','Fast Start','Hits harder in the first eight exchanges. Attacks more often.',{impact:.7},{when:'opening',style:{attack:1.1}}),
+      T('reserves','Deep Reserves','Attacks cost less stamina and stay more accurate when tired.',{thrift:2.5,accuracy:.08},{when:'tired'}),
+      T('faststart','Fast Start','Hits harder in the first eight exchanges. Attacks more often.',{impact:1.2},{when:'opening',style:{attack:1.1}}),
       D('secondwind','Second Wind','Gets more stamina back in the break between rounds.',{breath:5},['reserves','faststart'])
     ],
     awareness:[
       T('reading','Read the Exchange','Slightly more accurate, all match long.',{accuracy:.012}),
-      T('opening','Find the Opening','Much more accurate against a guarding or resting opponent.',{accuracy:.055},{when:'foeIdle'}),
+      T('opening','Find the Opening','Much more accurate against a guarding or resting opponent.',{accuracy:.07},{when:'foeIdle'}),
       T('changeplan','Change of Plan','More accurate, and hits harder, when behind on condition.',{accuracy:.025,impact:.35},{when:'behind'}),
       D('pattern','Read the Pattern','An opponent who repeats an attack misses more often.',{evade:.04},['opening','changeplan'],{when:'foeRepeats'})
     ],
     control:[
       T('centre','Hold the Centre','Gains extra momentum from each clean score.',{momentum:1.5}),
-      T('closering','Close the Ring','Hits harder when ahead on condition.',{impact:1},{when:'ahead'}),
+      T('closering','Close the Ring','Hits harder when ahead on condition.',{impact:1.5},{when:'ahead'}),
       T('workedge','Work the Edge','Clean scores also drain the opponent’s stamina.',{drain:1.2}),
       D('takedown','Sweep the Legs','Clean scores knock the opponent down more often.',{topple:.012},['closering','workedge'])
     ],
@@ -60,7 +60,7 @@
     shield:[
       T('shieldwall','Shield Wall','A slightly firmer guard, all match long.',{block:.008}),
       T('press','Shield Press','Blocking drains the attacker’s stamina and momentum.',{blockdrain:1}),
-      T('highrim','High Rim','Softens costly attacks that get through.',{soak:.6},{when:'foeHeavy'}),
+      T('highrim','High Rim','Softens costly attacks that get through.',{soak:.8},{when:'foeHeavy'}),
       D('turnshield','Turn the Shield','After a block, the next attack is more accurate and hits harder.',{accuracy:.03,impact:.3},['press','highrim'],{when:'blocked'})
     ],
     polearm:[
@@ -78,13 +78,13 @@
     net:[
       T('casting','Casting Hand','Clean scores drain a little of the opponent’s stamina.',{drain:1}),
       T('tangle','Tangle','A clean score may tangle the opponent for the next exchange.',{snare:.28}),
-      T('haulin','Haul In','More accurate, and hits harder, against a tired opponent.',{accuracy:.05,impact:.9},{when:'foeTired'}),
+      T('haulin','Haul In','More accurate, and hits harder, against a tired opponent.',{accuracy:.06,impact:1.2},{when:'foeTired'}),
       D('drawcord','Draw the Cord','Much more dangerous while the opponent is tangled.',{accuracy:.08,impact:2},['tangle'],{when:'foeTangled'})
     ],
     armor:[
       T('carried','Carried Weight','Attacks cost slightly less stamina.',{thrift:.25}),
-      T('braced','Braced Plates','Softens every attack that gets through.',{soak:.22}),
-      T('moving','Moving Weight','Costly attacks hit harder, and come more often.',{impact:.6},{when:'heavy',style:{demand:1.2}}),
+      T('braced','Braced Plates','Softens every attack that gets through.',{soak:.4}),
+      T('moving','Moving Weight','Costly attacks hit harder, and come more often.',{impact:1.4},{when:'heavy',style:{demand:1.2}}),
       D('bearthrough','Bear Through','Attacks cost the opponent stamina even when blocked.',{batter:1.5},['braced','moving'])
     ]
   };

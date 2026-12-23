@@ -58,15 +58,40 @@
   const ATTRS={power:'Power',speed:'Speed',endurance:'Endurance',resilience:'Resilience',strength:'Strength',dexterity:'Dexterity',iq:'Combat IQ'};
   const DISCIPLINES={footwork:'Footwork',defense:'Defense',conditioning:'Conditioning',awareness:'Combat awareness',control:'Arena control',sword:'Swordsmanship',shield:'Shield handling',polearm:'Polearm mastery',dual:'Dual wielding',net:'Net mastery',armor:'Heavy armor mastery'};
   const UNIVERSAL=['footwork','defense','conditioning','awareness','control'];
+  // lean: the two attributes a class lives on. They cost less to train, and a fighter shaped for them fights better; see FIT.
   // Legacy class IDs remain stable to preserve old techniques and saves.
   const CLASSES={
-    bulwark:{name:'Murmillo',equipment:'Bronze blade · Tower shield · Heavy armor',desc:'Defensive specialist; protection costs stamina.',armor:1,block:.06,burden:2,impact:1,accuracy:0,color:'bronze',skills:['sword','shield','armor']},
-    vanguard:{name:'Retiarius',equipment:'Trident · Net · Light armor',desc:'Mobile, efficient scoring and control; limited protection.',armor:1,block:0,burden:0,impact:0,accuracy:.005,color:'jade',skills:['polearm','net']},
-    thraex:{name:'Thraex',equipment:'Curved blade · Small shield',desc:'Technical versatility and balanced scoring.',armor:0,block:.045,burden:1,impact:1,accuracy:.04,color:'bronze',skills:['sword','shield']},
-    secutor:{name:'Secutor',equipment:'Short blade · Shield · Heavy armor',desc:'Sustained scoring pressure; heavier equipment.',armor:1,block:.065,burden:2,impact:1,accuracy:.015,color:'bronze',skills:['sword','shield','armor']},
-    dimachaerus:{name:'Dimachaerus',equipment:'Paired blades · Light armor',desc:'Offensive tempo; high scoring potential with little protection.',armor:0,block:0,burden:1,impact:3,accuracy:.03,color:'jade',skills:['dual']},
-    hoplomachus:{name:'Hoplomachus',equipment:'Spear · Round shield',desc:'Balanced reach and guard; steady scoring opportunities.',armor:0,block:.07,burden:1,impact:0,accuracy:.05,color:'jade',skills:['polearm','shield']}
+    bulwark:{name:'Murmillo',equipment:'Bronze blade · Tower shield · Heavy armor',desc:'Defensive specialist; protection costs stamina.',armor:1,block:.06,burden:2,impact:1,accuracy:0,color:'bronze',skills:['sword','shield','armor'],lean:['resilience','endurance']},
+    vanguard:{name:'Retiarius',equipment:'Trident · Net · Light armor',desc:'Mobile, efficient scoring and control; limited protection.',armor:1,block:0,burden:0,impact:0,accuracy:.012,color:'jade',skills:['polearm','net'],lean:['speed','iq']},
+    thraex:{name:'Thraex',equipment:'Curved blade · Small shield',desc:'Technical versatility and balanced scoring.',armor:0,block:.045,burden:1,impact:1,accuracy:.04,color:'bronze',skills:['sword','shield'],lean:['dexterity','speed']},
+    secutor:{name:'Secutor',equipment:'Short blade · Shield · Heavy armor',desc:'Sustained scoring pressure; heavier equipment.',armor:1,block:.065,burden:2,impact:1,accuracy:.005,color:'bronze',skills:['sword','shield','armor'],lean:['endurance','speed']},
+    dimachaerus:{name:'Dimachaerus',equipment:'Paired blades · Light armor',desc:'Offensive tempo; high scoring potential with little protection.',armor:0,block:0,burden:1,impact:3.4,accuracy:.04,color:'jade',skills:['dual'],lean:['power','strength']},
+    hoplomachus:{name:'Hoplomachus',equipment:'Spear · Round shield',desc:'Balanced reach and guard; steady scoring opportunities.',armor:0,block:.07,burden:1,impact:0,accuracy:.05,color:'jade',skills:['polearm','shield'],lean:['dexterity','endurance']}
   };
+  /* Class against class: each beats two, struggles with two and is even with one. The favoured fighter
+     is more accurate and the other less, by up to MATCHUP. Skill with the main weapon sharpens the edge
+     and the opponent's combat awareness dulls it. */
+  const MATCHUP=.04;
+  const BEATS={
+    bulwark:{dimachaerus:'The tower shield stops both blades',hoplomachus:'The tower shield walks through the spear'},
+    vanguard:{bulwark:'The net catches slow, heavy fighters',thraex:'The trident outreaches the curved blade'},
+    thraex:{bulwark:'The curved blade hooks around the tower shield',secutor:'The curved blade hooks around the big shield'},
+    secutor:{vanguard:'The smooth helmet gives the net nothing to catch',dimachaerus:'The shield closes in and leaves no room for two blades'},
+    dimachaerus:{vanguard:'Two blades get inside the trident',hoplomachus:'Two blades get inside the spear'},
+    hoplomachus:{thraex:'The spear keeps the short blade away',secutor:'The spear stops the chase'}
+  };
+  // How accuracy changes for f against d: above zero with a good matchup, below with a bad one.
+  function matchup(f,d){
+    const edge=(x,y)=>BEATS[x.loadout][y.loadout]?MATCHUP*clamp(1+(proficiency(x,CLASSES[x.loadout].skills[0])-proficiency(y,'awareness'))/40,.5,1.5):0;
+    return edge(f,d)-edge(d,f);
+  }
+  /* Two fighters of the same overall are not the same fighter. One whose best attributes are those the
+     class lives on is more accurate, by this much for every point they stand above the fighter's own average. */
+  const FIT=.004;
+  function fit(f){
+    const all=Object.values(f.attrs),mean=list=>list.reduce((a,b)=>a+b,0)/list.length;
+    return clamp((mean(CLASSES[f.loadout].lean.map(k=>f.attrs[k]))-mean(all))*FIT,-.06,.06);
+  }
   // How often some classes pick a kind of action, whoever the fighter is.
   const CLASS_STYLE={
     secutor:{demand:1.18,desc:'Keener on heavy attacks (+18%)'},
@@ -86,16 +111,17 @@
     hoplomachus:{sentinel:build('Sentinel',['resilience','iq'],['speed','strength'],.95,.8,1.25,'Holds the middle of the sand and will not be moved from it.'),skirmisher:build('Skirmisher',['speed','iq'],['power','resilience'],1.1,.95,.95,'Touches, leaves, and touches again.'),lancer:build('Lancer',['power','dexterity'],['endurance','resilience'],1.1,1.35,.8,'Puts everything behind the point of the spear.')}
   };
   const buildOf=f=>f.build&&BUILDS[f.loadout][f.build]||null;
+  // when, accuracy and impact: a trait that helps in one situation; see WHEN.
   const TRAITS={
     steady:{name:'Steady',desc:'Less affected by fatigue and lost momentum. Morale moves less.',fatigue:.78,tempo:.95},
-    driven:{name:'Driven',desc:'Favors demanding actions; higher stamina cost. Soon minds waiting for a match.',fatigue:1,tempo:1.7},
-    patient:{name:'Patient',desc:'Regroups and uses defensive actions more often. Waits longer for a match before minding.',fatigue:1,tempo:.75},
-    adaptive:{name:'Adaptive',desc:'Favors options suited to the current exchange.',fatigue:.9,tempo:1},
+    driven:{name:'Driven',desc:'Favors demanding actions; higher stamina cost. Heavy attacks hit harder. Soon minds waiting for a match.',fatigue:1,tempo:1.7,when:'heavy',impact:2.6},
+    patient:{name:'Patient',desc:'Regroups and uses defensive actions more often. More accurate when the opponent swings hard. Waits longer for a match before minding.',fatigue:1,tempo:.75,when:'foeHeavy',accuracy:.11},
+    adaptive:{name:'Adaptive',desc:'Favors options suited to the current exchange. More accurate from the second round.',fatigue:.9,tempo:1,when:'settled',accuracy:.03},
     prodigy:{name:'Prodigy',desc:'Every skill costs 40% less XP.'},
     quick:{name:'Quick Learner',desc:'Every technique costs 30% less XP.'},
     showman:{name:'Showman',desc:'Gains extra popularity from each career match. Enjoys feasts and grudge matches.'},
-    veteran:{name:'Veteran Instinct',desc:'Reduces the accuracy penalty from fatigue.'},
-    impulsive:{name:'Impulsive',desc:'More likely to select demanding actions.'},
+    veteran:{name:'Veteran Instinct',desc:'Reduces the accuracy penalty from fatigue. More accurate in the last round.',when:'lastRound',accuracy:.05},
+    impulsive:{name:'Impulsive',desc:'More likely to select demanding actions. More accurate in the first eight exchanges.',when:'opening',accuracy:.08},
     specialist:{name:'Specialist',desc:'Fights better with the main weapon, and learns it for less XP.'}
   };
   const LEVELS=['Locked','Learned','Practiced','Mastered'];
@@ -171,8 +197,8 @@
   const WHEN={
     opening:c=>c.turn<=8, tired:c=>c.s.stamina<50, fresh:c=>c.s.stamina>=55, foeTired:c=>c.d.stamina<50,
     behind:c=>c.d.condition-c.s.condition>=8, ahead:c=>c.s.condition-c.d.condition>=8,
-    first:c=>c.first, heavy:c=>c.act.cost>=10, foeHeavy:c=>c.foe.cost>=10, foeIdle:c=>c.foe.id==='rest'||c.foe.id==='guard',
-    lastRound:c=>c.round===RULES.rounds, blocked:c=>c.s.blocked, streak:c=>c.d.unanswered>=1, foeTangled:c=>c.foeTangled,
+    first:c=>c.first, heavy:c=>c.act.cost>=10, foeHeavy:c=>c.foe.cost>=10, foeIdle:c=>c.foe.id==='rest'||!!c.foe.defense,
+    settled:c=>c.round>1, lastRound:c=>c.round===RULES.rounds, blocked:c=>c.s.blocked, streak:c=>c.d.unanswered>=1, foeTangled:c=>c.foeTangled,
     foeRepeats:c=>c.d.repeat.id===c.foe.id&&c.d.repeat.n>=2
   };
   // Sum of one effect over known techniques. Situational ones that apply are
@@ -186,6 +212,7 @@
     }
     return sum;
   }
+  const natural=(c,key)=>c.s.fighter.traits.reduce((x,k)=>{const t=TRAITS[k];return x+(t?.[key]&&WHEN[t.when](c)?t[key]:0);},0);
   // Sum of an effect that needs no situation, outside an exchange's contexts.
   const always=(s,key)=>s.known.reduce((x,{t,scale})=>x+(t.effects[key]||0)*scale,0);
   const side=f=>({
@@ -201,7 +228,7 @@
   const discipline=f=>clamp(.7+f.attrs.iq*.003-(has(f,'impulsive')?.15:0),.5,.97);
   const kindOf=act=>act.id==='rest'?'regroup':act.defense?'defend':act.cost>=10?'heavy':'quick';
   const trait=s=>({fatigue:(has(s.fighter,'steady')?.78:1)*(has(s.fighter,'adaptive')?.9:1)*(has(s.fighter,'veteran')?.85:1),tempo:(has(s.fighter,'driven')?1.7:1)*(has(s.fighter,'patient')?.75:1)*(has(s.fighter,'impulsive')?1.35:1)});
-  const costFor=(f,act,thrift=0)=>Math.max(2,Math.round(act.cost-thrift+CLASSES[f.loadout].burden-f.attrs.endurance*.034-proficiency(f,'conditioning')*.010-(f.attrs.strength-60)*CLASSES[f.loadout].burden*.012-(level(f,act)-1)+(has(f,'driven')?1:0)));
+  const costFor=(f,act,thrift=0)=>Math.max(2,Math.round(act.cost-thrift+CLASSES[f.loadout].burden-f.attrs.endurance*.034-(proficiency(f,'conditioning')-72)*.03-proficiency(f,'conditioning')*.010-(f.attrs.strength-60)*CLASSES[f.loadout].burden*.012-(level(f,act)-1)));
   const recover={id:'rest',name:'Regroup'};
   const guard={id:'guard',name:'Guard',defense:.17,cost:0};
   // A signature defence mostly takes the place of the basic guard, not of attacks.
@@ -232,7 +259,7 @@
       return t.weight*(1+.15*(n-1))*(demand?habit.demand||1:1)*(t.defense?habit.defend||1:1)*(.75+proficiency(f,t.skill)/240)*(demand&&s.stamina<45?1-(a.iq/100)*.4:1)*(demand?tr.tempo:1)*(t.defense&&has(f,'patient')?1.8:1)*(has(f,'adaptive')&&demand&&s.momentum<45?1.6:1)*(demand&&s.stamina<35?.35:1)*(t.defense?1:attack)*(demand?demanding:1);
     });
     options.push(guard,recover);
-    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1)*style('guard')*need.guard*(options.some(t=>t.defense&&t!==guard)?GUARD_LEFT:1),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.5:1));
+    weights.push((8+proficiency(f,'defense')*.12+c.block*30)*(has(f,'patient')?1.45:1)*style('guard')*need.guard*(options.some(t=>t.defense&&t!==guard)?GUARD_LEFT:1),Math.max(1,(55-s.stamina)*1.8)*(has(f,'patient')?1.2:1));
     if(s.stamina<8)return recover;
     if(orders){
       const kinds=options.map(kindOf),{shares,pace}=orders;
@@ -371,9 +398,9 @@
       // The same move again and again gets read, sooner by a clever opponent.
       s.repeat=s.repeat.id===act.id?{id:act.id,n:s.repeat.n+1}:{id:act.id,n:1};
       const read=Math.min(.12,Math.max(0,s.repeat.n-2)*.025)*dt.iq/70;
-      const chance=clamp(.55+(at.dexterity-dt.speed)*.0038+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(proficiency(s.fighter,'awareness')-60)*.001+c.accuracy+act.accuracy+s.form+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0)-read,.15,.94);
+      const chance=clamp(.55+(at.dexterity-dt.speed)*.003+(proficiency(s.fighter,act.skill)-proficiency(d.fighter,'footwork'))*.002+(at.iq-60)*.001+(at.iq-dt.iq)*.0012+(proficiency(s.fighter,'awareness')-60)*.001+matchup(s.fighter,d.fighter)+fit(s.fighter)+natural(mine,'accuracy')+c.accuracy+act.accuracy+s.form+(n-1)*.055-fatigue*.25*tr.fatigue+(s.momentum-50)*.002+bonus(mine,'accuracy')-bonus(theirs,'evade')-(snared[i]?.10:0)-read,.15,.94);
       const block=clamp(.09+proficiency(d.fighter,'defense')*.0025+(dt.resilience-60)*.001+(dt.strength-60)*.0007+(proficiency(d.fighter,'shield')-60)*.0006+dc.block+defenseBonus[1-i]-(100-d.stamina)*.002+bonus(theirs,'block')-bonus(mine,'pierce'),.04,.80);
-      const force=bonus(mine,'impact'),soak=bonus(theirs,'soak');
+      const force=bonus(mine,'impact')+natural(mine,'impact'),soak=bonus(theirs,'soak');
       report();s.blocked=false;
       s.stamina=clamp(s.stamina-cost);use.attempts++;s.stats.attempts++;
       const note={fighter:i,technique:act.id,mastery:n,accuracy:Math.round(chance*100),block:Math.round(block*100),staminaCost:cost, outcome:''};
@@ -393,7 +420,7 @@
         if(batter)edge(i,'batter');
         answers(1-i,'counter',bonus(theirs,'counter'));continue;
       }
-      const pressure=Math.max(1,Math.round((act.impact+at.power*.060+c.impact-dc.armor-(proficiency(d.fighter,'armor')-60)*.015-fatigue*2+(at.strength-60)*.018-(dt.resilience-60)*.025+(proficiency(s.fighter,'control')-60)*.018+(n-1)*.75+rng()*4+force-soak)*FORCE));
+      const pressure=Math.max(1,Math.round((act.impact+4.3+(at.power-72)*.08+c.impact-dc.armor-(proficiency(d.fighter,'armor')-60)*.015-fatigue*2+(at.strength-72)*.06+.2-(dt.resilience-60)*.025+(proficiency(s.fighter,'control')-72)*.032+.2+(n-1)*.75+rng()*4+force-soak)*FORCE));
       const had=d.condition,actual=apply(i,pressure),significant=actual>=SIGNIFICANT.amount||actual>=had*SIGNIFICANT.share;
       if(significant)s.stats.significant++;
       s.stats.landed++;use.success++;note.outcome='score';s.unanswered=0;d.unanswered++;
@@ -469,5 +496,5 @@
   const ending=h=>!h.method||!isEarly(h.method)?h.reason:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {FORM,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,STARS,starRating,createMatch,step,run,factors};
+  return {FORM,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,JUDGES,METHODS,isEarly,totals,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,DISCIPLINE_TREES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,knownTechniques,ROSTER,OPPONENTS,overall,STARS,starRating,createMatch,step,run,factors};
 });

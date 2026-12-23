@@ -33,7 +33,7 @@
     const list=[],add=(label,percent)=>list.push({label,percent}),cls=E.CLASSES[f.loadout].name,trait=t=>E.TRAITS[t].name;
     const traits=(f.traits||[]).filter(t=>Object.hasOwn(E.TRAITS,t));
     if(kind==='attribute'){
-      if(W.CLASS_LEAN[f.loadout].includes(key))add(cls,PERCENT.classAttribute);
+      if(E.CLASSES[f.loadout].lean.includes(key))add(cls,PERCENT.classAttribute);
       for(const t of traits)if(TRAIT_NATURE[t]?.[1]===key)add(trait(t),PERCENT.traitAttribute);
       if(talent(f).attribute===key)add('Natural talent',PERCENT.talent);
       return list;
