@@ -13,7 +13,7 @@ test('each class tree displays every existing technique, correct skill and actua
   }
 });
 test('displayed technique availability follows career training, including unlock and affordability',()=>{
-  const s=C.fresh(),id='cassian';s.training[id]=20;
+  const s=C.fresh(),id='cassian';s.fighters[id].points=20;
   let a=C.fighter(s,id),b=T.branches(a);
   assert.equal(E.level(a,b.advanced),0);
   assert(E.nextTechnique(a,b.advanced).allowed);
