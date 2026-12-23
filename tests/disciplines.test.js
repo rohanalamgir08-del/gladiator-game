@@ -5,10 +5,11 @@ const base=c=>E.ROSTER.find(f=>f.loadout===c);
 // An even fighter with no foundations known unless a technique is passed in.
 const even=(c,id,techniques={},value=64)=>({...base(c),id,name:id,attrs,traits:[],skills:Object.fromEntries(E.treesFor(base(c)).map(k=>[k,value])),techniques:{...Object.fromEntries(E.TECHNIQUES[c].map((t,i)=>[t.id,[2,2,1][i]])),...techniques}});
 const all=Object.values(E.DISCIPLINE_TREES).flat();
-test('every discipline has a free foundation and two techniques, with unique ids',()=>{
+test('every discipline has a free foundation, two techniques and a deeper one, with unique ids',()=>{
   assert.deepEqual(Object.keys(E.DISCIPLINE_TREES).sort(),Object.keys(E.DISCIPLINES).sort());
   const ids=[...all,...Object.values(E.TECHNIQUES).flat()].map(t=>t.id);assert.equal(new Set(ids).size,ids.length);
-  for(const [root,left,right] of Object.values(E.DISCIPLINE_TREES)){assert(root.foundation);assert(left.path&&right.path);assert.equal(left.excludes,right.id);assert.equal(right.excludes,left.id);}
+  for(const [root,left,right,deep,...more] of Object.values(E.DISCIPLINE_TREES)){assert(root.foundation);assert(left.path&&right.path);assert.equal(left.excludes,right.id);assert.equal(right.excludes,left.id);
+    assert(deep.deep&&deep.path&&!deep.excludes&&!more.length);assert(deep.after.length&&deep.after.every(id=>[left.id,right.id].includes(id)));}
 });
 test('foundations grow with the skill and never cost XP; stages from older saves stay',()=>{
   const [root]=E.DISCIPLINE_TREES.sword,at=(sword,techniques={})=>E.level({...even('bulwark','a',techniques),skills:{sword}},root);
@@ -20,10 +21,10 @@ test('every discipline technique comes into play for a class that can learn it',
     const c=Object.keys(E.CLASSES).find(k=>E.treesFor(base(k)).includes(t.skill)),e=Object.keys(t.effects);
     let changed=false,used=0;
     for(let i=1;i<=40;i++){
-      const [a,b]=[{},{[t.id]:3}].map(k=>E.run(E.createMatch(even(c,'a',k),even('bulwark','b'),rng(i))));
+      const [a,b]=[{},{[t.id]:3}].map(k=>({...(t.deep?{[t.after[0]]:3}:{}),...k})).map(k=>E.run(E.createMatch(even(c,'a',k),even('bulwark','b'),rng(i))));
       if(JSON.stringify(a.events)!==JSON.stringify(b.events))changed=true;used+=b.sides[0].stats.triggers[t.id]||0;
     }
-    assert(changed,t.id+' has no effect');if(t.when||e.some(k=>['counter','followup','snare','blockdrain'].includes(k)))assert(used>0,t.id+' is never reported');
+    assert(changed,t.id+' has no effect');if(t.when||e.some(k=>['counter','riposte','followup','snare','blockdrain','missdrain','batter'].includes(k)))assert(used>0,t.id+' is never reported');
   }
 });
 test('pressure still equals lost condition when counters and follow-ups land',()=>{

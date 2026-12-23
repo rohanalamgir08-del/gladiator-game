@@ -4,7 +4,7 @@ const clean=html=>{assert(html.length>40);assert(!/undefined|NaN|null|\[object/.
 const store=()=>{const m={};return {getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v;}};};
 // Moves on a week, leaving out any title or tournament match that is due.
 const next=s=>{while(C.due(s).length)C.cancel(s,C.due(s)[0].id);C.advance(s);};
-const begin=(s,kind)=>C.begin(s,{kind:'take',id:H.openings(s)[kind].h.id});
+const schools=s=>Object.values(s.schools).map(h=>H.school(s,h)),take=(s,x)=>C.begin(s,{kind:'take',id:x.h.id});
 
 test('the past can be watched year by year and gives the same world',()=>{
   const s=C.blank(1,4),years=[...W.past(s)];
@@ -46,15 +46,20 @@ test('history names only what the records show',()=>{
   for(const past of Object.keys(HV.PAGES))clean(V.render(s,{...V.start(),tab:'past',past}));
   const mean=Object.values(s.schools).reduce((a,h)=>a+h.reputation,0)/16;assert(mean>35&&mean<58,'reputation is a place among the schools: '+mean);
 });
-test('the provincial start is never in the capital’s region or at the top, even when nobody is promising',()=>{
-  const s=world();for(const f of all(s))f.potential=E.overall(f);
-  const {underdog}=H.openings(s);assert.equal(underdog.prospects.length,0);assert.notEqual(underdog.h.region,'Aurelia');assert(underdog.rank>8);
+test('the overall of a school follows from its parts and tells schools apart',()=>{
+  const s=world(),of=()=>schools(s).map(x=>H.rating(s,x.h)),before=of();assert.equal(Object.values(H.PARTS).reduce((a,[,n])=>a+n,0).toFixed(6),'1.000000');
+  for(const {overall,parts} of before){assert.deepEqual(Object.keys(parts),Object.keys(H.PARTS));for(const n of [overall,...Object.values(parts)])assert(Number.isInteger(n)&&n>=0&&n<=99);}
+  const all=before.map(x=>x.overall);assert(Math.max(...all)-Math.min(...all)>=8,all.join());
+  const h=schools(s)[0].h,was=H.rating(s,h).overall;for(const f of W.members(s,h.id))for(const k in f.attrs)f.attrs[k]=95;assert(H.rating(s,h).overall>was+5);
+  // What the select screen promises is what the player gets.
+  for(const x of schools(world()).slice(0,8)){const t=world();assert.deepEqual(H.rating(take(t,x),t.school),H.rating(BASE,BASE.schools[x.h.id],Starts.terms(x)),x.h.name);}
+  const own=C.begin(world(),{kind:'own',name:'A',region:'Sareth',town:C.freeTowns(BASE,'Sareth')[0],emblem:'key'});assert.equal(own.school.emblem,'key');assert(H.rating(own,own.school).overall<Math.min(...all));
 });
 test('every way to begin leads to a sound career that saves and moves on',()=>{
-  const open=H.openings(world());assert.equal(new Set(Object.values(open).map(x=>x.h.id)).size,3);assert.notEqual(open.underdog.h.region,'Aurelia');assert(open.powerhouse.rank<=3);
+  const byPurse=schools(BASE).sort((a,b)=>a.h.wealth-b.h.wealth);
   const made={ember:C.begin(world(),{kind:'ember'}),own:C.begin(world(),{kind:'own',name:' House of <b> ',region:'Sareth',town:C.freeTowns(BASE,'Sareth')[0]})};
-  for(const k of ['fallen','powerhouse','underdog'])made[k]=begin(world(),k);
-  for(const h of Object.values(BASE.schools).slice(0,6))made[h.id]=C.begin(world(),{kind:'take',id:h.id});
+  made.poor=take(world(),byPurse[0]);made.rich=take(world(),byPurse.at(-1));
+  for(const h of Object.values(BASE.schools).slice(0,8))made[h.id]=C.begin(world(),{kind:'take',id:h.id});
   for(const [name,s] of Object.entries(made)){
     const {school}=s;assert(C.roster(s).length>=4,name);assert.equal(Object.keys(s.schools).length,['ember','own'].includes(name)?16:15);assert(!s.schools[school.id]);
     assert(C.roster(s).every(f=>f.scouted&&f.contract&&f.morale!==null),name);assert(M.wages(s,school.id)<=M.RULES.wageLimit);assert(M.spare(s)>=200,name+' '+M.spare(s));
@@ -63,7 +68,7 @@ test('every way to begin leads to a sound career that saves and moves on',()=>{
     for(let i=0;i<26;i++)next(s);assert(C.roster(s).length>=4,name);assert.equal(s.years.length,W.RULES.pastYears+1);
   }
   assert.equal(made.own.school.name,'House of <b>');assert(!V.render(made.own,{...V.start(),tab:'schools'}).includes('<b>'));
-  assert(made.powerhouse.school.treasury>made.fallen.school.treasury);
+  assert(made.rich.school.treasury>made.poor.school.treasury);
 });
 test('taking over a school keeps its people, its record and its champions’ titles',()=>{
   const s=world(),h=Object.values(s.schools).find(h=>W.members(s,h.id).some(f=>Object.values(s.titles).some(t=>t.holder===f.id))),before=structuredClone(h),people=W.members(s,h.id).map(f=>f.id).sort();
@@ -80,7 +85,8 @@ test('a new school needs a name of its own and a free town',()=>{
 test('aims are noticed once, and a powerhouse is held to its standard',()=>{
   const s=C.begin(world(),{kind:'own',name:'A',region:'Vardania',town:C.freeTowns(BASE,'Vardania')[0]});
   s.school.reputation=60;C.advance(s);assert(Starts.aim(s).done);assert.equal(s.news.filter(n=>n.text.includes('set out to do')).length,1);C.advance(s);assert.equal(s.news.filter(n=>n.text.includes('set out to do')).length,1);
-  const p=begin(world(),'powerhouse');while(p.week<24)next(p);p.school.reputation=5;const fans=p.school.fans;next(p);
+  const p=world();take(p,schools(p).find(x=>H.kind(x)==='powerhouse'));p.start.twist=null;while(p.week<24)next(p);p.school.reputation=5;const fans=p.school.fans=50; // A known mood, so that its floor of 5 cannot hide the drop.
+  next(p);
   assert.equal(p.start.kept,0);assert(p.school.fans<fans-10);assert(p.news.some(n=>n.text.includes('expected better')));
   const old=C.fresh(1);delete old.start;assert.equal(Starts.aim(old),null);C.advance(old);assert.equal(S.aim(old),'');
 });

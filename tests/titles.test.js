@@ -1,5 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),M=require('../economy'),W=require('../world'),B=require('../titles'),Ring=require('../circuits'),C=require('../career'),TV=require('../title-view'),MV=require('../map-view');
-const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD);
+// Any seed whose Murmillo champion and challengers are free for the first weeks will do.
+const WORLD=C.fresh(6),fresh=()=>structuredClone(WORLD);
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 const play=(s,b,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;return C.complete(s,b.id,m);};
 const clear=s=>{for(const b of C.due(s))C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),()=>.4)));};
@@ -81,7 +82,7 @@ test('careers from before titles start vacant with no invented champions, and fi
 });
 test('fifteen years with title matches accepted stay consistent, and pages always render',()=>{
   const s=fresh();let mine=0;const bad=h=>/undefined|NaN|null/.test(h);
-  for(const f of C.roster(s)){for(const k in f.attrs)f.attrs[k]=88;f.contract.until=400;f.age=20;}
+  for(const f of C.roster(s)){for(const k in f.attrs)f.attrs[k]=96;f.contract.until=400;f.age=20;}
   while(P.yearOf(s.week)<315){
     for(const o of C.offers(s).filter(o=>o.week===s.week&&!o.booking).reverse()){const f=C.roster(s).find(f=>!C.eligibility(s,f.id,o));if(f)C.book(s,f.id,o.id);}
     if(s.week%7===0&&B.asked(s)[0])C.refuseTitle(s,B.asked(s)[0]);

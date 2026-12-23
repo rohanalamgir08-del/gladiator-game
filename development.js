@@ -14,7 +14,7 @@
   // Prices before discounts. One point of a skill or attribute doubles in price every 14 points.
   const RISE=14, POINT={skill:10,attribute:12}; // price at 70
   // Price of Learned, Practiced and Mastered.
-  const STAGES={path:[40,60,90],move:[25,40,60]};
+  const STAGES={path:[40,60,90],deep:[60,90,130],move:[25,40,60]};
 
   /* ---- Natural strengths: percentages added to a price ---- */
   const TRAIT_NATURE={steady:['conditioning','resilience'],driven:['control','power'],patient:['defense','iq'],adaptive:['awareness','dexterity'],showman:['footwork','speed'],veteran:['awareness','iq'],impulsive:['control','strength']};
@@ -33,7 +33,7 @@
     const list=[],add=(label,percent)=>list.push({label,percent}),cls=E.CLASSES[f.loadout].name,trait=t=>E.TRAITS[t].name;
     const traits=(f.traits||[]).filter(t=>Object.hasOwn(E.TRAITS,t));
     if(kind==='attribute'){
-      if(W.CLASS_LEAN[f.loadout].includes(key))add(cls,PERCENT.classAttribute);
+      if(E.CLASSES[f.loadout].lean.includes(key))add(cls,PERCENT.classAttribute);
       for(const t of traits)if(TRAIT_NATURE[t]?.[1]===key)add(trait(t),PERCENT.traitAttribute);
       if(talent(f).attribute===key)add('Natural talent',PERCENT.talent);
       return list;
@@ -59,8 +59,10 @@
       const have=E.proficiency(f,t.skill),base=t.requires&&E.technique(f,t.requires);
       if(t.minSkill)needs.push({kind:'skill',key:t.skill,name:E.DISCIPLINES[t.skill],need:t.minSkill,have,met:have>=t.minSkill});
       if(base)needs.push({kind:'technique',key:base.id,name:base.name,need:1,have:E.level(f,base),met:E.level(f,base)>0});
+      // A deeper technique needs any one from its list. A goal goes by way of the first.
+      if(t.after){const list=t.after.map(id=>E.technique(f,id)),known=list.find(x=>E.level(f,x)>0),x=known||list[0];needs.push({kind:'technique',key:x.id,name:known?x.name:list.map(x=>x.name).join(' or '),need:1,have:known?1:0,met:!!known});}
     }
-    const closed=RULES.exclusivePaths&&level===0&&!!t.path&&E.level(f,E.technique(f,t.excludes))>0;
+    const closed=RULES.exclusivePaths&&level===0&&!!t.excludes&&E.level(f,E.technique(f,t.excludes))>0;
     return {level,closed,needs,open:level<3&&!closed&&needs.every(n=>n.met)};
   }
 
@@ -73,7 +75,7 @@
   function cost(f,kind,key){
     if(kind!=='technique')return price(pointPrice(kind,(kind==='skill'?f.skills:f.attrs)[key]),percent(f,kind,key));
     const t=E.technique(f,key),n=E.level(f,t);
-    return n>=3?null:price(STAGES[t.path?'path':'move'][n],percent(f,kind,key));
+    return n>=3?null:price(STAGES[t.deep?'deep':t.path?'path':'move'][n],percent(f,kind,key));
   }
   // {cost, amount} for a step that can be bought now, or {error}.
   function quote(f,kind,key){
@@ -127,5 +129,5 @@
     return {cost:steps.reduce((a,s)=>a+s.cost,0),steps};
   }
   const goalError=f=>chosenGoal(f)?route(f,f.goal[1],f.goal[2]).error||'':'';
-  return {RULES,boldness,talent,strengths,percent,status,room,skillCap,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
+  return {RULES,TRAIT_NATURE,PERCENT,boldness,talent,strengths,percent,status,room,skillCap,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
 });

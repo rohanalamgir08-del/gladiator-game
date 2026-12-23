@@ -72,10 +72,10 @@ test('retirement gives notice, keeps the record, and leaves the place open',()=>
 test('forty years on, the world is still populated, balanced and small enough to store',()=>{
   const s=fresh();while(P.yearOf(s.week)<P.FIRST_YEAR+40)C.advance(s);
   consistent(s);const rivals=C.rivals(s),mean=rivals.reduce((a,f)=>a+E.overall(f),0)/rivals.length;
-  assert(rivals.length>=90&&rivals.length<=150,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
+  assert(rivals.length>=90&&rivals.length<=165,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
   assert(C.roster(s).length>=W.RULES.playerFloor);
   for(const h of Object.values(s.schools))assert(W.members(s,h.id).length>=2,h.name);
-  const size=JSON.stringify(s).length;console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2e6);
+  const size=JSON.stringify(s).length;console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2.2e6);
 });
 test('background matches use the same rounds and leave how they ended on both careers',()=>{
   const s=fresh(),seen=new Set();

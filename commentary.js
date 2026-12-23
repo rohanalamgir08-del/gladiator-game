@@ -72,10 +72,13 @@
     circling:'{A} circles away from the heavy attacks.',unbroken:'Tired as {A} is, the guard holds firm.',reserves:'{A} finds something in reserve.',faststart:'{A} starts at a furious pace.',
     opening:'{A} pounces the moment {B} settles.',changeplan:'Behind, {A} changes the plan.',closering:'In front, {A} starts closing down the space.',
     highrim:'{A} lifts the shield rim to soften the heavy blows.',press:'{A} leans on the shield and makes {B} carry the weight.',longmeasure:'{A} strikes first and uses every inch of reach.',keepaway:'{A} keeps {B} at full reach.',drivepoint:'{A} steps in first and drives the point home.',
-    haulin:'{B} is slowing, and {A} starts hauling in the net.',moving:'{A} puts the weight of the armor behind it.'
+    haulin:'{B} is slowing, and {A} starts hauling in the net.',moving:'{A} puts the weight of the armor behind it.',
+    lastcut:'Last round, and {A} finds the sharpest cuts of the day.',turnshield:'{A} turns the block straight into an attack.',pattern:'{A} has seen that attack before and is ready for it.',
+    chase:'{B} swings at nothing, and {A} makes the chase a long one.',storm:'{A} is landing at will, and every cut comes harder.',drawcord:'{A} draws the cord tight and strikes at the tangled {B}.',bearthrough:'Even on the shield, the weight of {A} takes its toll.'
   };
   const TRIGGERS={
     answering:['{A} answers straight off the block!','{A} blocks and strikes back at once!'],
+    sidestep:['{A} slips aside and strikes back!','{B} misses, and {A} makes it count!'],
     crossed:['{A} traps the attack and answers with the other blade!','One blade stops it, and {A} replies with the other!'],
     rolling:['{A} rolls straight into a second cut!','And another! {A} lets the blade flow on.'],
     pairedrhythm:['The second blade follows from {A}!','{A} follows up with the other hand!'],

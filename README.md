@@ -3,7 +3,7 @@ An original fictional gladiator school management game. The exhibitions are non-
 
 ## Play
 Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer.
-1. A new career plays thirty years of history while you watch, then asks where your story begins: found your own school, rebuild a struggling one, lead a powerhouse, rise from the provinces, take the School of the Ember, or choose any of the sixteen schools of that world. School, then Money and contracts, can put a career aside and start another.
+1. A new career plays thirty years of history while you watch, then asks you to choose your school: one screen shows the emblem and overall of all sixteen schools of that world, the School of the Ember and a new school of your own. School, then Money and contracts, can put a career aside and start another.
    You start at your school. Tap a building to look inside: upgrade the training yard, infirmary or home arena, find prospects at the scouts’ tower, meet free agents at the main gate, or see your fighters in the barracks. This week lists the next match and what needs you.
    The bar at the bottom has five parts: School, Fighters, Matches, Recruit and World. Select any fighter to open their page, with Profile, Attributes, Weapons and Combat. The arrows step through your roster and Back returns to where you came from.
 2. Matches opens on the map. Tap a region to see its arenas and events for this week and the next three, or choose one fighter to see only what they can enter. Open an event for the opponent, the rewards, who can go and why others cannot, then press Book. Your schedule lists booked matches, and each fighter's climb through the circuits. You can cancel pending bookings.
@@ -27,19 +27,21 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 ## Code
 - engine.js: starting fighters (used only to begin a career or upgrade an old save), loadouts, disciplines, technique mastery, traits, event simulation and report factors.
 - people.js: rules for one fighter, the same for the player and rivals: record format, growth, aging, retirement odds, results.
-- world-data.js: regions, towns, the established schools and their stories, legends, backgrounds, fighter names, class leanings.
+- world-data.js: regions, towns, the established schools and their stories, legends, backgrounds, fighter names.
 - world.js: world generation, the weekly step (rival matches, training, birthdays, newcomers, year end), news.
 - morale.js: what moves the morale of the player's fighters and what it changes.
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
 - titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
 - tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets), the note at the school and wins on profiles.
+- emblem-art.js: the emblem of every school, drawn by code: the outline shows the region, the sign comes from its story. Eight more are there for a school of your own.
 - map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
 - school-view.js: School and Recruit screens, contract panel and star display.
 - world-view.js: World screen and career pages.
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
-- starts.js: what each way to begin hands the player, and the first aim. start-view.js: the start screen.
+- schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
+- starts.js: what each way to begin hands the player, and the first aim. start-view.js: the select screen.
 - shelf.js: careers put aside, in IndexedDB.
 - career.js: beginning a career, versioned saves and upgrades, joining, leaving and retiring, schedule, eligibility, the player's matches and training.
 - techniques.js: discipline trees as data (names, effects, conditions, paths).
@@ -49,6 +51,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - training-view.js: Training screens (roster list, attributes, skill maps).
 - game.js: browser interface and live playback.
 - arena-view.js: moves the two fighters in the arena to act out what the commentary has just said.
+- info-view.js: what each class, build and trait does, and the box that shows it on hover or tap. Class and build lines come from the numbers in engine.js; trait lines are written by hand, so change them with the engine.
 - art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities.
 - home-view.js: the school grounds, its buildings and the This week panel.
 - index.html / style.css: page layout and the Living Ludus look. Colours are variables at the top of style.css.
@@ -56,13 +59,18 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - tests/: deterministic engine and career tests and optional browser smoke.
 
 ## Provisional rules and scope
-Seven attributes (power, speed, endurance, resilience, strength, dexterity, Combat IQ), 0–99 training cap. Overall is the rounded arithmetic mean; the provisional display-only star bands are: below 50 = 1, 50–54 = 1.5, 55–59 = 2, 60–64 = 2.5, 65–69 = 3, 70–74 = 3.5, 75–79 = 4, 80–89 = 4.5, and 90+ = 5. Neither rating is used as a match input. Popularity grows on completed matches (win +3, draw/loss +1, Showman additional +2, capped at 100) and loses a fifth each year; it raises crowd takings and wage demands.
+Seven attributes (power, speed, endurance, resilience, strength, dexterity, Combat IQ), 0–99 training cap. Overall is the rounded arithmetic mean; the display-only star bands (`STARS` in engine.js, one table to change) are: below 60 = 1, 60–64 = 1.5, 65–69 = 2, 70–73 = 2.5, 74–77 = 3, 78–81 = 3.5, 82–85 = 4, 86–89 = 4.5, and 90+ = 5. In two generated worlds about 7% of active fighters had 4 or more and nobody had 5. Neither rating is used as a match input. Popularity grows on completed matches (win +3, draw/loss +1, Showman additional +2, capped at 100) and loses a fifth each year; it raises crowd takings and wage demands.
 
-Skills (called disciplines in code) are numbers. Each class trains its own weapons and three of the five general skills (`FOCUS` in engine.js); the other general skills stay at their natural level and still count in a match. Under each skill hang two techniques, open at 70, plus any class move that uses it. A class has three class moves, the actions it chooses between in a match. Every technique has three stages. Each skill also carries a free foundation that grows at 65, 75 and 85. Techniques change accuracy, guard, stamina, momentum or action choice, some only in certain situations (tired, behind, moving first), and some trigger counters, follow-ups or net tangles. Counters and follow-ups add pressure but do not count as clean scores for the judges. All names and numbers are provisional.
+Skills (called disciplines in code) are numbers. Each class trains its own weapons and three of the five general skills (`FOCUS` in engine.js); the other general skills stay at their natural level and still count in a match. Under each skill hang two techniques, open at 70, and an expert technique, open at 80 once one of the two is learned, plus any class move that uses it. A class has three class moves, the actions it chooses between in a match. Every technique has three stages. Each skill also carries a free foundation that grows at 65, 75 and 85. Techniques change accuracy, guard, stamina, momentum or action choice, some only in certain situations (tired, behind, moving first), and some trigger counters, follow-ups or net tangles. Expert techniques change what happens after a miss, a block, a knockdown or a break, or apply in one clear situation, such as the last round. Counters and follow-ups add pressure but do not count as clean scores for the judges. All names and numbers are provisional.
 
-Prices (development.js) are the same for rivals. A point of a skill costs 10 XP at 70 and an attribute 12, doubling every 14 points. Skill techniques cost 40/60/90 XP and class moves 25/40/60. Natural strengths lower prices, by at most half: a class's best general skill and favored attributes, traits, one natural talent for a skill and one for an attribute per fighter, and a bold or careful nature. Both techniques of a skill can be learned; set `RULES.exclusivePaths` in development.js to true to make them either/or.
+Prices (development.js) are the same for rivals. A point of a skill costs 10 XP at 70 and an attribute 12, doubling every 14 points. Skill techniques cost 40/60/90 XP, expert ones 60/90/130 and class moves 25/40/60. Natural strengths lower prices, by at most half: a class's best general skill and favored attributes, traits, one natural talent for a skill and one for an attribute per fighter, and a bold or careful nature. Both techniques of a skill can be learned; set `RULES.exclusivePaths` in development.js to true to make them either/or.
 
 Disciplines influence the game engine separately from attributes. Specialist adds an effective bonus to the first class discipline. Multiple traits influence simulated choices, stamina, accuracy, development or popularity. Legacy Bulwark and Vanguard are now Murmillo and Retiarius; the stable IDs and technique IDs preserve development. Other classes: Thraex, Secutor, Dimachaerus, Hoplomachus. All six have their own equipment modifiers and techniques.
+What a fighter is made of counts, not only how high the overall is (`BEATS`, `MATCHUP` and `FIT` in engine.js):
+- **Class matchups.** Each class beats two, struggles with two and is even with one: Murmillo beats Dimachaerus and Hoplomachus, Retiarius beats Murmillo and Thraex, Thraex beats Murmillo and Secutor, Secutor beats Retiarius and Dimachaerus, Dimachaerus beats Retiarius and Hoplomachus, Hoplomachus beats Thraex and Secutor. Between equals the favoured one wins about 60%. Skill with the main weapon sharpens the edge, and the opponent's Combat awareness dulls it. The class box explains each one.
+- **Attributes.** Ten points of any attribute are worth about 3 to 5 points of win chance. A fighter whose best attributes are the two the class lives on (`lean` in `CLASSES`) is also more accurate than another of the same overall.
+- **Traits.** Driven, Patient, Adaptive, Veteran Instinct and Impulsive each help in one situation (`when` in `TRAITS`). Prodigy, Quick Learner and Showman only matter outside matches.
+
 Each match starts with fresh meters and lasts up to three rounds of three minutes, ten exchanges each. In the break, stamina partly returns (more with endurance and conditioning) and momentum settles; condition does not return. In the last round, a fighter behind on the cards takes more risks and one in front protects the lead. The engine chooses abstract actions based on mastery, skills, attributes, traits and fatigue; equipment changes scoring/guard/stamina outcomes. Momentum affects initiative and accuracy. Live playback shows one line at a time and holds it longer the more it matters (HOLD in game.js); a full match takes about 40 seconds at 1×, with 2× and 4× available. The feed can show highlights, play by play or all actions. Report condition and applied pressure comparisons are independent.
 
 How a match is won (first guesses, all in RULES, JUDGES and finish() in engine.js):
@@ -77,7 +85,7 @@ Fight plans (engine.js: PACES, SITUATIONS; plan-view.js: the corner panel). Befo
 A clean score is significant when it costs 8 condition or 12% of what was left, or floors the opponent (SIGNIFICANT in engine.js, a first guess). It is outlined in the feed, counted in the report and listed under key moments; it does not change the result by itself.
 
 Tuned by simulation: close matches between the starting fighters go to the judges about three times in four, and between developed rivals about two in five; around 2–4% are draws.
-Recovery is an abstract readiness cooldown, not a persistent injury system: 1–3 weeks based on final condition, stamina and endurance. Each fighter may compete once per week. Both opponents receive records, readiness and popularity changes. Opportunities rotate among the active opponents and are stored in the save; if an opponent leaves the pool, only their own open offers get a replacement. Each week offers one opponent well below one of your fighters, one a little below and one about level. A signature defence steadies stamina and momentum as well as raising guard. No championships yet.
+Recovery is an abstract readiness cooldown, not a persistent injury system: 1–3 weeks based on final condition, stamina and endurance. Each fighter may compete once per week. Both opponents receive records, readiness and popularity changes. Opportunities rotate among the active opponents and are stored in the save; if an opponent leaves the pool, only their own open offers get a replacement. Each week offers one opponent well below one of your fighters, one a little below and one about level. A signature defence steadies stamina and momentum as well as raising guard.
 
 ## The living world
 A new career generates four regions, 16 rival schools and their fighters from one stored seed, then plays 30 years of matches with the same weekly rules used afterwards, so every record in the past was really fought. Everybody in the first generation starts young, so nobody has unexplained results.
@@ -98,7 +106,9 @@ Region names follow the design outline; Vespera and Nerath from earlier versions
 - **History.** Everything after year 270 is taken from results. An age is the school with the most leading years, championships and tournaments in ten years; a legend needs 45 points for wins, titles, defenses, tournaments and streaks. Only the stories in `LEGENDS` and `SCHOOLS`, which are set before the records begin, are written by hand.
 - **Fighters.** Each class has three builds (`BUILDS` in engine.js) that raise and lower attributes and shift how a fighter chooses between attacking, demanding actions and guarding. Nine backgrounds set the starting age, first skills and likely traits. At equal overall, builds won about 38 to 60% of simulated matches. The starting eight have neither.
 - **Legacy fighters.** About one newcomer in thirty is a child, grandchild or younger sibling of a former fighter of the same region who won a title or 40 matches (`legacy` in world.js), at most two for each. They bring a family name, a story and a little early popularity. Potential is drawn as for everybody else.
-- **Ways to begin** (`TERMS` in starts.js). The first budget is a year of wages plus 250 (fallen), 400 (struggling), 700 (underdog), 900 (steady or your own), 1,100 (contender) or 1,500 dn (powerhouse), and treasury, supporters and facilities follow the same order. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
+- **Ways to begin** (`TWISTS` and `terms` in starts.js). What a school hands over follows from what it is. Its purse sets the first budget (a year of wages plus 250, 500, 900, 1,200 or 1,500 dn) and the treasury, its supporters keep their mood, and the facilities come from its trainers and its best days. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
+- **Kinds of start.** Rich and disliked, One brilliant prospect, Loved and broke, A crown it cannot afford, The last of the old guard, A house full of beginners, In the shadow of an enemy, One class above all, and Everything but a name. A school takes the strongest that fits, and each sets its own first aim.
+- **Overall of a school** (`rating` in history.js). On the same scale as a fighter: its five best fighters 42%, reputation 15%, its three most promising fighters of 25 or younger 13%, and trainers, purse and supporters 10% each. It is there to compare schools and decides nothing. The select screen shows it as it will be once you take over.
 - **First aims.** Each start sets one, shown on the school page. Nothing ends if it is missed, but supporters of a powerhouse lose patience after every year outside the three leading schools until it has kept its place for five.
 - **Reputation** is a place among the schools. Beating a much weaker fighter adds little, titles and tournaments are balanced by a yearly correction towards an average of 45, and a tenth of the distance from it fades each year.
 
@@ -106,7 +116,7 @@ Region names follow the design outline; Vespera and Nerath from earlier versions
 All amounts, in denarii (dn), are first guesses, checked in simulated careers of up to 40 years with several kinds of manager.
 
 - **Budget and treasury.** Crowds and patrons fill the school treasury. Each year the school hands you 85% of it as a budget, never less than 1,400 or more than 1,400 + 22 × reputation; the first is 1,900. Prize money goes straight into the budget. You keep half of what is unspent and the rest returns to the treasury. So money still matters late in a career, however rich the school becomes. "Free to spend" leaves out wages due to the end of the year, and signings, renewals and upgrades cannot go past it.
-- **Wages.** One going rate for everybody: it rises steeply with overall and also with popularity and ranking points (about 3 dn a week at 55 overall, 8 at 68, 30 or more at 85). No school, yours or a rival's, may pay more than 120 a week in total.
+- **Wages.** One going rate for everybody: it rises steeply with overall and also with popularity and ranking points (about 3 dn a week at 55 overall, 8 at 68, 30 or more at 85). No school may pay more than 120 a week in total, and poorer rivals pay less: 95, 105 or 115.
 - **Signing fee.** Six weeks' wages for one year (three to renew), × 1.6 for two years and × 2.1 for three, plus a little for a young fighter who looks promising. The wage stays fixed for the whole deal. A school with fewer than six fighters signs beginners without a fee.
 - **Refusals.** From 70 overall fighters want a school with some reputation: 30 at 80 overall, 60 at 90. Hidden traits (Loyal, Ambitious, Restless, Late Bloomer, Hardy) shape renewals, growth and recovery.
 - **Free agents** are fighters whose contracts ended, released fighters and new prospects. Rival schools renew, let go and sign under the same wage limit; their other money is not simulated. Anyone unsigned for a year may retire.
@@ -161,10 +171,20 @@ Four tournaments a year with eight fighters each: Provincial, Grand, Imperial, a
 - The winner gets a purse (60, 120, 250 dn, or 150 dn for the class). Winning the class or Imperial tournament also earns the next match for that title, whatever the fighter's ranking. Wins are kept apart from titles, and matches count towards career records.
 - Rivals follow the same rules, in the simulated past too.
 
+## Schools with character
+schools.js holds the rules, and a school's page under World shows them in words.
+- **Taste** never changes, and follows from the story of the school. There are eight: raises its own, buys proven names, keeps to one class, signs its neighbours, loves a show, gives second chances, wants them strong, wants them clever. It adds 9 to 18 points when a school compares free agents by overall, and decides how often it trains a beginner instead (from 80% down to 10%).
+- **Ambition** is what a rival wants from the coming years: championships, a full chest, the next generation or revenge. It changes who is worth keeping and signing. After four years without success a new head arrives with another ambition, and a full chest is spent.
+- **Purse** (Poor to Rich) limits wages and moves slowly with ranking, supporters and thrift. **Public** is the mood of the supporters, from Hated to Loved. Both are separate from reputation, so a leading school can be poor or disliked.
+- **Grudges between schools** have four steps. They come from before the records, from a championship lost, or from a good fighter signed away within 16 weeks of leaving a school that wanted to keep them. Schools with a grudge meet more often. From the third step, matches between them and yours draw crowds one grudge level higher. They cool by a step in about two years.
+- **Your school** keeps its tradition when you take it over: its supporters come to see a certain kind of fighter, and a win by one lifts their mood 1.5 more. If the name is not well liked, wins bring back fewer people.
+
 ## Saving and migration
 The current career is in localStorage. Up to five others can be put aside in IndexedDB (`bronze-banner-shelf`). A career is stored there before another takes its place.
 
 Builds, backgrounds, legacy fighters, school stories and aims were added within version 5. Older careers keep their schools and fighters as they are; the new kinds of fighters arrive with the next newcomers, and there is no first aim. History shows the years they have.
+
+The character of schools was added within version 5 too. In an older career every rival is given one that fits its place, established schools get their own tradition, and nothing the player has changes. The first aim stays as it was.
 
 Version 4 careers upgrade to `bronze-banner-career-v5` and the old save is kept. Fighters, records, bookings and history are unchanged. Everyone gets a contract, ranking points are estimated from known results, and a roster too strong for the wage limit gets cheaper first contracts so nobody is lost.
 
