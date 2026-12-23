@@ -67,12 +67,14 @@ test('bookings too close together are allowed but pointed out, and recovery deci
   C.book(s,'cassian','2-0');const m=E.run(E.createMatch(...C.matchup(s,'1-0')));m.sides[0].condition=m.sides[0].stamina=0;C.complete(s,'1-0',m);
   assert.match(C.eligibility(s,'cassian',at(s,0,2).id==='2-0'?C.offers(s).find(o=>o.id==='2-1'):at(s,0,2)),/recovering/);C.advance(s);assert.equal(s.bookings.find(b=>b.id==='2-0').status,'missed');
 });
+// Rivals of a school still in the Schools Cup may be wanted there, or recovering from it.
+const inCup=(s,id)=>!!s.cup.now&&s.cup.now.rounds.flat().some(t=>[t.a,t.b].includes(s.fighters[id].schoolId));
 test('opponents in the coming weeks are kept fit, and stay the same until their week',()=>{
   const s=fresh();for(const f of C.roster(s))f.contract.until=320;
   for(let i=0;i<30;i++){
     const before=new Map(s.offers.map(o=>[o.id,o.opponentId]));C.advance(s);
     for(const o of s.offers){
-      const was=before.get(o.id);if(was&&!Belt.reserved(s).has(was)&&!Tour.entrants(s).has(was)&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
+      const was=before.get(o.id);if(was&&!Belt.reserved(s).has(was)&&!Tour.entrants(s).has(was)&&!inCup(s,was)&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
       if(o.week===s.week)assert(s.fighters[o.opponentId].readyWeek<=s.week,o.id);
     }
   }

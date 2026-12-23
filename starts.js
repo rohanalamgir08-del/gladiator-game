@@ -8,15 +8,15 @@
   'use strict';
   /* What a school hands over follows from what it is, not from its rank: the money from its purse, the
      supporters as they are, the yard from its trainers, the infirmary from its purse and the arena from its
-     best days. extra is budget for the first year on top of its wages; treasury the school's own wealth,
-     which later budgets come from. One entry for each step of the purse, 1 to 5. */
-  const EXTRA=[250,500,900,1200,1500],TREASURY=[100,350,1000,1800,2800];
+     best days. extra is budget for the first year on top of its wages; the treasury comes from CHESTS in
+     schools.js, and later budgets come from it. One entry for each step of the purse, 1 to 5. */
+  const EXTRA=[250,500,900,1200,1500];
   const NEW={extra:900,treasury:150,fans:36,reputation:12}; // A school the player founds.
   const OWN={beginners:5,ages:[18,23],hands:2,wage:9,promise:78};
   // x is what History.school says about the school, or null for a new one.
   function terms(x,wages=x?x.wages:0){
     const yard=x?{training:Math.ceil(x.h.level/2),medical:x.h.wealth>=4?2:1,arena:(x.peak?.reputation||0)>=70?3:(x.peak?.reputation||0)>=50?2:1}:M.startFacilities();
-    const {extra,treasury,fans,reputation}=x?{extra:EXTRA[x.h.wealth-1],treasury:TREASURY[x.h.wealth-1],fans:Math.round(x.h.fans),reputation:x.h.reputation}:NEW;
+    const {extra,treasury,fans,reputation}=x?{extra:EXTRA[x.h.wealth-1],treasury:S.CHESTS[x.h.wealth-1],fans:Math.round(x.h.fans),reputation:x.h.reputation}:NEW;
     return {budget:Math.round(wages)*P.YEAR_WEEKS+extra,treasury,fans,reputation,facilities:yard};
   }
   const opening=(home,twist)=>twist?'You take charge of '+home.name+': '+twist.toLowerCase()+'.':'You take charge of '+home.name+'.';
@@ -64,7 +64,7 @@
   };
   // The strongest twist of a school: its key, or null. One whose aim is already reached is no job at all.
   function twist(s,x){
-    const then={...s,school:{...x.h,treasury:TREASURY[x.h.wealth-1]},start:{week:s.week,beaten:0}};
+    const then={...s,school:{...x.h,treasury:S.CHESTS[x.h.wealth-1]},start:{week:s.week,beaten:0}};
     const best=Object.entries(TWISTS).filter(([,t])=>!t.aim.done(then)).map(([k,t])=>[k,t.when(s,x)]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])[0];return best?best[0]:null;
   }
   /* ---- The first aim ----

@@ -21,7 +21,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs` and `node tests/browser-tournaments.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` and `node tests/browser-cup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -33,6 +33,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - circuits.js: the four levels, who qualifies, where events are held and what they pay. Change `LEVELS` to retune the climb.
 - titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
 - tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets), the note at the school and wins on profiles.
+- cup.js: the Schools Cup: who gets in, ties, naming teams, how rivals choose, rewards. cup-view.js: its page, the team screen, the note at the school and cups on school pages.
 - emblem-art.js: the emblem of every school, drawn by code: the outline shows the region, the sign comes from its story. Eight more are there for a school of your own.
 - map-view.js: the map page and the schedule. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
@@ -108,7 +109,7 @@ Region names follow the design outline; Vespera and Nerath from earlier versions
 - **Legacy fighters.** About one newcomer in thirty is a child, grandchild or younger sibling of a former fighter of the same region who won a title or 40 matches (`legacy` in world.js), at most two for each. They bring a family name, a story and a little early popularity. Potential is drawn as for everybody else.
 - **Ways to begin** (`TWISTS` and `terms` in starts.js). What a school hands over follows from what it is. Its purse sets the first budget (a year of wages plus 250, 500, 900, 1,200 or 1,500 dn) and the treasury, its supporters keep their mood, and the facilities come from its trainers and its best days. A school of your own has reputation 12, five beginners and up to two experienced free agents. The School of the Ember begins as careers always did.
 - **Kinds of start.** Rich and disliked, One brilliant prospect, Loved and broke, A crown it cannot afford, The last of the old guard, A house full of beginners, In the shadow of an enemy, One class above all, and Everything but a name. A school takes the strongest that fits, and each sets its own first aim.
-- **Stars of a school** (`rating` in history.js). Half a star to five, from eight parts: its five best fighters 27%, its best fighter 17%, honours of the last five years 13%, its two most promising fighters of 25 or younger 12%, fame 12%, trainers 8%, purse 6% and supporters 5%. Each part is measured over the range where schools really are, so most worlds have schools from 2 to 5 stars. A new school starts near one. The stars are there to compare schools and decide nothing. This scale is separate from the stricter one for fighters. The select screen rates a school as it will be once you take over, and names up to three notable fighters with a reason (`notables`).
+- **Stars of a school** (`ratings` in history.js). They show a school's place among the others, so every world has one 5-star school and a ladder down to 1 (`LADDER`). A new school starts at half a star. The place comes from eight parts: its five best fighters 27% (an empty place counts as 50 overall), its best fighter 17%, honours of the last five years 13%, its two most promising fighters of 25 or younger 12%, fame 12%, trainers 8%, purse 6% and supporters 5%. The stars decide nothing. This scale is separate from the one for fighters. The select screen says what kind of career a school offers (Stay on top, Chase the top, Break out of the middle, Rebuild or Start from the bottom), shows every part as a number from 0 to 99, and names up to three notable fighters with a reason (`notables`).
 - **First aims.** Each start sets one, shown on the school page. Nothing ends if it is missed, but supporters of a powerhouse lose patience after every year outside the three leading schools until it has kept its place for five.
 - **Reputation** is a place among the schools. Beating a much weaker fighter adds little, titles and tournaments are balanced by a yearly correction towards an average of 45, and a tenth of the distance from it fades each year.
 
@@ -147,7 +148,6 @@ All numbers are first guesses, checked in simulated careers. They sit at the top
 - Opponents have qualified for the event and come from its region where possible. They are chosen around the overall in the table, moved about a third of the way towards your own fighters at that level. They stay the same until the week comes. Those in the next two weeks do not fight elsewhere, so they are fit.
 - Nobody fights twice in a week. Matches within two weeks of each other can be booked, with a warning, because recovery takes one to three weeks.
 - Simplified for now: rival matches are not shown as events. For XP they count as the highest level both fighters have reached. Booking every event earns far more than about three matches a week does, for which prizes were tuned.
-- Not built yet: the Schools Cup.
 
 ## Championships (provisional)
 Seven titles: one for each class and the open Imperial Grand Championship. The rules are in titles.js, and `RULES` there holds the numbers.
@@ -170,6 +170,17 @@ Four tournaments a year with eight fighters each: Provincial, Grand, Imperial, a
 - A fighter who has not recovered starts a round tired, with 80 condition and 85 stamina. Title matches wait for tournament rounds.
 - The winner gets a purse (60, 120, 250 dn, or 150 dn for the class). Winning the class or Imperial tournament also earns the next match for that title, whatever the fighter's ranking. Wins are kept apart from titles, and matches count towards career records.
 - Rivals follow the same rules, in the simulated past too.
+
+## The Schools Cup (provisional)
+A yearly knockout between schools. The rules are in cup.js (`RULES`, `REWARDS`).
+
+- **Getting in.** The two schools with the highest reputation in each region are named in week 2. Regional finals are in week 5, semifinals in week 18 and the final in week 21, clear of tournament rounds and the grand title. You may give the place up before week 5, and the next school takes it.
+- **A tie** is five matches in order, and the first school with three wins goes through. If the wins are level, the favourite does. Fighters who are not needed stay fresh.
+- **Naming a team.** The favourite, with the higher reputation, names its five in order. The underdog sees them and answers. The team screen starts from your five strongest, and says how each pairing looks (`ODDS`, measured in simulated matches).
+- **Rivals.** A favourite sends its best five in any order. An underdog looks at every order of its best six, with a doubt about each pairing (`DOUBT`). In simulated worlds the favourite won a little over half of the ties.
+- **Who can be picked.** A fighter with another match that week cannot. A tired one can, and starts with 80 condition and 85 stamina. An empty place is a lost match. Rivals likely to be picked take no other match close to a tie.
+- **Rewards.** In all, 80 dn for a regional title, 150 dn for a lost final and 400 dn for the Cup, with 1, 2 and 5 reputation. Matches also pay prize ×1.5 and crowd ×1.6. A lost final starts a grudge.
+- The simulated past has a Cup every year. An older career joins at its next week 2. A tie still open when `advance` is called is fought by the five strongest.
 
 ## Schools with character
 schools.js holds the rules, and a school's page under World shows them in words.

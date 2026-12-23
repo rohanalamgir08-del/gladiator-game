@@ -15,8 +15,8 @@
   function ages(s){
     const all=H.ages(s);
     if(!all.length)return '<p class="muted">An age is named after ten years of records.</p>';
-    return '<p class="muted">The school that stood above the rest in every ten years, by leading years, championships and tournaments.</p>'+[...all].reverse().map(a=>{
-      const deeds=[a.led?'led '+plural(a.led,'year'):'',a.reigns?'crowned '+plural(a.reigns,'champion'):'',a.cups?'won '+plural(a.cups,'tournament'):''].filter(Boolean);
+    return '<p class="muted">The school that stood above the rest in every ten years, by leading years, championships, Schools Cups and tournaments.</p>'+[...all].reverse().map(a=>{
+      const deeds=[a.led?'led '+plural(a.led,'year'):'',a.reigns?'crowned '+plural(a.reigns,'champion'):'',a.schoolsCups?'won '+plural(a.schoolsCups,'Schools Cup'):'',a.cups?'won '+plural(a.cups,'tournament'):''].filter(Boolean);
       const lore=D.SCHOOLS.find(x=>x.id===a.id);
       return '<article class="age"><span class="age-years">'+a.from+'–'+a.to+'</span><div><h3>The age of '+house(s,a.id)+'</h3><p>It '+list(deeds)+'.'+(a.star?' Its brightest name was '+person(s,a.star.id)+', '+B.champion(a.star.key)+(a.star.defenses?' through '+plural(a.star.defenses,'defense'):'')+'.':'')+'</p>'+(lore?'<p class="muted">Home: '+esc(lore.town)+', '+esc(lore.region)+'.</p>':'')+'</div></article>';
     }).join('');
@@ -35,6 +35,7 @@
         'Leading school: '+house(s,y.school[0])+' '+line(y.school),
         'Best season: '+person(s,y.best[0])+' '+line(y.best),
         ...x.crowned.map(r=>'New '+B.champion(r.key)+': '+person(s,r.id)),
+        ...(x.schoolsCup?['Schools Cup: '+house(s,x.schoolsCup.school)]:[]),
         ...(x.cups.length?['Tournaments: '+x.cups.map(c=>person(s,c.id)+' ('+T.name(c.key).replace(' Tournament','')+')').join(', ')]:[]),
         ...x.farewells.slice(0,3).map(k=>'Farewell: '+person(s,k.f.id)+', '+W.total(k.f.record))];
       return '<details class="year"><summary><strong>'+y.year+'</strong><span>'+esc(H.headline(s,y.year,known))+'</span></summary><p>'+rows.join('<br>')+'<br><span class="muted">'+plural(y.debuts,'newcomer')+' · '+plural(y.retired,'retirement')+'</span></p></details>';
@@ -49,10 +50,10 @@
   const stars=n=>'<span class="star-bar" role="img" aria-label="'+n+' out of 5 stars"><i class="now" style="width:'+n*20+'%">★★★★★</i>★★★★★</span>';
   // Emblem, name and stars of a school, and what the stars are made of.
   function crest(s,h,line=''){
-    const r=H.rating(s,h);
-    return '<div class="crest">'+emblem(h,'mid')+'<div><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p>'+stars(r.stars)+'</div></div>'+ratings(r.parts);
+    const r=H.ratings(s)[h.id];
+    return '<div class="crest">'+emblem(h,'mid')+'<div><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p>'+stars(r.stars)+'</div></div>'+ratings(r.numbers);
   }
-  const ratings=parts=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="sr-only">'+Math.round(parts[k]*100)+' of 100</span><span class="meter" aria-hidden="true"><i style="width:'+Math.max(4,parts[k]*100)+'%"></i></span></dd></div>').join('')+'</dl>';
+  const ratings=numbers=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="meter" aria-hidden="true"><i style="width:'+numbers[k]+'%"></i></span>'+numbers[k]+'</dd></div>').join('')+'</dl>';
 
   // What a school is like and wants, in the words of the rules it follows. See schools.js.
   function character(s,h){

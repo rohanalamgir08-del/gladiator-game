@@ -2,9 +2,9 @@
    one is today. Everything is worked out from results in the save, never made up; the stories from
    before the records are in world-data.js. Uses no randomness and no browser. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./schools.js'));
-  else root.History=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.WorldData,root.Schools);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,D,S){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./schools.js'),require('./cup.js'));
+  else root.History=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.WorldData,root.Schools,root.SchoolsCup);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,D,S,Cup){
   'use strict';
   const everyone=s=>Object.values(s.fighters);
   const homes=s=>[s.school,...Object.values(s.schools)];
@@ -26,7 +26,7 @@
   function school(s,h){
     const people=members(s,h).sort((a,b)=>E.overall(b)-E.overall(a)),reigns=B.reigns(s,r=>r.school===h.id),cups=T.wins(s,x=>x.school===h.id);
     const best=(h.years||[]).reduce((a,y)=>!a||y[1]>a[1]?y:a,null),rank=M.schoolRank(s,h),champion=id=>B.KEYS.find(k=>s.titles[k].holder===id);
-    return {h,rank,people,reigns,cups,peak:best?{year:best[0],reputation:best[1]}:null,
+    return {h,rank,people,reigns,cups,schoolsCups:Cup.wins(s,x=>x.school===h.id),peak:best?{year:best[0],reputation:best[1]}:null,
       led:s.years.filter(y=>y.school[0]===h.id).map(y=>y.year),
       champions:people.filter(f=>champion(f.id)),
       veterans:people.filter(f=>f.age>=30&&!champion(f.id)&&B.reigns(s,r=>r.id===f.id).length),
@@ -43,25 +43,33 @@
     if(x.rank>=RULES.low)return 'struggling';
     return x.rank<=RULES.top*2?'contender':'steady';
   }
-  /* The stars of a school, half a star to five. Eight parts from 0 to 1, each with its weight: a great fighter
-     lifts a modest school, and a good roster is not enough without results. Each range is where schools really
-     are, so that the scale is used from end to end. Nothing in the game is decided by it. The player's own school
-     has a yard and a treasury in place of a level and a purse; hands is what a school would hand over (terms in
-     starts.js), to rate it as if it were taken over. */
+  /* The stars of a school say where it stands among the others, so that every world has one leading school and
+     choices all the way down to the bottom. Its place comes from a score of eight parts from 0 to 1, each with
+     its weight: a great fighter lifts a modest school, and a good roster is not enough without results. Nothing
+     in the game is decided by it. */
   const PARTS={fighters:['Fighters',.27],star:['Best fighter',.17],honours:['Honours',.13],future:['Prospects',.12],fame:['Fame',.12],yard:['Trainers',.08],purse:['Purse',.06],fans:['Supporters',.05]};
-  const STARS={middle:.53,at:3,spread:8},HONOUR_YEARS=5; // A sum of middle gives that many stars, and spread is the stars from 0 to 1.
-  const within=(v,low,high)=>P.clamp((v-low)/(high-low),0,1);
-  function rating(s,h,hands=h===s.school?h:null,x=school(s,h)){
-    const mean=list=>list.length?list.reduce((a,b)=>a+b,0)/list.length:0,since=P.yearOf(s.week)-HONOUR_YEARS;
-    const parts={
-      fighters:within(mean(x.people.slice(0,5).map(E.overall)),58,80),
-      star:within(x.people.length?E.overall(x.people[0]):0,66,90),
-      // Champions count most, then years as the leading school, then titles and tournaments won lately.
-      honours:P.clamp((x.champions.length*3+x.led.filter(y=>y>=since).length*2+x.reigns.filter(r=>r.to===null||P.yearOf(r.to)>=since).length+x.cups.filter(c=>c.year>=since).length)/10,0,1),
-      future:within(mean(x.people.filter(f=>f.age<=25).map(f=>f.potential).sort((a,b)=>b-a).slice(0,2)),62,92),
-      fame:within(h.reputation,10,70),yard:(hands?hands.facilities.training:h.level)/5,purse:(hands?P.clamp(1+hands.treasury/700,1,5):h.wealth)/5,fans:within((hands||h).fans,10,85)};
-    const score=Object.entries(PARTS).reduce((a,[k,[,weight]])=>a+parts[k]*weight,0);
-    return {score,parts,stars:P.clamp(Math.round((STARS.at+(score-STARS.middle)*STARS.spread)*2)/2,.5,5)};
+  // Stars for each place. The seventeenth is for a school beside the sixteen, such as one the player founds.
+  const LADDER=[5,4.5,4,4,3.5,3.5,3,3,3,2.5,2.5,2,2,1.5,1.5,1,.5];
+  const HONOUR_YEARS=5,LINEUP=5,GAP=50; // An empty place in the lineup counts as a fighter of GAP overall.
+  const within=(v,low,high)=>P.clamp((v-low)/(high-low),0,1),mean=list=>list.length?list.reduce((a,b)=>a+b,0)/list.length:0;
+  // Trainers and purse from 1 to 5. A school the player runs starts from what it was, and moves with its yard and treasury.
+  const trainers=(s,h)=>h===s.school?P.clamp((h.level||1)+M.level(s,'training')-Math.ceil((h.level||1)/2),1,5):h.level;
+  const wealth=(s,h)=>h===s.school?S.wealthOf(h.treasury):h.wealth;
+  function score(s,h){
+    const x=school(s,h),since=P.yearOf(s.week)-HONOUR_YEARS,fans=Math.round(h.fans),yard=trainers(s,h),purse=wealth(s,h);
+    const lineup=mean(Array.from({length:LINEUP},(_,i)=>x.people[i]?E.overall(x.people[i]):GAP)),best=x.people.length?E.overall(x.people[0]):0,young=mean(x.people.filter(f=>f.age<=25).map(f=>f.potential).sort((a,b)=>b-a).slice(0,2));
+    // Champions count most, then years as the leading school, then Schools Cups, titles and tournaments won lately.
+    const honours=P.clamp((x.champions.length*3+x.led.filter(y=>y>=since).length*2+x.reigns.filter(r=>r.to===null||P.yearOf(r.to)>=since).length+x.cups.filter(c=>c.year>=since).length+x.schoolsCups.filter(c=>c.year>=since).length*2)/10,0,1);
+    const parts={fighters:within(lineup,58,80),star:within(best,66,90),honours,future:within(young,62,92),fame:within(h.reputation,10,70),yard:yard/5,purse:purse/5,fans:within(fans,10,85)};
+    // The same parts as numbers to read, 0 to 99: fighters and prospects on their own scale, the rest on a similar one.
+    const numbers={fighters:lineup,star:best,honours:honours*99,future:young,fame:30+h.reputation*.65,yard:35+yard*12,purse:35+purse*12,fans:30+fans*.65};
+    for(const k in numbers)numbers[k]=P.clamp(Math.round(numbers[k]),0,99);
+    return {score:Object.entries(PARTS).reduce((a,[k,[,weight]])=>a+parts[k]*weight,0),parts,numbers};
+  }
+  // Every school by id: {score, parts, numbers, stars}. Before a career begins, the player has no school yet.
+  function ratings(s){
+    const all=homes(s).filter(h=>h!==s.school||h.facilities).map(h=>[h.id,score(s,h)]).sort((a,b)=>b[1].score-a[1].score);
+    return Object.fromEntries(all.map(([id,r],i)=>[id,{...r,stars:LADDER[Math.min(i,LADDER.length-1)]}]));
   }
   /* Up to three fighters worth knowing before anybody else, and why: champions, the best, the most promising,
      and a former champion. Somebody far above the rest carries the school. */
@@ -79,7 +87,7 @@
     return out;
   }
   // Its situation in one line, for a list of schools: purse, public, place, and what stands out on the roster.
-  const PLACES={powerhouse:'at the top',contender:'close to the top',steady:'in the middle',underdog:'far from the capital',fallen:'long past its best days',struggling:'near the bottom'};
+  const PLACES={powerhouse:'at the top by reputation',contender:'close to the top by reputation',steady:'in the middle',underdog:'far from the capital',fallen:'long past its best days',struggling:'near the bottom'};
   function situation(x){
     const old=x.people.filter(f=>f.age>=30).length,young=x.people.filter(f=>f.age<=22).length,n=x.people.length||1;
     const roster=x.champions.length>1?plural(x.champions.length,'champion')+' on its roster':x.champions.length?'a reigning champion':x.veterans.length?'an aging champion':x.prospects.length>1?'promising young fighters':young>=n*.45?'a young roster':old>=n*.35?'an experienced roster':'no big names';
@@ -93,6 +101,7 @@
     if(x.veterans.length)out.push(x.veterans.slice(0,2).map(f=>f.name+', '+f.age+', was once '+B.champion(B.reigns(s,r=>r.id===f.id)[0].key)).join(', and ')+'.');
     if((k==='fallen'||k==='struggling')&&x.peak&&lost(x)>=5)out.push('Its best days were around year '+x.peak.year+'. It has lost '+Math.round(lost(x))+' reputation since.');
     if(x.led.length)out.push('It was the leading school in '+(x.led.length>3?x.led.length+' of the last '+s.years.length+' years':list(x.led.map(String)))+'.');
+    if(x.schoolsCups.length)out.push('It has won the Schools Cup '+(x.schoolsCups.length===1?'once, in year '+x.schoolsCups[0].year:x.schoolsCups.length+' times, last in year '+x.schoolsCups[0].year)+'.');
     if(x.prospects.length)out.push(names(x.prospects)+(x.prospects.length>1?' are':' is')+' said to have a great future.');
     if(former&&!x.veterans.length)out.push('Its fighters have held '+plural(former+x.champions.length,'championship')+' since records began.');
     if(!out.length)out.push('It has never had a champion. The place on the wall is still empty.');
@@ -110,7 +119,7 @@
   // One finished year: {year, school, best, crowned, cups, farewells}. known is legends(s), to ask for many years at once.
   function year(s,y,known=legends(s)){
     const x=s.years.find(k=>k.year===y);if(!x)return null;
-    return {year:y,school:x.school,best:x.best,crowned:B.reigns(s,r=>P.yearOf(r.from)===y).reverse(),cups:T.wins(s,c=>c.year===y),
+    return {year:y,school:x.school,best:x.best,crowned:B.reigns(s,r=>P.yearOf(r.from)===y).reverse(),cups:T.wins(s,c=>c.year===y),schoolsCup:Cup.wins(s,c=>c.year===y)[0]||null,
       farewells:known.filter(k=>k.f.status==='retired'&&P.yearOf(k.f.moves.at(-1).week)===y)};
   }
   // The line that sums up a year.
@@ -123,7 +132,7 @@
     return home(x.school[0])+' is the leading school, with '+x.school[1]+' wins.';
   }
   /* Ages: the school that towered over each ten years. A leading year counts three, a reign two (four
-     for the grand title) and a tournament one. */
+     for the grand title), a Schools Cup two and a tournament one. */
   function ages(s){
     const out=[],decade=y=>Math.floor(y/10)*10;
     for(const d of [...new Set(s.years.map(y=>decade(y.year)))]){
@@ -132,11 +141,12 @@
       for(const y of span)add(y.school[0],3);
       for(const r of reigns)add(r.school,r.key===B.GRAND?4:2);
       for(const c of cups)add(c.school,1);
+      const ties=Cup.wins(s,c=>decade(c.year)===d);for(const c of ties)add(c.school,2);
       const [id]=Object.entries(points).sort((a,b)=>b[1]-a[1])[0]||[];if(!id)continue;
       const mine=reigns.filter(r=>r.school===id),star=mine.length?mine.reduce((a,b)=>(b.key===B.GRAND)*9+b.defenses>(a.key===B.GRAND)*9+a.defenses?b:a):null;
-      out.push({from:d,to:Math.min(d+9,s.years.at(-1).year),id,led:span.filter(y=>y.school[0]===id).length,reigns:mine.length,cups:cups.filter(c=>c.school===id).length,star});
+      out.push({from:d,to:Math.min(d+9,s.years.at(-1).year),id,led:span.filter(y=>y.school[0]===id).length,reigns:mine.length,cups:cups.filter(c=>c.school===id).length,schoolsCups:ties.filter(c=>c.school===id).length,star});
     }
     return out;
   }
-  return {PARTS,rating,notables,situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
+  return {PARTS,LADDER,ratings,notables,situation,standing,RULES,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });

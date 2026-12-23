@@ -59,6 +59,9 @@
 
   /* ---- Purse and public ---- */
   const PURSES=['Poor','Modest','Comfortable','Wealthy','Rich'],LIMITS=[95,105,115,120,120];
+  // What each purse leaves in the treasury when the player takes over, and the purse, 1 to 5, that a treasury is worth.
+  const CHESTS=[100,350,1000,1800,2800];
+  const wealthOf=n=>{const i=CHESTS.findIndex(x=>x>=n);return i===0?1:i<0?5:i+(n-CHESTS[i-1])/(CHESTS[i]-CHESTS[i-1]);};
   const purse=h=>PURSES[(h.wealth||3)-1];
   // The most a rival pays in weekly wages. The player's limit is that of a rich school.
   const limit=(s,h)=>isOwn(s,h)?M.RULES.wageLimit:LIMITS[(h.wealth||3)-1];
@@ -129,6 +132,7 @@
   const REASONS={
     lore:()=>'It goes back to before the records.',
     title:(x,hurt)=>x.name+' won a championship from '+hurt.name+'.',
+    cup:(x,hurt,other)=>other.name+' beat '+hurt.name+' in the final of the Schools Cup.',
     lured:(x,hurt,other)=>other.name+' signed '+x.name+' away from '+hurt.name+'.'
   };
   // The heat of bad blood that fills seats when these two schools meet, or 0.
@@ -205,5 +209,5 @@
     h.foes??=lore&&find(s,lore.foe)?{[lore.foe]:{heat:RULES.lore,why:['lore',null]}}:{};
     if(!isOwn(s,h)&&!h.ambition)newAmbition(s,h,P.yearOf(s.week),rng);
   }
-  return {RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
+  return {CHESTS,wealthOf,RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
 });
