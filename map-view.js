@@ -1,9 +1,9 @@
 /* Matches: the map of the four regions with its events. fights-view.js has the week by week page.
    Builds HTML and draws the map; game.js wires the buttons. circuits.js has the rules. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./career.js'),require('./school-view.js'),require('./world-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'));
-  else root.MapView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Career,root.SchoolView,root.WorldView,root.TitleView,root.TournamentView,root.CupView,Art,MapArt); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,C,S,V,Belt,Tour,Cup,A,Land){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./career.js'),require('./school-view.js'),require('./world-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./info-view.js'));
+  else root.MapView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Career,root.SchoolView,root.WorldView,root.TitleView,root.TournamentView,root.CupView,root.InfoView,Art,MapArt); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,C,S,V,Belt,Tour,Cup,Info,A,Land){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -42,7 +42,7 @@
   function details(s,view,o){
     const x=Ring.level(o),f=C.fighter(s,o.opponentId),b=o.booking;
     const about='<div class="event-foe">'+face(f)+'<div><button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+esc(V.schoolName(s,f.schoolId))+'<br>'+f.record.win+' won, '+f.record.loss+' lost'+(f.record.draw?', '+f.record.draw+' drawn':'')+(M.isRanked(s,f)?' · #'+M.rank(s,f)+' in the world':' · Unranked')+'</small></div></div>'+(C.feud(s,f.id)?'<p class="heat">'+C.HEAT[C.feud(s,f.id)]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+
-      '<p class="muted">'+x.desc+(host(s,o)?' '+host(s,o)+'.':'')+'</p>'+
+      '<p class="muted">'+x.desc+(host(s,o)?' '+host(s,o)+'.':'')+'</p>'+Info.editor(Ring.editor(o))+
       '<ul class="rewards"><li>Prize <b>'+Ring.prize(o,f)+' dn</b> to win, '+Ring.prize(o,f,'loss')+' dn if you lose</li><li>Crowd takings <b>×'+x.crowd+'</b> of the usual</li>'+(x.fame?'<li>Extra popularity <b>+'+x.fame+'</b> to win</li>':'')+'</ul>';
     if(b)return '<div class="event-body">'+about+booking(s,b)+'</div>';
     const own=[...C.roster(s)].sort((a,b)=>(b.id===view.fighter)-(a.id===view.fighter)||P.grudge(b,f.id)-P.grudge(a,f.id)||E.overall(b)-E.overall(a)),errors=new Map(own.map(a=>[a.id,C.eligibility(s,a.id,o)]));

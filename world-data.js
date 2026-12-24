@@ -10,22 +10,28 @@
      ready     added to a newcomer's starting attributes
      promise   added to a newcomer's potential
      arenas    where its events are held; {town} is a town with a school. See circuits.js
+     editors   who hosts the games at each level and gives the verdict: [name, what they reward], a taste
+               in engine.js. The local one presides in every town of the region
      lean      attributes that run a little higher there
      towns     six with an established school, then towns for the great arenas and for a school of the player's */
   const REGIONS=[
     {id:'Aurelia',desc:'The imperial capital and its prestigious old schools.',standing:1,ready:1,promise:0,lean:['power','iq'],arenas:{local:'{town} Court',provincial:'Laurel Grounds',grand:'Marble Crown',imperial:'Imperial Arena'},
+      editors:{local:['Tullia Lentul','skill'],provincial:['Marcus Drusus','force'],grand:['Livia Castellan','courage'],imperial:['Quintus Severan','skill']},
       towns:list('Aurel Castra Portia Velium Marcella Ostara Lavinia Tiburna Cornelia Falerna'),
       first:list('Cassia Marcus Livia Titus Octavia Lucan Valeria Septim Aelius Junia Corvin Flavia Decimus Silvia Rufus Marcia Varro Tullia Galen Sabina Quintus Claudia Brutus Vesta'),
       last:list('Valerius Corvo Aurel Marcellan Drusus Serrano Gallus Varian Crestus Albin Lucarno Severan Maro Tiberan Vitalis Ferro Castellan Lentul Pontius Regulan Horatian Sabel Vero Calvus')},
     {id:'Sareth',desc:'A southern trading land, proud of its paired blades, nets and unusual arms.',standing:0,ready:0,promise:0,lean:['speed','dexterity'],arenas:{local:'{town} Market Ring',provincial:'Salt Bowl',grand:'Arena of Sails'},
+      editors:{local:['Kasim Saltmar','courage'],provincial:['Neferu Halcyon','skill'],grand:['Rashad Palmyr','force']},
       towns:list('Sarat Quayra Meshar Zahir Olbana Tamrit Nahira Kessab Dumar Safra'),
       first:list('Zaira Amun Nadir Selma Kasim Imani Tariq Neferu Jabari Samira Idris Layth Ashar Yasmen Omari Dalila Rashad Zuri Khepri Farah Menes Halima Sefu Anit'),
       last:list('Quay Saffran Dune Amberly Zahar Meshari Saltmar Oryx Taminder Palmyr Sirocco Halcyon Nazar Coppersmith Jessamy Marid Tamar Khalan Ibex Lotan Basar Sunder Oud Rahal')},
     {id:'Vardania',desc:'A hard frontier province whose raw talents are often overlooked.',standing:-1,ready:-3,promise:3,lean:['strength','endurance'],arenas:{local:'{town} Palisade',provincial:'Timber Ring',grand:'Winter Fort'},
+      editors:{local:['Hilda Ashdown','force'],provincial:['Osric Hearth','courage'],grand:['Ingrid Fell','skill']},
       towns:list('Varhold Brannoc Stonmark Grauven Ulfgard Tarnwick Eisholt Rudnark Falkmoor Hollen'),
       first:list('Brann Hilda Torvald Sigrun Osric Ragna Wulfric Edda Garrik Yrsa Halvar Freya Ansgar Runa Eskil Thyra Bryn Gunnar Astrid Leif Ingrid Oswin Greta Conall'),
       last:list('Stonehand Frost Greywolf Ironwood Harrow Winterborn Thane Ravensmoor Oakshield Hearth Blackwater Hollin Marrow Boarson Cairn Fell Stormcrow Highmoor Ashdown Tarn Longstride Wulfgar Birch Kell')},
     {id:'Thessara',desc:'An eastern land known for patient, technical schools.',standing:0,ready:0,promise:1,lean:['dexterity','iq'],arenas:{local:'{town} Steps',provincial:'Olive Terrace',grand:'Bowl of Echoes'},
+      editors:{local:['Linos Kyrios','skill'],provincial:['Daphne Argyros','courage'],grand:['Damon Kastor','force']},
       towns:list('Thessa Korinna Delphara Myrene Ephyra Nikaia Kalydra Argessa Pylora Leukas'),
       first:list('Lysander Thea Nikos Daphne Andros Phoebe Kleon Xanthe Damon Ariadne Pyrros Kalliope Leandros Ione Theron Melina Stavros Eudora Linos Zoe Hektor Galatea Orestes Myrto'),
       last:list('Kallis Therakis Lyros Argyros Petrakos Myron Xenakis Doukas Kyrios Selinos Alkaios Pallas Melanthos Delios Euandros Phaidros Kastor Lykos Nereus Zephyros Theodorou Aetos Damaris Philon')}
@@ -40,7 +46,7 @@
     school('lion','House of the Lion','Aurelia','Castra',121,'secutor','laurel','Built by a family of grain merchants who wanted the loudest box in the arena and ended up owning the people in it. It has never learned to lose quietly.'),
     school('bronzegate','School of the Bronze Gate','Aurelia','Portia',138,'hoplomachus','dawn','Its gate was cast from the armor of forty defeated rivals. New fighters pass under it once, and are told whose armor it was.'),
     school('barracks','The Old Barracks','Aurelia','Velium',109,'secutor','ironoath','A legion wintered here and never came back for its bunks. Veterans took the place over, and drill is still called at dawn.'),
-    school('dawn','House of the Dawn','Aurelia','Marcella',201,'thraex','bronzegate','Octavia Vitalis sold her jewels to open it after her brother was cheated of a verdict. The house keeps its own record of every judge.'),
+    school('dawn','House of the Dawn','Aurelia','Marcella',201,'thraex','bronzegate','Octavia Vitalis sold her jewels to open it after her brother was cheated of a verdict. The house keeps its own record of every editor.'),
     school('ironoath','School of the Iron Oath','Aurelia','Ostara',174,'bulwark','barracks','Every fighter swears on the same iron ring never to yield while a teammate watches. The ring is worn almost through.'),
     school('blacksail','House of the Black Sail','Sareth','Sarat',133,'vanguard','tide','A captain who lost three ships in one winter staked the fourth on a net fighter, and won. The black sail hangs over the sand.'),
     school('tide','School of the Tide','Sareth','Quayra',151,'vanguard','blacksail','Its yard floods twice a year, so its fighters learn their footwork in water. They say dry sand feels like flying.'),
@@ -67,7 +73,7 @@
     ['Year 96','Aelius Marcellan opens a school in Aurel and frees any fighter who wins ten matches. Within a generation every region has schools of its own.'],
     ['Year 131','The provinces agree on six classes, so that a bet in Sarat means the same as a bet in Varhold.'],
     ['Year 158','The Imperial Arena opens in Aurelia. It takes twenty-two years and most of the white stone of Vardania to build.'],
-    ['Year 204','A judge is caught selling verdicts. Three judges now sit at every match, and have to give their reasons aloud.'],
+    ['Year 204','An editor is caught selling verdicts. Since then, whoever hosts the games has to give the reason aloud before the palm changes hands.'],
     ['Year 243','The Quiet Years: war on the frontier empties the arenas, and a third of the schools close for good.'],
     ['Year 262','The four circuits are drawn up, so that a fighter from any village can climb to the capital by winning.'],
     ['Year 270','The arena clerks begin the Great Register. Every match from here on is written down.']

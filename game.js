@@ -530,7 +530,7 @@ function updateMeters(){
     box.querySelector('[data-value='+k+']').textContent=v+' / 100';bar.setAttribute('aria-valuenow',v);bar.firstElementChild.style.width=v+'%';
   }));
 }
-function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':'BREAK');}
+function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':round<E.RULES.rounds?'BREAK':'TIME');}
 
 /* ---- Live playback ----
    One exchange becomes a few cards, shown one at a time. How long each stays depends on how much it matters.
@@ -617,17 +617,19 @@ function beforeMatch(){
   $('feedPanel').hidden=true;$('fighters').classList.add('waiting'); // The bars are all full, so they wait for the fight.
   const [a,b]=match.sides.map(s=>s.fighter);
   openCorner({title:'Plan the match',go:'Enter the arena',back:fromCup()?'Back to the tie':fromTour()?'Back to the tournament':'Back to matches',onBack:()=>{closeCorner();leaveArena();},then:()=>{$('fighters').classList.remove('waiting');showFight();arenaView.run(true);schedule();},
-    lines:grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,save.bookings.find(x=>x.id===bookingId))))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+Info.role(b)+' · '+record(b.id)+'<br>'+edge(a,b)+'</p><p>'+traits(b)+'</p>'+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
+    lines:grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,save.bookings.find(x=>x.id===bookingId))))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+Info.role(b)+' · '+record(b.id)+'<br>'+edge(a,b)+'</p><p>'+traits(b)+'</p>'+Info.editor(host())+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
 }
 function cornerBreak(){
   if(!match||match.done||paused)return;
   restedRound=match.round;
   const [a,b]=match.sides,line=s=>'<li><strong>'+esc(s.fighter.name)+'</strong>: '+PlanView.shape(s)+'. <span class="muted">Condition '+s.condition+', stamina '+s.stamina+' +'+E.breakGain(s)+' in the break</span></li>';
-  openCorner({title:'Corner break after round '+match.round,go:'Start round '+(match.round+1),then:()=>{showFight();schedule();},lines:'<ul>'+line(a)+line(b)+'</ul><p>'+PlanView.count(match,0)+'</p>'});
+  openCorner({title:'Corner break after round '+match.round,go:'Start round '+(match.round+1),then:()=>{showFight();schedule();},lines:'<ul>'+line(a)+line(b)+'</ul>'+Info.editor(host(),PlanView.mood(match))});
   $('corner').scrollIntoView();
 }
 // On a phone, start at the arena: the fighters, their bars and the newest line fit on one screen.
 function showFight(){if(innerWidth<=540)$('arenaScene').scrollIntoView();else window.scrollTo(0,0);}
+// The editor of the match being fought.
+const host=()=>Ring.editor(save.bookings.find(b=>b.id===bookingId));
 // A tournament match leads back to its bracket, a Cup match to its tie, any other to the schedule.
 const fromTour=()=>!!save.bookings.find(b=>b.id===bookingId)?.tour,fromCup=()=>!!save.bookings.find(b=>b.id===bookingId)?.cup;
 function leaveArena(){
@@ -636,14 +638,14 @@ function leaveArena(){
 }
 function startMatch(id,instant){
   if(match&&!match.done)return;
-  try{match=E.createMatch(...C.matchup(save,id));}catch(err){notice(err.message);return;}
+  try{match=E.createMatch(...C.matchup(save,id),Math.random,Ring.editor(save.bookings.find(b=>b.id===id)).taste);}catch(err){notice(err.message);return;}
   E.setPlan(match,0,match.sides[0].fighter.battlePlan);
   bookingId=id;restedRound=0;clearTimeout(timer);paused=false;queue=[];hold=600;
   $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   const at=save.bookings.find(b=>b.id===id);$('matchPlace').textContent=((at.cup?Cup.label(at):at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue).toUpperCase();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
+  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
   window.scrollTo(0,0);
   if(instant)skip();else beforeMatch();
 }
@@ -658,22 +660,26 @@ function keyMoments(){
   const list=E.moments(match),name=i=>esc(match.sides[i].fighter.name);
   return list.length?'<ul class="moments">'+list.map(m=>'<li><span class="stamp">R'+m.round+' '+E.clock(m.left)+'</span> '+name(m.fighter)+(m.down?' floors ':' hurts ')+name(1-m.fighter)+' <small>'+E.technique(match.sides[m.fighter].fighter,m.technique).name+' · −'+m.amount+' condition</small></li>').join('')+'</ul>':'';
 }
-// Each judge's card, then what they had to go on. A round that was cut short has no score.
+// Who gave the palm, and why. A match that was stopped needs no verdict.
+function verdict(){
+  const why=Commentary.reason(match),{name}=host();if(E.isEarly(match.method))return '';
+  const crowd={agrees:'The crowd agrees.',divided:'Not everybody in the stands agrees.',disagrees:'The crowd saw it the other way.',decides:''}[E.verdict(match)?.crowd];
+  return '<div class="verdict">'+IconArt.html('palm',48)+'<p><strong>'+esc(name)+(why?' gives the palm to '+esc(match.sides[match.winner].fighter.name):' keeps the palm')+'</strong><br>'+(why?esc(why[0].toUpperCase()+why.slice(1))+'. '+crowd:'Neither stood above the other.')+'</p></div>';
+}
+// What happened in each round.
 function roundTable(){
-  const rounds=match.rounds,totals=E.totals(match),scored=rounds.some(r=>r.cards),cell=pair=>pair.join('–');
+  const {rounds}=match,cell=pair=>pair.join('–');
   const row=(label,cells,last)=>'<tr><th scope="row">'+label+'</th>'+cells.map(c=>'<td>'+c+'</td>').join('')+'<td>'+last+'</td></tr>';
-  const facts=[['Clean scores','landed'],['Heavy blows','significant'],['Pressure','pressure'],['Knockdowns','knockdowns']];
-  return '<p class="muted">'+match.sides.map(s=>esc(s.fighter.name)).join(' – ')+'</p><table class="result-table rounds"><thead><tr><th scope="col">Judge</th>'+rounds.map(r=>'<th scope="col">R'+r.round+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+
-    (scored?E.JUDGES.map((j,i)=>row(j.name,rounds.map(r=>r.cards?cell(r.cards[i]):'·'),'<strong>'+cell(totals[i])+'</strong>')).join(''):'')+
+  const facts=[['Clean hits','landed'],['Heavy blows','significant'],['Pressure','pressure'],['Knockdowns','knockdowns']];
+  return '<p class="muted">'+match.sides.map(s=>esc(s.fighter.name)).join(' – ')+'</p><table class="result-table rounds"><thead><tr><th scope="col"><span class="sr-only">Statistic</span></th>'+rounds.map(r=>'<th scope="col">R'+r.round+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+
     facts.map(([label,k])=>row(label,rounds.map(r=>cell(r.stats.map(x=>x[k]))),cell(match.sides.map(s=>s.stats[k])))).join('')+'</tbody></table>'+
-    '<p>Your plan: '+PlanView.history(rounds.map(r=>r.plans[0]))+'.</p>'+
-    '<p class="muted">'+(scored?'A judge gives a round 10–9, or 10–8 if it was one-sided. Two of the three must agree on a winner. '+E.JUDGES.map(j=>'The '+j.name+' looks at '+j.looks+'.').join(' '):'It ended before a round could be scored.')+'</p>';
+    '<p>Your plan: '+PlanView.history(rounds.map(r=>r.plans[0]))+'.</p>';
 }
 // How it ended, told in a sentence from the player's side.
 function told(outcome){
   const won=outcome==='win',[mine,theirs]=match.sides.map(s=>s.stats.landed);
-  const why={knockout:won?'Knocked them down, and they did not get up.':'Was knocked down and did not get up.',umpire:won?'The umpire stopped it to protect the opponent.':'The umpire stopped it to protect your fighter.',spent:won?'The opponent had nothing left to give.':'Had nothing left to give.',yield:won?'The opponent was worn down and yielded.':'Was worn down and yielded.'}[match.method]||(outcome==='draw'?'Neither did enough to be named the winner.':won?'Had the better of it over three rounds.':'The opponent had the better of it over three rounds.');
-  return '<div class="told"><h3>Why</h3><p>Landed '+mine+' clean hit'+(mine===1?'':'s')+' and took '+theirs+'.</p><p>'+why+'</p></div>';
+  const why={knockout:won?'Knocked them down, and they did not get up.':'Was knocked down and did not get up.',umpire:won?'The umpire stopped it to protect the opponent.':'The umpire stopped it to protect your fighter.',spent:won?'The opponent had nothing left to give.':'Had nothing left to give.',yield:won?'The opponent was worn down and yielded.':'Was worn down and yielded.'}[match.method]; // A verdict has its own words, from the editor.
+  return '<div class="told"><h3>Why</h3><p>Landed '+mine+' clean hit'+(mine===1?'':'s')+' and took '+theirs+'.</p>'+(why?'<p>'+why+'</p>':'')+'</div>';
 }
 function rewards(earned,income,rest){
   const tile=(n,what)=>'<div><strong>'+n+'</strong><span>'+what+'</span></div>';
@@ -684,10 +690,10 @@ function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
   const {outcome,earned,income,trained,heat,grew,moved,promoted,title:honour,tour,cup}=C.complete(save,bookingId,match);persist();
-  arenaView.finish(match.winner===null?['rest','rest']:[0,1].map(i=>i===match.winner?'win':match.method==='knockout'?'down':'hurt'),H.fightTime(save,true));
+  arenaView.finish(match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(match.method)?i===match.winner?'win':match.method==='knockout'?'down':'hurt':i===match.winner?'palm':'rest'),H.fightTime(save,true));
   const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
-  const rows=[['Clean scores','landed'],['Heavy blows','significant'],['Attempts','attempts'],['Blocks','blocks'],['Breathers','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2>'+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers','<p>Prize '+S.coin(income.prize)+' · crowd '+S.coin(income.crowd)+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · patron '+S.coin(income.patron):'')+'</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h3>What stood out</h3><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>')+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
+  const rows=[['Clean hits','landed'],['Heavy blows','significant'],['Attempts','attempts'],['Blocks','blocks'],['Breathers','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
+  $('result').innerHTML='<p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2>'+verdict()+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers','<p>Prize '+S.coin(income.prize)+' · crowd '+S.coin(income.crowd)+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · patron '+S.coin(income.patron):'')+'</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h3>What stood out</h3><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>')+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
   wireFolds($('result'));$('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='homeView')home={place:null,open:false};visit(b.dataset.view);if(view==='homeView')renderHome();});

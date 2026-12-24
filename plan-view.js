@@ -39,11 +39,10 @@
     const c=s.condition,b=s.stamina;
     return (c>75?'hardly marked':c>50?'worn':c>35?'hurting':'badly hurt')+', '+(b>=65?'breathing easily':b>=40?'breathing hard':'close to spent');
   }
-  // The corner's own count of the rounds, by who most judges would favour.
-  function count(match,i){
-    const sides=match.rounds.filter(r=>r.cards).map(r=>Math.sign(r.cards.reduce((n,c)=>n+Math.sign(c[i]-c[1-i]),0)));
-    const won=sides.filter(x=>x>0).length,lost=sides.filter(x=>x<0).length,level=sides.length-won-lost;
-    return 'Our count of the rounds: '+won+' won, '+lost+' lost'+(level?', '+level+' level':'')+'. The judges may see it differently.';
+  // What the corner reads in the editor's face so far.
+  function mood(match){
+    const n=E.favour(match),name=match.sides[n>0?0:1].fighter.name;
+    return n?(Math.abs(n)>1?'clearly favours ':'seems to favour ')+name:'has not chosen a favourite';
   }
   function situation(key,shares){
     const x=E.SITUATIONS[key];
@@ -91,5 +90,5 @@
     }
     draw();
   }
-  return {mount,history,shape,count,balance};
+  return {mount,history,shape,mood,balance};
 });

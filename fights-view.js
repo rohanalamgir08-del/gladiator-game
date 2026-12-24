@@ -1,9 +1,9 @@
 /* Matches, week by week: what is booked, who is free and who is resting; and the list of opponents for one
    fighter. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'));
-  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,Art);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./info-view.js'));
+  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.InfoView,Art);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,Info,A){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -23,7 +23,7 @@
     const side=f=>'<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+T.PLAIN[f.loadout]+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
     const result='<p class="stake">'+(b.status==='completed'?'<strong class="'+b.outcome+'">'+{win:'Won',loss:'Lost',draw:'Drew'}[b.outcome]+'</strong>':'Missed, still recovering. No loss is recorded.')+'</p>';
     return '<article class="fight-card"><p class="where"><span>'+Ring.level(b).name+(b.title||b.tour||b.cup?'':' · '+esc(b.venue))+'</span><span>'+esc(b.region)+'</span></p>'+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+'<div class="bout">'+side(sides[0])+'<span>VS</span>'+side(sides[1])+'</div>'+
-      (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1])+' dn</span></div>'+(heat?heatLine(heat):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':'')+
+      (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1])+' dn</span></div>'+Info.editor(Ring.editor(b))+(heat?heatLine(heat):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':'')+
         '<div class="booking-actions">'+(now?'<button class="primary" data-play="'+b.id+'">Fight</button><button data-sim="'+b.id+'">Quick result</button>':'')+(b.cup?'<button data-to="cupView">See the tie</button>':'<button data-cancel="'+b.id+'">'+(b.title||b.tour?'Withdraw':'Cancel')+'</button>')+'</div>'+(b.title?'<p><small>Withdrawing: '+Belt.refusal(s,b.title)+'</small></p>':''):result)+'</article>';
   }
 

@@ -61,7 +61,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.waitForFunction(()=>document.querySelectorAll('#feed .say').length>=12,null,{timeout:20000});
  await page.locator('#pause').click();await shot('live');
  await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});
- assert.equal(await page.locator('#feed :is(.say.end,.say.finish)').count(),1);
+ assert.equal(await page.locator('#feed .say:last-child:is(.end,.finish)').count(),1); // A verdict takes a few lines, a knockout one.
  assert(await page.evaluate(()=>{const f=document.getElementById('feed');return f.scrollWidth<=f.clientWidth+1;}));
  await shot('end');assert.deepEqual(errors,[]);
  console.log('Browser training passed: old save, both techniques, goal, train all, auto-train, reload, layouts, live commentary.');
