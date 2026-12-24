@@ -82,13 +82,13 @@
   function number(text){let n=2166136261;for(const c of text)n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^n>>>15,2246822507);n=Math.imul(n^n>>>13,3266489909);return ((n^n>>>16)>>>0)/4294967296;}
   const taken=s=>new Set(Object.values(s.fighters).filter(x=>x.status==='active'&&x.nick).map(x=>x.nick));
   // Three names, one of each sort where they can be had, that nobody else in the arena has.
-  // repeat: names others have too, where fewer than two are left.
+  // repeat: names others have too, where fewer than three are left.
   function names(s,f,repeat=true){
     const used=taken(s),open=l=>l.map(x=>x[0]).filter(k=>!used.has(k));
     const turn=(l,salt)=>{const n=Math.floor(number(f.id+salt)*l.length);return [...l.slice(n),...l.slice(0,n)];};
     const ways=WAYS[Temper.of(f)],arms=ARMS[f.loadout],sorts=[open(DEEDS.filter(d=>d[3](s,f))),turn(open(ways),'way'),turn(open(arms),'arm')];
     const list=[...new Set([...sorts.map(l=>l[0]),...sorts.flatMap(l=>l.slice(1))])].filter(Boolean).slice(0,3);
-    return list.length>1||!repeat?list:[...new Set([...list,...turn([...arms,...ways].map(x=>x[0]),'any')])].slice(0,3);
+    return list.length>2||!repeat?list:[...new Set([...list,...turn([...arms,...ways].map(x=>x[0]),'any')])].slice(0,3);
   }
   // For everybody else. null where no name is free: they wait for one.
   const suited=(s,f)=>{const l=names(s,f,false);return l[Math.floor(number(f.id+'nick')*l.length)]??null;};
