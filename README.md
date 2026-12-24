@@ -52,6 +52,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - search-view.js: the short search Fight now shows before a match. The opponent is already chosen when it starts, and Skip or reduced motion shortens it.
 - menu-view.js: the main menu and the settings. `screen` in game.js switches between the menu, the start of a career, the career, the search and the arena.
 - `fairest` in career.js: Fight now inside a career. It takes one of this week's events, if somebody there is close to even, and otherwise brings a free rival to an open one (`QUICK`).
+- reasons.js: the short reasons to pick an opponent (old meetings, former teammates, winning runs, what a win would bring) and how close a fighter is to a tournament place. The estimates of wins and places are for the reader and change nothing.
 - fights-view.js: the week by week match page and the list of opponents. events-view.js: what is ahead, on the school page and under Big events.
 - map-view.js: the map page. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.

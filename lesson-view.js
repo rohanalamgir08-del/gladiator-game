@@ -47,7 +47,7 @@
     if(l.step===1&&booked)l.step=2;
     if(l.step===1){
       if(!C.roster(s).some(f=>C.readyWeek(s,f.id)<=s.week))return say('rest','Nobody is ready to fight. Press Next week.',['#advance']);
-      if(ui.picker)return say('foe','Pick somebody your fighter should beat. “Should win” is a good start, though very easy wins pay less.',['#picker [data-book]','#picker .panel-close']);
+      if(ui.picker)return say('foe','Pick somebody your fighter should beat. “Should win” is a good start, though very easy wins pay less.',['#picker .easiest [data-book]','#picker .panel-close']);
       if(ui.view==='calendarView')return say('who','Choose who fights. The number is how good they are overall.',['#calendar [data-pick]','#calendar [data-fight-week="'+s.week+'"][aria-pressed=false]','#advance']);
       return say('book','Your fighters earn money and XP by fighting. Book your first match.',['#weekStrip .primary[data-to=calendarView]','#homeInfo .primary[data-to=calendarView]',nav('matches')]);
     }
