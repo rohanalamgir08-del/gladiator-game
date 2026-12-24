@@ -65,7 +65,20 @@
   const wealthOf=n=>{const i=CHESTS.findIndex(x=>x>=n);return i===0?1:i<0?5:i+(n-CHESTS[i-1])/(CHESTS[i]-CHESTS[i-1]);};
   const purse=h=>PURSES[(h.wealth||3)-1];
   // The most a rival pays in weekly wages. Close together, so that a poor school can keep a good fighter.
-  // Schools after number 1 (contest.js) spend all that anybody may.
+  /* ---- The chase ----
+     At the start of a year the leading school gets followers: the next best rivals. They spend to the full wage
+     limit, look for new people more often and want the best, and go after the leader's stars and matches.
+     Whoever leads is chased, the player or not. s.chase: {year, leader: school id, ids: the schools after it} */
+  const CHASE={schools:3};
+  function chase(s){
+    const list=[s.school,...Object.values(s.schools)].sort((a,b)=>b.reputation-a.reputation),leader=list[0],ids=list.slice(1).filter(h=>h!==s.school).slice(0,CHASE.schools).map(h=>h.id);
+    const was=s.chase?.leader;s.chase={year:P.yearOf(s.week),leader:leader.id,ids};
+    const names=ids.map(id=>s.schools[id].name),all=names.slice(0,-1).join(', ')+' and '+names[names.length-1];
+    if(leader===s.school)return [(was===leader.id?'You are still number 1. ':'You are number 1. ')+all+' are coming after you: they will spend, and make offers to your best fighters.'];
+    return was===leader.id?[]:[leader.name+' is number 1 now. '+all+' are after it.'];
+  }
+  const hunted=s=>s.chase?.leader===s.school.id;
+  const chasers=s=>(s.chase?.ids||[]).map(id=>s.schools[id]).filter(Boolean);
   const chasing=(s,h)=>!!h&&!!s.chase?.ids.includes(h.id);
   const limit=(s,h)=>isOwn(s,h)||chasing(s,h)?M.RULES.wageLimit:LIMITS[(h.wealth||3)-1];
   const PUBLIC=[[72,'Loved'],[58,'Liked'],[42,'Respected'],[30,'Disliked'],[0,'Hated']];
@@ -136,6 +149,7 @@
     title:(x,hurt)=>x.name+' won a championship from '+hurt.name+'.',
     cup:(x,hurt,other)=>other.name+' beat '+hurt.name+' in the final of the Schools Cup.',
     bought:(x,hurt,other)=>other.name+' bought '+x.name+' out of a contract with '+hurt.name+'.',
+    // Challenges between schools were taken out of the game; the grudges they caused remain.
     duel:(x,hurt,other)=>other.name+' beat '+hurt.name+' in a challenge.',
     lured:(x,hurt,other)=>other.name+' signed '+x.name+' away from '+hurt.name+'.'
   };
@@ -213,5 +227,5 @@
     h.foes??=lore&&find(s,lore.foe)?{[lore.foe]:{heat:RULES.lore,why:['lore',null]}}:{};
     if(!isOwn(s,h)&&!h.ambition)newAmbition(s,h,P.yearOf(s.week),rng);
   }
-  return {CHESTS,wealthOf,RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,chasing,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
+  return {CHESTS,wealthOf,RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,CHASE,chase,hunted,chasers,chasing,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
 });

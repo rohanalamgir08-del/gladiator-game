@@ -1,9 +1,9 @@
 /* The Guide: short pages on how the game works, opened from the ? on every screen or from a word's box.
    It lies over whatever is on screen, a match included. Numbers come from the rules where they can. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./terms.js'),require('./info-view.js'),require('./economy.js'),require('./morale.js'),require('./people.js'),require('./techniques.js'),require('./interest.js'),require('./career.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./rankings-view.js'),require('./contest.js'));
-  else root.GuideView=factory(root.Arena,root.Terms,root.InfoView,root.Economy,root.Morale,root.People,root.Techniques,root.Interest,root.Career,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.RankingsView,root.Contest,IconArt); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,Terms,Info,M,Mood,P,D,Interest,C,Belt,Tour,Cup,Map,Ranks,X,I){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./terms.js'),require('./info-view.js'),require('./economy.js'),require('./morale.js'),require('./people.js'),require('./techniques.js'),require('./interest.js'),require('./career.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./rankings-view.js'),require('./schools.js'));
+  else root.GuideView=factory(root.Arena,root.Terms,root.InfoView,root.Economy,root.Morale,root.People,root.Techniques,root.Interest,root.Career,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.RankingsView,root.Schools,IconArt); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,Terms,Info,M,Mood,P,D,Interest,C,Belt,Tour,Cup,Map,Ranks,House,I){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon=(k,size)=>I?I.html(k,size):'';
@@ -48,8 +48,8 @@
       words([['budget','scroll'],['spend','control'],['treasury','lock'],['wages','cup'],['reputation','crown'],['supporters','banner']])+
       '<h3>Signing somebody</h3><p>A fighter without a school asks four things. Together they make their interest, from 0 to 100, and from '+Interest.RULES.signs+' they sign.</p>'+rows([['scroll','Money','Extra pay can win over somebody who is not sure.'],['crown','Reputation','The best want a school with a name.'],['sword','Playing time','Nobody wants to wait behind better fighters of their class. You can promise a match.'],['fall','Rivals','They think twice about joining somebody they hate.']])+
       '<p>One of the four counts double for each fighter.</p><h3>Contracts</h3>'+list(['A contract lasts one to three years, and the wage stays the same for all of it.','In the last weeks of the year you can renew those that are ending.','A longer contract costs more to sign.','No school may pay more than '+M.RULES.wageLimit+' dn a week in all.'])+
-      '<h3>What the treasury can do</h3><p>Your budget comes out of the treasury once a year. What is left can go on two things, under School, then Treasury.</p>'+rows([['sword','Challenge another school','Three matches in one week at your arena. Both schools put up money, and whoever wins more matches takes most of it.'],['crown','Keep a star','When a rival tempts one of your best, pay a bonus once and keep the usual wage.']])+
-      '<h3>At the top</h3><p>The school that leads when a year begins is chased by the next '+X.CHASE.schools+'. They spend more, tempt its stars and call it out.</p>'],
+      '<h3>What the treasury can do</h3><p>Your budget comes out of the treasury once a year. What is left can keep a star: when a rival tempts one of your best, pay a bonus once and keep the usual wage. You find this under School, then Treasury.</p>'+
+      '<h3>At the top</h3><p>The school that leads when a year begins is chased by the next '+House.CHASE.schools+'. They spend more and tempt its stars.</p>'],
     morale:['Morale and traits','How they feel, and who they are','resilience',()=>
       '<h3>Morale</h3><p>'+Terms.WORDS.morale.text+'</p>'+rows([['palm','What raises it','Winning, and above all winning a title. A promise you kept.'],['fall','What lowers it','Losing, waiting more than '+Mood.RULES.patience+' weeks for a match, and a promise you broke.']])+
       '<h3>Traits</h3><p>Everybody has a few things that never change.</p>'+Object.keys(E.TRAITS).filter(k=>Info.TRAITS[k]).map(k=>fold(esc(E.TRAITS[k].name),lines(Info.about('trait:'+k).lines))).join('')+
