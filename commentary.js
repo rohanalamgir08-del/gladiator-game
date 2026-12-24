@@ -43,12 +43,14 @@
     knockdown:['{B} goes down!','{B} is off the feet and on the sand!','Down goes {B}!'],
     late:['Less than a minute left!','The last minute of the match.'],
     horn:['The horn sounds to end round {n}.','That is the horn. Round {n} is over.','Round {n} ends.'],
-    clear:['{A} had the better of it.','{A} looked in charge.','A good round for {A}.'],
-    even:['That was a hard one to score.','The judges may not agree on that one.','Little to choose between them.'],
+    nod:['{E} nods along with {A}.','{E} leans forward to watch {A}.','{E} seems taken with {A}.'],
+    still:['{E} gives nothing away.','{E} sits quite still.','{E} looks from one to the other.'],
+    cheer:['The crowd is with {A}.','The stands chant for {A}.','The crowd calls out for {A}.'],
+    torn:['The stands are divided.','The crowd cannot agree.','Half the stands shout for each of them.'],
     begin:['Round {n} begins.','They come out for round {n}.','The horn again: round {n}.'],
     fresher:['{A} looks the fresher of the two.','{A} has recovered better.'],
-    trailing:['{A} is behind and has to chase this last round.','{A}’s corner calls for everything in this last round.'],
-    open:['It is all still to fight for.','This last round could decide it.'],
+    trailing:['{E} favours {B}. {A} has to chase this last round.','{A}’s corner calls for everything: {E} is leaning towards {B}.'],
+    open:['It is all still to fight for.','{E} has yet to be won over.'],
     tired:['{A} is beginning to tire.','{A} looks heavy-footed now.','The pace is catching up with {A}.'],
     empty:['{A} is running on empty.','{A} can barely lift the guard.'],
     calm:['{A} is tired, but the breathing stays even.','{A} has been here before and does not panic.'],
@@ -62,10 +64,18 @@
     knockout:['{B} does not get up in time. {A} wins!','The umpire looks at {B} and waves it off. {A} wins by knockout!'],
     umpire:['The umpire steps in and stops it. {A} wins!','That’s enough! The umpire waves it off, and {A} wins.'],
     yield:['{B} raises a finger to yield. {A} wins!','{B} will not come out again. {A} wins!'],
-    unanimous:['The final horn! All three judges give it to {A}.','Time! The judges are agreed: {A} wins.'],
-    majority:['The final horn! One judge has it level, the other two choose {A}.'],
-    split:['The final horn! The judges are split, two to one for {A}.','Time! It could hardly be closer, but two judges of three go for {A}.'],
-    draw:['The final horn, and the judges cannot separate them. A draw!','Time! No winner on the cards. The match is a draw.']
+    rise:['The final horn! {E} rises, and the arena falls silent.','Time! {E} stands with the palm branch, and lets them wait.','The final horn! {E} steps forward, palm branch in hand.'],
+    palm:['{E} holds out the palm to {A}!','The palm goes to {A}!','{E} calls {A} forward to take the palm!'],
+    agrees:['The whole arena roars.','The crowd is on its feet.'],
+    divided:['Most of the crowd cheers.','Cheers, and a few whistles.'],
+    disagrees:['Whistles from the stands: the crowd saw it the other way.','Half the arena boos.'],
+    decides:['The crowd has had its way.'],
+    draw:['{E} lowers the palm. Neither stood above the other. A draw!','{E} sends both away with honour. The match is a draw!']
+  };
+  // What the editor names as the reason. See verdict in engine.js; none means that the crowd was asked.
+  const REASONS={
+    pressure:'{A} struck the harder blows',knockdowns:'{A} put {B} on the sand',landed:'{A} kept finding the openings',blocks:'little got past the guard of {A}',
+    initiative:'{A} was always first to move',attempts:'{A} never stopped attacking',none:'too close to call, so the crowd chose {A}'
   };
   // What a discipline technique, or a trait, looks like when it comes into play.
   const EDGES={
@@ -86,9 +96,16 @@
     flurry:['{A} does not stop, and lands again!','The blades keep coming from {A}!'],
     tangle:['{B} is caught in the net!','{A} leaves {B} tangled!']
   };
-  function create(match,rng=Math.random){
-    const people=match.sides.map(s=>s.fighter),first=people.map(p=>p.name.split(' ')[0]);
-    const short=first[0]===first[1]?people.map(p=>p.name):first;
+  // First names, unless both have the same one.
+  function names(match){const full=match.sides.map(s=>s.fighter.name),first=full.map(n=>n.split(' ')[0]);return first[0]===first[1]?full:first;}
+  // Why the editor chose the winner, as part of a sentence, or '' if nobody had to choose.
+  function reason(match){
+    const v=E.verdict(match),short=names(match);
+    return v?REASONS[v.why||'none'].replace(/\{(\w)\}/g,(_,k)=>short[k==='A'?match.winner:1-match.winner]):'';
+  }
+  // editor: the name of whoever hosts these games and gives the verdict.
+  function create(match,rng=Math.random,editor='the editor'){
+    const people=match.sides.map(s=>s.fighter),short=names(match);
     const bags={},said=new Set();
     let before=match.sides.map(()=>({stamina:100,condition:100,momentum:50})),leader=null,low=[0,0],streak={who:null,n:0};
     // Deals each list out in random order, so a line returns only after the rest
@@ -100,7 +117,7 @@
       return list[bag.last];
     }
     function fill(text,a,values={}){
-      return text.replace(/\{(\w+)\}/g,(_,k)=>k==='A'?short[a]:k==='B'?short[1-a]:values[k])
+      return text.replace(/\{(\w+)\}/g,(_,k)=>k==='A'?short[a]:k==='B'?short[1-a]:k==='E'?editor:values[k])
         .replace(/(^|[.!?] )([a-z])/g,(_,lead,ch)=>lead+ch.toUpperCase());
     }
     const say=(key,a,values)=>fill(pick(key,TALK[key]),a,values);
@@ -109,6 +126,7 @@
     // Returns lines of {text, detail, tone, loss}. Tones, from quiet to loud: plain (miss, block,
     // rest), score (clean hit), hurt (significant strike), down (knockdown), end (decision), finish
     // (early win). edge names a technique at work, story and bell describe the match itself.
+    // A match that lasts the distance ends in three lines: the editor rises, gives the palm, and says why.
     // loss is {fighter, amount}: condition this line has just cost somebody.
     // act is {type, fighter}: what to show in the arena.
     // What follows straight from a strike joins its line.
@@ -149,15 +167,20 @@
     // The break is over. Before the last round, say what is at stake.
     function opening(event,add){
       const fresh=before.map((x,i)=>x.stamina+event.gains[i]),gap=fresh[0]-fresh[1];
-      const votes=E.totals(match).reduce((n,t)=>n+Math.sign(t[0]-t[1]),0);
-      const extra=event.round===E.RULES.rounds?(votes?say('trailing',votes>0?1:0):say('open',0)):Math.abs(gap)>=12?say('fresher',gap>0?0:1):'';
+      const ahead=E.favour(match);
+      const extra=event.round===E.RULES.rounds?(Math.abs(ahead)>1?say('trailing',ahead>0?1:0):say('open',0)):Math.abs(gap)>=12?say('fresher',gap>0?0:1):'';
       add((say('begin',0,{n:event.round})+' '+extra).trim(),'bell',short.map((name,i)=>name+' +'+event.gains[i]).join(', ')+' stamina').act={type:'begin'};
     }
-    // The commentator’s own reading. The cards stay closed until the end.
+    // Only hints: whom the crowd and the editor seem to favour. The verdict comes at the end.
     function horn(round,add){
-      const votes=round.cards.map(c=>Math.sign(c[0]-c[1])),all=votes.every(v=>v===votes[0]&&v!==0);
-      const [a,b]=round.stats;
-      add(say('horn',0,{n:round.round})+' '+(all?say('clear',votes[0]>0?0:1):say('even',0)),'bell','Clean scores '+a.landed+'–'+b.landed+' · Pressure '+a.pressure+'–'+b.pressure).act={type:'horn'};
+      const {editor:own,crowd}=E.leaning(match,round);
+      add([say('horn',0,{n:round.round}),crowd===null?say('torn',0):say('cheer',crowd),own===null?say('still',0):say('nod',own)].join(' '),'bell').act={type:'horn'};
+    }
+    function verdict(add){
+      add(say('rise',0),'end').act={type:'verdict'};
+      if(match.winner===null)return add(say('draw',0),'end').act={type:'palm',fighter:null};
+      add(say('palm',match.winner)+' '+say(E.verdict(match).crowd,match.winner),'end').act={type:'palm',fighter:match.winner};
+      add(fill('{E} gives the reason: ',0)+reason(match)+'.','end');
     }
     // At most one line about the wider contest per exchange, most important first.
     function story(event,now,add){
@@ -165,7 +188,7 @@
       const gap=now[0].condition-now[1].condition,ahead=gap>=6?0:gap<=-6?1:null,previous=leader;
       if(ahead!==null){leader=ahead;low[1-ahead]=Math.max(low[1-ahead],Math.abs(gap));}
       if(match.done){
-        return add(match.winner===null?say('draw',0):say(match.method,match.winner),E.isEarly(match.method)?'finish':'end');
+        return E.isEarly(match.method)?add(say(match.method,match.winner),'finish'):verdict(add);
       }
       const crossed=(i,k,v)=>before[i][k]>v&&now[i][k]<=v;
       for(const i of [0,1])if(crossed(i,'condition',22)&&once('critical'+i))return add(say('critical',1-i),'story');
@@ -190,5 +213,5 @@
     }
     return {intro,narrate};
   }
-  return {create,MOVES,DEFENCES,EDGES,TRIGGERS};
+  return {create,reason,MOVES,DEFENCES,EDGES,TRIGGERS};
 });

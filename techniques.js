@@ -46,15 +46,15 @@
       D('pattern','Read the Pattern','An opponent who repeats an attack misses more often.',{evade:.04},['opening','changeplan'],{when:'foeRepeats'})
     ],
     control:[
-      T('centre','Hold the Centre','Gains extra momentum from each clean score.',{momentum:1.5}),
+      T('centre','Hold the Centre','Gains extra momentum from each clean hit.',{momentum:1.5}),
       T('closering','Close the Ring','Hits harder when ahead on condition.',{impact:1.5},{when:'ahead'}),
-      T('workedge','Work the Edge','Clean scores also drain the opponent’s stamina.',{drain:1.2}),
-      D('takedown','Sweep the Legs','Clean scores knock the opponent down more often.',{topple:.012},['closering','workedge'])
+      T('workedge','Work the Edge','Clean hits also drain the opponent’s stamina.',{drain:1.2}),
+      D('takedown','Sweep the Legs','Clean hits knock the opponent down more often.',{topple:.012},['closering','workedge'])
     ],
     sword:[
       T('cleanline','Clean Line','Slightly more accurate, all match long.',{accuracy:.012}),
       T('measured','Measured Cut','Finds gaps, so attacks are blocked less often.',{pierce:.021}),
-      T('rolling','Rolling Cuts','A clean score may flow into a second, lighter one.',{followup:.065}),
+      T('rolling','Rolling Cuts','A clean hit may flow into a second, lighter one.',{followup:.065}),
       D('lastcut','Last Cut','More accurate, and hits harder, in the last round.',{accuracy:.03,impact:.7},['measured','rolling'],{when:'lastRound'})
     ],
     shield:[
@@ -70,14 +70,14 @@
       D('chase','Make Them Chase','Attacks that miss cost the opponent extra stamina.',{missdrain:2},['keepaway','drivepoint'])
     ],
     dual:[
-      T('pairedrhythm','Paired Rhythm','A clean score may be followed by the second blade.',{followup:.12}),
+      T('pairedrhythm','Paired Rhythm','A clean hit may be followed by the second blade.',{followup:.12}),
       T('flurry','Endless Flurry','Second-blade scores come much more often. Attacks more often.',{followup:.16},{style:{attack:1.12}}),
       T('crossed','Crossed Blades','A slightly firmer guard, and may answer back after blocking.',{block:.025,counter:.13}),
-      D('storm','Gathering Storm','After a clean score, attacks land more often and hit harder until the opponent answers.',{accuracy:.07,impact:2.6},['flurry','crossed'],{when:'streak'})
+      D('storm','Gathering Storm','After a clean hit, attacks land more often and hit harder until the opponent answers.',{accuracy:.07,impact:2.6},['flurry','crossed'],{when:'streak'})
     ],
     net:[
-      T('casting','Casting Hand','Clean scores drain a little of the opponent’s stamina.',{drain:1}),
-      T('tangle','Tangle','A clean score may tangle the opponent for the next exchange.',{snare:.42}),
+      T('casting','Casting Hand','Clean hits drain a little of the opponent’s stamina.',{drain:1}),
+      T('tangle','Tangle','A clean hit may tangle the opponent for the next exchange.',{snare:.42}),
       T('haulin','Haul In','More accurate, and hits harder, against a tired opponent.',{accuracy:.10,impact:2.4},{when:'foeTired'}),
       D('drawcord','Draw the Cord','Much more dangerous while the opponent is tangled.',{accuracy:.12,impact:4.2},['tangle'],{when:'foeTangled'})
     ],

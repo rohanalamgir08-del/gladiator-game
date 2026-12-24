@@ -68,6 +68,9 @@ const ArenaView=(function(A){
         speed=pace;if(meters)meters.forEach((m,i)=>Object.assign(now[i],{stamina:m.stamina,momentum:m.momentum}));
         if(act?.type==='horn'){apart=true;script=null;}else if(act?.type==='begin')apart=false;
         else if(calm.matches)script=null;
+        // The editor rises and both stand apart; then the winner lifts the palm. Nobody does after a draw.
+        if(act?.type==='verdict'){apart=true;script=null;}
+        else if(act?.type==='palm'){apart=false;script=null;final=[0,1].map(i=>i===act.fighter?'palm':'rest');}
         if(act&&MOVES[act.type]){apart=false;script={moves:MOVES[act.type],fighter:act.fighter};began=performance.now();}
         if(loss){
           pop.textContent='−'+loss.amount;pop.className='arena-pop '+(loss.fighter?'ours':'theirs')+(['heavy','knockdown'].includes(act?.type)?' loud':'');

@@ -122,7 +122,7 @@
   }
 
   /* ---- How matches end ---- */
-  const WAYS={knockout:'Knockout',umpire:'Umpire stoppage',spent:'Could not continue',yield:'Yielded',decision:'Judges’ decision'};
+  const WAYS={knockout:'Knockout',umpire:'Umpire stoppage',spent:'Could not continue',yield:'Yielded',decision:'Editor’s verdict'};
   function ways(f){
     const wins=P.endings(f,'win'),losses=P.endings(f,'loss'),rows=P.ENDS.map((k,i)=>[WAYS[k],wins[i],losses[i]]),most=Math.max(...rows.flatMap(r=>[r[1],r[2]]));
     if(!most)return '';

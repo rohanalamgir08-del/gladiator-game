@@ -90,7 +90,7 @@
     const by=E.overall(f)-Math.round(E.average(f)),shift=n=>clamp(n+by,0,99);
     for(const k of ['potential','born'])f[k]=shift(f[k]+T.RULES.bodyMargin);f.peak=shift(f.peak);for(const x of f.seasons)x[4]=shift(x[4]);
   }
-  // The early endings, then everything the judges decide.
+  // The early endings, then everything the editor decides.
   const ENDS=['knockout','umpire','spent','yield','decision'];
   const noEnds=()=>Array(ENDS.length*2).fill(0);
   function countEnd(f,result,method){if(method&&result!=='draw')f.ends[(result==='win'?0:ENDS.length)+ENDS.indexOf(E.isEarly(method)?method:'decision')]++;}
