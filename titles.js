@@ -62,6 +62,12 @@
       k===GRAND?(held(s,f.id).length||Ring.reached(f)>=3?'':'Has not reached the Imperial circuit'):Ring.reached(f)>=RULES.circuit?'':'Has not reached the Grand circuit'}));
   }
   const ready=(s,k,week)=>contenders(s,k,week).filter(c=>!c.error&&!inBout(s,c.id,k)&&s.fighters[c.id].readyWeek<=week);
+  // Who would be named for the next match as things stand, and the week it happens. Null while a match is already set.
+  function nextNamed(s,k){
+    const t=s.titles[k];if(t.bout)return null;
+    const vacant=!t.holder,week=vacant&&k!==GRAND&&t.reigns.length?s.week+1:nextDate({week:s.week+1},k)-RULES.notice;
+    return {week,ids:ready(s,k,week+RULES.notice).slice(0,vacant?2:1).map(c=>c.id)};
+  }
   const both=(s,b)=>s.fighters[b.a].name+' and '+s.fighters[b.b].name;
 
   /* ---- Reigns ---- */
@@ -161,5 +167,5 @@
     return {lines,champion:t.holder,changed};
   }
   const asked=s=>KEYS.filter(k=>s.titles[k].bout?.answer==='asked');
-  return {RULES,GRAND,KEYS,ENDS,name,champion,start,dates,nextDate,place,contenders,held,reigns,arrange,tidy,open,due,reserved,refuse,refuser,refusal,decide,asked,isOwn,ownBout};
+  return {RULES,GRAND,KEYS,ENDS,name,champion,start,dates,nextDate,nextNamed,place,contenders,held,reigns,arrange,tidy,open,due,reserved,refuse,refuser,refusal,decide,asked,isOwn,ownBout};
 });

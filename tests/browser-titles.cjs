@@ -14,6 +14,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  for(const view of ['mapView','calendarView','titlesView']){await openView(page,view);assert.equal(await page.locator('#'+view+' .title-offer').count(),1,view);}
  assert.equal(await page.locator('#titles .title').count(),7);await shot('t-page','.titles');await page.locator('[data-keep=c-bulwark] summary').click();assert.match(await text('[data-keep=c-bulwark]'),/Cassian Vale[^]*Can challenge/);await page.locator('[data-keep=h-bulwark] summary').click();assert(await page.locator('[data-keep=h-bulwark] li').count()>2);await shot('t-history','.title:nth-child(2)');
  await page.locator('#titles [data-title-yes]').click();assert.match(await text('#notice'),/will fight for the title in week 4/);assert.equal(await page.locator('.title-offer').count(),0);
+ // Another match before it is asked about first. Turning back books nothing; a yes goes on to the search, and is not asked again.
+ await openView(page,'calendarView');const quick=page.locator('#calendar [data-quick=cassian]');await quick.click();assert.match(await text('#risk'),/Should Cassian fight now\?[^]*Fights for the Murmillo Championship in 3 weeks/);await page.screenshot({path:path.join(process.env.SHOTS||require('node:os').tmpdir(),'t-risk.png')});
+ for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>{const d=document.querySelector('#risk');return d.scrollWidth<=d.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1;}),width+' overflow in the question');}await page.setViewportSize({width:390,height:844});
+ await page.locator('[data-risk=no]').click();assert(await page.locator('#risk').isHidden());assert(await page.locator('#search').isHidden());
+ await quick.click();await page.locator('[data-risk=yes]').click();await page.locator('#search button').click();await page.locator('#search button').click();await page.locator('#corner [data-back]').click();
+ await quick.click();assert(await page.locator('#risk').isHidden());await page.locator('#search button').click();await page.locator('#search button').click();await page.locator('#corner [data-back]').click();
+ assert.equal((await save()).bookings.length,1);
+ // Somebody with nothing ahead is not asked.
+ await page.locator('#calendar [data-quick]:not([data-quick=cassian])').last().click();assert(await page.locator('#risk').isHidden());await page.locator('#search button').click();await page.locator('#search button').click();await page.locator('#corner [data-back]').click();
  for(let w=1;w<4;w++)await page.locator('#advance').click();
  await openView(page,'calendarView');assert.match(await text('#calendar .fight-card'),/Title[^]*Withdraw/);await shot('t-booked');
  for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});for(const view of ['titlesView','calendarView']){await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}}

@@ -463,6 +463,25 @@
   // booking in the way, or undefined. It is a warning, not a rule.
   const TIGHT=2;
   const tight=(s,id,offer)=>s.bookings.find(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)&&b.id!==offer.id&&Math.abs(b.week-offer.week)<=TIGHT);
+  /* What an ordinary match in a given week could cost a fighter: a title match ahead, being next in line for one, or a
+     tournament round too close to rest for, or a Cup tie the week after (any earlier and it would ask about five fighters each time). Soonest first: {kind, week, ...}. late: the most weeks of rest
+     still missing on the day. A title match is always named, even with time to rest. */
+  const STAKES={rest:3,soon:4}; // The longest rest after a match, and how many weeks ahead a title shot counts as close.
+  function atStake(s,id,week=s.week){
+    const f=entry(s,id),list=[],late=w=>Math.max(0,week+STAKES.rest-w),again={recent:[[week],...f.recent]};
+    for(const k of Belt.KEYS){
+      const t=s.titles[k],b=t.bout;
+      if(b&&[b.a,b.b].includes(id)&&b.week>week)list.push({kind:'title',key:k,week:b.week,late:late(b.week),holder:t.holder===id,lost:b.moved+late(b.week)>Belt.RULES.delay,start:P.starts(again,b.week)});
+      const next=!b&&Belt.nextNamed(s,k);
+      if(next&&next.week>week&&next.week-s.week<=STAKES.soon&&next.ids.includes(id))list.push({kind:'next',key:k,week:next.week});
+    }
+    const five=roster(s).sort((a,b)=>E.overall(b)-E.overall(a)).slice(0,Cup.RULES.team).some(x=>x.id===id);
+    for(let w=week+1;w<week+STAKES.rest;w++){
+      if(Tour.playing(s,id,w))list.push({kind:'tour',key:Tour.find(s,id).key,week:w,late:late(w)});
+      if(five&&w===week+1&&Cup.playing(s,s.school.id,w))list.push({kind:'cup',week:w,late:late(w)});
+    }
+    return list.sort((a,b)=>a.week-b.week);
+  }
   function book(s,id,offerId){
     const offer=offers(s).find(o=>o.id===offerId),error=eligibility(s,id,offer);if(error)throw Error(error);
     const {booking,...event}=offer,b={...event,fighterId:id,status:'booked'};s.bookings.push(b);return b;
@@ -818,5 +837,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {shareCup,makePeace,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {shareCup,makePeace,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
