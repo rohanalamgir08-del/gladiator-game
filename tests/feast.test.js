@@ -1,4 +1,4 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('../career.js'),W=require('../world.js'),P=require('../people.js'),E=require('../engine.js'),M=require('../economy.js'),L=require('../laurels.js'),V=require('../feast-view.js'),FV=require('../fighter-view.js'),HV=require('../history-view.js');
+const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('../career.js'),W=require('../world.js'),P=require('../people.js'),E=require('../engine.js'),M=require('../economy.js'),L=require('../laurels.js'),Interest=require('../interest.js'),V=require('../feast-view.js'),FV=require('../fighter-view.js'),HV=require('../history-view.js');
 // The last week of the first year, with nothing left to fight.
 const quiet=s=>{for(const b of C.due(s))b.status='missed';if(C.cupTie(s))C.declineCup(s);};
 const LAST=C.fresh(1);while(!C.yearEnds(LAST)){quiet(LAST);C.advance(LAST);}quiet(LAST);
@@ -38,12 +38,26 @@ test('an older career gets a year so far and last seasons that end with a year',
   const now=C.open(C.pack(s));assert.equal(now.fighters[f.id].retireWeek,49);assert(now.term);C.closeYear(now);
   assert(now.term.laurels.gladiator);assert(!bad.test(V.page(now,{step:'year',steps:V.steps(now)})));C.advance(now);assert(!bad.test(HV.page(now,{past:'years'})));
 });
+test('free agency goes round by round: offers are open, the player comes first, and the rest sign when a round ends',()=>{
+  const s=last(),all=last();C.closeYear(s);C.openYear(s);assert.equal(s.fair.round,1);assert.equal(P.weekOfYear(s.week),1);assert.throws(()=>C.advance(s),/free agency/);
+  const start=C.market(s).length;let taken=null,rivals=0;
+  for(let round=1;round<=C.FAIR.rounds;round++){
+    const open=C.market(s).filter(f=>Interest.bid(s,f)?.week===s.week);assert(new Set(open.map(f=>f.bid.schoolId)).size===open.length,'one offer from each school');
+    if(!taken){taken=open.find(f=>C.terms(s,f.id,1,{extra:true}).error==='');if(taken)C.sign(s,taken.id,1,{extra:true});}
+    const saved=C.open(C.pack(s));assert.deepEqual(saved.fair,s.fair);
+    C.nextRound(s);const signed=s.fair?.signed||[];rivals+=signed.length;for(const [id,home] of signed)assert.equal(s.fighters[id].schoolId,home);
+    for(const f of open)assert(f===taken||f.schoolId||f.bid?.week!==s.week||s.fair,'no offer outlives its round');
+  }
+  assert(taken&&C.inSchool(s,taken.id));assert(rivals>0);assert(!s.fair);assert(C.market(s).length<start&&C.market(s).length>5);assert(C.roster(s).length>=W.RULES.playerFloor);assert.throws(()=>C.nextRound(s),/over/);
+  for(const h of Object.values(s.schools))assert(M.wages(s,h.id)<=M.RULES.wageLimit);
+  C.closeYear(all);C.openYear(all);while(all.fair)C.nextRound(all);const once=last();C.advance(once);assert.deepEqual(all,once);
+});
 test('every step reads well for several schools and years',()=>{
   const s=last();
   for(let y=0;y<2;y++){
     C.closeYear(s);const steps=V.steps(s);assert.equal(steps[0],'year');assert.equal(steps.at(-1),'ahead');
-    for(const step of steps.slice(0,-1)){const html=V.page(s,{step,steps});assert(!bad.test(html),step+': '+html.match(bad)?.input.slice(html.search(bad)-80,html.search(bad)+40));assert.equal(/data-feast="skip"/.test(html),steps[steps.indexOf(step)+1]!=='ahead');}
-    const before=C.roster(s).map(f=>f.id);C.advance(s);assert(!bad.test(V.page(s,{step:'ahead',steps,gone:before.filter(id=>!C.inSchool(s,id))})));
+    for(const step of steps.slice(0,-2)){const html=V.page(s,{step,steps});assert(!bad.test(html),step+': '+html.match(bad)?.input.slice(html.search(bad)-80,html.search(bad)+40));assert.equal(/data-feast="skip"/.test(html),step!=='contracts'||!C.talks(s).length);}
+    const before=C.roster(s).map(f=>f.id);C.openYear(s);while(s.fair){assert(!bad.test(V.page(s,{step:'market',steps})));C.nextRound(s);}assert(!bad.test(V.page(s,{step:'ahead',steps,gone:before.filter(id=>!C.inSchool(s,id))})));
     while(!C.yearEnds(s)){quiet(s);C.advance(s);}quiet(s);
   }
 });

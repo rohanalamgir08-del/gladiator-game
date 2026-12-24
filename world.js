@@ -6,7 +6,8 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
+  // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
   // forget: how much of a school's distance from the average is lost every year.  crown: how much more for each point above 55, for every school: the top is hard to keep.
@@ -319,11 +320,26 @@
   // Free agents a rival trainer would look at. Everybody spends at least a week on the market first.
   // Once there is a player, the best get an open offer first, which leaves a week to beat it.
   const openly=f=>E.overall(f)>=Interest.RULES.bid.overall;
+  // Returns who signed where, as [fighter id, school id].
   function settleBids(s){
+    const signed=[];
     for(const f of actives(s).filter(f=>f.bid&&!isOwn(s,f)&&f.bid.week<=s.week)){
       const offer=Interest.bid(s,f);f.bid=null;
       if(!offer||f.schoolId||f.retireWeek!==null||!House.canSign(s,offer.home,f)||M.wages(s,offer.home.id)+offer.wage>House.limit(s,offer.home))continue;
-      sign(s,f,offer.home,between(s,1,3),offer.wage);tellSigned(s,f,offer.home);
+      sign(s,f,offer.home,between(s,1,3),offer.wage);tellSigned(s,f,offer.home);signed.push([f.id,offer.home.id]);
+    }
+    return signed;
+  }
+  /* ---- Free agency as a year begins ----
+     A few rounds, one after another. In each, every rival school with a place and the wages for it may make one open
+     offer, the lowest in reputation first. All are settled with settleBids when the round ends. */
+  function fairOffers(s){
+    const homes=Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation),left=f=>f.moves.filter(m=>m.type==='left').at(-1);
+    for(const home of homes){
+      if(random(s)>=RULES.fair.joins)continue;
+      // Nobody goes straight back to the school that has just let them go.
+      const pick=shop(s,home,actives(s).filter(f=>!f.schoolId&&f.retireWeek===null&&!f.bid&&!(left(f)?.week===s.week&&left(f).schoolId===home.id)));if(!pick)continue;
+      if(openly(pick))Interest.offer(s,home,pick,s.week,roll(s));else pick.bid={schoolId:home.id,wage:M.wage(pick),week:s.week};
     }
   }
   const tellSigned=(s,f,home)=>{if(E.overall(f)>=80)news(s,home.name+' signs '+f.name+' ('+E.overall(f)+')'+(House.likes(home,f)?'. It likes '+House.taste(home).kind(home):'')+'.',[f.id]);};
@@ -497,7 +513,12 @@
     }
     for(const h of Object.values(s.schools))House.settle(s,h,roll(s));
     Laurels.open(s);
-    while(s.week<now){step(s);if(P.weekOfYear(s.week)===1)yield P.yearOf(s.week-1);}
+    while(s.week<now){
+      step(s);if(P.weekOfYear(s.week)!==1)continue;
+      // The rounds of the present year are left out: a new career starts with everybody still for hire. Later ones are held by career.js.
+      if(s.week<now)for(let i=0;i<RULES.fair.rounds;i++){fairOffers(s);settleBids(s);}
+      yield P.yearOf(s.week-1);
+    }
     s.fighters={...waiting,...s.fighters};Object.assign(s,{offers,bookings});
     return s;
   }
@@ -508,5 +529,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

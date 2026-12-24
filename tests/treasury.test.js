@@ -30,17 +30,15 @@ test('a school in the chase buys a better fighter, never one of yours, within th
 });
 
 test('a school in the chase never buys the best fighter another school has',()=>{
-  let bought=0;
-  for(let n=0;n<6;n++){
-    const s=rich();s.seed+=n;s.school.reputation=99;House.chase(s);
-    // Everybody else has a star whom the chasers would love to have, and somebody good behind them.
-    for(const h of Object.values(s.schools).filter(h=>!House.chasing(s,h))){const m=W.members(s,h.id);if(m[0])shape(m[0],84);if(m[1])shape(m[1],80);}
-    for(const h of House.chasers(s)){
-      const best=new Set(Object.values(s.schools).filter(o=>o!==h).flatMap(o=>{const m=W.members(s,o.id),top=Math.max(...m.map(E.overall)),at=m.filter(f=>E.overall(f)===top);return at.length===1?[at[0].id]:[];})),had=new Set(W.members(s,h.id).map(f=>f.id));
-      const x=W.strengthen(s,h);if(x&&/ buys /.test(x.text)){bought++;assert(!had.has(x.ids[0])&&!best.has(x.ids[0]));}
-    }
-  }
-  assert(bought,'somebody else is still bought');
+  // One chaser with room and money, and one school with somebody it could want. Nobody else is young enough to buy.
+  const buys=equals=>{
+    const s=rich();s.school.reputation=99;House.chase(s);const [h]=House.chasers(s),o=Object.values(s.schools).find(o=>!House.chasing(s,o)&&W.members(s,o.id).length>=W.RULES.fightersMin);
+    h.reputation=90;for(const f of Object.values(s.fighters))if(f.schoolId!==o.id)f.age=35;
+    W.members(s,h.id).slice(4).forEach(f=>W.leave(s,f));W.members(s,h.id).forEach(f=>{shape(f,60);f.contract.wage=5;f.met={};});
+    W.members(s,o.id).forEach((f,i)=>{shape(f,i<equals?80:55);f.age=25;f.met={};f.retireWeek=f.bid=null;});
+    const x=W.strengthen(s,h);return x&&/ buys /.test(x.text)?s.fighters[x.ids[0]]:null;
+  };
+  assert.equal(buys(1),null);const f=buys(2);assert(f&&E.overall(f)===80,'one of two equals can go');
 });
 test('gifted newcomers join rivals at the bottom that have room, and nobody else',()=>{
   const s=fresh(),before=new Set(Object.keys(s.fighters)),low=Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation).slice(0,W.RULES.hope.schools).map(h=>h.id),[least,most]=W.RULES.hope.potential;

@@ -350,7 +350,7 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 
 /* The end of a year: one step on the screen at a time, and nothing else to press. */
 .at-feast :is(.hud,.gamenav,#subnav),.at-feast:not(.on-fighter) footer:not(.feast-foot){display:none}.at-feast #hall{padding-bottom:0}
-.feast{max-width:760px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}.feast-body{flex:1}
+.feast{max-width:760px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}.feast-body{flex:1}.feast.wide{max-width:1180px}.feast.wide .scout-acts{position:static}.feast.wide .feast-skip{flex-basis:auto}.feast-gone{list-style:none;margin:0;padding:0}.feast-gone li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;border-top:1px solid var(--edge);padding:6px 0}.feast-gone b{color:var(--gold)}.feast-gone small{color:var(--muted)}
 .feast-head{margin:-14px -12px 14px;padding:16px 14px 12px;background:#7b2324;border-bottom:3px solid var(--lit)}.feast-head .eyebrow{color:#ffd27a}.feast-head h2{font-size:32px;color:var(--on-paint);margin:2px 0 10px}.feast-head h2:focus{outline:none}
 .feast-steps{list-style:none;display:flex;gap:6px;margin:0;padding:0}.feast-steps li{flex:1;height:8px;background:#4d1416}.feast-steps .done{background:#b07a12}.feast-steps .now{background:#ffd27a}
 .feast-foot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;margin:16px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:3px solid var(--paint)}.feast-foot .primary{flex:1;width:auto}.feast-foot .feast-skip{flex-basis:100%}
