@@ -37,7 +37,7 @@ function persist(){
 let noticeTimer=null;
 // At the school and in training the message floats over the page and then fades.
 function notice(message=''){
-  const box=$('notice'),floats=['trainingView','homeView','marketView'].includes(view);clearTimeout(noticeTimer);
+  const box=$('notice'),floats=['trainingView','homeView','marketView','feastView'].includes(view);clearTimeout(noticeTimer);
   box.textContent=message;box.classList.toggle('floating',floats);
   if(message&&floats)noticeTimer=setTimeout(()=>{box.textContent='';},5000);
 }
@@ -81,7 +81,7 @@ $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<but
 const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.fighter;
 function show(name){
   // While a year is being closed there is only the ceremony, and the fighters it names.
-  const closing=!!(save.feast||newYear);document.body.classList.toggle('at-feast',closing);
+  const closing=!!(save.feast||save.fair||newYear);document.body.classList.toggle('at-feast',closing);
   if(closing&&!['profileView','trainingView'].includes(name))name='feastView';
   view=name;const part=PART_OF[view];
   for(const id of VIEWS)$(id).hidden=id!==view;
@@ -120,16 +120,19 @@ function stepFighter(by){
   notice();if(view==='trainingView')openTraining(next);else openProfile(next);
 }
 /* ---- The end of a year: feast-view.js has the steps ---- */
-let newYear=null; // {steps, gone} while the last step is read. By then the new year has begun.
+let newYear=null; // {steps, gone} while the last step is read.
+// Free agents are shown on their own page, or inside the ceremony while a year begins.
+const gate=()=>$('fair')||$('market');
 function renderFeast(){
-  const box=$('feastView'),steps=newYear?.steps||Feast.steps(save),step=newYear?'ahead':steps[save.feast.step]||'year';
+  const box=$('feastView'),{fair}=save,steps=newYear?.steps||fair?.steps||Feast.steps(save),step=newYear?'ahead':fair?'market':steps[save.feast.step]||'year';
+  box.classList.toggle('wide',step==='market');
   box.innerHTML=Feast.page(save,{step,steps,gone:newYear?.gone});
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   const turn=()=>{window.scrollTo(0,0);box.querySelector('h2').focus({preventScroll:true});};
-  const open=()=>{
-    const before=C.roster(save).map(x=>x.id);C.advance(save);keepWeek(save);
-    newYear={steps,gone:before.filter(id=>!C.inSchool(save,id))};
-  };
+  if(step==='market')renderMarket();
+  const open=()=>{C.openYear(save);save.fair.steps=steps;marketView=Scouts.start();keepWeek(save);};
+  // On to the next round. After the last one, or when the rest is skipped, comes the last step.
+  const round=all=>{const {gone}=save.fair;marketView.pick=null;do C.nextRound(save);while(all&&save.fair);if(!save.fair)newYear={steps,gone:gone.filter(id=>!C.inSchool(save,id))};};
   on('[data-profile]',b=>openProfile(b.dataset.profile));
   on('[data-renew]',b=>signOn(b.dataset.renew,Number(b.dataset.years)));
   on('[data-bargain-with]',b=>{openProfile(b.dataset.bargainWith);$('membership').scrollIntoView();window.scrollBy(0,-80);});
@@ -137,11 +140,12 @@ function renderFeast(){
     if(newYear){newYear=null;home={place:null,open:true};view='homeView';action(()=>{});window.scrollTo(0,0);return;}
     action(()=>{
       const to=b.dataset.feast;
-      if(to==='back')save.feast.step--;
-      else if(to==='next'&&steps[save.feast.step+1]!=='ahead')save.feast.step++;
+      if(save.fair)round(to==='skip');
+      else if(to==='back')save.feast.step--;
+      else if(to==='next'&&steps[save.feast.step+1]!=='market')save.feast.step++;
       // One warning before contracts run out; the button there goes ahead.
       else if(to==='skip'&&!warnedSkip&&C.talks(save).length){warnedSkip=true;save.feast.step=steps.indexOf('contracts');return 'These contracts end now. Renew them here, or let them leave.';}
-      else open();
+      else{open();if(to==='skip')round(true);}
     });turn();
   });
 }
@@ -211,7 +215,7 @@ function renderTreasury(){
   on('[data-star]',b=>{openProfile(b.dataset.star);const deal=$('membership').querySelector('details');if(deal)deal.open=true;$('membership').scrollIntoView();window.scrollBy(0,-80);});
 }
 function renderMarket(){
-  const box=$('market'),was=box.querySelector('.scout-line')?.scrollLeft;
+  const box=gate(),was=box.querySelector('.scout-line')?.scrollLeft;
   folds.compare??=innerWidth>=900;box.innerHTML=Scouts.page(save,marketView);wireFolds(box);
   $('marketRoom').textContent=C.roster(save).length+' of '+C.RULES.rosterMax+' places · '+Math.floor(save.school.reports)+' scouts’ report'+(Math.floor(save.school.reports)===1?'':'s');
   const line=box.querySelector('.scout-line'),on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
@@ -233,7 +237,7 @@ function renderMarket(){
   on('[data-sign-now]',b=>signOn(b.dataset.signNow,marketView.years));
   box.querySelectorAll('[data-market]').forEach(x=>x.onchange=()=>set({[x.dataset.market]:x.value,pick:null},'[data-market='+x.dataset.market+']'));
 }
-function drawLine(){const box=$('market').querySelector('.scout-line');if(box&&view==='marketView')Scouts.draw(box,Scouts.line(save,marketView).list.map(x=>x.f),marketView.pick,H.time(save));}
+function drawLine(){const box=gate().querySelector('.scout-line');if(box&&['marketView','feastView'].includes(view))Scouts.draw(box,Scouts.line(save,marketView).list.map(x=>x.f),marketView.pick,H.time(save));}
 const signOn=(id,years,how={})=>action(()=>{
   const own=C.inSchool(save,id),t=C.sign(save,id,years,how);bargain={};
   return f(id).name+(own?' renews':' joins your school')+' to the end of year '+t.until+' for '+S.coin(t.wage)+' a week.';
@@ -447,7 +451,7 @@ function enter(s){
   s.uid??=newUid();s.build=BUILD;s.backup??={from:s.week,file:null};
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
   mapView=R.start(save);fights=Fights.start();worldView=V.start();ranksView=Ranks.start();marketView=Scouts.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
-  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedSkip=false;newYear=null;match=null;view=s.feast?'feastView':'homeView';$('signs').dataset.levels='';
+  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedSkip=false;newYear=null;match=null;view=s.feast||s.fair?'feastView':'homeView';$('signs').dataset.levels='';
   $('start').replaceChildren();$('careers').replaceChildren();screen('hall');renderHall();persist();notice();window.scrollTo(0,0);
 }
 const newUid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
