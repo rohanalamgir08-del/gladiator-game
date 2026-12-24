@@ -6,13 +6,14 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
   // forget: how much of a school's distance from the average is lost every year.  crown: how much more for each point above 55, for every school: the top is hard to keep.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
+  // hope: how many schools at the bottom may get a gifted newcomer each year, the chance for each, and their potential.
   // promise: how much potential newcomers have, the attributes a beginner of 19 starts with on average, and how
   // much of the potential already shows on their first day.
   // great: the best of an age. at: overall that counts as great; wait: weeks a free one is left for the player; name: how much less reputation a school needs to
@@ -93,7 +94,8 @@
   const share=(b,region)=>typeof b.share==='number'?b.share:b.share[region]??b.share.any;
   // Somebody at the start of a career. home is a school, or just {region} for somebody on the market.
   // The background decides when they start; those who start late have less time, but know more already.
-  function newcomer(s,home,age){
+  // gift is the potential of somebody known to be gifted. Without it, luck decides.
+  function newcomer(s,home,age,gift){
     const region=D.REGIONS.find(r=>r.id===home.region),favoured=[...s.regions.find(r=>r.id===home.region).classes,...(home.favours?[home.favours]:[])],bent=House.bent(home);
     let background=weighted(s,Object.fromEntries(Object.entries(D.BACKGROUNDS).map(([k,b])=>[k,share(b,region.id)])));
     age??=between(s,...D.BACKGROUNDS[background].ages);
@@ -101,7 +103,7 @@
     const kin=relative(s,region,age);if(kin&&age<=20)background='arenaborn';
     const past=D.BACKGROUNDS[background],loadout=kin&&random(s)<.5?kin.f.loadout:bent.loadout&&random(s)<.6?bent.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),builds=Object.keys(E.BUILDS[loadout]),suited=bent.up?builds.filter(k=>E.BUILDS[loadout][k].up.some(x=>bent.up.includes(x))):[],build=choose(s,suited.length&&random(s)<.7?suited:builds),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
     const lean=[...E.CLASSES[loadout].lean,...region.lean,...past.up],shape=Object.keys(E.ATTRS).map(k=>lean.filter(x=>x===k).length*3+(up.includes(k)?6:down.includes(k)?-6:0));
-    const {promise}=RULES,potential=clamp(Math.round(promise.mean+(home.level||3)+region.promise-late*.5+bell(s)*promise.spread),promise.least,promise.most);
+    const {promise}=RULES,potential=gift??clamp(Math.round(promise.mean+(home.level||3)+region.promise-late*.5+bell(s)*promise.spread),promise.least,promise.most);
     const base=Math.min(potential-11,promise.begins+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+(potential-80)*promise.shows+bell(s)*3);
     const attrs=Object.fromEntries(Object.keys(E.ATTRS).map((k,i)=>[k,Math.round(clamp(base-1.3+shape[i]+bell(s)*3,35,90))]));
     const [primary,second]=E.TECHNIQUES[loadout],id='f-'+s.nextId++;
@@ -355,10 +357,12 @@
   // Whether number 1 has lost to a school that is after it.
   const toppled=(s,homes,winner)=>winner!==null&&!!s.chase&&s.chase.leader===homes[1-winner].id&&House.chasing(s,homes[winner]);
   /* Once a year a school after number 1 takes the best fighter it can win over: a free agent, or somebody from a
-     school that is not in the chase itself. The player's own only leave when a contract ends. Returns news as {text, ids}. */
+     school that is not in the chase itself, unless they are the best that school has. The player's own only leave
+     when a contract ends. Returns news as {text, ids}. */
+  const isBest=(s,f)=>!members(s,f.schoolId).some(x=>x!==f&&E.overall(x)>=E.overall(f));
   function strengthen(s,home){
     const best=members(s,home.id).map(E.overall).sort((a,b)=>b-a)[2]||0,leader=s.chase?.leader;
-    const list=actives(s).filter(f=>!isOwn(s,f)&&f.retireWeek===null&&f.age<33&&!f.bid&&f.schoolId!==home.id&&E.overall(f)>best&&(!f.schoolId||!House.chasing(s,school(s,f.schoolId))&&f.schoolId!==leader&&members(s,f.schoolId).length>RULES.fightersMin-1)&&!M.refusal(f,home)&&Interest.of(s,f,home).total>=Interest.RULES.signs)
+    const list=actives(s).filter(f=>!isOwn(s,f)&&f.retireWeek===null&&f.age<33&&!f.bid&&f.schoolId!==home.id&&E.overall(f)>best&&(!f.schoolId||!House.chasing(s,school(s,f.schoolId))&&f.schoolId!==leader&&members(s,f.schoolId).length>RULES.fightersMin-1&&!isBest(s,f))&&!M.refusal(f,home)&&Interest.of(s,f,home).total>=Interest.RULES.signs)
       .sort((a,b)=>House.score(s,home,b)-House.score(s,home,a)).slice(0,5);
     for(const f of list){
       const from=school(s,f.schoolId),wage=M.wage(f);if(!makeRoom(s,home,f,wage))continue;
@@ -366,6 +370,15 @@
       sign(s,f,home,between(s,2,3),wage);return {text:home.name+(from?' buys '+f.name+' ('+E.overall(f)+') from '+from.name:' signs '+f.name+' ('+E.overall(f)+')')+' to go after number 1.',ids:[f.id]};
     }
     return null;
+  }
+  // Once a year a gifted newcomer may choose a rival near the bottom that has a place free, where they can fight at once.
+  function hope(s){
+    const {schools,chance,potential}=RULES.hope;
+    for(const home of Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation).slice(0,schools)){
+      if(random(s)>=chance||members(s,home.id).length>=home.size)continue;
+      const f=newcomer(s,home,undefined,between(s,...potential));s.yearDebuts++;
+      news(s,'New hope for '+home.name+': '+f.name+', a gifted newcomer of '+f.age+', chooses to begin there.',[f.id]);
+    }
   }
   function shop(s,home,market){
     let best=null,high=-Infinity;const all=members(s,home.id);
@@ -516,5 +529,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {fairOffers,settleBids,topSchool,strengthen,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

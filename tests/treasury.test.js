@@ -29,6 +29,25 @@ test('a school in the chase buys a better fighter, never one of yours, within th
   assert(n);assert.deepEqual(C.roster(s).map(f=>f.id).sort(),mine);
 });
 
+test('a school in the chase never buys the best fighter another school has',()=>{
+  // One chaser with room and money, and one school with somebody it could want. Nobody else is young enough to buy.
+  const buys=equals=>{
+    const s=rich();s.school.reputation=99;House.chase(s);const [h]=House.chasers(s),o=Object.values(s.schools).find(o=>!House.chasing(s,o)&&W.members(s,o.id).length>=W.RULES.fightersMin);
+    h.reputation=90;for(const f of Object.values(s.fighters))if(f.schoolId!==o.id)f.age=35;
+    W.members(s,h.id).slice(4).forEach(f=>W.leave(s,f));W.members(s,h.id).forEach(f=>{shape(f,60);f.contract.wage=5;f.met={};});
+    W.members(s,o.id).forEach((f,i)=>{shape(f,i<equals?80:55);f.age=25;f.met={};f.retireWeek=f.bid=null;});
+    const x=W.strengthen(s,h);return x&&/ buys /.test(x.text)?s.fighters[x.ids[0]]:null;
+  };
+  assert.equal(buys(1),null);const f=buys(2);assert(f&&E.overall(f)===80,'one of two equals can go');
+});
+test('gifted newcomers join rivals at the bottom that have room, and nobody else',()=>{
+  const s=fresh(),before=new Set(Object.keys(s.fighters)),low=Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation).slice(0,W.RULES.hope.schools).map(h=>h.id),[least,most]=W.RULES.hope.potential;
+  s.school.reputation=1;for(let i=0;i<20;i++)W.hope(s);
+  const come=Object.values(s.fighters).filter(f=>!before.has(f.id));assert(come.length);
+  for(const f of come){assert(low.includes(f.schoolId));assert(f.potential>=least&&f.potential<=most);assert.equal(f.born,f.potential);assert(E.overall(f)<f.potential);assert(s.news.some(x=>x.ids.includes(f.id)&&/New hope/.test(x.text)));}
+  for(const id of low)assert(W.members(s,id).length<=Math.max(s.schools[id].size,[...before].filter(x=>s.fighters[x].status==='active'&&s.fighters[x].schoolId===id).length));
+});
+
 // A star of yours in the last weeks of the contract, with an offer from a rival.
 function star(treasury){
   const s=fresh(treasury);s.week=P.YEAR_WEEKS-M.RULES.renewWeeks+1;const f=C.roster(s)[0];shape(f,82);f.contract.until=P.yearOf(s.week);f.contract.wage=12;f.morale=60;

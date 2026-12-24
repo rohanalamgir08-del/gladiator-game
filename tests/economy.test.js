@@ -51,8 +51,8 @@ test('renewal talks open for the last half year; without a deal the fighter beco
   s.school.money=2000;C.sign(s,'maro',2);assert.equal(s.fighters.maro.contract.until,302);
   const late=C.offers(s).find(o=>o.week===16);assert.equal(C.eligibility(s,'sila',late),'');
   toWeek(s,24);assert.match(C.eligibility(s,'sila',C.offers(s).find(o=>o.week===25)),/Contract ends/);assert(C.yearEnds(s)&&C.talks(s).some(f=>f.id==='sila'));
-  C.advance(s);assert(C.inSchool(s,'maro'));assert.equal(s.fighters.sila.schoolId,null);assert(s.news.some(n=>n.own&&n.text.includes('Sila Rook')));
-  assert(C.market(s).some(f=>f.id==='sila'),'can still be signed back this week');
+  C.closeYear(s);C.openYear(s);assert(C.inSchool(s,'maro'));assert.equal(s.fighters.sila.schoolId,null);assert(s.news.some(n=>n.own&&n.text.includes('Sila Rook')));
+  assert(C.market(s).some(f=>f.id==='sila'),'can still be signed back while the free agency rounds last');
 });
 test('hidden traits show themselves at renewal',()=>{
   const s=fresh(),wage=trait=>{s.fighters.maro.hiddenTraits=trait?[trait]:[];return C.terms(s,'maro',1).wage;};toWeek(s,13);s.school.money=3000;shape(s.fighters.maro,75);
