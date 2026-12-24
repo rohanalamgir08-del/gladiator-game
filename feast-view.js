@@ -6,7 +6,7 @@
   else root.FeastView=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Interest,root.Laurels,root.Career,root.WorldView,root.SchoolView,root.HistoryView,IconArt,Art); // The drawings exist only in a browser.
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,K,House,Interest,L,C,V,S,HV,I,Art){
   'use strict';
-  const STEPS={year:'Your year',laurels:'The laurels',farewell:'Farewell',contracts:'Contracts',ahead:'The new year'};
+  const STEPS={year:'Your year',laurels:'The laurels',farewell:'Farewell',contracts:'Contracts',market:'Free agency',ahead:'The new year'};
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s'),coin=S.coin;
   const icon=(k,size)=>I?I.html(k,size):'';
@@ -16,7 +16,7 @@
   const tile=(label,value,note='')=>'<div><span>'+label+'</span><strong>'+value+'</strong>'+(note?'<small>'+note+'</small>':'')+'</div>';
   const season=(s,f)=>{const x=L.line(f,P.yearOf(s.week));return x?x.slice(1,4):[0,0,0];};
   // The steps of this year. Nobody leaves and no contract ends in some years, so those steps come only when needed.
-  const steps=s=>['year','laurels',...(s.term.farewells.length?['farewell']:[]),...(s.feast.talks?['contracts']:[]),'ahead'];
+  const steps=s=>['year','laurels',...(s.term.farewells.length?['farewell']:[]),...(s.feast.talks?['contracts']:[]),'market','ahead'];
 
   /* ---- Your year ---- */
   // Everybody who fought for the school until the year ended.
@@ -93,6 +93,14 @@
     }).join('');
   }
 
+  /* ---- Free agency ----
+     The line at the gate from Recruit goes into #fair; see scout-view.js. */
+  function market(s){
+    const {round,signed}=s.fair,offers=C.market(s).filter(f=>Interest.bid(s,f)).length,R=C.FAIR.rounds;
+    return '<p>'+(round<R?'Round '+round+' of '+R:'<strong>The last round</strong>')+'. '+(offers?'<strong>'+plural(offers,'fighter')+'</strong> '+(offers===1?'has':'have')+' a rival offer, and may be gone when the round ends.':'No rival school has an offer out this round.')+'</p>'+
+      (signed.length?'<details class="fold" open><summary>Gone since the last round <small>'+signed.length+'</small></summary><ul class="feast-gone">'+signed.map(([id,home])=>'<li>'+link(s,id)+' <b>'+E.overall(s.fighters[id])+'</b><small>'+esc(V.schoolName(s,home))+'</small></li>').join('')+'</ul></details>':'')+'<div id="fair"></div>';
+  }
+
   /* ---- The year ahead ---- */
   // gone: ids of those who left as the year turned.
   function ahead(s,gone=[]){
@@ -106,11 +114,11 @@
 
   /* view: {step, steps, gone}. The whole page, with the way on at its foot. */
   function page(s,view){
-    const at=view.step,i=view.steps.indexOf(at),next=view.steps[i+1],leaving=s.feast?C.talks(s).length:0,over=P.yearOf(s.week)-(s.feast?0:1);
-    const go=at==='ahead'?'Begin year '+(over+1):next!=='ahead'?'Next: '+STEPS[next]:leaving?'Let '+leaving+' leave and go on':'To the new year';
+    const at=view.step,i=view.steps.indexOf(at),next=view.steps[i+1],leaving=s.feast?C.talks(s).length:0,turning=next==='market',over=P.yearOf(s.week)-(s.feast?0:1);
+    const go=at==='ahead'?'Begin year '+(over+1):at==='market'?s.fair.round<C.FAIR.rounds?'End round '+s.fair.round:'End free agency':turning&&leaving?'Let '+leaving+' leave and go on':'Next: '+STEPS[next];
     return '<header class="feast-head"><p class="eyebrow">The end of year '+over+'</p><h2 tabindex="-1">'+(at==='ahead'?'Year '+(over+1):STEPS[at])+'</h2><ol class="feast-steps" aria-label="Step '+(i+1)+' of '+view.steps.length+'">'+view.steps.map((k,j)=>'<li class="'+(j<i?'done':j===i?'now':'')+'"></li>').join('')+'</ol></header>'+
-      '<div class="feast-body">'+{year,laurels,farewell,contracts,ahead}[at](s,view.gone)+'</div>'+
-      '<footer class="feast-foot">'+(i&&s.feast?'<button data-feast="back">Back</button>':'')+'<button class="primary" data-feast="next">'+go+'</button>'+(s.feast&&next!=='ahead'?'<button class="feast-skip" data-feast="skip">Skip to the new year</button>':'')+'</footer>';
+      '<div class="feast-body">'+{year,laurels,farewell,contracts,market,ahead}[at](s,view.gone)+'</div>'+
+      '<footer class="feast-foot">'+(i&&s.feast?'<button data-feast="back">Back</button>':'')+'<button class="primary" data-feast="next">'+go+'</button>'+(at!=='ahead'&&!(turning&&leaving)?'<button class="feast-skip" data-feast="skip">Skip to the new year</button>':'')+'</footer>';
   }
   return {STEPS,steps,page,served};
 });

@@ -12,7 +12,7 @@ function career(){
  try{
  for(const [size,viewport] of [['phone',{width:390,height:844}],['wide',{width:1280,height:800}]]){
   const page=await (await browser.newContext({viewport})).newPage(),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
-  const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,size+'-'+name+'.png'),fullPage:true});};
+  const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,size+'-'+name+'.png'),fullPage:!process.env.FOLD});};
   const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(Career.SAVE))),title=()=>page.locator('.feast-head h2').textContent(),next=()=>page.locator('[data-feast=next]').click();
   const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing is wider than the screen');
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await page.evaluate(t=>localStorage.setItem(Career.SAVE,t),text);await page.reload();
@@ -27,11 +27,16 @@ function career(){
   await page.locator('[data-feast=skip]').click();assert.equal(await title(),'Contracts');assert.match(await page.locator('#notice').textContent(),/Renew them here/);await fits();await shot('4-contracts');
   const renew=page.locator('[data-renew]:not([disabled])').first(),id=await renew.getAttribute('data-renew'),talks=await page.locator('.feast-deal').count();await renew.click();
   assert.equal(await page.locator('.feast-deal').count(),talks-1);assert.match(await page.locator('[data-feast=next]').textContent(),/Let \d leave/);assert.equal((await save()).week,week);
-  await next();assert.match(await title(),/^Year \d+$/);assert.equal((await save()).week,week+1);await fits();await shot('5-ahead');
-  const after=await save();assert.equal(after.fighters[id].schoolId,after.school.id);assert(!after.feast);assert(after.years.at(-1).laurels.gladiator);
-  await next();assert(await page.locator('#gamenav').isVisible());assert.equal(await page.locator('#weekTitle').textContent(),'Week '+(week+1));assert.match(await page.locator('#digest').textContent(),/budget of/);await shot('6-home');
+  // Three rounds of free agency: rivals sign between them, and so can the player.
+  await next();assert.equal(await title(),'Free agency');assert.match(await page.locator('.feast-body').textContent(),/Round 1 of 3/);await fits();await shot('5-market');
+  const stands=await page.locator('.scout-stand').count(),roster=async()=>{const s=await save();return Object.values(s.fighters).filter(f=>f.schoolId===s.school.id).length;},had=await roster();
+  if(stands){await page.locator('[data-sign-now],[data-talk]').first().waitFor();if(await page.locator('[data-sign-now]').count()){await page.locator('[data-sign-now]').click();assert.equal(await roster(),had+1);}}
+  await page.reload();assert.equal(await title(),'Free agency');await next();assert.match(await page.locator('.feast-body').textContent(),/Round 2 of 3/);await fits();await shot('5-round-2');
+  await page.locator('[data-feast=skip]').click();assert.match(await title(),/^Year \d+$/);assert.equal((await save()).week,week+1);await fits();await shot('6-ahead');
+  const after=await save();assert.equal(after.fighters[id].schoolId,after.school.id);assert(!after.feast&&!after.fair);assert(after.years.at(-1).laurels.gladiator);
+  await next();assert(await page.locator('#gamenav').isVisible());assert.equal(await page.locator('#weekTitle').textContent(),'Week '+(week+1));assert.match(await page.locator('#digest').textContent(),/budget of/);await shot('7-home');
   assert.deepEqual(errors,[]);await page.close();
  }
- console.log('Browser feast passed: five steps, profile and back, reload, skip warning, renewal, new year, phone and wide.');
+ console.log('Browser feast passed: six steps, free agency, profile and back, reload, skip warning, renewal, new year, phone and wide.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -70,7 +70,7 @@
       growth(s,f)+
       '<ul class="scout-best" aria-label="Best at">'+best(f).map(([k,name,n])=>'<li>'+(Icon?Icon.html(k,30):'')+'<span>'+name+'</span><b>'+n+'</b></li>').join('')+'</ul>'+
       '<p class="muted scout-fit">'+fits(s,f)+(known&&f.hiddenTraits.length&&Info?' '+Info.traits({...f,traits:[]},true):'')+'</p>'+
-      (offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+offer.wage+' dn a week and signs them next week, unless you do first.</p>':'')+
+      (offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+offer.wage+' dn a week and signs them '+(offer.week>s.week?'next week':'when this round ends')+', unless you do first.</p>':'')+
       '<div class="scout-deal '+tone+'"><p class="scout-say"><strong>'+esc(title)+'</strong>'+(why?'<small>'+esc(why)+'</small>':'')+'</p>'+
       (how==='no'?'':'<div class="scout-years" role="group" aria-label="Length of the contract">'+[1,2,3].map(n=>'<button data-years="'+n+'" aria-pressed="'+(n===view.years)+'">'+plural(n,'year')+'</button>').join('')+'</div><div class="scout-cost">'+cost('To sign',t.fee?S.coin(t.fee):'Free')+cost('Each week',S.coin(t.wage))+cost('You keep',S.coin(left),left<0?'unmet':'')+'</div>')+'</div>'+
       '<div class="scout-acts">'+(how==='ready'?'<button class="primary" data-sign-now="'+esc(f.id)+'">Sign'+(t.fee?' for '+t.fee+' dn':'')+'</button>':how==='extra'?'<button class="primary" data-talk="'+esc(f.id)+'">Offer more</button>':'')+
