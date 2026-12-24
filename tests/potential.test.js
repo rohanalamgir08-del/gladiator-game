@@ -28,6 +28,9 @@ test('fighters grow in different ways, which follow from who they are',()=>{
   const all=Object.values(WORLD.fighters),count={};for(const f of all){const k=Can.style(f);count[k]=(count[k]||0)+1;assert(!(k==='early'&&f.hiddenTraits.includes('late')));}
   for(const k of Object.keys(Can.STYLES))assert(count[k]>all.length*.08,k);
   const risen=young(),fallen=young();risen.potential+=3;fallen.potential-=3;assert(Can.pace(risen)>Can.pace(young()));assert(Can.pace(fallen)<Can.pace(young()));
+  // A good run must not make growth run away, nor a bad one stop it.
+  const by=n=>{const f=young();f.potential+=n;return Can.pace(f)/Can.pace(young());};
+  assert(Math.abs(by(Can.RULES.most)-1.5)<1e-9);assert(Math.abs(by(-Can.RULES.most)-.75)<1e-9);
 });
 test('potential moves in the simulated past, and retirement keeps only where it began',()=>{
   const gone=Object.values(WORLD.fighters).filter(f=>f.status==='retired'&&P.bouts(f)>=20);
