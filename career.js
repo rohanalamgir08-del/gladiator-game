@@ -462,6 +462,30 @@
     const offer=offers(s).find(o=>o.id===offerId),error=eligibility(s,id,offer);if(error)throw Error(error);
     const {booking,...event}=offer,b={...event,fighterId:id,status:'booked'};s.bookings.push(b);return b;
   }
+  /* Fight Now: the fairest match of this week for one fighter. It is one of the events on the calendar, if somebody there
+     is close enough. Otherwise a rival who is, and has nothing else on, comes to an open event in place of whoever was
+     asked. close: how far from even a match may be, as a chance of winning; climb: how much of that one circuit higher
+     is worth. */
+  const QUICK={close:.1,climb:.03};
+  function fairest(s,id){
+    const f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking);let best=null;
+    const weigh=(offer,opponentId)=>{const x=entry(s,opponentId),gap=off(x),score=gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb;if(!best||score<best.score)best={offer,opponentId,gap,score};};
+    for(const o of open)if(!eligibility(s,id,o))weigh(o,o.opponentId);
+    if(best&&best.gap<=QUICK.close)return best;
+    // Whoever is on this week's calendar already, or resting for a Cup tie, is not asked.
+    const asked=new Set(offers(s).filter(o=>o.week===s.week).map(o=>o.opponentId)),resting=Cup.kept(s,s.week),mine=open.filter(o=>!Ring.entryError(s,f,o)).sort((a,b)=>b.circuit-a.circuit);
+    for(const x of rivals(s)){
+      if(asked.has(x.id)||resting.has(x.id)||!staysUntil(x,s.week)||best&&off(x)-Ring.reached(f)*QUICK.climb>=best.score)continue;
+      const o=mine.find(o=>!eligibility(s,id,{...o,opponentId:x.id}));if(o)weigh(o,x.id);
+    }
+    return best;
+  }
+  // Books that match and returns the booking.
+  function bookFairest(s,id){
+    if(!inSchool(s,id))throw Error('Choose a school fighter.');
+    const x=fairest(s,id);if(!x)throw Error(entry(s,id).name+(readyWeek(s,id)>s.week?' is still recovering.':' has nobody to meet this week.'));
+    s.offers.find(o=>o.id===x.offer.id).opponentId=x.opponentId;return book(s,id,x.offer.id);
+  }
   function cancel(s,id){
     const i=s.bookings.findIndex(b=>b.id===id&&active(b));if(i<0)throw Error('No pending booking.');
     if(s.bookings[i].cup)throw Error('A Cup match cannot be called off once the teams are named.');
@@ -749,5 +773,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

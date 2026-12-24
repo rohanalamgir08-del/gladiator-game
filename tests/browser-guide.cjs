@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
 (async()=>{
  const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(pathToFileURL(path.join(__dirname,'..','index.html')).href);
- await page.locator('#start .help').click();await page.locator('#guide[open]').waitFor();assert.equal(await page.locator('.guide-tiles button').count(),9);await page.keyboard.press('Escape');
+ await page.locator('[data-menu=fresh]').click();await page.locator('#start .help').click();await page.locator('#guide[open]').waitFor();assert.equal(await page.locator('.guide-tiles button').count(),9);await page.keyboard.press('Escape');
  await openView.begin(page);
  const fits=()=>page.evaluate(()=>{const g=document.querySelector('.guide-page');return g.scrollWidth<=g.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth;});
  for(const width of [320,390,1280]){

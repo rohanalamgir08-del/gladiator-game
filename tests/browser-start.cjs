@@ -10,7 +10,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const fits=async where=>{for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+where);}await page.setViewportSize({width:390,height:844});};
  const pick=async k=>{await page.locator('[data-pick='+k+']').click();},inside=()=>page.locator('[data-inside]').click(),back=()=>page.locator('[data-out]').click();
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
- // Nothing is stored yet: the years go by, then the choice.
+ // Nothing is stored yet: from the menu, the years go by, then the choice.
+ await page.locator('[data-menu=fresh]').click();
  await page.locator('.chronicle li').nth(3).waitFor();await shot('n-years');assert.equal(await save(),null);
  await page.locator('.tile').first().waitFor();assert.equal(await page.locator('.tile').count(),21);await shot('n-select',true);await fits('on the select screen');
  // Every school has an emblem of its own and stars, and the chosen one shows its notable fighters.

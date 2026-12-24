@@ -61,7 +61,7 @@ const ArenaView=(function(A){
     function shake(name){box.classList.remove('jolt','slam');void box.offsetWidth;box.classList.add(name);}
     return {
       // Both fighters on guard, before the first exchange.
-      start(pair,time){fighters=pair;hour=time;final=script=null;apart=false;body=[];back=null;for(const n of now)Object.assign(n,{stamina:100,momentum:50});draw();},
+      start(pair,time){fighters=pair;hour=time;final=script=null;apart=false;body=[];back=null;pop.textContent='';pop.className='arena-pop';for(const n of now)Object.assign(n,{stamina:100,momentum:50});draw();},
       run,redraw(){back=null;draw();},
       // act: {type, fighter} from commentary.js. loss: condition it cost.
       play(act,loss,pace,meters){
