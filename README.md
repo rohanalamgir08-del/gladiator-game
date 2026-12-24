@@ -17,6 +17,16 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
 9. School, then Money and contracts, shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
 10. School, then Careers, saves a backup file of a career, puts one aside, starts another and restores one from a file or an automatic copy. A restored career never replaces the one being played, which is put aside. On a device without a career, the start screen has Restore a career.
 
+### Less on screen at once
+
+Each screen shows what the next choice needs, and the rest opens with a tap.
+
+- A fighter in the list shows name, class, overall and at most two lines, only when something needs attention (`notes` in game.js).
+- A match report starts with the result, what it earned and why it went that way (`told`). Key moments, rounds and all the numbers are folded.
+- `data-fold` marks a folded part. Whether it is open is remembered for the visit, not saved (`wireFolds`).
+- World news shows the player's school, titles and trophies first. New viewers get Highlights in a match; whoever chose another setting keeps it.
+- In the game's own text, free agents are "for hire" and Auto and Custom orders are "Fighter decides" and "You decide".
+
 ## Run / test / deploy
 No server or account is needed. Download ZIP from GitHub, extract, open index.html. For reliable browser storage use the live site or a local static HTTP server. With Node.js 18+:
 ```

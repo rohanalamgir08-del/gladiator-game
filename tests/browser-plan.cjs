@@ -32,7 +32,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await fits('in the plan');await tired.scrollIntoViewIfNeeded();await shot('advanced');
  await page.locator('[data-go]').click();assert(await page.locator('#corner').isHidden());
  // The feed can hide quiet lines, and playback choices last.
- await page.clock.runFor(9000);const quiet=page.locator('#feed .say.plain').first();assert(await quiet.isVisible());await fits('in the live feed');await shot('feed');
+ await page.locator('[data-feed-mode=all]').click();await page.clock.runFor(9000);const quiet=page.locator('#feed .say.plain').first();assert(await quiet.isVisible());await fits('in the live feed');await shot('feed');
  await page.locator('[data-feed-mode=highlights]').click();assert(await quiet.isHidden());await page.locator('[data-feed-mode=play]').click();await page.locator('#speed').click();
  assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-match-view')),'{"speed":2,"feed":"play"}');
  // Play up to the first break. Pausing on the way must not skip or repeat it.

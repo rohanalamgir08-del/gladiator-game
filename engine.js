@@ -24,7 +24,7 @@
     {id:'veteran',name:'Veteran',looks:'clean scores and blocks',value:r=>r.landed*5+r.blocks*2+r.pressure*.35+r.knockdowns*4,even:.3,wide:32},
     {id:'tribune',name:'Tribune',looks:'initiative and boldness',value:r=>r.initiative*2+r.attempts*1.5+r.pressure*.6+r.knockdowns*5,even:.3,wide:32}
   ];
-  const METHODS={knockout:'Knockout',spent:'Could not continue',umpire:'Umpire stoppage',yield:'Yielded',unanimous:'Unanimous decision',majority:'Majority decision',split:'Split decision',draw:'Draw','majority-draw':'Majority draw','split-draw':'Split draw'};
+  const METHODS={knockout:'Knockout',spent:'Could not continue',umpire:'Stopped by the umpire',yield:'Yielded',unanimous:'Unanimous decision',majority:'Majority decision',split:'Split decision',draw:'Draw','majority-draw':'Majority draw','split-draw':'Split draw'};
   /* Fight plans. A plan is {pace, custom}. The pace shifts how often a fighter picks each kind of
      action; 'own' leaves it to the fighter, who then also reacts to the cards in the last round.
      custom may set exact shares for a situation: {tired:{quick:10,heavy:0,defend:40,regroup:50}}.

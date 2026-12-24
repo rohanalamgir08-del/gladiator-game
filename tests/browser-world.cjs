@@ -15,8 +15,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   localStorage.clear();localStorage.setItem('bronze-banner-career-v3',JSON.stringify(s));
  });
  await page.reload();assert.equal(await page.locator('#weekTitle').textContent(),'Week 23');
- assert.match(await page.locator('#yearLine').textContent(),/Year 300, week 23 of 24/);
- assert((await page.locator('#roster [data-profile=cassian]').textContent()).includes('9W · 4L · 0D'));
+ assert.match(await page.locator('#yearLine').textContent(),/Year 300 · 1 week left/);
+ assert.equal(await page.evaluate(()=>Object.values(Career.record(Career.load(localStorage),'cassian')).slice(0,3).join()),'9,4,0');
  let retired=false;
  for(let i=0;i<40&&!retired;i++){
    await page.locator('#advance').click();const text=await page.locator('#digest').textContent();
@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  }
  assert(retired);await openView(page,'rosterView');await shot('roster');
  await openView(page,'calendarView');await shot('calendar');
- await openView(page,'worldView');assert(await page.locator('.news li').count()>10);await shot('news');
+ await openView(page,'worldView');await page.locator('[data-all-news]').click();assert(await page.locator('.news li').count()>10);await shot('news');
  await page.locator('[data-world-tab=schools]').click();assert.equal(await page.locator('#world .world-row').count(),21);await shot('schools');
  await page.locator('#world .world-row:not([data-school="ember"])').first().click();assert(await page.locator('#world [data-profile]').count()>3);await shot('school');
  assert.match(await page.locator('#world .character').textContent(),/Looks for[^]*Wants[^]*Purse[^]*Public/);await shot('character',true);

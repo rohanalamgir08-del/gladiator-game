@@ -16,14 +16,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
  const willing=()=>page.evaluate(()=>{const s=Career.load(localStorage);return Career.willing(s).map(f=>f.id);});
  await tower('normal','');const ids=await willing(),shown=await page.locator('#homeInfo [data-profile]').evaluateAll(list=>list.map(b=>b.dataset.profile));
- assert.equal(shown.length,5);assert(shown.every(id=>ids.includes(id)));assert((await text()).includes(ids.length+' free agents want to join you'));
+ assert.equal(shown.length,5);assert(shown.every(id=>ids.includes(id)));assert((await text()).includes(ids.length+' fighters for hire want to join you'));
  await page.locator('#homeInfo [data-group=willing]').click();assert.equal(await page.locator('#market [data-group=willing]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#market .scout-row').count(),ids.length);
  // Willing, but the budget is empty: they stay on the list and the reason is given.
  await tower('poor','s.school.money=0;');assert.equal(await page.locator('#homeInfo [data-profile]').count(),5);assert.match(await text(),/budget/);
  // Only fighters who want a better school are left.
  await tower('nobody','s.school.money=1900;s.school.reputation=20;for(const f of Career.market(s)){for(const x of [f.attrs,f.skills])for(const k in x)x[k]=88;for(const t of Arena.TECHNIQUES[f.loadout])f.techniques[t.id]=2;f.age=26;}');
  assert.equal((await willing()).length,0);assert.match(await text(),/Nobody wants to join you yet/);assert.match(await text(),/Interest \d+ of 60/);assert.equal(await page.locator('#homeInfo [data-profile]').count(),1);
- await tower('empty','for(const f of Career.market(s))f.retireWeek=s.week+12;');assert.match(await text(),/no free agents right now/);
+ await tower('empty','for(const f of Career.market(s))f.retireWeek=s.week+12;');assert.match(await text(),/Nobody is for hire right now/);
  await page.setViewportSize({width:1280,height:800});await openView.begin(page);await tower('wide','');
  assert.deepEqual(errors,[]);console.log('Browser tower passed: willing fighters only, full list, no budget, nobody willing, empty market.');
  }finally{await browser.close();}

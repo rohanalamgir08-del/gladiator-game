@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert.equal(await page.locator('#calendar [data-play="1-0"]').count(),1);
  await page.locator('#calendar [data-play="1-0"]').click();
  await page.locator('[data-go]').click();await page.locator('#skip').click();await page.locator('#result').waitFor({state:'visible'});
- assert((await page.locator('#result').textContent()).includes('Next available'));
+ assert((await page.locator('#result').textContent()).includes('of rest'));
  await page.locator('#back').click();
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 2');
  await openView(page,'rosterView');await page.locator('#roster [data-profile=cassian]').click();
@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.reload();await openView(page,'rosterView');
  await page.locator('#roster [data-profile=cassian]').click();
  assert(new RegExp('Speed\\s*'+(Number(before)+1)).test(await page.locator('#career').textContent()));
- await page.locator('#career .fight [data-profile]').first().click();assert.match(await page.locator('#career .fights').first().textContent(),/Cassian Vale/);assert(await page.locator('#fighterTabs').isHidden());
+ await page.locator('#career [data-fold="Fight history"] summary').first().click();await page.locator('#career .fight [data-profile]').first().click();assert.match(await page.locator('#career .fights').first().textContent(),/Cassian Vale/);assert(await page.locator('#fighterTabs').isHidden());
  // Release with a second look, then sign back.
  await page.locator('#profileSelect').selectOption('tavia');await page.locator('#membership summary').click();await page.locator('#askRelease').click();
  await page.locator('#keepFighter').click();await page.locator('#askRelease').click();await page.locator('#confirmRelease').click();

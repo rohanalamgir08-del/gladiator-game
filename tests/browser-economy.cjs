@@ -9,18 +9,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const open=view=>openView(page,view),notice=()=>page.locator('#notice').textContent(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);await shot('roster');
  // Find a prospect, scout and sign.
- await open('marketView');await shot('market');assert.equal(await page.locator('[data-group=affordable]').getAttribute('aria-pressed'),'true');await page.locator('[data-market=sort]').selectOption('wage');
+ await open('marketView');await shot('market');assert.equal(await page.locator('[data-group=affordable]').getAttribute('aria-pressed'),'true');await page.locator('[data-fold=compare] summary').click();await page.locator('[data-market=sort]').selectOption('wage');
  const found=page.locator('#market .scout-row').nth(1),id=await found.getAttribute('data-pick-row'),before=await save();await found.click();assert.equal(await page.locator('.scout-stand[aria-pressed=true]').getAttribute('data-stand'),id);
  await shot('offer',true);await page.locator('[data-scout]').click();assert.match(await notice(),/can reach \d+ overall/);assert.equal((await save()).school.reports,2);
  await page.locator('[data-sign-now]').click();assert.match(await notice(),/joins your school/);
  const after=await save();assert.equal(after.fighters[id].schoolId,'ember');assert(after.school.money<=before.school.money);
  await open('rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),9);
  // Upgrade a facility and read the accounts.
- await open('schoolView');await shot('school',true);await page.locator('[data-upgrade=training]').click();assert.match(await notice(),/level 2/);
+ await open('schoolView');await shot('school',true);await page.locator('[data-fold=school-facilities] summary').click();await page.locator('[data-upgrade=training]').click();assert.match(await notice(),/level 2/);
  assert((await page.locator('#school').textContent()).includes('Facility upgrades'));
  // A match pays a prize and a crowd.
  await openView.enter(page,'1-0','cassian');await shot('calendar');await page.locator('#mapPanel [data-sim="1-0"]').click();
- assert.match(await page.locator('#result').textContent(),/dn prize/);await page.locator('#back').click();
+ assert.match(await page.locator('#result').textContent(),/dn earned|Prize \d+ dn/);await page.locator('#back').click();
  // Play on to the end of the year: a warning, then unrenewed contracts end.
  // The new fighter or the school may have a place in a tournament or the Schools Cup: those matches come first.
  const due=async()=>{

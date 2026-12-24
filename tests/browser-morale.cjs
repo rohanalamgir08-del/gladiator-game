@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-decide="0"]').click();assert.match(await notice(),/Tavia Soren will fight by week 5/);assert.equal(await page.locator('.dilemma').count(),0);
  assert.match(await page.locator('#homeInfo').textContent(),/Tavia Soren was promised a match/);assert.equal((await save()).fighters.tavia.promise,5);await shot('after');
  await page.locator('#homeInfo [data-place=barracks]').first().click();await shot('barracks');
- await open('rosterView');assert.equal(await page.locator('#roster .morale').count(),8);assert.match(await page.locator('#roster [data-profile=oren]').textContent(),/Bitter/);await fits('on the roster');await shot('roster');
+ await open('rosterView');assert.equal(await page.locator('#roster .morale').count(),2,'only the unhappy are marked');assert.match(await page.locator('#roster [data-profile=oren]').textContent(),/Bitter/);await fits('on the roster');await shot('roster');
  await page.locator('#roster [data-profile=maro]').click();const mood=await page.locator('#membership').textContent();assert(mood.includes('Unhappy')&&mood.includes('Waiting too long')&&mood.includes('15% more'));
  await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('profile');await fits('on a profile');
  // The old enemy: first in the list, marked, and worth a bigger crowd.
