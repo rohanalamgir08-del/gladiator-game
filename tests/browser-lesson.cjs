@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('[data-lesson=over]').click();assert(await page.locator('#lesson').isHidden());assert.equal(await page.locator('.lit').count(),0);
  await page.reload();await page.locator('#hall').waitFor();await page.waitForTimeout(400);assert(await page.locator('#lesson').isHidden());
  // The list of fighters says how good each one is and what they have to spend.
- assert.equal(await page.locator('#roster .fighter-card').count(),await page.locator('#roster .stars .star-bar').count());assert.match(await page.locator('#roster .stars').first().textContent(),/\d XP$/);
+ assert.equal(await page.locator('#roster .fighter-card').count(),await page.locator('#roster .stars .star-bar').count());assert.match(await page.locator('#roster .stars').first().textContent(),/[\d,]+ XP$/);assert.match(await page.locator('#roster .class-label').first().textContent(),/Age \d\d$/);
  // Again from the Guide, on a small phone and on a wide screen, and skipped.
  for(const [width,height] of [[320,568],[1280,800]]){
   await page.setViewportSize({width,height});if(await page.locator('#homeClose').isVisible())await page.locator('#homeClose').click();
