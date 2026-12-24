@@ -15,8 +15,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await stage(`Object.assign(s.fighters.maro,{morale:35,moraleLog:[[1,'bench',-14],[1,'loss',-5]]});s.fighters.oren.morale=12;s.fighters.lyra.morale=90;
   const foe=s.offers[0].opponentId;s.fighters.cassian.met[foe]=[3,2,0];s.fighters[foe].met.cassian=[2,3,0];
   s.dilemmas.now={kind:'bench',fighterId:'tavia'};`);
- assert.match(await page.locator('#weekStrip').textContent(),/1 choice/);await page.locator('[data-week]').click();await shot('dilemma');await fits('with a dilemma');
- const panel=await page.locator('#homeInfo').textContent();assert(panel.includes('A fighter wants a match')&&panel.includes('2 fighters are unhappy'));
+ assert.match(await page.locator('#weekStrip').textContent(),/1 choice/);await page.locator('[data-week]').first().click();await shot('dilemma');await fits('with a dilemma');
+ const panel=await page.locator('#homeInfo').textContent();assert(panel.includes('A fighter wants a match')&&panel.includes('2unhappy'));
  await page.locator('[data-decide="0"]').click();assert.match(await notice(),/Tavia Soren will fight by week 5/);assert.equal(await page.locator('.dilemma').count(),0);
  assert.match(await page.locator('#homeInfo').textContent(),/Tavia Soren was promised a match/);assert.equal((await save()).fighters.tavia.promise,5);await shot('after');
  await page.locator('#homeInfo [data-place=barracks]').first().click();await shot('barracks');

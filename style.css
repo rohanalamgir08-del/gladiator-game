@@ -13,7 +13,7 @@ button,select{font:inherit}select{width:100%;min-height:44px;padding:6px 10px;bo
 /* Buttons stand out from the page and sink when pressed. Rows, tabs and links stay flat. */
 button{cursor:pointer;min-height:44px;padding:6px 14px 8px;color:var(--ink);background:#573042;border:2px solid #0b0509;box-shadow:inset 0 2px #7d4a5e,inset 0 -3px #381d2a;line-height:1.1}
 button:hover:not(:disabled){background:#6a3c51}button:is(.world-row,.fighter-card,.training-open,.tasks *,.subnav *,.fighter-tabs *,.world-tabs *):hover:not(:disabled){background:#3a2331}button:active:not(:disabled){box-shadow:inset 0 3px #381d2a}
-:is(.world-row,.link,.panel-close,.node,.gamenav button,.subnav button,.fighter-tabs button,.world-tabs button,.tasks button,.week-strip [data-week],.fighter-card,.training-open,.event-head,.find,.cups button,.board .rounds button){box-shadow:none!important}button:disabled{cursor:not-allowed;color:var(--muted);background:var(--off);border-color:var(--edge);box-shadow:none}
+:is(.world-row,.link,.panel-close,.node,.gamenav button,.subnav button,.fighter-tabs button,.world-tabs button,.tasks button,.week-strip [data-week]:not(.tile),.fighter-card,.training-open,.event-head,.find,.cups button,.board .rounds button){box-shadow:none!important}button:disabled{cursor:not-allowed;color:var(--muted);background:var(--off);border-color:var(--edge);box-shadow:none}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7cc4f5;outline-offset:2px}
 button[aria-pressed=true]{background:var(--lit);color:#1d0c10;box-shadow:inset 0 2px #ffd98a,inset 0 -3px #8f5a14}button:where(:not(.node,.tile,.crests button))[aria-pressed=true]:hover:not(:disabled){background:var(--gold)}
 .primary{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;background:var(--gold);color:#2a1018;padding:7px 16px 10px;font:20px/1.1 var(--title);text-transform:uppercase;box-shadow:inset 0 2px #ffe08a,inset 0 -4px #a8641c}
@@ -55,7 +55,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 .home{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .scene{position:relative;flex:1;min-height:0;overflow:hidden;background:#e6bf82}.scene canvas{position:absolute;left:0;top:0}
 .sign{position:absolute;transform:translate(-50%,-12px);white-space:nowrap;min-height:0;padding:2px 8px 3px;background:var(--panel);border:2px solid #0b0509;box-shadow:none;font-size:19px}.sign::after{content:'';position:absolute;inset:-9px -4px}.sign.above{transform:translate(-50%,-160%)}.sign b{color:var(--red)}.sign[aria-pressed=true]{background:var(--paint);color:var(--on-paint)}.sign[aria-pressed=true] b{color:#ffd98a}
-.week-strip{flex:none;display:flex;gap:8px;padding:8px 12px;background:var(--panel);border-top:2px solid var(--edge)}.week-strip [data-week]{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0}.week-strip small{display:block;color:var(--muted)}.week-strip .primary{width:auto}
+.week-strip{flex:none;display:flex;gap:8px;padding:8px 12px;background:var(--panel);border-top:2px solid var(--edge)}.week-strip [data-week]:not(.tile){flex:1;min-width:0;text-align:left;border:0;background:none;padding:0}.week-strip small{display:block;color:var(--muted)}.week-strip .primary{width:auto}
 .home-panel{background:var(--panel);padding:16px;overflow:auto;overscroll-behavior:contain}.home-panel:focus{outline:none}.home-panel h2{margin:-16px -16px 14px;padding:12px 52px 10px 16px}.home-panel .dilemma~h2{margin-top:0}.home-panel h3{margin:14px 0 6px}.home-panel [data-to]:not(.primary):not(.tasks *){width:100%;margin-top:8px}
 .level{color:var(--gold);font-size:22px}.panel-close{position:absolute;top:4px;right:4px;width:44px;padding:0;background:none;border:0;font-size:32px;line-height:1;color:var(--on-paint)}
 .node-panel .panel-close{color:var(--muted)}
@@ -81,10 +81,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 @media(max-width:540px){#fighterCard .portrait{width:92px;height:108px;background-size:96px 112px}#fighterCard .fighter-name{font-size:21px}}
 
 /* Free agents who would sign today */
-.recruit{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--good)!important;border:2px solid #4f8a50;padding:5px 10px;box-shadow:none}.recruit:hover:not(:disabled){background:#2d5427!important}
-.faces{display:flex}.recruit .portrait{width:38px;height:38px;background-size:57px 67px;background-position:50% -6px;margin-left:-18px}.recruit .portrait:first-child{margin-left:0}
-.words{flex:1;min-width:0}.recruit strong{display:block;color:var(--green);font:17px/1.2 var(--title);text-transform:uppercase;word-spacing:.12em}.recruit small{display:block}.recruit>b{color:var(--green);font-size:26px}
-.home-panel .recruit{margin:14px 0 4px}.week-strip{flex-wrap:wrap}.week-strip .recruit{flex:0 0 100%}
+.week-strip{flex-wrap:wrap}
 .recruit-badge{position:absolute;top:4px;left:calc(50% + 9px);min-width:20px;padding:0 4px;background:var(--green);color:#10220e;font:16px/18px var(--title)}.sign .hiring{color:#10220e;background:var(--green);padding:0 5px;margin-left:3px}
 
 
@@ -320,6 +317,13 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .fighter-card{display:flex;align-items:center;gap:12px;min-height:84px}.fighter-card .portrait{flex:none;width:56px;height:62px;background-size:84px 98px;background-position:50% -10px}.fighter-card .fighter-identity>*{display:block}.fighter-card .fighter-name{font-size:23px}.card-note{line-height:1.15}.card-note .morale{color:inherit}
 .versus.waiting :is(.meter,.meter-label){display:none}
 .takings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.takings div{background:var(--inset);border:2px solid var(--edge);padding:10px 4px;text-align:center}.takings strong{display:block;font:22px/1.05 var(--title);color:var(--gold)}.takings span{color:var(--muted)}.told p{margin:4px 0}
+
+/* What can be done now: a picture, a number and a word */
+.tiles{display:flex;gap:6px;flex:0 0 100%;min-width:0}.home-panel .tiles{margin:14px 0 4px}.home-panel .tiles .tile{width:auto;margin:0}.tile{flex:1;min-width:0;display:grid;justify-items:center;gap:1px;padding:6px 2px;background:var(--inset);border:2px solid var(--edge);box-shadow:none;line-height:1}.tile strong{font-size:21px;color:var(--gold)}.tile span{font-size:16px;color:var(--muted);white-space:nowrap}.tile.good{border-color:#4f8a50}.tile.good strong{color:var(--green)}.tile.bad strong{color:var(--red)}
+@media(max-width:899px){#signs .sign b{display:none}#signs .sign{font-size:17px}.week-strip [data-week]:not(.tile){position:relative;padding-right:22px}.week-strip [data-week]:not(.tile)>span{position:absolute;right:4px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:26px}}
+.card-side{margin-left:auto;display:grid;justify-items:end;gap:4px}.card-side .rating{line-height:1}.card-side .circuit{font-size:16px}.fighter-card .record{white-space:nowrap;color:var(--ink)}
+.fold>summary small{margin-left:auto;padding:0 12px;color:var(--gold);font:17px/1.2 var(--text)}.fold>summary h2 small{padding:0 0 0 8px;color:var(--muted);text-transform:none}
+.contract-heads{display:flex;justify-content:flex-end;gap:10px;margin:8px 0 0;padding:0 4px;color:var(--muted);font-size:16px}.contract-heads span{width:52px;text-align:center}#school .row-side{width:52px}
 
 /* Treasury */
 #treasury>section+section{margin-top:26px}#treasury>section>h2{margin-bottom:10px;padding-bottom:5px;border-bottom:3px solid var(--paint)}.facilities .opportunity{display:flex;flex-direction:column;align-items:flex-start;gap:6px}

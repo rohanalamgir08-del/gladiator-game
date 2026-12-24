@@ -54,8 +54,9 @@ function notes(a){
     rest>0?say('muted','Resting, back '+weeksUntil(rest)):up&&say('muted','Fights '+(up.week===save.week?'this week':weeksUntil(up.week-save.week))),ready&&say('win',ready+' upgrade'+(ready===1?'':'s')+' ready')].filter(Boolean).slice(0,2).join('');
 }
 // Parts of a page folded away stay as the player left them for the rest of the visit.
+// Those marked data-wide start open where there is room for them.
 const folds={};
-function wireFolds(box){box.querySelectorAll('[data-fold]').forEach(d=>{d.open=!!folds[d.dataset.fold];d.ontoggle=()=>{folds[d.dataset.fold]=d.open;};});}
+function wireFolds(box){box.querySelectorAll('[data-fold]').forEach(d=>{d.open=folds[d.dataset.fold]??('wide' in d.dataset&&innerWidth>=900);d.ontoggle=()=>{folds[d.dataset.fold]=d.open;};});}
 // extra: more lines under the name. plain: the card is itself a button, so nothing inside can be one.
 function top(a,extra='',plain=false){
   return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
@@ -150,7 +151,7 @@ function renderHall(){
   $('summary').innerHTML=[['To spend',S.coin(M.spare(save))],['Wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['Supporters',S.mood(save.school.fans)],['Ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
   $('rosterCount').textContent=C.places(save);
   $('roster').innerHTML=roster.map(base=>{const a=f(base.id);
-    return '<button class="fighter-card" data-profile="'+a.id+'">'+'<span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><span class="fighter-identity"><span class="fighter-name">'+esc(a.name)+'</span><span class="class-label">'+E.CLASSES[a.loadout].name+'</span>'+notes(a)+'</span><strong class="rating">'+E.overall(a)+'<span class="sr-only"> overall</span></strong></button>';
+    return '<button class="fighter-card" data-profile="'+a.id+'">'+'<span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><span class="fighter-identity"><span class="fighter-name">'+esc(a.name)+'</span><span class="class-label">'+E.CLASSES[a.loadout].name+' · <span class="record">'+record(a.id).replaceAll(' · ',' ')+'</span></span>'+notes(a)+'</span><span class="card-side"><strong class="rating">'+E.overall(a)+'<span class="sr-only"> overall</span></strong>'+R.levelBadge(a)+'</span></button>';
   }).join('');
   $('roster').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   renderHome();renderCalendar();renderEvents();renderMap();renderTitles();renderTours();renderCup();renderProfile();renderTraining();
