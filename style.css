@@ -315,7 +315,7 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .grow small{display:block;color:var(--muted);margin-top:3px}
 
 /* Treasury */
-#estate>section+section{margin-top:26px}#estate>section>h2{margin-bottom:10px;padding-bottom:5px;border-bottom:3px solid var(--paint)}#estate .opportunity,.facilities .opportunity{display:flex;flex-direction:column;align-items:flex-start;gap:6px}#estate .opportunity p{margin:0}#estate .opportunity button{margin-top:auto;width:100%}#estate .opportunity label{width:100%}
-#estate .outlook{width:100%;table-layout:auto}#estate .outlook :first-child{width:70%}
-.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;margin:10px 0}.outlook td{text-align:right;white-space:nowrap}#estate .aim .meter{margin:8px 0}
-.circuit.c-games{background:#7a2f12;color:#ffe2b8}.easy{color:var(--muted);margin:2px 0 0}small.easy{display:block}
+#treasury>section+section{margin-top:26px}#treasury>section>h2{margin-bottom:10px;padding-bottom:5px;border-bottom:3px solid var(--paint)}.facilities .opportunity{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.outlook{width:100%}.outlook th{width:70%}.outlook td{text-align:right;white-space:nowrap}
+.duel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-bottom:8px}.duel small,.chasers small{display:block;color:var(--muted)}.stakes{display:flex;gap:6px;flex-wrap:wrap}.stakes button{padding-inline:8px}.gift{color:var(--gold)}
+.circuit.c-duel{background:#7a2f12;color:#ffe2b8}.easy{color:var(--muted);margin:2px 0 0}small.easy{display:block}

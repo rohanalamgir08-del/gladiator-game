@@ -30,7 +30,7 @@
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
   const KINDS={carried:'Kept from last year',allotment:'Budget from the school',prizes:'Prize money',choices:'Choices you made',wages:'Wages',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
-  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',games:'Games you hosted',works:'Great works',buyout:'Contracts bought out'};
+  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',stakes:'Challenges',bonus:'Bonuses for your stars'};
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){
     s.school[Object.hasOwn(TREASURY,kind)?'treasury':'money']+=amount;
@@ -66,25 +66,14 @@
     medical:{name:'Infirmary',effect:n=>n===1?'Basic care. Upgrades give a chance to recover a week sooner.':percent('medical',n)+'% chance to recover a week sooner after a match.'},
     arena:{name:'Home arena',effect:n=>n===1?'Plain benches. Upgrades raise crowd takings.':'Crowd takings are '+percent('arena',n)+'% higher.'}
   };
-  /* COSTS[n] is the price of reaching level n, and NEEDS[n] the reputation it takes. One building can pass level
-     SHARED: the school's specialty, which is whichever goes first. Older careers keep what they have above that. */
-  const COSTS=[0,0,200,500,900,1400],NEEDS=[0,0,0,0,45,55],MAX_LEVEL=5,SHARED=3;
+  // COSTS[n] is the price of reaching level n, and NEEDS[n] the reputation it takes.
+  const COSTS=[0,0,200,500,900,1400],NEEDS=[0,0,0,0,45,55],MAX_LEVEL=5;
   const startFacilities=()=>({training:1,medical:1,arena:1});
   const level=(s,key)=>s.school.facilities[key];
-  // The building that has passed SHARED, or null. Of several in an older career, the highest.
-  function specialty(s){
-    const [a]=Object.keys(FACILITIES).filter(k=>level(s,k)>SHARED).sort((a,b)=>level(s,b)-level(s,a));
-    return a||null;
-  }
-  // The next step would make this building the specialty, for good.
-  const chooses=(s,key)=>level(s,key)===SHARED&&!specialty(s);
-  // As far as this building goes: another one is the specialty.
-  const capped=(s,key)=>level(s,key)>=SHARED&&level(s,key)<MAX_LEVEL&&!!specialty(s)&&specialty(s)!==key;
   function upgradeError(s,key){
     if(!Object.hasOwn(FACILITIES,key))return 'Unknown facility.';
     if(level(s,key)>=MAX_LEVEL)return 'Fully upgraded.';
     const n=level(s,key)+1;
-    if(capped(s,key))return 'Your specialty is the '+FACILITIES[specialty(s)].name.toLowerCase()+'. Only a specialty can pass level '+SHARED+'.';
     if(s.school.reputation<NEEDS[n])return 'Needs a reputation of '+NEEDS[n]+'. Yours is '+Math.floor(s.school.reputation)+'.';
     return spare(s)<COSTS[n]?'Not enough budget left after this year’s wages.':'';
   }
@@ -156,9 +145,10 @@
   /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
   // fighters are the two who met: beating somebody much weaker impresses nobody.
   const REPUTATION={match:.8,fighters:.6};
-  function shiftReputation(a,b,winner,fighters){
+  // weight: how much a match counts, for a loss that everybody was waiting for.
+  function shiftReputation(a,b,winner,fighters,weight=1){
     const byName=expected(a.reputation,b.reputation,50),byRank=fighters?expected(fighters[0].rating,fighters[1].rating,ELO.spread):byName;
-    const score=winner===null?.5:winner===0?1:0,change=REPUTATION.match*(score-(byRank*REPUTATION.fighters+byName*(1-REPUTATION.fighters)));
+    const score=winner===null?.5:winner===0?1:0,change=REPUTATION.match*weight*(score-(byRank*REPUTATION.fighters+byName*(1-REPUTATION.fighters)));
     a.reputation=clamp(a.reputation+change,0,100);b.reputation=clamp(b.reputation-change,0,100);
   }
   const schoolRank=(s,home)=>[s.school,...Object.values(s.schools)].filter(h=>h.reputation>home.reputation).length+1;
@@ -195,8 +185,8 @@
      player can see, so it never gives away hidden potential. Loyal, ambitious and restless
      show themselves at renewal, and so does morale. */
   // how: {extra: pay above the usual wage, as a part of it; envy: what an overpaid teammate adds}. Whether they
-  // want to come at all is decided in interest.js. buyout: their school lets them go for a price (estate.js).
-  function terms(s,f,years,{extra=0,envy=1,buyout=false}={}){
+  // want to come at all is decided in interest.js.
+  function terms(s,f,years,{extra=0,envy=1}={}){
     const renewing=isOwn(s,f),home=s.school,year=P.yearOf(s.week),size=own(s).length;
     let pay=wage(f);
     if(renewing&&hidden(f,'loyal'))pay=Math.max(2,Math.round(pay*.8));
@@ -215,7 +205,7 @@
     else if(f.retireWeek!==null)error='This fighter is about to retire.';
     else if(renewing&&!inTalks(s,f))error='Talks open in the last '+RULES.renewWeeks+' weeks of the contract.';
     else if(mood.error)error=mood.error;
-    else if(!renewing&&f.schoolId&&!buyout)error='Under contract with another school.';
+    else if(!renewing&&f.schoolId)error='Under contract with another school.';
     else if(renewing&&hidden(f,'restless')&&years>1)error='Will only agree to one year at a time.';
     else if(renewing&&hidden(f,'ambitious')&&refusal(f,home))error=refusal(f,home);
     else if(total>RULES.wageLimit)error='Over the wage limit ('+total+' of '+RULES.wageLimit+').';
@@ -237,7 +227,7 @@
      better than the opponent, down to EASY.least. Titles, tournaments and Cup ties always pay in full. */
   const EASY={from:6,to:18,least:.5};
   const worth=(f,opponent)=>1-(1-EASY.least)*clamp((E.overall(f)-E.overall(opponent)-EASY.from)/(EASY.to-EASY.from),0,1);
-  const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*draw*(.5+s.school.fans/100)*(1+gain(s,'arena'))*(1+heat*GRUDGE_CROWD));
+  const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((2.2+f.popularity*.09+opponent.popularity*.045)*draw*(.5+s.school.fans/100)*(1+gain(s,'arena'))*(1+heat*GRUDGE_CROWD));
   // won and draw come from the event: the prize money, and how much its arena multiplies the crowd.
   function matchIncome(s,f,opponent,result,heat=0,won=prize(opponent,result),draw=1){
     const income={prize:won,crowd:crowd(s,f,opponent,heat,draw)};
@@ -247,7 +237,7 @@
     s.school.fans=clamp(fans+(result==='win'?(100-fans)*.05:result==='loss'?-fans*.06:0),5,100);
     return income;
   }
-  const patronage=s=>Math.round(14+s.school.reputation*.3);
-  return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,NEEDS,SHARED,MAX_LEVEL,specialty,chooses,capped,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
+  const patronage=s=>Math.round(8+s.school.reputation*.2);
+  return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,NEEDS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
     GAINS,gain,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

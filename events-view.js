@@ -1,8 +1,8 @@
 /* What is ahead for the school: title matches, tournaments, the Schools Cup, contracts and farewells.
    Shown short on the school page and in full under Big events. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./career.js'),require('./title-view.js'),require('./estate.js'));
-  else root.EventsView=factory(root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Career,root.TitleView,root.Estate,IconArt); // The drawings exist only in a browser.
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./career.js'),require('./title-view.js'),require('./contest.js'));
+  else root.EventsView=factory(root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Career,root.TitleView,root.Contest,IconArt); // The drawings exist only in a browser.
 })(typeof globalThis!=='undefined'?globalThis:this,function(P,M,B,T,K,House,C,Belt,X,I){
   'use strict';
   const SHORT=3; // Most shown on the school page.
@@ -25,8 +25,9 @@
     }
     const tie=K.own(s);
     if(tie)list.push({week:tie.week,icon:'banner',title:'Schools Cup '+K.ROUNDS[tie.round].toLowerCase(),text:'Against '+esc(House.find(s,K.foe(s,tie.tie)).name),why:'Five of your fighters meet five from the other school. The first school to win three goes through.',to:'cupView',go:C.cupTie(s)?'Go to the tie':'See the Cup'});
-    const g=s.estate.games;
-    if(g){const n=s.bookings.filter(b=>b.games&&b.week===g.week&&b.status!=='missed').length,all=X.SIZES[g.size].matches;list.push({week:g.week,icon:'banner',title:'Your '+X.SIZES[g.size].name.toLowerCase(),text:n+' of '+all+' matches have a fighter',why:'Win more matches than you lose at home. An empty place counts as a loss.',to:'estateView',go:'See your games'});}
+    const d=s.contest.duel,c=s.contest.call,them=x=>esc(House.find(s,x.id).name);
+    if(c)list.push({week:c.until,icon:'banner',title:'You are challenged',text:'By '+them(c)+'. Your answer is needed.',why:'Three matches between two schools, for money from both treasuries.',to:'treasuryView',go:'Answer'});
+    if(d)list.push({week:d.week,icon:'banner',title:'Challenge',text:'Against '+them(d)+' · '+X.tally(s).booked+' of '+X.RULES.matches+' matches have a fighter',why:'Win more matches than you lose to take the pot. A match you leave empty counts as a loss.',to:'treasuryView',go:'See the challenge'});
     const talks=C.talks(s);
     if(talks.length)list.push({week:s.week+M.weeksLeft(s),icon:'scroll',title:plural(talks.length,'contract')+' ending',text:names(talks),why:'Agree new contracts before the year ends, or they may leave your school.',to:'schoolView',go:'See contracts'});
     for(const f of roster.filter(f=>f.retireWeek!==null))list.push({week:f.retireWeek,icon:'heal',title:'Last matches',text:name(f.id)+' retires',why:'They can still fight until then. You may want somebody to take their place.',to:'marketView',go:'Find a fighter'});

@@ -25,6 +25,7 @@
     dropped:-5,          // Letting a favourite go.
     idol:30,             // Popularity that makes a favourite.
     lore:2,most:4,feud:3, // Heat of a grudge from before the records, the most any reaches, and what draws a bigger crowd.
+    hunt:4,              // The same for a school after number 1, and number 1.
     pull:1.2,            // How much each step of heat adds to the chance to meet. See pull().
     lured:{weeks:16,overall:76}, // Signing somebody this good so soon after they left a school offends it.
     cheer:1.5            // Supporters won when somebody of the kind they come to see wins for the player.
@@ -64,7 +65,9 @@
   const wealthOf=n=>{const i=CHESTS.findIndex(x=>x>=n);return i===0?1:i<0?5:i+(n-CHESTS[i-1])/(CHESTS[i]-CHESTS[i-1]);};
   const purse=h=>PURSES[(h.wealth||3)-1];
   // The most a rival pays in weekly wages. Close together, so that a poor school can keep a good fighter.
-  const limit=(s,h)=>isOwn(s,h)?M.RULES.wageLimit:LIMITS[(h.wealth||3)-1];
+  // Schools after number 1 (contest.js) spend all that anybody may.
+  const chasing=(s,h)=>!!h&&!!s.chase?.ids.includes(h.id);
+  const limit=(s,h)=>isOwn(s,h)||chasing(s,h)?M.RULES.wageLimit:LIMITS[(h.wealth||3)-1];
   const PUBLIC=[[72,'Loved'],[58,'Liked'],[42,'Respected'],[30,'Disliked'],[0,'Hated']];
   const standing=h=>PUBLIC.find(([from])=>h.fans>=from)[1];
   const warmth=h=>D.CHARACTER[h.id]?.warmth??50;
@@ -95,7 +98,7 @@
   // How good a free agent looks to a school. luck is a small random number.
   function score(s,h,f,luck=0){
     const want=h.ambition?.key,last=f.moves[f.moves.length-1],enemy=want==='revenge'&&foe(s,h);
-    return E.overall(f)*(want==='titles'?1.4:1)+Math.max(0,24-f.age)*(want==='future'?5:3)-(h.taste==='proven'?0:Math.max(0,f.age-29)*(want==='future'?5:2))+
+    return E.overall(f)*(want==='titles'||chasing(s,h)?1.4:1)+Math.max(0,24-f.age)*(want==='future'?5:3)-(h.taste==='proven'?0:Math.max(0,f.age-29)*(want==='future'?5:2))+
       (f.region===h.region?3:0)+(likes(h,f)?taste(h).worth:0)-(want==='profit'?Math.max(0,M.wage(f)-COSTLY*.6)*3:0)+(enemy&&last?.type==='left'&&last.schoolId===enemy.id?14:0)+luck;
   }
   // Whether the wage of a free agent fits, and they would come. all is the roster already there; pass it to ask about many.
@@ -133,6 +136,7 @@
     title:(x,hurt)=>x.name+' won a championship from '+hurt.name+'.',
     cup:(x,hurt,other)=>other.name+' beat '+hurt.name+' in the final of the Schools Cup.',
     bought:(x,hurt,other)=>other.name+' bought '+x.name+' out of a contract with '+hurt.name+'.',
+    duel:(x,hurt,other)=>other.name+' beat '+hurt.name+' in a challenge.',
     lured:(x,hurt,other)=>other.name+' signed '+x.name+' away from '+hurt.name+'.'
   };
   // The heat of bad blood that fills seats when these two schools meet, or 0.
@@ -150,9 +154,9 @@
   }
   // Points for a pairing: how much two schools want to meet, 0 to about 6.
   function pull(s,a,b){
-    const n=heat(s,a,b);if(!n)return 0;
+    const n=heat(s,a,b),hunt=a&&b&&s.chase&&(chasing(s,a)&&s.chase.leader===b.id||chasing(s,b)&&s.chase.leader===a.id)?RULES.hunt:0;if(!n)return hunt;
     const after=(x,y)=>x.ambition?.key==='revenge'&&foe(s,x)===y;
-    return n*RULES.pull+(after(a,b)||after(b,a)?1.5:0);
+    return n*RULES.pull+(after(a,b)||after(b,a)?1.5:0)+hunt;
   }
 
   /* ---- What happens to a school ---- */
@@ -209,5 +213,5 @@
     h.foes??=lore&&find(s,lore.foe)?{[lore.foe]:{heat:RULES.lore,why:['lore',null]}}:{};
     if(!isOwn(s,h)&&!h.ambition)newAmbition(s,h,P.yearOf(s.week),rng);
   }
-  return {CHESTS,wealthOf,RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
+  return {CHESTS,wealthOf,RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,chasing,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
 });

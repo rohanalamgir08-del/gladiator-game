@@ -31,9 +31,7 @@
     'cup-grand':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.9,desc:'The Grand Tournament.'},
     'cup-imperial':{id:'cup',name:'Tournament',prize:2.8,crowd:2,fame:4,xp:2.4,desc:'The Imperial Tournament.'},
     'cup-class':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.9,desc:'A tournament for one class.'},
-    'games-small':{id:'games',name:'Your games',prize:1.1,crowd:1.3,fame:2,xp:1.3,desc:'Part of the games you host.'},
-    'games-grand':{id:'games',name:'Your games',prize:1.5,crowd:1.6,fame:3,xp:1.7,desc:'Part of the great games you host.'},
-    'games-imperial':{id:'games',name:'Your games',prize:2.2,crowd:2,fame:5,xp:2.2,desc:'Part of the imperial games you host.'},
+    duel:{id:'duel',name:'Challenge',prize:1.4,crowd:1.7,fame:3,xp:1.6,desc:'Part of a challenge between two schools.'},
     schools:{id:'schools',name:'Schools Cup',prize:1.5,crowd:1.6,fame:2,xp:1.6,desc:'A tie between two schools.'}};
   const level=o=>LEVELS[o.circuit]||TITLES[o.circuit]||SHOW;
   const reached=f=>f.circuit??0;
