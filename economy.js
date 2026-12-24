@@ -19,7 +19,6 @@
     severanceWeeks:4,
     reportsMax:3,         // Scouting reports that can be saved up...
     reportEvery:2,        // ...and how many weeks each new one takes.
-    upkeepWarning:4,      // Weeks a building may go without its upkeep before it loses a level.
     freeSigningBelow:6    // A school with fewer fighters than this signs beginners without a fee.
   };
   const LENGTHS={1:1,2:1.6,3:2.1}; // Signing fee multiplier by contract years.
@@ -31,7 +30,7 @@
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
   const KINDS={carried:'Kept from last year',allotment:'Budget from the school',prizes:'Prize money',choices:'Choices you made',wages:'Wages',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
-  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',upkeep:'Building upkeep',games:'Games you hosted',works:'Great works',buyout:'Contracts bought out'};
+  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',games:'Games you hosted',works:'Great works',buyout:'Contracts bought out'};
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){
     s.school[Object.hasOwn(TREASURY,kind)?'treasury':'money']+=amount;
@@ -67,30 +66,27 @@
     medical:{name:'Infirmary',effect:n=>n===1?'Basic care. Upgrades give a chance to recover a week sooner.':percent('medical',n)+'% chance to recover a week sooner after a match.'},
     arena:{name:'Home arena',effect:n=>n===1?'Plain benches. Upgrades raise crowd takings.':'Crowd takings are '+percent('arena',n)+'% higher.'}
   };
-  const COSTS=[0,0,200,400,700,1100],MAX_LEVEL=5; // COSTS[n] is the price of reaching level n.
-  // What a building of each level costs the treasury every week, by level.
-  const UPKEEP=[0,0,2,5,9,15];
-  const upkeep=s=>Object.keys(FACILITIES).reduce((a,k)=>a+UPKEEP[level(s,k)],0);
-  /* Pays the upkeep of the week from the treasury, as far as it goes. A building left unpaid for a few weeks in
-     a row loses a level. unpaid is {facility: weeks} and is changed. Returns lines of news. */
-  function maintain(s,unpaid){
-    const lines=[];
-    for(const k of Object.keys(FACILITIES)){
-      const cost=UPKEEP[level(s,k)];
-      if(!cost){delete unpaid[k];continue;}
-      if(s.school.treasury>=cost){pay(s,'upkeep',-cost);delete unpaid[k];continue;}
-      unpaid[k]=(unpaid[k]||0)+1;
-      if(unpaid[k]>=RULES.upkeepWarning){s.school.facilities[k]--;delete unpaid[k];lines.push(FACILITIES[k].name+' has gone without upkeep for too long, and falls to level '+level(s,k)+'.');}
-      else if(unpaid[k]===1)lines.push('The treasury cannot pay for the upkeep of the '+FACILITIES[k].name.toLowerCase()+'. In '+(RULES.upkeepWarning-1)+' more weeks it loses a level.');
-    }
-    return lines;
-  }
+  /* COSTS[n] is the price of reaching level n, and NEEDS[n] the reputation it takes. One building can pass level
+     SHARED: the school's specialty, which is whichever goes first. Older careers keep what they have above that. */
+  const COSTS=[0,0,200,500,900,1400],NEEDS=[0,0,0,0,45,55],MAX_LEVEL=5,SHARED=3;
   const startFacilities=()=>({training:1,medical:1,arena:1});
   const level=(s,key)=>s.school.facilities[key];
+  // The building that has passed SHARED, or null. Of several in an older career, the highest.
+  function specialty(s){
+    const [a]=Object.keys(FACILITIES).filter(k=>level(s,k)>SHARED).sort((a,b)=>level(s,b)-level(s,a));
+    return a||null;
+  }
+  // The next step would make this building the specialty, for good.
+  const chooses=(s,key)=>level(s,key)===SHARED&&!specialty(s);
+  // As far as this building goes: another one is the specialty.
+  const capped=(s,key)=>level(s,key)>=SHARED&&level(s,key)<MAX_LEVEL&&!!specialty(s)&&specialty(s)!==key;
   function upgradeError(s,key){
     if(!Object.hasOwn(FACILITIES,key))return 'Unknown facility.';
     if(level(s,key)>=MAX_LEVEL)return 'Fully upgraded.';
-    return spare(s)<COSTS[level(s,key)+1]?'Not enough budget left after this year’s wages.':'';
+    const n=level(s,key)+1;
+    if(capped(s,key))return 'Your specialty is the '+FACILITIES[specialty(s)].name.toLowerCase()+'. Only a specialty can pass level '+SHARED+'.';
+    if(s.school.reputation<NEEDS[n])return 'Needs a reputation of '+NEEDS[n]+'. Yours is '+Math.floor(s.school.reputation)+'.';
+    return spare(s)<COSTS[n]?'Not enough budget left after this year’s wages.':'';
   }
   function upgrade(s,key){
     const error=upgradeError(s,key);if(error)throw Error(error);
@@ -252,6 +248,6 @@
     return income;
   }
   const patronage=s=>Math.round(14+s.school.reputation*.3);
-  return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    UPKEEP,GAINS,gain,asks,upkeep,maintain,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+  return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,NEEDS,SHARED,MAX_LEVEL,specialty,chooses,capped,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
+    GAINS,gain,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

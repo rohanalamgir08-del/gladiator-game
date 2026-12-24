@@ -1,5 +1,5 @@
 /* What a school does with its treasury: the games it hosts, the great works it builds, and buying a fighter out of
-   a contract. Upkeep of buildings is in economy.js. All of it is paid from the treasury, which also pays next
+   a contract. All of it is paid from the treasury, which also pays next
    year's budget, so every one of them competes with the rest. Only the player's school does this.
    career.js carries the results into the calendar and the rosters. Works on a save; uses no browser. All
    numbers are first guesses, checked in simulated careers.
@@ -9,15 +9,14 @@
      year    the year of the latest games that were held or announced
      held    past games, newest first: [week, size, won, lost, places left empty, showing: 1, 0 or -1]
      works   [{key, paid, from: week, done: week or null, who: fighter id, region}], oldest first
-     bought  the year of the latest buyout
-     unpaid  {facility: weeks without upkeep} */
+     bought  the year of the latest buyout */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./world.js'),require('./schools.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'));
   else root.Estate=factory(root.Arena,root.People,root.Economy,root.World,root.Schools,root.Titles,root.Tournaments,root.SchoolsCup);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,W,House,Belt,Tour,Cup){
   'use strict';
   const {clamp}=P;
-  const start=()=>({games:null,year:null,held:[],works:[],bought:null,unpaid:{}});
+  const start=()=>({games:null,year:null,held:[],works:[],bought:null});
   const dn=n=>Math.round(n).toLocaleString('en-US')+' dn';
   const short=(s,cost)=>s.school.treasury<cost?'The treasury holds '+dn(s.school.treasury)+'.':'';
   const active=(s,id)=>Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId===id);
@@ -29,7 +28,7 @@
   const SIZES={
     small:{name:'Local games',cost:1500,matches:3,arena:1,fame:3,fans:8,reputation:.5},
     grand:{name:'Great games',cost:2500,matches:4,arena:3,fame:5,fans:12,reputation:1},
-    imperial:{name:'Imperial games',cost:4000,matches:5,arena:5,work:'marble',fame:8,fans:16,reputation:2}
+    imperial:{name:'Imperial games',cost:4000,matches:5,arena:3,work:'marble',fame:8,fans:16,reputation:2}
   };
   const NOTICE=2; // Weeks between the announcement and the games, at least.
   // Weeks of the year without a Cup tie, a tournament round or the grand title.
@@ -101,7 +100,7 @@
     const x=WORKS[key];if(!x)return 'Unknown work.';
     if(s.estate.works.filter(w=>w.key===key).length>=x.most)return x.most>1?'There is no room for another.':'You already have one.';
     if(under(s))return 'One great work at a time.';
-    if(key==='marble'&&M.level(s,'arena')<M.MAX_LEVEL)return 'Needs a home arena of level '+M.MAX_LEVEL+'.';
+    if(key==='marble'&&M.level(s,'arena')<M.SHARED)return 'Needs a home arena of level '+M.SHARED+'.';
     if(key==='statue'&&!heroes(s).length)return 'Nobody to honour yet: it takes a retired fighter of yours with a title or '+HONOURED+' wins.';
     return short(s,x.cost*FOUNDATION);
   }
@@ -162,13 +161,13 @@
   }
 
   /* ---- What is spoken for ---- */
-  // The treasury at the end of the year if nothing else is spent or earned: what patrons,
-  // upkeep and work come to, and the budget it would pay.
+  // The treasury at the end of the year if nothing else is spent or earned: what patrons
+  // and work come to, and the budget it would pay.
   // spend: something else paid from it now.
   function outlook(s,spend=0){
-    const left=M.weeksLeft(s),w=under(s),upkeep=M.upkeep(s)*left,work=w?Math.min(WORKS[w.key].cost-w.paid,weekly(w.key)*left):0,patrons=M.patronage(s)*left;
-    const treasury=s.school.treasury-spend+patrons-upkeep-work;
-    return {patrons,upkeep,work,treasury,budget:M.nextBudget({...s,school:{...s.school,treasury}})};
+    const left=M.weeksLeft(s),w=under(s),work=w?Math.min(WORKS[w.key].cost-w.paid,weekly(w.key)*left):0,patrons=M.patronage(s)*left;
+    const treasury=s.school.treasury-spend+patrons-work;
+    return {patrons,work,treasury,budget:M.nextBudget({...s,school:{...s.school,treasury}})};
   }
   return {start,SIZES,WORKS,BUYOUT,HONOURED,FOUNDATION,FIRST,gamesWeek,gamesError,host,places,guest,tally,showing,closeGames,under,built,heroes,elsewhere,workError,begin,weekly,title,build,warmth,forgiving,prospect,price,buyoutError,buy,outlook};
 });

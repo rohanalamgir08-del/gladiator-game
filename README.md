@@ -40,7 +40,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - fights-view.js: the week by week match page and the list of opponents. events-view.js: what is ahead, on the school page and under Big events.
 - map-view.js: the map page. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
-- economy.js: budget and treasury, facilities and their upkeep, what a mismatch pays, rankings, reputation, contract terms and what the player can see of potential.
+- economy.js: budget and treasury, facilities, what a mismatch pays, rankings, reputation, contract terms and what the player can see of potential.
 - scout-view.js: the Recruit page: what a free agent would cost, who is affordable, the card and the line at the gate.
 - school-view.js: School screen, contract panel and star display.
 - rankings-view.js: Rankings screen.
@@ -148,8 +148,8 @@ All amounts, in denarii (dn), are first guesses, checked in simulated careers of
 - **Free agents** are fighters whose contracts ended, released fighters and new prospects. Rival schools renew, let go and sign under the same wage limit; their other money is not simulated. Anyone unsigned for a year may retire.
 - **Scouting.** Without a report, potential is a 12-point range that always holds the truth. Three reports can be saved up; a new one arrives every two weeks.
 - **Matches** pay a prize set by the opponent's Elo (half for a draw, a quarter for a loss), and crowd takings set by both fighters' popularity, your supporters' mood and the arena.
-- **Facilities** have five levels (200, 400, 700 and 1,100 dn). Training gives extra XP, the infirmary shortens some recoveries and the arena raises crowd takings. Each level adds less than the one before (`GAINS`).
-- **Upkeep.** Levels 2 to 5 cost 2, 5, 9 and 15 dn a week each, from the treasury. A building nobody has paid for in 4 weeks loses a level. Rivals with good trainers find it harder to grow richer.
+- **Facilities** have five levels (200, 500, 900 and 1,400 dn). Level 4 needs a reputation of 45 and level 5 one of 55 (`NEEDS`). Training gives extra XP, the infirmary shortens some recoveries and the arena raises crowd takings. Each level adds less than the one before (`GAINS`). There is no upkeep.
+- **Specialty.** All three buildings can reach level 3. The first to pass it becomes the school's specialty for good, and only that one can reach 4 and 5 (`SHARED`). Older careers keep what they have above that. Rival schools have a level of trainers instead of buildings, so this does not touch them.
 - **Easy wins.** Beating somebody more than 6 overall below the fighter pays less, down to half at 18 below (`EASY`), prize and crowd alike. Titles, tournaments and Cup ties always pay in full. Local events find tougher opponents once a school's best fighters are above 60 overall or so (`LOCAL` in career.js).
 - **Workload.** After three matches in six weeks a fighter starts the next one a little worn, and after four a little more (`WORK` in people.js). Against an equal the first step costs about 5 points of win chance. Rivals follow the same rule.
 - **Never stuck.** Debt past 150 is cleared by a patron, but the best-paid fighter leaves and supporters are unhappy. Trainees join a school that falls below four fighters.
@@ -159,11 +159,11 @@ All amounts, in denarii (dn), are first guesses, checked in simulated careers of
 ### What the treasury buys (estate.js)
 Everything here competes with next year's budget, which is paid first. Only the player's school does these things.
 
-- **Games at home**, once a year, with two weeks' notice: local (1,500 dn, 3 matches), great (2,500 dn, 4 matches, arena level 3) and imperial (4,000 dn, 5 matches, marble arena). Rivals about as good as your best fighters come. Win more than you lose, with every place filled, and those who fought gain fame and supporters are happier. A poor showing costs as much.
-- **Great works**, one at a time, a quarter at once and the rest week by week: a statue of a retired champion (5,000 dn, up to four), public baths (6,000), a hall of trophies (8,000), a second yard in another region that finds one scouted prospect a year (10,000) and a marble arena (16,000). They are drawn on the school grounds. Work waits while the treasury is empty.
+- **Games at home**, once a year, with two weeks' notice: local (1,500 dn, 3 matches), great (2,500 dn, 4 matches, arena level 3) and imperial (4,000 dn, 5 matches, arena level 3 and the marble arena). Rivals about as good as your best fighters come. Win more than you lose, with every place filled, and those who fought gain fame and supporters are happier. A poor showing costs as much.
+- **Great works**, one at a time, a quarter at once and the rest week by week: a statue of a retired champion (5,000 dn, up to four), public baths (6,000), a hall of trophies (8,000), a second yard in another region that finds one scouted prospect a year (10,000) and a marble arena (16,000, arena level 3). They are drawn on the school grounds. Work waits while the treasury is empty.
 - **Buying out a contract**, once a year, for 2,000 to 8,000 dn by wage, years left and promise. The fighter must want to come and the wage must fit the limit. The other school grows richer and holds a grudge. Sworn enemies never sell.
 
-In two simulated careers of 50 years, with three matches a week and steady spending, the treasury stayed under 6,000 dn (it passed 200,000 before upkeep and these rules), and the school was number 1 in 45% and 74% of weeks (78% and 88% before).
+In four simulated careers of 50 years, with three matches a week and steady spending, the treasury stayed under 6,000 dn (it passed 200,000 before these rules), and the school was number 1 in 42% to 64% of weeks (78% and 88% in two careers before). The specialty reached level 5 between year 2 and year 40.
 
 ## Morale, dilemmas and grudges
 All numbers are first guesses, checked in simulated careers. They sit at the top of morale.js and dilemmas.js, in FORM (engine.js), GRUDGE_CROWD (economy.js) and REMATCH (career.js).
@@ -249,7 +249,7 @@ Tournaments were added within version 5 as well. In an older career the first dr
 
 Morale and dilemmas were added within version 5: careers without them start neutral, and nothing else changes.
 
-Upkeep, games at home, great works and buyouts were added within version 5 (`estate`). An older career keeps its treasury, buildings and contracts; upkeep starts with the next week, and the new budget rules with the next year.
+Games at home, great works and buyouts were added within version 5 (`estate`). An older career keeps its treasury, buildings and contracts; the new budget rules start with the next year.
 
 Career data uses `bronze-banner-career-v5` localStorage. `fighters` holds one complete record per person, keyed by a permanent id: identity, class, current attributes, disciplines, techniques, traits, age, birthday, region, potential, popularity, match record, XP, training goal, `auto`, recovery, `schoolId` (null when unattached), `status` (active or retired), `moves` (joined, left, retired), `seasons` (one line per year; they always add up to the record), `recent`, `met` (results per opponent), streaks and peak overall. `contract` (weekly wage and last year), `hiddenTraits`, `scouted`, `freeSince` and `rating` serve contracts, scouting and rankings. Records are never deleted, so match history always resolves. The save also holds the school and its record, rival `schools`, `regions`, `years`, `news`, the random `seed`, week, offers, bookings and match history. Detailed statistics are kept for the 60 newest matches. Match rows and `recent` also keep how and in which round a match ended; results from before rounds existed lack this and show their old wording. A 40-year career takes about 0.7 MB. Missing fields are filled with defaults on load. In code, use `Career.sign`, `addFighter`, `join`, `release` and `retire` instead of editing the save directly.
 

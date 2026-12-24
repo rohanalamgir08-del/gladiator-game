@@ -29,7 +29,6 @@
     lured:{weeks:16,overall:76}, // Signing somebody this good so soon after they left a school offends it.
     cheer:1.5            // Supporters won when somebody of the kind they come to see wins for the player.
   };
-  const UPKEEP=.05; // Good trainers and buildings cost rivals money too: a lower chance to grow richer for every level above 3.
   const active=(s,h)=>Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId===h.id);
   const homes=s=>[s.school,...Object.values(s.schools)];
   const find=(s,id)=>id===s.school.id?s.school:Object.hasOwn(s.schools,id||'')?s.schools[id]:null;
@@ -185,7 +184,7 @@
       const a=ambition(h),done=a.done(s,h);
       h.fans=clamp(h.fans+(done?RULES.achieved:RULES.missed),5,100);h.ambition.missed=done?0:h.ambition.missed+1;h.ambition.last=done;
       // Money follows success, supporters and thrift, and leaks away in the hunt for titles.
-      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.45+(8.5-rank(h)/M.size(s))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.15:0)-(h.wealth-3)*.14-Math.max(0,h.level-3)*UPKEEP,.05,.95)?1:-1),1,5);
+      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.45+(8.5-rank(h)/M.size(s))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.15:0)-(h.wealth-3)*.14,.05,.95)?1:-1),1,5);
       // A full chest is there to be spent; and a school that keeps failing looks for somebody new.
       const full=done&&h.ambition.key==='profit',failed=h.ambition.missed>=RULES.patience;
       if(full||failed){newAmbition(s,h,y+1,rng);lines.push(h.name+(full?' has filled its chest, and now wants ':' has a new head, who wants ')+{titles:'championships',profit:'a full chest',future:'a new generation',revenge:'revenge on '+foe(s,h)?.name}[h.ambition.key]+'.');}

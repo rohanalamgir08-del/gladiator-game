@@ -228,7 +228,7 @@
       check(s.titles===undefined||isObject(s.titles)&&Belt.KEYS.every(k=>isObject(s.titles[k])&&Array.isArray(s.titles[k].reigns)&&(s.titles[k].holder===null||Object.hasOwn(s.fighters,s.titles[k].holder))));
       check(s.tours===undefined||isObject(s.tours)&&Array.isArray(s.tours.now)&&Array.isArray(s.tours.past)&&s.tours.now.every(t=>isObject(t)&&Array.isArray(t.field)&&Array.isArray(t.rounds)&&t.field.every(id=>Object.hasOwn(s.fighters,id))));
       check(s.cup===undefined||isObject(s.cup)&&Array.isArray(s.cup.past)&&(s.cup.now===null||isObject(s.cup.now)&&Array.isArray(s.cup.now.rounds)&&s.cup.now.rounds.flat().every(t=>isObject(t)&&W.school(s,t.a)&&W.school(s,t.b)&&Array.isArray(t.bouts)&&Array.isArray(t.teams)&&t.teams.every(x=>x===null||Array.isArray(x)&&x.every(id=>id===null||Object.hasOwn(s.fighters,id))))));
-      check(s.estate===undefined||isObject(s.estate)&&['held','works'].every(k=>Array.isArray(s.estate[k]))&&isObject(s.estate.unpaid)&&(s.estate.games===null||Object.hasOwn(Estate.SIZES,s.estate.games?.size))&&s.estate.works.every(w=>Object.hasOwn(Estate.WORKS,w?.key)&&(!w.who||Object.hasOwn(s.fighters,w.who))));
+      check(s.estate===undefined||isObject(s.estate)&&['held','works'].every(k=>Array.isArray(s.estate[k]))&&(s.estate.games===null||Object.hasOwn(Estate.SIZES,s.estate.games?.size))&&s.estate.works.every(w=>Object.hasOwn(Estate.WORKS,w?.key)&&(!w.who||Object.hasOwn(s.fighters,w.who))));
       // Saves from when overall left out skills and techniques.
       if(!s.craft)for(const f of everyone(s))P.revalue(f);
       // Saves from before Elo had its present scale.
@@ -571,13 +571,13 @@
     for(const f of roster(s))for(const line of Mood.week(s,f))W.news(s,line,[f.id],true);
     fillOffers(s);D.pose(s,calendar);return s.week;
   }
-  // Wages, patrons, upkeep and building are settled for the week that is ending. Returns lines of news.
+  // Wages, patrons and building are settled for the week that is ending. Returns lines of news.
   function closeWeek(s){
     const home=s.school,wages=M.wages(s,home.id),fought=s.history[0]?.week===s.week;
     M.pay(s,'patrons',M.patronage(s));
     if(wages)M.pay(s,'wages',-wages);
     // Strong feelings cool with time, and a school that does not compete is forgotten.
-    const lines=[...M.maintain(s,s.estate.unpaid),...Estate.build(s)];
+    const lines=Estate.build(s);
     home.fans=clamp(home.fans+((50+House.warmth(home))/2+Estate.warmth(s)-home.fans)*.02-(fought?0:1.5),5,100);
     if(s.week%M.RULES.reportEvery===0)home.reports=Math.min(M.RULES.reportsMax,home.reports+1);
     return lines;

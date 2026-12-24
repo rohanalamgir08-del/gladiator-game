@@ -5,17 +5,6 @@ const play=(s,id,winner)=>{const m=E.run(E.createMatch(...C.matchup(s,id),()=>.4
 const toWeek=(s,week)=>{while(s.week<week)C.advance(s);};
 const retired=(s,wins)=>{const f=C.roster(s)[0];f.record.win=wins;C.addFighter(s,shape({name:'Stand In',loadout:'thraex',traits:['steady'],age:22,region:'Aurelia',potential:80},60));C.retire(s,f.id);return f;};
 
-test('buildings cost upkeep every week, more at every level, and rivals never pay for the player',()=>{
-  const s=fresh(5000),before=s.school.treasury;s.school.facilities={training:3,medical:2,arena:5};
-  assert.equal(M.upkeep(s),M.UPKEEP[3]+M.UPKEEP[2]+M.UPKEEP[5]);assert(M.UPKEEP.every((n,i)=>!i||n>=M.UPKEEP[i-1]));
-  const patrons=M.patronage(s);C.advance(s);assert.equal(s.school.treasury,before+patrons-M.upkeep(s));assert.equal(s.books.lastWeek.upkeep,-M.upkeep(s));
-});
-test('a building that nobody pays for loses a level after a fair warning, and not below the first',()=>{
-  const s=fresh();s.school.facilities={training:5,medical:1,arena:1};const news=[],unpaid={};
-  for(let i=0;i<M.RULES.upkeepWarning;i++){s.school.treasury=0;assert.equal(s.school.facilities.training,5);news.push(...M.maintain(s,unpaid));}
-  assert.equal(s.school.facilities.training,4);assert(news.length>=2,'a warning first, then the loss');
-  for(let i=0;i<40;i++){s.school.treasury=0;M.maintain(s,unpaid);}assert.deepEqual(s.school.facilities.medical,1);assert(s.school.facilities.training>=1&&s.school.treasury>=0);
-});
 test('every facility level still helps, but the last ones help less',()=>{
   for(const [k,g] of Object.entries(M.GAINS)){const steps=g.slice(1).map((n,i)=>n-g[i]);assert(steps.every(n=>n>0),k);assert(steps.at(-1)<steps[0],k);}
 });
@@ -68,8 +57,8 @@ test('buying out a contract: once a year, for somebody who wants to come, and it
   const next=C.rivals(s).find(x=>x.schoolId&&x.retireWeek===null);assert.match(X.buyoutError(s,next),/already bought/);
 });
 test('the page says what is spoken for, and what a purchase does to the next budget',()=>{
-  const s=fresh(9000);s.school.facilities.arena=3;C.beginWork(s,'baths');const o=X.outlook(s);assert.equal(o.treasury,s.school.treasury+o.patrons-o.upkeep-o.work);assert(X.outlook(s,9000).budget<=o.budget);
-  const page=V.page(s);assert.match(page,/Building upkeep/);assert.match(page,/Buy out a contract/);assert(!/undefined|NaN/.test(page));
+  const s=fresh(9000);s.school.facilities.arena=3;C.beginWork(s,'baths');const o=X.outlook(s);assert.equal(o.treasury,s.school.treasury+o.patrons-o.work);assert(X.outlook(s,9000).budget<=o.budget);
+  const page=V.page(s);assert.match(page,/Patrons to the end/);assert.match(page,/Buy out a contract/);assert(!/undefined|NaN/.test(page));
 });
 test('careers from before the treasury had a use go on, and new ones survive saving',()=>{
   const old=fresh(4000);delete old.estate;const store=storage();store.setItem(C.SAVE,JSON.stringify(old));

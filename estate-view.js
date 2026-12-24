@@ -16,7 +16,7 @@
   function balance(s){
     const o=X.outlook(s),w=X.under(s),row=(label,n)=>n?'<tr><th scope="row">'+label+'</th><td>'+(n>0?'+':'')+coin(n)+'</td></tr>':'';
     return '<p>Crowds and patrons fill the treasury. It pays next year’s budget first of all, so whatever you spend here competes with that.</p><table class="result-table outlook"><tbody><tr><th scope="row">In the treasury now</th><td>'+coin(s.school.treasury)+'</td></tr>'+
-      row('Patrons to the end of the year',o.patrons)+row('Building upkeep',-o.upkeep)+(w?row('Work on the '+X.WORKS[w.key].name.toLowerCase(),-o.work):'')+'<tr class="total"><th scope="row">Left at the end of the year</th><td>'+coin(o.treasury)+'</td></tr></tbody></table><p><strong>Next budget: '+coin(o.budget)+'.</strong> The most your reputation allows is '+coin(M.budgetMost(s))+'. Crowd takings from your matches come on top of this.</p>'+(o.treasury<0?note('At this rate the treasury runs dry. Work would stop, and buildings without upkeep lose a level.'):'');
+      row('Patrons to the end of the year',o.patrons)+(w?row('Work on the '+X.WORKS[w.key].name.toLowerCase(),-o.work):'')+'<tr class="total"><th scope="row">Left at the end of the year</th><td>'+coin(o.treasury)+'</td></tr></tbody></table><p><strong>Next budget: '+coin(o.budget)+'.</strong> The most your reputation allows is '+coin(M.budgetMost(s))+'. Crowd takings from your matches come on top of this.</p>'+(o.treasury<0?note('At this rate the treasury runs dry. Work would stop, and buildings without upkeep lose a level.'):'');
   }
   // What spending this much now does to next year's budget, or ''.
   function effect(s,cost){
