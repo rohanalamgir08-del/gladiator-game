@@ -27,6 +27,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.locator('#back').click();
  await page.locator('#advance').click();assert.equal(await page.locator('#weekTitle').textContent(),'Week 2');
  await openView(page,'rosterView');await page.locator('#roster [data-profile=cassian]').click();
+ // The picture opens large, and a click puts it away.
+ await page.locator('#fighterCard [data-zoom]').click();assert(await page.locator('#zoom img').isVisible());assert.match(await page.locator('#zoom').textContent(),/Cassian Vale/);
+ await page.locator('#zoom img').click();assert(await page.locator('#zoom').isHidden());
  assert.equal(await page.locator('#career .fight').count(),1);
  const before=(await page.locator('#career').textContent()).match(/Speed\s*(\d+)/)[1];
  await page.locator('[data-tab=upgrades]').click();await page.locator('[data-branch=body]').click();await page.locator('[data-node="attribute:speed"]').click();
@@ -42,7 +45,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert.equal(await page.locator('#roster .fighter-card').count(),7);
  await openView(page,'worldView');await page.locator('[data-world-tab=fighters]').click();
  assert.equal(await page.locator('[data-world-tab=fighters]').getAttribute('aria-pressed'),'true');for(;await page.locator('#world [data-more]').count();)await page.locator('#world [data-more]').click();
- await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#career').textContent()).includes('Left School of the Ember'));
+ await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#career').textContent()).includes('Leaves School of the Ember'));
  await page.locator('[data-sign="1"]').click();assert.match(await page.locator('#notice').textContent(),/Tavia Soren joins your school/);assert(await page.locator('#fighterTabs').isVisible());
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){

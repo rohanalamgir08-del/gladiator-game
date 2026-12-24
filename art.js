@@ -20,6 +20,8 @@ const RAMP=Object.fromEntries(Object.entries({
   hair1:'#160d17 #291a22 #432b2b #644238 #876049 #ac8462',
   hair2:'#44181a #7a3020 #ad5427 #d58239 #f0b35c #ffdc95',
   hair3:'#2b2932 #55525e #83808a #aeaab0 #d3cfcf #f3efe8',
+  hair4:'#0b0a12 #15131f #221f2e #36334a #54516d #7d7b97',
+  hair5:'#4a2a1c #85582c #b98a42 #dcb564 #f1d68e #fff0c0',
   wood:'#2b1620 #4f2a26 #7b4830 #a56c40 #c9965d #e6bf87'
 }).map(([k,v])=>[k,v.split(' ').map(hex)]));
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16-.5);
@@ -62,6 +64,7 @@ const METAL={k:.72,amb:.26,spec:2.4};
 
 /* ---- Portraits: 96 by 112 units ---- */
 // The starting school's looks are chosen by hand; everyone else gets one from their id, so it never changes.
+// Outside the arena nobody wears a helmet, so that a face can be known again.
 const CHOSEN={
   cassian:{skin:'skin1',cloth:'red',metal:'bronze',plume:'red'},
   tavia:{skin:'skin2',cloth:'teal',metal:'bronze',hair:'hair1',wrap:1,style:'bun'},
@@ -74,14 +77,32 @@ const CHOSEN={
 };
 const KIND={bulwark:'Murmillo',vanguard:'Retiarius',thraex:'Thraex',secutor:'Secutor',dimachaerus:'Dimachaerus',hoplomachus:'Hoplomachus'};
 const BAREHEADED=['vanguard','dimachaerus'],GREY_FROM=36;
+// First names of women, who grow no beard.
+const SMOOTH=new Set(('Cassia Livia Octavia Valeria Junia Flavia Silvia Marcia Tullia Sabina Claudia Vesta Zaira Selma Imani Neferu Samira Yasmen Dalila Zuri Farah Halima Anit '+
+  'Hilda Sigrun Ragna Edda Yrsa Freya Runa Thyra Astrid Ingrid Greta Thea Daphne Phoebe Xanthe Ariadne Kalliope Ione Melina Eudora Zoe Galatea Myrto Tavia Lyra Sila Vira').split(' '));
+const smooth=f=>SMOOTH.has(String(f.name).split(' ')[0]);
+const seedOf=id=>[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
+// How somebody looks in the arena: hair only where the class wears no helmet.
 function look(f){
-  const seed=[...f.id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7),pick=(list,n)=>list[Math.floor(hash(seed,n,17)*list.length)];
-  const own=CHOSEN[f.id]||{skin:pick(['skin1','skin2','skin3'],1),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
+  const seed=seedOf(f.id),pick=(list,n,from=seed)=>list[Math.floor(hash(from,n,17)*list.length)];
+  const own=CHOSEN[f.id]||{skin:CHOSEN[f.kin?.id]?.skin||pick(['skin1','skin2','skin3'],1,f.kin?seedOf(f.kin.id):seed),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
     ...(BAREHEADED.includes(f.loadout)?{hair:pick(['hair1','hair1','hair2'],6),style:pick(['bun','braids','crop','beard'],7)}:{})};
   const F={...own,cls:KIND[f.loadout]};
-  if(F.style==='beard')F.wrap=false;
+  if(F.style==='beard'){if(smooth(f))F.style='crop';else F.wrap=false;}
   if(F.hair&&f.age>=GREY_FROM)F.hair='hair3';
   return F;
+}
+/* The bare face of a portrait. Everything follows from the id, like the rest of the look, so nobody ever changes into
+   somebody else. Family share skin, hair, eyes and the shape of the face. The temper sets the brows and the mouth. */
+function features(f){
+  const F=look(f),seed=seedOf(f.id),blood=f.kin?seedOf(f.kin.id):seed,pick=(list,n,from=seed)=>list[Math.floor(hash(from,n,17)*list.length)];
+  const {brow,smile}=Temper.TEMPERS[Temper.of(f)],age=f.age||20;
+  F.hair??=age>=GREY_FROM?'hair3':pick(['hair1','hair1','hair4','hair4','hair2','hair5'],8,blood);
+  F.style??=pick(['bun','braids','crop','curls','curls','long','shaved','topknot'],9);
+  if(F.style==='beard'){F.style='crop';F.chin='full';} // Beards once came with one kind of hair.
+  F.chin??=smooth(f)?'':pick(['','','','full','short','moustache'],10);
+  return {...F,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
+    band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0};
 }
 function portrait(F,S=1){
   const p=new Px(96*S,112*S,S),sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron,k=F.cls;
@@ -117,49 +138,70 @@ function portrait(F,S=1){
   if(k==='Murmillo'||k==='Secutor'){p.poly([[-2,84],[12,79],[28,84],[29,114],[-2,114]],cl,{t:(x,y)=>.8-Math.abs(x-9)*.024});p.cap(-1,84,12,79.5,1.5,1.5,me,{...METAL,add:.1});p.cap(12,79.5,28,84,1.5,1.5,me,{...METAL,add:.1});p.cap(28,84,29,114,1.4,1.4,me,METAL);p.ell(12,102,8,8,me,METAL);p.poly([[12,84],[15,91],[12,94],[9,91]],RAMP.gold,{t:.8});}
   if(k==='Thraex'||k==='Hoplomachus'){p.ell(12,106,19,19,cl,{amb:.42});p.ell(12,106,14,14,me,METAL);p.ell(12,106,5,5,cl);}
   if(k==='Thraex')p.poly([[86,112],[88,76],[80,58],[71,50],[84,52],[93,66],[94,112]],ir,{t:x=>x>88?.92:.55});
-  // Head
-  const hair=RAMP[F.hair||'hair1'];
-  if(F.hair){
-    if(F.style==='bun'){p.ell(48,14,10,8,hair);p.ell(48,33,18.5,20,hair);}
-    else if(F.style==='braids'){p.ell(48,33,20,21,hair);for(const s of[-1,1])for(let i=0;i<7;i++)p.ell(48+s*(18+Math.sin(i*.6)*2.5),42+i*5.6,4.4,3.8,hair);}
-    else p.ell(48,31,17,18.5,hair);
-    for(const s of[-1,1])p.ell(48+s*15.2,42,3.2,5,sk);
-    p.ell(48,41,14.6,20.5,sk,{amb:.36});
-    p.poly([[36.5,48],[48,63],[48,49]],sk,{t:.66,line:0});p.poly([[59.5,48],[48,63],[53,48]],sk,{t:.36,line:0});
-    // Fringe
-    if(F.style==='crop'){p.ell(48,27,16.5,12.5,hair,{clip:(x,y)=>y<31-Math.abs(x-48)*.02});for(let i=0;i<6;i++)p.poly([[34+i*5,27],[36.5+i*5,35],[39+i*5,27]],hair,{t:.35,line:0});}
-    else if(F.style==='beard'){p.ell(48,25,15.5,11,hair,{clip:(x,y)=>y<27});p.ell(48,54,12.5,11,hair,{clip:(x,y)=>y>51-Math.abs(x-48)*.75});}
-    else{p.ell(48,27,17,13,hair,{clip:(x,y)=>y<24+Math.abs(x-48)*.75});p.cap(48,16,48,24,.6,.6,hair,{amb:0,k:.1,line:0});}
-    p.cap(33.6,29,62.4,29,2.1,2.1,F.style==='beard'?cl:me,METAL);p.ell(48,29,3.2,3.2,F.style==='beard'?me:cl);
-    // Face
-    for(const s of[-1,1]){const x=48+s*6.6;p.cap(x-4,36.6-s*.6,x+4,36.6+s*.6,1.1,1.1,hair,{amb:.1,k:.2,line:0});
-      p.ell(x,41,3.8,2.3,RAMP.cream,{line:0,add:.25});p.ell(x+.6,41,1.75,2.2,RAMP.hair1,{line:0,amb:0,k:.1});p.cap(x-3.6,39.4,x+3.6,39.4,.7,.7,sk,{line:0,amb:0,k:0});}
-    p.poly([[47,38],[49.6,38],[51.6,48.6],[45,48.6]],sk,{t:x=>x<48.6?.86:.42,line:0});p.cap(45.4,49.2,51.4,49.2,.8,.8,sk,{line:0,amb:.1,k:.1});
-    p.cap(43,54.4,53,54.2,.95,.95,sk,{line:0,amb:.04,k:.1});p.cap(44.6,56.6,51.4,56.6,.8,.8,sk,{line:0,amb:.5});
-    if(F.style==='crop'||F.style==='braids'){p.cap(58,34,55.6,47,.6,.6,sk,{line:0,amb:.95});}
-    if(F.style==='crop')for(const s of[-1,1])p.cap(48+s*8.5,46.6,48+s*13,45,1,1,cl,{line:0,add:.1});
-  }else{
-    const plume=(cx,cy,a0,a1,n,len,r)=>{for(let j=0;j<2;j++)for(let i=0;i<n;i++){const q=i/(n-1),a=lerp(a0,a1,q)+(hash(i,j,3)-.5)*.12,L=len*(j?.72:1)*(.86+hash(i,j,9)*.24);let x=cx,y=cy;for(let m=1;m<=4;m++){const g=a+(q-.5)*m*.16,X=cx+Math.cos(g)*L*m/4,Y=cy+Math.sin(g)*L*m/4;p.cap(x,y,X,Y,r*(1.05-m*.12),r*(1-m*.13),pl,{soft:1,amb:.28+j*.16});x=X;y=Y;}}};
-    if(k==='Murmillo'){plume(48,24,-2.95,-.19,13,24,3.3);p.poly([[43,26],[44,12],[48,8],[52,12],[53,26]],me,{t:x=>x<48?.85:.45});}
-    if(k==='Secutor'){p.poly([[45,28],[43.5,6],[48,1],[52.5,6],[51,28]],me,{t:x=>x<47.6?.92:.45});}
-    if(k==='Thraex'){for(const s of[-1,1])for(let i=0;i<3;i++)p.cap(48+s*(17-i*2),28,48+s*(27+i*3-i*i),5+i*5,1.6,4,pl,{soft:1,amb:.4});
-      p.cap(48,30,48,12,6,5,me,METAL);p.ell(48,10,7.5,7.5,me,METAL);p.poly([[44,11],[52,11],[48,21]],RAMP.gold,{t:x=>x<48?.95:.55});for(const s of[-1,1]){p.poly([[48+s*3,6],[48+s*9,-1],[48+s*7.5,9]],me,{t:.7});p.ell(48+s*3.4,9.4,1.5,1.5,RAMP.red,{line:0});}}
-    if(k==='Hoplomachus'){for(const s of[-1,1])for(let i=0;i<4;i++)p.cap(48+s*18,32,48+s*(19+i*4.4),3+i*5.4,1.4,3.2,pl,{soft:1,amb:.4});for(let i=0;i<7;i++)p.cap(48,26,48+Math.sin((i-3)*.3)*15,6+Math.abs(i-3)*1.6,2.4,3,RAMP.blue,{soft:1,amb:.34});}
-    if(k==='Secutor'){
-      p.ell(48,62,26,7,me,METAL);p.ell(48,40,21,27,me,METAL);p.cap(48,15,48,62,1.5,1.5,me,{add:.12});
-      for(const s of[-1,1]){p.ell(48+s*8.6,39.5,5,4,me,{...METAL,add:-.12,line:0});p.poly([[48+s*4.6,41],[48+s*6,37.4],[48+s*12.6,36.6],[48+s*12,41.2],[48+s*8,42.4]],RAMP.hair1,{t:.04});}
-      for(let i=0;i<4;i++)for(const s of[-1,1])p.ell(48+s*(4.4+i*1.6),52+i*3,.95,.95,RAMP.hair1,{line:0,amb:0,k:0});
-      p.cap(28.6,33,67.4,33,1.3,1.3,RAMP.gold,{...METAL,line:0});
-    }else{
-      p.ell(48,60,24,8,me,METAL);p.ell(48,35,20.5,20,me,METAL);p.ell(48,50,18.5,18,me,{...METAL,clip:(x,y)=>y>38});
-      // Eye grilles
-      for(const s of[-1,1]){const x=48+s*8.6;p.ell(x,45.4,7.4,6.6,RAMP.hair1,{amb:.02,k:.1});p.ell(x,45.2,1.9,1.4,RAMP.cream,{line:0,add:.1});for(let i=-1;i<2;i++){p.cap(x+i*3.8,39.5,x+i*3.8,51.5,.62,.62,me,{line:0,add:.2,clip:0});p.cap(x-6.4,45.4+i*3.6,x+6.4,45.4+i*3.6,.62,.62,me,{line:0,add:.1});}}
-      p.cap(48,40,48,66,1.6,1.4,me,{...METAL,add:.1});for(let i=0;i<3;i++)for(const s of[-1,1])p.cap(48+s*4.5,57+i*3,48+s*(11-i*1.5),55.6+i*3,.6,.6,RAMP.hair1,{line:0,amb:0,k:0});
-      p.ell(48,36,k==='Thraex'?27:31,6.4,me,{...METAL,add:.03});p.ell(48,33.4,20,6,me,{...METAL,clip:(x,y)=>y<35});
-      p.poly([[41,34],[48,23],[55,34]],RAMP.gold,{t:x=>x<48?.95:.6});
-    }
-  }
+  head(p,F);
+  if(!BARE.includes(k)){p.s=S*.5;p.ox=104;p.oy=142;helmet(p,F);p.s=S;p.ox=p.oy=0;} // The helmet waits under the arm.
   return p;
+}
+const BARE=['Retiarius','Dimachaerus'];
+function head(p,F){
+  const hair=RAMP[F.hair],sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],st=F.style,w=14.6+F.jaw*.35;
+  // Behind the face
+  if(st==='bun'){p.ell(48,14,10,8,hair);p.ell(48,33,18.5,20,hair);}
+  else if(st==='topknot'){p.cap(48,16,48,6,3.6,5.4,hair);p.cap(45,16,51,16,1.6,1.6,cl);p.ell(48,31,16.6,17.5,hair);}
+  else if(st==='braids'){p.ell(48,33,20,21,hair);for(const s of[-1,1])for(let i=0;i<7;i++)p.ell(48+s*(18+Math.sin(i*.6)*2.5),42+i*5.6,4.4,3.8,hair);}
+  else if(st==='long'){p.poly([[29,30],[36,14],[60,14],[67,30],[70,70],[60,74],[36,74],[26,70]],hair,{t:(x,y)=>.5+.16*Math.sin(x*1.5+y*.08)});p.ell(48,31,19.5,19,hair);p.cap(48,58,48,70,9.5,10.5,sk,{amb:.22});}
+  else if(st==='curls')for(let i=0;i<13;i++){const q=i/12;p.ell(48+Math.cos(Math.PI*(1+q)+(q-.5)*.5)*17.5,33+Math.sin(Math.PI*(1+q))*16+Math.abs(q-.5)*9,5.6,5.4,hair);}
+  else if(st==='shaved')p.ell(48,32,15.4,17.4,hair);
+  else p.ell(48,31,17,18.5,hair);
+  for(const s of[-1,1])p.ell(48+s*(w+.6),42,3.2,5,sk);
+  if(F.ring)p.ell(48+w+1.6,47.6,1.7,1.9,RAMP.gold,{amb:.55});
+  p.ell(48,41,w,20.5,sk,{amb:.36});
+  if(F.jaw>0)p.ell(48,53,w-3+F.jaw,9,sk,{amb:.34,line:0,clip:(x,y)=>y>50});
+  p.poly([[36.5,48],[48,63],[48,49]],sk,{t:.66,line:0});p.poly([[59.5,48],[48,63],[53,48]],sk,{t:.36,line:0});
+  // Hair on the brow
+  if(st==='crop'){p.ell(48,27,16.5,12.5,hair,{clip:(x,y)=>y<31-Math.abs(x-48)*.02});for(let i=0;i<6;i++)p.poly([[34+i*5,27],[36.5+i*5,35],[39+i*5,27]],hair,{t:.35,line:0});}
+  else if(st==='curls'){p.ell(48,25,16.5,10,hair,{clip:(x,y)=>y<27,line:0});for(let i=0;i<6;i++)p.ell(35.5+i*5,27.5-(2.5-Math.abs(i-2.5))*1.1,3.7,3.6,hair,{amb:.4});}
+  else if(st==='shaved')p.ell(48,25,15.2,12,hair,{line:0,k:.25,amb:.3,clip:(x,y)=>y<27+Math.abs(x-48)*.22&&(BAYER[((y*2&3)*4)+(x*2&3)]<.28)});
+  else if(st==='topknot')p.ell(48,26,16,12,hair,{clip:(x,y)=>y<26+Math.abs(x-48)*.3});
+  else{p.ell(48,27,17,13,hair,{clip:(x,y)=>y<24+Math.abs(x-48)*.75});p.cap(48,16,48,24,.6,.6,hair,{amb:0,k:.1,line:0});}
+  if(F.band){const [b,stone]=F.band==='metal'?[me,cl]:[cl,me];p.cap(33.6,29,62.4,29,2.1,2.1,b,METAL);p.ell(48,29,3.2,3.2,stone);}
+  // Beards, under the mouth
+  const beard=F.hair==='hair3'?RAMP.hair3:hair;
+  if(F.chin==='full'){p.ell(48,54,12.5,11,beard,{clip:(x,y)=>y>51-Math.abs(x-48)*.75});}
+  if(F.chin==='short')p.ell(48,55.5,9.5,7.6,beard,{line:0,clip:(x,y)=>y>56-Math.abs(x-48)*.5});
+  // Face
+  const dot={line:0,amb:0,k:.1};
+  for(const s of[-1,1]){const x=48+s*6.6;p.cap(x-4,36.4-s*F.brow,x+4,36.4+s*F.brow,1.15,1.15,hair,{amb:.1,k:.2,line:0});
+    p.ell(x,41.2,3.8,2.3,RAMP.cream,{line:0,add:.25});p.ell(x+.6,41.2,1.75,2.2,RAMP[F.eyes],{line:0,amb:F.eyes==='hair1'?0:.22,k:.1});p.cap(x-3.6,39.6,x+3.6,39.6,.7,.7,sk,dot);
+    if(F.lines)p.cap(x+s*4.8,42.6,x+s*7,43.8,.45,.45,sk,{line:0,amb:.22,k:.1});
+    if(F.lines>1)p.cap(48+s*5.4,49.6,48+s*7.6,53.4,.45,.45,sk,{line:0,amb:.26,k:.1});
+    if(F.paint)for(const y of[45.4,48.2])p.cap(48+s*7.6,y+1,48+s*12.4,y-.3,.95,.95,cl,{line:0,add:.1});}
+  if(F.spots)for(const [x,y] of[[39.4,46.4],[41.8,48],[43.4,45.8],[53.4,46],[55.4,48],[57.4,46]])p.ell(x,y,.65,.65,sk,{line:0,amb:.2,k:.1});
+  const n=F.nose;p.poly([[47,38],[49.6,38],[51.6+n,48.6],[45-n,48.6]],sk,{t:x=>x<48.6?.86:.42,line:0});p.cap(45.4-n,49.2,51.4+n,49.2,.8,.8,sk,{line:0,amb:.1,k:.1});
+  if(F.chin==='moustache'||F.chin==='full')for(const s of[-1,1])p.cap(48+s*1,51.9,48+s*6,53.3,1.5,.8,beard,{line:0,amb:.3});
+  for(const s of[-1,1])p.cap(48,54.7,48+s*5,54.7-F.smile*1.5,.95,.95,sk,dot);p.cap(45.2,57,50.8,57,.75,.75,F.chin==='full'?beard:sk,{line:0,amb:.5});
+}
+function helmet(p,F){
+  const me=RAMP[F.metal],pl=RAMP[F.plume||'red'],k=F.cls;
+  const plume=(cx,cy,a0,a1,n,len,r)=>{for(let j=0;j<2;j++)for(let i=0;i<n;i++){const q=i/(n-1),a=lerp(a0,a1,q)+(hash(i,j,3)-.5)*.12,L=len*(j?.72:1)*(.86+hash(i,j,9)*.24);let x=cx,y=cy;for(let m=1;m<=4;m++){const g=a+(q-.5)*m*.16,X=cx+Math.cos(g)*L*m/4,Y=cy+Math.sin(g)*L*m/4;p.cap(x,y,X,Y,r*(1.05-m*.12),r*(1-m*.13),pl,{soft:1,amb:.28+j*.16});x=X;y=Y;}}};
+  if(k==='Murmillo'){plume(48,24,-2.95,-.19,13,24,3.3);p.poly([[43,26],[44,12],[48,8],[52,12],[53,26]],me,{t:x=>x<48?.85:.45});}
+  if(k==='Secutor'){p.poly([[45,28],[43.5,6],[48,1],[52.5,6],[51,28]],me,{t:x=>x<47.6?.92:.45});}
+  if(k==='Thraex'){for(const s of[-1,1])for(let i=0;i<3;i++)p.cap(48+s*(17-i*2),28,48+s*(27+i*3-i*i),5+i*5,1.6,4,pl,{soft:1,amb:.4});
+    p.cap(48,30,48,12,6,5,me,METAL);p.ell(48,10,7.5,7.5,me,METAL);p.poly([[44,11],[52,11],[48,21]],RAMP.gold,{t:x=>x<48?.95:.55});for(const s of[-1,1]){p.poly([[48+s*3,6],[48+s*9,-1],[48+s*7.5,9]],me,{t:.7});p.ell(48+s*3.4,9.4,1.5,1.5,RAMP.red,{line:0});}}
+  if(k==='Hoplomachus'){for(const s of[-1,1])for(let i=0;i<4;i++)p.cap(48+s*18,32,48+s*(19+i*4.4),3+i*5.4,1.4,3.2,pl,{soft:1,amb:.4});for(let i=0;i<7;i++)p.cap(48,26,48+Math.sin((i-3)*.3)*15,6+Math.abs(i-3)*1.6,2.4,3,RAMP.blue,{soft:1,amb:.34});}
+  if(k==='Secutor'){
+    p.ell(48,62,26,7,me,METAL);p.ell(48,40,21,27,me,METAL);p.cap(48,15,48,62,1.5,1.5,me,{add:.12});
+    for(const s of[-1,1]){p.ell(48+s*8.6,39.5,5,4,me,{...METAL,add:-.12,line:0});p.poly([[48+s*4.6,41],[48+s*6,37.4],[48+s*12.6,36.6],[48+s*12,41.2],[48+s*8,42.4]],RAMP.hair1,{t:.04});}
+    for(let i=0;i<4;i++)for(const s of[-1,1])p.ell(48+s*(4.4+i*1.6),52+i*3,.95,.95,RAMP.hair1,{line:0,amb:0,k:0});
+    p.cap(28.6,33,67.4,33,1.3,1.3,RAMP.gold,{...METAL,line:0});
+  }else{
+    p.ell(48,60,24,8,me,METAL);p.ell(48,35,20.5,20,me,METAL);p.ell(48,50,18.5,18,me,{...METAL,clip:(x,y)=>y>38});
+    // Eye grilles
+    for(const s of[-1,1]){const x=48+s*8.6;p.ell(x,45.4,7.4,6.6,RAMP.hair1,{amb:.02,k:.1});p.ell(x,45.2,1.9,1.4,RAMP.cream,{line:0,add:.1});for(let i=-1;i<2;i++){p.cap(x+i*3.8,39.5,x+i*3.8,51.5,.62,.62,me,{line:0,add:.2,clip:0});p.cap(x-6.4,45.4+i*3.6,x+6.4,45.4+i*3.6,.62,.62,me,{line:0,add:.1});}}
+    p.cap(48,40,48,66,1.6,1.4,me,{...METAL,add:.1});for(let i=0;i<3;i++)for(const s of[-1,1])p.cap(48+s*4.5,57+i*3,48+s*(11-i*1.5),55.6+i*3,.6,.6,RAMP.hair1,{line:0,amb:0,k:0});
+    p.ell(48,36,k==='Thraex'?27:31,6.4,me,{...METAL,add:.03});p.ell(48,33.4,20,6,me,{...METAL,clip:(x,y)=>y<35});
+    p.poly([[41,34],[48,23],[55,34]],RAMP.gold,{t:x=>x<48?.95:.6});
+  }
 }
 
 /* ---- Full figures for the arena. Joints are [x,y] with x pointing at the opponent. ---- */
@@ -415,12 +457,12 @@ const shift=(P,n)=>({...P,hd:[P.hd[0],P.hd[1]+n],ch:[P.ch[0],P.ch[1]+n*.8],ew:[P
 
 /* ---- What the rest of the game uses ---- */
 const portraits=new Map();
-// A portrait as an image address. Each one is drawn once.
-function portraitURL(f){
-  const F=look(f),key=JSON.stringify(F);
-  if(!portraits.has(key))portraits.set(key,portrait(F).to(document.createElement('canvas')).toDataURL());
+// A portrait as an image address. Each one is drawn once. scale: dots per unit, more for a closer look.
+function portraitURL(f,scale=1){
+  const F=features(f),key=scale+JSON.stringify(F);
+  if(!portraits.has(key))portraits.set(key,portrait(F,scale).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
 // kit: the drawing tools, for map-art.js.
-return {portraitURL,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken}};
+return {portraitURL,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken}};
 })();

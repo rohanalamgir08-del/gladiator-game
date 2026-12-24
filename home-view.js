@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Purse){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Purse,Temper,Info){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -77,10 +77,16 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
     add(C.backupDue(s),'to="careersView"','Save a backup file of your career');
     return list.length?'<ul class="tasks">'+list.join('')+'</ul>':'';
   }
+  // One voice from the barracks each week. Whoever is unhappy or waiting is heard first.
+  function overheard(s){
+    const roster=C.roster(s).map(x=>C.fighter(s,x.id));if(!roster.length)return '';
+    const upset=roster.filter(f=>Mood.band(f).tone==='low'||Mood.waited(s,f)>Mood.patience(f)&&!Mood.booked(s,f)),from=upset.length&&s.week%2?upset:roster,f=from[s.week%from.length],text=Mood.says(s,f,M.inTalks(s,f));
+    return text?'<h3>In the barracks</h3><button class="voice" data-profile="'+esc(f.id)+'">'+face(f)+'<span><q>'+esc(text)+'</q><small>'+esc(f.name)+' · '+Info.about('temper:'+Temper.of(f)).name+'</small></span></button>':'';
+  }
   function week(s){
     const due=C.due(s);
     const now=Cup.waiting(s);
-    return Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tiles(s)+tasks(s)+Events.short(s)+S.aim(s);
+    return Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tiles(s)+tasks(s)+overheard(s)+Events.short(s)+S.aim(s);
   }
   // The strip under the scene on a phone, where the panel is closed at first.
   function strip(s){
@@ -111,4 +117,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,TreasuryView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,TreasuryView,Temper,InfoView);
