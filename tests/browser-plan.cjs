@@ -12,7 +12,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.clock.install();
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page,3);
  // The strongest opponent of the week, so the match lasts long enough to look at.
- const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
+ const strongest=page=>page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
+ const id=await strongest(page);
  await openView.enter(page,id,'cassian');await openView(page,'calendarView');
  // Leaving before the match starts keeps the booking.
  await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-back]').click();assert.equal(await page.locator('#calendar [data-play="'+id+'"]').count(),1);
@@ -55,6 +56,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const saved=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bronze-banner-career')).map(k=>JSON.parse(localStorage.getItem(k))).at(-1).fighters.cassian.battlePlan);
  assert.equal(saved.pace,'pressing');assert.equal(saved.custom.tired.regroup,80);
  assert.deepEqual(errors,[]);
- console.log('Browser plan passed: pre-fight plan, back out, sliders, '+breaks+' corner breaks, pausing, report, saved plan, layouts.');
+ // On a wide screen the corner and the match so far share a column. Neither may cover the other's buttons.
+ for(const [width,height] of [[1280,720],[900,700]])for(const leave of ['[data-go]','#skip']){
+   const wide=await browser.newPage({viewport:{width,height}});wide.setDefaultTimeout(5000);
+   await wide.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
+   await wide.clock.install();await wide.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(wide);const id=await strongest(wide); // A match that goes on after round 1.
+   await openView.enter(wide,id,'cassian');await openView(wide,'calendarView');
+   await wide.locator('#calendar [data-play="'+id+'"]').click();await wide.locator('[data-go]').click();
+   for(let i=0;i<100&&await wide.locator('#corner').isHidden();i++)await wide.clock.runFor(1000);
+   if(process.env.SHOTS)await wide.screenshot({path:path.join(process.env.SHOTS,'corner-'+width+'.png')});
+   await wide.locator(leave).click();assert(await wide.locator('#corner').isHidden());
+   assert.equal(await wide.locator('#result').isVisible(),leave==='#skip');
+   if(leave==='[data-go]'){await wide.clock.runFor(3000);assert.match(await wide.locator('#turnCount').textContent(),/ROUND 2/);}
+   await wide.close();
+ }
+ console.log('Browser plan passed: pre-fight plan, back out, sliders, '+breaks+' corner breaks, pausing, report, saved plan, layouts, breaks on a wide screen.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
