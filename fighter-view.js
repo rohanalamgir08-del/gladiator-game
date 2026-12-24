@@ -14,7 +14,7 @@
   const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
   const section=(title,body,cls='')=>body?'<section class="sheet '+cls+'"><h2>'+title+'</h2>'+body+'</section>':'';
   // The same, but folded shut until the player opens it.
-  const folded=(title,body,cls='')=>body?'<section class="sheet '+cls+'"><details class="fold" data-fold="'+title+'"><summary><h2>'+title+'</h2></summary>'+body+'</details></section>':'';
+  const folded=(title,body,cls='',count='')=>body?'<section class="sheet '+cls+'"><details class="fold" data-fold="'+title+'" data-wide><summary><h2>'+title+(count?' <small>'+count+'</small>':'')+'</h2></summary>'+body+'</details></section>':'';
   const tiles=list=>'<div class="profile-stats">'+list.filter(Boolean).map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>';
 
   /* ---- Who they are ---- */
@@ -95,7 +95,7 @@
       (r.rival?foe(s,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
       (r.scores.length?'<h3>Unanswered losses</h3><p class="muted">Lost to them, and never beat them.</p>'+(f.status==='retired'?r.scores:active).slice(0,SCORES).map(x=>foe(s,x,'','',who(x[0]))).join('')+(f.status!=='retired'&&gone?'<p class="muted">'+(active.length?'And ':'')+plural(gone,'opponent')+' who retired first.</p>':''):'')+
       (again.length>1?'<details class="unfold"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
-    return folded('Rivals',body||'<p class="muted">No rivals yet. They appear when the same two fighters meet again.</p>');
+    return folded('Rivals',body||'<p class="muted">No rivals yet. They appear when the same two fighters meet again.</p>','',again.length||'');
   }
 
   /* ---- Matches ---- */
@@ -120,7 +120,7 @@
   function matches(s,f){
     const all=fights(s,f),list=l=>'<ul class="fights">'+l.map(x=>fight(s,x)).join('')+'</ul>',total=P.bouts(f);
     const run=f.bestStreak>=3?'<p>Longest winning run: '+f.bestStreak+(f.streak>=3?' · Current run: '+f.streak:'')+'</p>':'';
-    return folded('Fight history',all.length?run+list(all.slice(0,FIRST))+(all.length>FIRST?'<details class="unfold"><summary>Show '+plural(all.length-FIRST,'earlier match','earlier matches')+'</summary>'+list(all.slice(FIRST))+'</details>':'')+(total>all.length?'<p class="muted">The latest '+all.length+' of '+total+' matches.</p>':''):'<p class="muted">No matches yet.</p>','matches');
+    return folded('Fight history',all.length?run+list(all.slice(0,FIRST))+(all.length>FIRST?'<details class="unfold"><summary>Show '+plural(all.length-FIRST,'earlier match','earlier matches')+'</summary>'+list(all.slice(FIRST))+'</details>':'')+(total>all.length?'<p class="muted">The latest '+all.length+' of '+total+' matches.</p>':''):'<p class="muted">No matches yet.</p>','matches',plural(total,'match','matches'));
   }
 
   /* ---- How matches end ---- */
@@ -137,7 +137,7 @@
   function seasons(f){
     const rows=[...f.seasons].reverse().map(x=>'<tr><th scope="row">'+(x[0]===null?'Earlier':x[0])+'</th><td>'+x[1]+'</td><td>'+x[2]+'</td><td>'+x[3]+'</td><td>'+x[4]+'</td></tr>');
     const table=list=>'<table class="result-table"><thead><tr><th scope="col">Year</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Drawn</th><th scope="col">Overall</th></tr></thead><tbody>'+list.join('')+'</tbody></table>';
-    return folded('Season by season',rows.length?table(rows.slice(0,FIRST))+(rows.length>FIRST?'<details class="unfold"><summary>Show '+plural(rows.length-FIRST,'earlier year')+'</summary>'+table(rows.slice(FIRST))+'</details>':''):'');
+    return folded('Season by season',rows.length?table(rows.slice(0,FIRST))+(rows.length>FIRST?'<details class="unfold"><summary>Show '+plural(rows.length-FIRST,'earlier year')+'</summary>'+table(rows.slice(FIRST))+'</details>':''):'','',plural(rows.length,'year'));
   }
 
   /* ---- Abilities ---- */
