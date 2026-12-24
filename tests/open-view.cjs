@@ -3,6 +3,7 @@ const PART={homeView:'school',treasuryView:'school',schoolView:'school',careersV
 module.exports=async(page,view)=>{
   await page.locator('[data-part='+PART[view]+']').click();
   const inside=page.locator('#subnav [data-view='+view+']');if(await inside.count())await inside.click();
+  else if(view==='treasuryView'){await page.locator('#subnav [data-view=schoolView]').click();await page.locator('#school [data-to=treasuryView]').first().click();}
   // Titles, tournaments and the Schools Cup are under Big events.
   else if(['titlesView','toursView','cupView'].includes(view)){await page.locator('#subnav [data-view=eventsView]').click();await page.locator('.event-pages [data-to='+view+']').click();}
 };

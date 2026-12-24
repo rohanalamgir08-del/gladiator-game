@@ -78,6 +78,8 @@ const PARTS={
 const PART_OF={homeView:'school',wallView:'school',tableView:'school',feastView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
+// Saved careers are rarely needed, so on a phone their tab is only a picture.
+document.querySelector('#subnav [data-view=careersView]').innerHTML=icon(['.#######.','.#.....#.','.#.###.#.','.#.....#.','.#######.','.#######.','.##.####.','.##.####.','.#######.'])+'<span>Careers</span>';
 // A fighter's page is their profile or their own training. Both share one head with tabs.
 const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.fighter;
 function show(name){
@@ -89,7 +91,7 @@ function show(name){
   document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());document.body.classList.toggle('on-upgrades',onFighter()&&view==='trainingView');
   document.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===part));
   const pages=[...document.querySelectorAll('[data-in]')];
-  pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
+  pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view==='treasuryView'?'schoolView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
   if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='wallView')renderWall();if(view==='tableView')renderTable();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
@@ -177,17 +179,18 @@ function renderFeast(){
   });
 }
 /* ---- The school grounds ---- */
-const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
+const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];const half=b.offsetWidth/2+4;b.style.left='clamp('+half+'px,'+x*100+'%,100% - '+half+'px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
 function lookInto(change){Object.assign(home,change);renderHome();if(home.open)$('homePanel').focus({preventScroll:true});}
 function renderHome(){
   const box=$('homeView');
-  const labels=JSON.stringify([save.school.facilities,H.signable(save).length]);
-  if($('signs').dataset.labels!==labels){$('signs').innerHTML=H.signs(save,home.place);$('signs').dataset.labels=labels;scene.redraw();}
+  const labels=H.signs(save,null);
+  if($('signs').dataset.labels!==labels){$('signs').innerHTML=labels;$('signs').dataset.labels=labels;scene.redraw();}
   document.querySelectorAll('#signs .sign').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===home.place));
   $('scene').setAttribute('aria-label','Your gladiator school, '+{day:'by day',dusk:'at dusk',night:'at night'}[H.time(save)]);
   $('homePanel').classList.toggle('open',home.open);$('homePanel').classList.toggle('inside',!!home.place);
   $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save);
   $('homeName').textContent=save.school.name;
+  document.body.classList.toggle('to-do',H.time(save)!=='night');
   $('weekStrip').innerHTML=H.strip(save);renderDigest();
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   on('[data-place]',b=>lookInto({place:b.dataset.place,open:true}));

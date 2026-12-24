@@ -43,18 +43,6 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
 
   // Free agents who would sign today, best first.
   const signable=s=>C.market(s).filter(f=>!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a));
-  // What can be done now, as pictures with a number and a word. goal: also the school's aim, which opens the week.
-  function tiles(s,goal=false){
-    const roster=C.roster(s),list=[],tile=(n,to,icon,word,cls='')=>{if(n)list.push('<button class="tile '+cls+'" data-'+to+'>'+Icon.html(icon,30)+'<strong>'+n+'</strong><span>'+word+'</span></button>');};
-    const upgrades=Object.keys(M.FACILITIES).filter(k=>!M.upgradeError(s,k)),aim=goal&&Starts.aim(s);
-    tile(signable(s).length,'to="marketView"','scroll','to sign','good');
-    tile(upgrades.length,'place="'+upgrades[0]+'"','strength',upgrades.length===1?'upgrade':'upgrades');
-    tile(Math.floor(s.school.reports),'place="scouts"','awareness','to scout');
-    tile(roster.filter(f=>Mood.band(f).tone==='low').length,'place="barracks"','resilience','unhappy','bad');
-    tile(roster.filter(f=>C.readyWeek(s,f.id)>s.week).length,'place="barracks"','heal','resting');
-    if(aim&&!aim.done)tile('Goal','week','palm','see it');
-    return list.length?'<div class="tiles" role="group" aria-label="What you can do now">'+list.join('')+'</div>':'';
-  }
 
   /* ---- This week ---- */
   function bout(s,b){
@@ -83,17 +71,30 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
     const upset=roster.filter(f=>Mood.band(f).tone==='low'||Mood.waited(s,f)>Mood.patience(f)&&!Mood.booked(s,f)),from=upset.length&&s.week%2?upset:roster,f=from[s.week%from.length],text=Mood.says(s,f,M.inTalks(s,f));
     return text?'<h3>In the barracks</h3><button class="voice" data-profile="'+esc(f.id)+'">'+face(f)+'<span><q>'+esc(text)+'</q><small>'+esc(f.name)+' · '+Info.about('temper:'+Temper.of(f)).name+'</small></span></button>':'';
   }
+  // One voice a week: the street wall or the barracks, in turn.
+  const voice=s=>s.week%2&&Wall.teaser(s)||overheard(s)||Wall.teaser(s);
   function week(s){
     const due=C.due(s);
     const now=Cup.waiting(s);
-    return Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tiles(s)+tasks(s)+Wall.teaser(s)+overheard(s)+Events.short(s)+S.aim(s);
+    return Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
   }
-  // The strip under the scene on a phone, where the panel is closed at first.
+  // Under the scene on a phone: one line, which opens the panel, and one large button.
   function strip(s){
     const [b]=C.due(s),name=id=>esc(C.fighter(s,id).name.split(' ')[0]);
-    return '<button data-week><small>This week'+(Cup.waiting(s)?' · <b class="unmet">Schools Cup tie</b>':Belt.open(s)?' · <b class="unmet">Title match offered</b>':C.dilemma(s)?' · <b class="unmet">1 choice to make</b>':'')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'))+tiles(s,true)+Events.short(s);
+    return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
   }
-  const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>'<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(k==='gate'&&signable(s).length?' <b class="hiring">'+signable(s).length+' to sign</b>':'')+(facility(k)?' <b aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+'</button>').join('');
+  // What can be done in each building hangs on its sign: [number, word, class]. The words need a wide screen.
+  function news(s,k){
+    const roster=C.roster(s),low=roster.filter(f=>Mood.band(f).tone==='low').length,rest=roster.filter(f=>C.readyWeek(s,f.id)>s.week).length;
+    if(k==='gate')return [signable(s).length,'to sign','good'];
+    if(k==='scouts')return [Math.floor(s.school.reports),'to scout',''];
+    if(k==='barracks')return low?[low,'unhappy','bad']:[rest,'resting','rest'];
+    return [0];
+  }
+  const signs=(s,open)=>Object.entries(PLACES).map(([k,name])=>{
+    const [n,word,cls]=news(s,k),up=facility(k)&&!M.upgradeError(s,k);
+    return '<button class="sign" data-place="'+k+'" aria-pressed="'+(k===open)+'">'+name+(facility(k)?' <b class="level" aria-label="level '+M.level(s,k)+'">'+M.level(s,k)+'</b>':'')+(n?' <b class="badge '+cls+'">'+n+'<span> '+word+'</span></b>':up?' <b class="badge up" role="img" aria-label="You can upgrade it">▲</b>':'')+'</button>';
+  }).join('');
 
   // The week sets the time of day: morning to plan, dusk once a match is waiting, night when the week's matches are done.
   const time=s=>C.due(s).length?'dusk':s.bookings.some(b=>b.week===s.week&&b.status==='completed')?'night':'day';
