@@ -182,6 +182,13 @@ function branch(p,x,y){
   for(let i=1;i<=7;i++){const [u,v]=at(.25+i*.11),n=7.5-Math.abs(i-3)*1.1;p.cap(u,v,u-n,v+n*.25,1,.5,RAMP.palm,leaf);p.cap(u,v,u+n,v-n*.1,1,.5,RAMP.palm,leaf);}
   for(let i=0;i<8;i++)p.cap(...at(i/8),...at((i+1)/8),.8,.8,RAMP.wood,{line:0});
 }
+// A throwing net, gathered in the hand at x, y and hanging open below it. The cloth between the cords is dark and has an
+// outline, so it stays one shape in front of sand, shields and people.
+function net(p,x,y){
+  const hem=[[-7,14.5],[-2.5,18],[2,16.5],[7.5,18],[10,13.5]].map(a=>[x+a[0],y+a[1]]),every=n=>((Math.floor(n)%5)+5)%5===0;
+  p.poly([[x-1.8,y-1],[x+1.8,y-1],[x+7,y+6],...[...hem].reverse(),[x-5.4,y+6]],RAMP.cream,{dither:0,t:(u,v)=>{const a=u-x,b=v-y;return every(a+b)||every(a-b)?.8:0;}});
+  for(const h of hem)p.ell(...h,1.4,1.4,RAMP.iron);
+}
 function figure(p,F,x,y,dir,P){
   const k=F.cls,sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron;
   p.ox=x;p.oy=y;p.flip=dir;
@@ -196,7 +203,7 @@ function figure(p,F,x,y,dir,P){
   else if(k==='Hoplomachus'){p.ell(S[0]+2,S[1],4.6,8.5,me,METAL);}
   else if(k==='Dimachaerus')blade(S,-.5,15,1.4,ir);
   else{// net
-    const N=RAMP.cream;for(let i=0;i<5;i++){p.cap(S[0]+i*2.2-3,S[1],S[0]+i*3.4-6,S[1]+17+(i%2)*2,.6,.6,N,{line:0,amb:.45});p.cap(S[0]-4,S[1]+3+i*3.4,S[0]+7,S[1]+4+i*3.2,.6,.6,N,{line:0,amb:.35});}
+net(p,...S);
   }
   // Torso, kilt, near leg
   p.cap(ch[0],ch[1]+2,hp[0],hp[1]-3,7,5.6,sk);if(F.wrap)p.cap(ch[0]-2,ch[1]+4,ch[0]+3,ch[1]+4,4.6,4.4,cl);
@@ -295,8 +302,9 @@ function ludus(W,H,t=0,lv={}){
   const post=(x,y)=>{veil(p,x,y-1,8,2,.3);box(p,x,y-17,3,17,C.dark2);box(p,x,y-17,1,17,C.sand3);box(p,x-1,y-13,5,2,C.stone2);};
   post(Math.round(yx-rx*.72),Math.round(yy+ry*.3));post(Math.round(yx+rx*.7),Math.round(yy+ry*.25));
   const beat=t%8,A=beat<2?POSE.hit:beat<4?POSE.guard:POSE.idle,B=beat<2?POSE.guard:beat>5?POSE.hit:POSE.idle,fs=tall?.62:.72;
-  veil(p,yx-24,yy+ry*.45,18,2,.3);veil(p,yx+8,yy+ry*.45,18,2,.3);
-  p.s=fs;figure(p,look({id:'cassian',loadout:'bulwark'}),(yx-15)/fs,(yy+ry*.5)/fs,1,A);figure(p,look({id:'tavia',loadout:'vanguard'}),(yx+15)/fs,(yy+ry*.5)/fs,-1,B);p.s=1;
+  // Far enough apart that a blade reaches the other's shield and no further.
+  const APART=19;veil(p,yx-APART-9,yy+ry*.45,18,2,.3);veil(p,yx+APART-7,yy+ry*.45,18,2,.3);
+  p.s=fs;figure(p,look({id:'cassian',loadout:'bulwark'}),(yx-APART)/fs,(yy+ry*.5)/fs,1,A);figure(p,look({id:'sila',loadout:'thraex'}),(yx+APART)/fs,(yy+ry*.5)/fs,-1,B);p.s=1;
   person(p,yx-rx*.72+7,yy+ry*.35,C.dado1,C.wall0,t>>1);person(p,yx+rx*.7-7,yy+ry*.4,C.water,C.sand3,t>>1);
   if(lv.training>1)rack(p,yx-6,yy-ry+7);
   if(lv.training>2)for(const s of[-1,1])person(p,yx+s*rx*.38,yy-ry*.45,s<0?C.leaf1:C.roof1,s<0?C.sand3:C.wall0,(t>>1)+1);

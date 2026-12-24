@@ -14,7 +14,7 @@ const MenuView=(function(A,E){
     const stage=box.querySelector('.menu-scene'),pair=[E.OPPONENTS[1],E.OPPONENTS[0]];
     const draw=()=>{
       if(!stage.clientWidth)return;const unit=stage.clientWidth<700?2:3,W=Math.ceil(stage.clientWidth/unit);
-      A.arena(W,HIGH,'dusk',pair,['guard','hit']).to(stage.querySelector('canvas')).style.width=W*unit+'px';stage.style.height=HIGH*unit+'px';
+      A.arena(W,HIGH,'dusk',pair,['guard','guard']).to(stage.querySelector('canvas')).style.width=W*unit+'px';stage.style.height=HIGH*unit+'px';
     };
     draw();return {draw};
   }
