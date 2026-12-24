@@ -15,7 +15,7 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, always as a year ends. Renewal talks open for the last 12 weeks of a contract. After the last week of a year comes a short ceremony: your year, the laurels, farewells, contracts, three rounds of free agency and the year ahead. It can be skipped, and warns you once before anyone leaves.
 8. Recruit is the scouting page: free agents stand in a line at your gate. Tap one for a card with their best strengths, how good they could become, what they cost and what you would keep. Affordable shows who would sign today for the length you pick, within your budget, wage limit and places; the other tabs are Want to join, Young and Everyone. Scout one to learn their exact potential, how they grow and any hidden trait, or sign them for one, two or three years on the spot. Details opens their page, with what they think of your school and why; if they are not convinced, you can promise a match or pay extra there, at a price. Releasing a fighter costs four weeks of wages and puts them on the market.
-9. School, then Money, shows your yearly budget, three facilities to upgrade, contracts and accounts. School, then Treasury, is where a rich school pays a bonus to keep a star. It also shows which schools are after number 1.
+9. School, then Money, shows your yearly budget, three facilities to upgrade, contracts, accounts and which schools are after number 1. In a year when a star's contract ends, it is also where a rich school pays a bonus to keep them.
 10. School, then Careers, saves a backup file of a career, puts one aside, starts another and restores one from a file or an automatic copy. A restored career never replaces the one being played, which is put aside. On a device without a career, the start screen has Restore a career.
 
 ### Less on screen at once
@@ -65,7 +65,6 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
 - schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
 - laurels.js: what counts towards the awards of a year and who wins them. feast-view.js: the steps that close a year.
-- treasury-view.js: the Treasury page. The schools that come after number 1 are in schools.js.
 - interest.js: why a fighter would join or stay, what extra pay it takes, and the offers of rival schools.
 - starts.js: what each way to begin hands the player, and the first aim. start-view.js: the select screen.
 - shelf.js: careers put aside, in IndexedDB.

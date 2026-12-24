@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),House=require('../schools'),Interest=require('../interest'),Ring=require('../circuits'),C=require('../career'),V=require('../treasury-view'),shape=require('./shape');
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),House=require('../schools'),Interest=require('../interest'),Ring=require('../circuits'),C=require('../career'),V=require('../school-view'),shape=require('./shape');
 const WORLD=C.fresh(1),fresh=(treasury=0)=>{const s=structuredClone(WORLD);s.school.treasury=treasury;return s;};
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 // A rich, respected school whose three best are as good as anybody wants them.
@@ -61,9 +61,10 @@ test('a star can be kept with one payment from the treasury, at the usual wage',
   C.sign(s,f.id,2,{bonus:true});assert.equal(s.school.treasury,6000-t.bonus);assert.equal(f.contract.wage,t.wage);assert.equal(f.bid,null);assert(!f.contract.extra);
 });
 
-test('the Treasury page shows the chase and the stars whose contracts are ending',()=>{
-  const {s,f}=star(9000);let page=V.page(s);assert.match(page,/After number 1/);assert(page.includes('data-star="'+f.id+'"'));assert.deepEqual(V.wanted(s).map(x=>x.id),[f.id]);assert(!/undefined|NaN/.test(page));
-  House.chase(s);page=V.page(s);assert.match(page,/best three \d\d overall/);assert(!/undefined|NaN/.test(page));
+test('the Money page shows the chase and the stars whose contracts are ending',()=>{
+  const {s,f}=star(9000);let page=V.school(s);assert.match(page,/After number 1/);assert(page.includes('data-star="'+f.id+'"'));assert.deepEqual(V.tempted(s).map(x=>x.id),[f.id]);assert(!/undefined|NaN/.test(page));
+  House.chase(s);page=V.school(s);assert.match(page,/best three \d\d overall/);assert(!/undefined|NaN/.test(page));
+  f.contract.until++;assert.doesNotMatch(V.school(s),/Keep your stars/);assert.deepEqual(V.tempted(s),[]);
 });
 test('careers from before the chase go on, and new ones survive saving',()=>{
   const old=fresh(4000);delete old.chase;const store=storage();store.setItem(C.SAVE,JSON.stringify(old));
