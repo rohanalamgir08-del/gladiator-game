@@ -15,4 +15,4 @@ const event=async(page,id)=>{
 module.exports.event=event;
 module.exports.enter=async(page,id,fighter)=>{await event(page,id);await page.locator('[data-book="'+id+'"][data-with="'+fighter+'"]').click();};
 // A new career at the School of the Ember, without going through the start screen.
-module.exports.begin=async(page,seed=1)=>{await page.evaluate(seed=>localStorage.setItem(Career.SAVE,JSON.stringify(Career.fresh(seed))),seed);await page.reload();};
+module.exports.begin=async(page,seed=1)=>{await page.evaluate(seed=>localStorage.setItem(Career.SAVE,JSON.stringify(Career.fresh(seed))),seed);await page.reload();const go=page.locator('[data-menu=resume]');if(await go.count())await go.click();};

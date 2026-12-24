@@ -7,7 +7,7 @@ let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
 let waiting=false; // A match that stands still while the Guide is open.
-let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
+let match=null,exhibition=null,found=false,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
 // The version of the game, from the address of this file.
 const BUILD=document.currentScript.src.split('?v=')[1]||'';
 let mapView=null;
@@ -59,8 +59,9 @@ function notes(a){
 const folds={};
 function wireFolds(box){box.querySelectorAll('[data-fold]').forEach(d=>{d.open=folds[d.dataset.fold]??('wide' in d.dataset&&innerWidth>=900);d.ontoggle=()=>{folds[d.dataset.fold]=d.open;};});}
 // extra: more lines under the name. plain: the card is itself a button, so nothing inside can be one.
+// Outside a career there are no stars, as nobody knows what its fighters could become.
 function top(a,extra='',plain=false){
-  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+(plain?'OVR':Info.term('overall','OVR'))+'</small></div></div>';
+  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div>'+(exhibition?'':'<div class="stars">'+S.stars(save,a)+'</div>')+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+(plain?'OVR':Info.term('overall','OVR'))+'</small></div></div>';
 }
 const traits=a=>Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
@@ -101,7 +102,8 @@ function renderFighterHead(){
   $('fighterBack').textContent='← '+({homeView:'School',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
-  $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>';
+  $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'');
+  $('fighterCard').querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>fightNow(a.id));
   $('fighterTabs').hidden=!own;
   $('fighterTabs').innerHTML=own?'<button data-tab="profile" aria-pressed="'+(view==='profileView')+'">Profile</button>'+T.tabs(a,view==='trainingView'?training.tab:null):'';
   $('fighterTabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
@@ -311,6 +313,7 @@ function renderCalendar(){
   const box=$('calendar');box.innerHTML=Fights.page(save,fights);const on=wireMatches(box);
   on('[data-fight-week]',b=>{fights.week=Number(b.dataset.fightWeek);renderCalendar();box.querySelector('[data-fight-week="'+fights.week+'"]').focus({preventScroll:true});});
   on('[data-pick]',b=>pickOpponent(b.dataset.pick));
+  on('[data-quick]',b=>fightNow(b.dataset.quick));
   on('[data-find]',b=>findMatch(b.dataset.find));
   box.querySelectorAll('[data-keep]').forEach(d=>d.ontoggle=()=>{fights.climb=d.open;});
 }
@@ -370,6 +373,50 @@ function renderMembership(a,own){
   box.querySelectorAll('[data-bargain]').forEach(x=>x.onchange=()=>{const key=x.dataset.bargain;bargain={...bargain,[key]:x.checked};if(key==='bonus')bargain.extra=false;renderProfile();box.querySelector('[data-bargain='+key+']')?.focus({preventScroll:true});});
   box.querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>scout(a.id));
 }
+/* ---- The main menu, and Fight Now ----
+   Four screens stand beside the arena: the menu, Fight Now, the start of a career, and the career itself. */
+const SCREENS=['menu','quick','start','hall','arena'];
+let menu=null,loadPage=false; // The drawn menu, and whether Load career is open in it.
+function screen(name){
+  for(const id of SCREENS)$(id).hidden=id!==name;
+  if(name!=='hall'){document.body.classList.remove('at-home','on-fighter','on-upgrades');scene.run(false);}
+  if(name!=='quick')$('quick').replaceChildren();
+  if(name!=='menu'){menu=null;loadPage=false;$('menu').replaceChildren();}
+  window.scrollTo(0,0);
+}
+// Whether the player is in their career, rather than in front of it or in an exhibition.
+const inCareer=()=>!!save&&!exhibition&&(!$('hall').hidden||!$('arena').hidden);
+function openMenu(focus){
+  asked=null;deskError='';loadPage=false;screen('menu');
+  menu=MenuView.mount($('menu'),{career:save&&{name:save.school.name,line:careerLine(save)},warning:canSave?'':storageWarning,on:{resume,fresh:()=>openStart(true),fight:openQuick,load:openLoad,settings:openSettings}});
+  if(focus)$('menu').querySelector('[data-menu='+focus+']')?.focus();
+}
+function resume(){
+  enter(save);if(save.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
+}
+function menuPage(html,from){menu=null;$('menu').innerHTML=html;$('menu').querySelector('[data-menu-back]').onclick=()=>openMenu(from);}
+function openSettings(){
+  menuPage(MenuView.settings({speed:['Match speed',SPEEDS.map(n=>[n,n+'×']),viewing.speed],feed:['Commentary',Object.entries(FEEDS).map(([k,[name]])=>[k,name]),viewing.feed]}),'settings');
+  $('menu').querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
+    const {setting,value}=b.dataset;setViewing({[setting]:setting==='speed'?Number(value):value});openSettings();$('menu').querySelector('[data-setting='+setting+'][aria-pressed=true]').focus();
+  });
+}
+async function openLoad(){
+  loadPage=true;let shelf=[],copies=[],trouble='';
+  try{shelf=await Shelf.list();}catch{trouble='This browser does not let the game keep more than one career.';}
+  try{copies=await Backup.list();}catch{}
+  if(!loadPage)return;
+  const leaves=broken!==null?'It takes the place of the career that cannot be read. Save that one as a file first if you want to keep it.':save?'The career you are playing is put aside, so you can return to it.':'';
+  menuPage(MenuView.page('Load career',CareersView.load({shelf,busy:shelf.length?save?.school.name:'',broken:broken!==null,trouble,ask:asked,copies,error:deskError,leaves})),'load');
+  const box=$('menu');
+  box.querySelectorAll('[data-broken-file]').forEach(b=>b.onclick=()=>Backup.give('bronze-banner-unreadable-career.json',broken));
+  box.querySelectorAll('[data-continue]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await fromShelf(Number(b.dataset.continue));}catch{deskError='That career could not be opened. Nothing was changed.';openLoad();}});
+  wireRestore(box,openLoad);
+}
+function openQuick(){
+  exhibition=null;screen('quick');
+  QuickView.mount($('quick'),{career:()=>save,edge,on:{back:()=>openMenu('fight'),career:()=>openStart(true),fight:startExhibition}});
+}
 /* ---- Careers: starting one, and putting one aside for another ---- */
 // Opens a career on the screen as if the game had just been loaded.
 function enter(s){
@@ -377,8 +424,8 @@ function enter(s){
   s.uid??=newUid();s.build=BUILD;s.backup??={from:s.week,file:null};
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
   mapView=R.start(save);fights=Fights.start();worldView=V.start();ranksView=Ranks.start();marketView=Scouts.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
-  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedWeek=null;match=null;view='homeView';$('signs').dataset.levels='';
-  $('start').hidden=true;$('start').replaceChildren();$('careers').replaceChildren();$('hall').hidden=false;renderHall();persist();notice();window.scrollTo(0,0);
+  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedWeek=null;match=exhibition=null;view='homeView';$('signs').dataset.levels='';
+  $('start').replaceChildren();$('careers').replaceChildren();screen('hall');renderHall();persist();notice();window.scrollTo(0,0);
 }
 const newUid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const weekLine=week=>'Year '+P.yearOf(week)+', week '+P.weekOfYear(week);
@@ -415,9 +462,10 @@ async function switchTo(other,swap=false){
   enter(other);
 }
 let starting=null,broken=null;
-function openStart(){
-  document.body.classList.remove('at-home','on-fighter');scene.run(false);$('hall').hidden=true;$('start').hidden=false;window.scrollTo(0,0);
-  starting=StartView.mount($('start'),{warning:canSave?'':storageWarning,onCancel:save&&(()=>enter(save)),onBegin:async made=>{
+// fromMenu says where the way back leads: to the menu, or to the career that is being played.
+function openStart(fromMenu=false){
+  screen('start');
+  starting=StartView.mount($('start'),{warning:canSave?'':storageWarning,cancel:fromMenu?'Main menu':undefined,onCancel:fromMenu?()=>{starting=null;$('start').replaceChildren();openMenu('fresh');}:save&&(()=>enter(save)),onBegin:async made=>{
     if(save&&canSave){
       try{await putAside();}catch(err){throw Error('Your current career could not be put aside, so nothing was changed. '+(err?.message||''));}
     }
@@ -435,7 +483,7 @@ async function renderCareers(){
   if(mine!==drawing)return;
   const box=$('careers'),filed=save.backup.file;
   box.innerHTML=CareersView.render({name:save.school.name,line:careerLine(save),filed:filed&&weekLine(filed),shelf,most:Shelf.MOST,canStart:canSave,deleting,trouble,ask:asked,copies,error:deskError,leaves:'The career you are playing is put aside, so you can return to it.'});
-  if($('newCareer'))$('newCareer').onclick=openStart;
+  if($('newCareer'))$('newCareer').onclick=()=>openStart();$('careers').querySelector('[data-to-menu]').onclick=()=>openMenu('resume');
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(Number(Object.values(b.dataset)[0])));
   on('[data-save-file]',async()=>{
     const s=save;if(!await giveFile(s,C.pack(s)))return;
@@ -453,13 +501,14 @@ async function renderCareers(){
     renderCareers();
   });
   on('[data-continue]',async id=>{
-    // The other career leaves the shelf only when both are safely stored.
-    try{
-      const text=await Shelf.read(id);if(!text)throw Error('Missing career.');
-      await switchTo(opened(text),true);await Shelf.remove(id);
-    }catch{notice('That career could not be opened. This one is unchanged.');renderCareers();}
+    try{await fromShelf(id);}catch{notice('That career could not be opened. This one is unchanged.');renderCareers();}
   });
   wireRestore(box,renderCareers);
+}
+// Opens a career that was put aside. It leaves the shelf only when both are safely stored.
+async function fromShelf(id){
+  const text=await Shelf.read(id);if(!text)throw Error('Missing career.');
+  await switchTo(opened(text),true);await Shelf.remove(id);
 }
 const giveFile=(s,text)=>Backup.give(Backup.fileName(s.school.name,P.yearOf(s.week),P.weekOfYear(s.week)),Backup.wrap(s.school.name,text));
 async function renderRestore(open=true){
@@ -613,7 +662,7 @@ function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
   const fighter=match.sides[0].fighter;
   PlanView.mount($('corner'),{fighter,plan:match.sides[0].plan,...options,onGo:plan=>{
-    E.setPlan(match,0,plan);C.setBattlePlan(save,fighter.id,plan);persist();closeCorner();options.then();
+    E.setPlan(match,0,plan);if(!exhibition){C.setBattlePlan(save,fighter.id,plan);persist();}closeCorner();options.then();
   }});
   $('corner').hidden=false;$('corner').focus({preventScroll:true});
 }
@@ -624,9 +673,11 @@ function edge(a,b){
 }
 function beforeMatch(){
   $('feedPanel').hidden=true;$('fighters').classList.add('waiting'); // The bars are all full, so they wait for the fight.
-  const [a,b]=match.sides.map(s=>s.fighter);
-  openCorner({title:'Plan the match',go:'Enter the arena',back:fromCup()?'Back to the tie':fromTour()?'Back to the tournament':'Back to matches',onBack:()=>{closeCorner();leaveArena();},then:()=>{$('fighters').classList.remove('waiting');showFight();arenaView.run(true);schedule();},
-    lines:grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,save.bookings.find(x=>x.id===bookingId))))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+Info.role(b)+' · '+record(b.id)+'<br>'+edge(a,b)+'</p><p>'+traits(b)+'</p>'+Info.editor(host())+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
+  const [a,b]=match.sides.map(s=>s.fighter),then=()=>{$('fighters').classList.remove('waiting');showFight();arenaView.run(true);schedule();};
+  if(exhibition)return openCorner({title:'Plan the match',go:'Enter the arena',back:'Back to Fight Now',onBack:()=>{closeCorner();leaveArena();},then,lines:'<p>You are in the corner of <strong>'+esc(a.name)+'</strong>. Pick a pace, or leave it to them. You can change it between rounds.</p>'+Info.editor(host())});
+  const b0=booking(),stakes=found?Fights.found(save,b0):'';
+  openCorner({title:found?'A fair match':'Plan the match',go:'Enter the arena',back:found?'Do not fight':fromCup()?'Back to the tie':fromTour()?'Back to the tournament':'Back to matches',onBack:()=>{closeCorner();if(found)C.cancel(save,bookingId);leaveArena();},then,
+    lines:stakes+grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,b0)))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+Info.role(b)+' · '+record(b.id)+'<br>'+edge(a,b)+'</p><p>'+traits(b)+'</p>'+Info.editor(host())+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
 }
 function cornerBreak(){
   if(!match||match.done||paused)return;
@@ -638,25 +689,43 @@ function cornerBreak(){
 // On a phone, start at the arena: the fighters, their bars and the newest line fit on one screen.
 function showFight(){if(innerWidth<=540)$('arenaScene').scrollIntoView();else window.scrollTo(0,0);}
 // The editor of the match being fought.
-const host=()=>Ring.editor(save.bookings.find(b=>b.id===bookingId));
+const booking=()=>exhibition?null:save.bookings.find(b=>b.id===bookingId);
+const host=()=>exhibition?exhibition.editor:Ring.editor(booking());
 // A tournament match leads back to its bracket, a Cup match to its tie, any other to the schedule.
-const fromTour=()=>!!save.bookings.find(b=>b.id===bookingId)?.tour,fromCup=()=>!!save.bookings.find(b=>b.id===bookingId)?.cup;
+const fromTour=()=>!!booking()?.tour,fromCup=()=>!!booking()?.cup;
 function leaveArena(){
-  if(fromTour())Object.assign(tourView,{key:save.bookings.find(b=>b.id===bookingId).tour,round:null});
-  match=null;arenaView.run(false);$('arena').hidden=true;$('hall').hidden=false;view=fromCup()?'cupView':fromTour()?'toursView':'calendarView';renderHall();window.scrollTo(0,0);
+  if(fromTour())Object.assign(tourView,{key:booking().tour,round:null});
+  match=null;arenaView.run(false);if(exhibition)return openQuick();
+  screen('hall');view=fromCup()?'cupView':fromTour()?'toursView':'calendarView';renderHall();window.scrollTo(0,0);
 }
-function startMatch(id,instant){
+// fair: Fight Now found it, so whoever turns back did not mean to book it.
+function startMatch(id,instant,fair=false){
   if(match&&!match.done)return;
   try{match=E.createMatch(...C.matchup(save,id),Math.random,Ring.editor(save.bookings.find(b=>b.id===id)).taste);}catch(err){notice(err.message);return;}
   E.setPlan(match,0,match.sides[0].fighter.battlePlan);
-  bookingId=id;restedRound=0;clearTimeout(timer);paused=false;queue=[];hold=600;
-  $('hall').hidden=true;$('arena').hidden=false;$('result').hidden=true;
-  $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
-  const at=save.bookings.find(b=>b.id===id);$('matchPlace').textContent=((at.cup?Cup.label(at):at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue).toUpperCase();
-  $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
-  window.scrollTo(0,0);
+  bookingId=id;exhibition=null;found=fair;const at=booking();
+  enterArena((at.cup?Cup.label(at):at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue);
   if(instant)skip();else beforeMatch();
+}
+// A match outside the career. Nothing of it is kept.
+function startExhibition(a,b,place){
+  match=E.createMatch(a,b,Math.random,place.editor.taste);exhibition={a,b,...place};bookingId=null;found=false;
+  enterArena('Exhibition · '+place.venue);beforeMatch();
+}
+// Fight Now inside a career: finds a fair match for one fighter and goes straight to it. Nothing is stored until it begins.
+function fightNow(id){
+  let b;try{b=C.bookFairest(save,id);}catch(err){notice(err.message);return;}
+  notice();startMatch(b.id,false,true);
+}
+// Puts a new match on screen.
+function enterArena(place){
+  restedRound=0;clearTimeout(timer);paused=false;queue=[];hold=600;
+  screen('arena');$('result').hidden=true;
+  $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
+  $('matchPlace').textContent=place.toUpperCase();
+  $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
+  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),'dusk');
+  window.scrollTo(0,0);
 }
 function skip(){
   if(!match||match.done&&!queue.length)return;
@@ -695,14 +764,26 @@ function rewards(earned,income,rest){
   return '<div class="takings">'+tile('+'+earned,'XP')+tile('+'+S.coin(income.prize+income.crowd+(income.patron||0)),'earned')+tile(rest>0?rest+' week'+(rest===1?'':'s'):'None','of rest')+'</div>';
 }
 const fold=(key,title,body)=>body?'<details class="fold" data-fold="'+key+'"><summary>'+title+'</summary>'+body+'</details>':'';
+const FACTS=[['Clean hits','landed'],['Heavy blows','significant'],['Attempts','attempts'],['Blocks','blocks'],['Breathers','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
+// Every count of the match for both sides, and what stood out.
+function numbers([a,b]){
+  return '<table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+FACTS.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h3>What stood out</h3><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+}
+const headline=()=>'<p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+(match.winner===null?'A draw':esc(match.sides[match.winner].fighter.name)+' wins')+'</h2>'+verdict();
+const endPoses=()=>match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(match.method)?i===match.winner?'win':match.method==='knockout'?'down':'hurt':i===match.winner?'palm':'rest');
+function finishExhibition(){
+  arenaView.finish(endPoses(),'night');const {a,b,...place}=exhibition,on=(id,fn)=>{$(id).onclick=fn;};
+  $('result').innerHTML=headline()+told(match.winner===null?'draw':match.winner===0?'win':'loss')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div><button id="back" class="primary">Next match</button><div class="quick-acts"><button id="rematch">Rematch</button><button id="toMenu">Main menu</button></div>'+(save?'':'<p class="muted">Liked it? In a career you find, train and keep your own gladiators.</p><button id="toCareer">Start a career</button>');
+  on('back',leaveArena);on('rematch',()=>startExhibition(a,b,place));on('toMenu',()=>{match=exhibition=null;arenaView.run(false);openMenu('fight');});if($('toCareer'))on('toCareer',()=>{match=exhibition=null;arenaView.run(false);openStart(true);});
+}
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
+  if(exhibition){finishExhibition();wireFolds($('result'));$('result').hidden=false;$('result').focus();return;}
   const {outcome,earned,income,trained,heat,grew,moved,promoted,title:honour,tour,cup}=C.complete(save,bookingId,match);persist();
-  arenaView.finish(match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(match.method)?i===match.winner?'win':match.method==='knockout'?'down':'hurt':i===match.winner?'palm':'rest'),H.fightTime(save,true));
-  const [a,b]=match.sides,title=match.winner===null?'A draw':match.sides[match.winner].fighter.name+' wins';
-  const rows=[['Clean hits','landed'],['Heavy blows','significant'],['Attempts','attempts'],['Blocks','blocks'],['Breathers','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
-  $('result').innerHTML='<p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+esc(title)+'</h2>'+verdict()+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers','<p>Prize '+S.coin(income.prize)+' · crowd '+S.coin(income.crowd)+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · patron '+S.coin(income.patron):'')+'</p><table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+rows.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h3>What stood out</h3><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>')+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
+  arenaView.finish(endPoses(),H.fightTime(save,true));
+  const [a,b]=match.sides;
+  $('result').innerHTML=headline()+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers','<p>Prize '+S.coin(income.prize)+' · crowd '+S.coin(income.crowd)+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · patron '+S.coin(income.patron):'')+'</p>'+numbers(match.sides))+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
   wireFolds($('result'));$('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='homeView')home={place:null,open:false};visit(b.dataset.view);if(view==='homeView')renderHome();});
@@ -722,13 +803,13 @@ $('advance').onclick=()=>action(()=>{
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
-addEventListener('resize',()=>{if(match)arenaView.redraw();drawTours();drawCup();drawLine();});
+addEventListener('resize',()=>{menu?.draw();if(match)arenaView.redraw();if(!inCareer())return;drawTours();drawCup();drawLine();});
 Info.start(document);
-GuideView.start(document,{save:()=>save||null,
+GuideView.start(document,{save:()=>inCareer()?save:null,
   onOpen(){waiting=!!match&&!match.done&&!paused&&!inCorner&&!$('arena').hidden;if(waiting)$('pause').click();},
   onClose(){if(waiting&&paused)$('pause').click();waiting=false;},
   onLesson(){LessonView.begin(save);persist();if(!match)visit('homeView');}});
-LessonView.start(document,{changed:persist,state:()=>({save:$('start').hidden?save:null,
+LessonView.start(document,{changed:persist,state:()=>({save:inCareer()?save:null,
   ui:{view,fighter:training.fighter,picker:$('picker').open,match:$('arena').hidden?null:match,corner:inCorner,before:!match?.turn,result:!$('result').hidden}})});
 (async function boot(){
   let text=null;
@@ -740,7 +821,8 @@ LessonView.start(document,{changed:persist,state:()=>({save:$('start').hidden?sa
     canSave=false;broken=text;if(!text)try{broken=[C.SAVE_V4,C.SAVE_V3,C.SAVE_V2,C.LEGACY].map(k=>localStorage.getItem(k)).find(Boolean)||null;}catch{}
     storageWarning='Existing storage could not be read. This session will not overwrite it.';
   }
-  if(save)enter(save);else openStart();
-  if(save?.legacyImported)notice('Prototype progress imported. Older exhibition details may be incomplete.');
+  // A page loaded again goes on where the player was, unless the game has been updated meanwhile.
+  const again=performance.getEntriesByType('navigation')[0]?.type==='reload'&&(!save?.build||save.build===BUILD);
+  if(save&&again)resume();else if(broken!==null)openStart(true);else openMenu();
 })();
 })();
