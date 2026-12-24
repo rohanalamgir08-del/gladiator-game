@@ -11,12 +11,12 @@
      fits are traits that make a temper likelier. */
   const TEMPERS={
     proud:{name:'Proud',desc:'Wants to be the best and to be seen.',feels:{win:1.2,loss:1.3,bench:1.3},brow:-1.4,smile:-.6,fits:['driven','specialist','prodigy']},
-    humble:{name:'Humble',desc:'Asks for little and thanks you for it.',feels:{win:.9,loss:.7,bench:.7},brow:.9,smile:.5,fits:['steady','patient']},
+    humble:{name:'Humble',desc:'Asks for little and thanks you for it.',feels:{win:.9,loss:.7,bench:.7,cup:1.6},brow:.9,smile:.5,fits:['steady','patient']},
     eager:{name:'Eager',desc:'Cannot wait for the next match, or the next anything.',feels:{win:1.2,bench:1.5},brow:1.3,smile:1.3,fits:['quick','prodigy','driven']},
-    dry:{name:'Dry',desc:'Has seen it all, and says so in few words.',feels:{win:.7,loss:.7,grudgeWin:.8,grudgeLoss:.8},brow:-.1,smile:-.3,fits:['veteran','adaptive','patient']},
+    dry:{name:'Dry',desc:'Has seen it all, and says so in few words.',feels:{win:.7,loss:.7,grudgeWin:.8,grudgeLoss:.8,cup:.8},brow:-.1,smile:-.3,fits:['veteran','adaptive','patient']},
     boastful:{name:'Boastful',desc:'Tells every story twice, and wins it both times.',feels:{win:1.3,loss:1.1,grudgeWin:1.3},brow:-.5,smile:1.4,fits:['showman','impulsive']},
-    wary:{name:'Wary',desc:'Trusts slowly, and notices everything.',feels:{win:.8,grudgeLoss:1.2},brow:.3,smile:-.9,fits:['adaptive','patient','veteran']},
-    gentle:{name:'Gentle',desc:'Kind to everybody outside the arena.',feels:{grudgeWin:.7,loss:.9,bench:.8},brow:1.1,smile:.9,fits:['steady','quick']},
+    wary:{name:'Wary',desc:'Trusts slowly, and notices everything.',feels:{win:.8,grudgeLoss:1.2,cup:1.4,friendLeft:1.2},brow:.3,smile:-.9,fits:['adaptive','patient','veteran']},
+    gentle:{name:'Gentle',desc:'Kind to everybody outside the arena.',feels:{grudgeWin:.7,loss:.9,bench:.8,cup:1.2,sour:1.5,friendLeft:1.2},brow:1.1,smile:.9,fits:['steady','quick']},
     fiery:{name:'Fiery',desc:'Quick to anger, and never forgets a rival.',feels:{grudgeWin:1.5,grudgeLoss:1.5,bench:1.2},brow:-1.9,smile:-1,fits:['impulsive','driven']}
   };
   const KEYS=Object.keys(TEMPERS);

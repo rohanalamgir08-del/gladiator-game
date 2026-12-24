@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Purse,Temper,Info,Page,Wall){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Purse,Temper,Info,Page,Wall,Supper){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -24,7 +24,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
     return '<p>Nobody wants to join you yet.</p><h3>Closest to saying yes</h3>'+person(s,near.f,'Interest '+near.x.total+' of '+Interest.RULES.signs)+'<p class="muted">'+esc(Interest.advice(s,near.f,s.school,near.x))+' New fighters also arrive through the year.</p>';
   }
   const INSIDE={
-    barracks:s=>'<p class="muted">'+C.places(s)+'</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join(''),
+    barracks:s=>'<p class="muted">'+C.places(s)+'</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join('')+goTo('tableView','See the table'),
     scouts:s=>{
       const all=C.willing(s).map(f=>({f,block:C.terms(s,f.id,1).error})).sort((a,b)=>!!a.block-!!b.block||byPotential(s,a.f,b.f)),list=all.slice(0,LISTED);
       if(!list.length)return nobody(s)+goTo('marketView','See everyone for hire');
@@ -86,7 +86,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
   function week(s){
     const due=C.due(s);
     const now=Cup.waiting(s);
-    return Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tiles(s)+tasks(s)+Wall.teaser(s)+overheard(s)+Events.short(s)+S.aim(s);
+    return Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tiles(s)+tasks(s)+Wall.teaser(s)+overheard(s)+Events.short(s)+S.aim(s);
   }
   // The strip under the scene on a phone, where the panel is closed at first.
   function strip(s){
@@ -117,4 +117,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,TreasuryView,Temper,InfoView,FighterView,WallView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,TreasuryView,Temper,InfoView,FighterView,WallView,SupperView);

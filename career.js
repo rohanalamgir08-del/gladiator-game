@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks,root.Supper);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:10,detailedHistory:60};
@@ -135,7 +135,7 @@
     }
     s.start={kind,twist,who:Starts.TWISTS[twist]?.who?.(x).id||null,foe:House.foe(s,s.school)?.id||null,beaten:0,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
     if(s.term)s.term.rank=s.start.rank;
-    syncTitles(s);fillOffers(s);
+    syncTitles(s);fillOffers(s);Supper.settle(s);
     if(kind!=='ember')W.news(s,Starts.opening(s.school,Starts.TWISTS[twist]?.name),[],true);
     return s;
   }
@@ -210,7 +210,7 @@
     }
     W.generate(s);
     for(const f of everyone(s))if(f.status==='active'&&!f.schoolId&&!formerMember(s,f.id))W.place(s,f);
-    settleIn(s);fillOffers(s);return s;
+    settleIn(s);fillOffers(s);Supper.settle(s);return s;
   }
   // Version 4 to version 5 (contracts, money, reputation and rankings).
   function upgradeV4(s){
@@ -220,7 +220,7 @@
     for(const f of everyone(s))if(f.status==='active'&&!f.hiddenTraits.length)f.hiddenTraits=W.hiddenTraits(s);
     settleIn(s);
     for(let i=0;i<W.RULES.prospects;i++)W.newcomer(s,{region:s.regions[i%s.regions.length].id});
-    fillOffers(s);return s;
+    fillOffers(s);Supper.settle(s);return s;
   }
   const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   function check(ok){if(!ok)throw Error('Career save is not recognized.');}
@@ -233,6 +233,7 @@
       check(['money','treasury','fans','reputation','reports'].every(k=>Number.isFinite(s.school[k]))&&isObject(s.school.facilities)&&Object.keys(M.FACILITIES).every(k=>Number.isInteger(s.school.facilities[k])));
       check(isObject(s.books)&&Object.keys(M.newBooks()).every(k=>isObject(s.books[k])));
       check(s.dilemmas===undefined||isObject(s.dilemmas)&&Array.isArray(s.dilemmas.recent)&&(s.dilemmas.now===null||isObject(s.dilemmas.now)));
+      check(s.table===undefined||isObject(s.table)&&Number.isInteger(s.table.cup)&&['ties','gone'].every(k=>Array.isArray(s.table[k]))&&s.table.ties.every(t=>Array.isArray(t)&&Object.hasOwn(Supper.WHY,t[4])&&[t[0],t[1],t[5]??t[0]].every(id=>Object.hasOwn(s.fighters,id))));
       check(s.titles===undefined||isObject(s.titles)&&Belt.KEYS.every(k=>isObject(s.titles[k])&&Array.isArray(s.titles[k].reigns)&&(s.titles[k].holder===null||Object.hasOwn(s.fighters,s.titles[k].holder))));
       check(s.tours===undefined||isObject(s.tours)&&Array.isArray(s.tours.now)&&Array.isArray(s.tours.past)&&s.tours.now.every(t=>isObject(t)&&Array.isArray(t.field)&&Array.isArray(t.rounds)&&t.field.every(id=>Object.hasOwn(s.fighters,id))));
       check(s.cup===undefined||isObject(s.cup)&&Array.isArray(s.cup.past)&&(s.cup.now===null||isObject(s.cup.now)&&Array.isArray(s.cup.now.rounds)&&s.cup.now.rounds.flat().every(t=>isObject(t)&&W.school(s,t.a)&&W.school(s,t.b)&&Array.isArray(t.bouts)&&Array.isArray(t.teams)&&t.teams.every(x=>x===null||Array.isArray(x)&&x.every(id=>id===null||Object.hasOwn(s.fighters,id))))));
@@ -243,6 +244,7 @@
       // Saves from before marks: everybody gets what they have earned so far.
       if(!everyone(s).some(f=>f.marks.length))for(const f of everyone(s))Marks.check(s,f);
       if(settleIn(s))fillOffers(s);
+      Supper.settle(s); // Saves from before the supper.
       return s;
     }
     const v4=storage.getItem(SAVE_V4);
@@ -324,7 +326,7 @@
      and forced. A fighter of the player's own only thinks twice when a rival makes an offer. */
   // vow: their vow goes into the contract of one of the player's own, for a lower wage; see hurtVow in world.js.
   function terms(s,id,years,{extra=false,promise=false,bonus=false,vow=false}={}){
-    const f=entry(s,id),own=inSchool(s,id),envy=(own&&Interest.envies(s,f)?Interest.RULES.envy.pay:1)*(own?Vow.wage(s,f,vow):1),plain=M.terms(s,f,years,{envy});
+    const f=entry(s,id),own=inSchool(s,id),envy=(own&&Interest.envies(s,f)?Interest.RULES.envy.pay:1)*(own?Vow.wage(s,f,vow)*Supper.wage(s,f):1),plain=M.terms(s,f,years,{envy});
     const options={wage:plain.usual,promise:promise&&!own},asked=!own||!!Interest.bid(s,f),interest=asked?Interest.of(s,f,s.school,options):null,need=asked?Interest.price(s,f,s.school,options):{extra:0,forced:false,error:''};
     // One of the player's own can be kept with a bonus from the treasury in place of a higher wage.
     const gift=bonus&&own?Interest.bonus(plain.usual,need.extra,years):0,short=gift>s.school.treasury?'The treasury holds '+s.school.treasury.toLocaleString('en-US')+' dn.':'';
@@ -592,6 +594,10 @@
   // A tournament or Cup match goes ahead even if somebody has not recovered: they begin it tired.
   const tired=(s,b,id)=>!!(b.tour||b.cup)&&readyWeek(s,id)>b.week;
 
+  /* ---- The supper: supper.js has the rules ---- */
+  const shareCup=(s,id)=>Supper.share(s,entry(s,id));
+  const makePeace=(s,id)=>Supper.peace(s,entry(s,id));
+
   /* ---- Dilemmas: dilemmas.js has the kinds ---- */
   const calendar={eligibility,book,backDown};
   const dilemma=s=>D.current(s,calendar);
@@ -653,6 +659,7 @@
     // A later booking can become incompatible with recovery after an earlier match.
     for(const b of due(s))if(!b.tour&&!b.cup&&(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week))b.status='missed';
     for(const f of roster(s))for(const line of Mood.week(s,f))W.news(s,line,[f.id],true);
+    if(Supper.isNight(s))for(const x of Supper.gather(s))W.news(s,x.text,x.ids,true);
     fillOffers(s);D.pose(s,calendar);
     if(s.fair)W.fairOffers(s);
   }
@@ -800,5 +807,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {shareCup,makePeace,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

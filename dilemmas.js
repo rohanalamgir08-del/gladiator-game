@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -85,9 +85,9 @@
     },
     quarrel:{
       title:'A quarrel in the barracks',
-      find(s){const all=own(s).filter(f=>isReady(s,f)),f=choose(s,all,f=>E.has(f,'impulsive')),g=f&&choose(s,all.filter(x=>x!==f));return g?{fighterId:f.id,otherId:g.id}:null;},
+      find(s){const all=own(s).filter(f=>isReady(s,f)),f=choose(s,all,f=>E.has(f,'impulsive')||Supper.feuds(s,f).length),g=f&&choose(s,all.filter(x=>x!==f&&!Supper.friends(s,f).some(t=>t.f===x)),x=>Supper.feuds(s,f).some(t=>t.f===x));return g?{fighterId:f.id,otherId:g.id}:null;},
       text:(s,d,f,g)=>f.name+' and '+g.name+' blame each other for a broken training blade, and the whole barracks is watching.',
-      options:(s,d,f,g)=>[[f,g],[g,f]].map(([a,b])=>({label:'Side with '+first(a),effect:list(feel(a,5),feel(b,-7)),run(){Mood.shift(s,a,'backed',5);Mood.shift(s,b,'blamed',-7);return 'You side with '+a.name+'.';}})).concat(
+      options:(s,d,f,g)=>[[f,g],[g,f]].map(([a,b])=>({label:'Side with '+first(a),effect:list(feel(a,5),feel(b,-7),Supper.tie(s,a,b)?'':'they may stop speaking'),run(){Mood.shift(s,a,'backed',5);Mood.shift(s,b,'blamed',-7);return 'You side with '+a.name+'.'+(Supper.sided(s,a,b)?' '+b.name+' will not sit near them any more.':'');}})).concat(
         {label:'Extra drills for both',effect:list(feel(f,-3),feel(g,-3),'both gain 10 XP'),run(){for(const x of [f,g]){Mood.shift(s,x,'drills',-3);x.xp+=10;}return f.name+' and '+g.name+' drill until sunset.';}})
     },
     challenge:{
