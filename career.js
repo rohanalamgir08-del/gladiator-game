@@ -580,6 +580,7 @@
     if(!s.chase||P.weekOfYear(s.week)===1){
       told.push(...House.chase(s));
       for(const h of House.chasers(s)){const x=W.strengthen(s,h);if(x)W.news(s,x.text,x.ids,House.hunted(s));}
+      if(P.weekOfYear(s.week)===1)W.hope(s);
     }
     for(const line of told)W.news(s,line,[],true);
     for(const line of Starts.week(s))W.news(s,line,[],true);
