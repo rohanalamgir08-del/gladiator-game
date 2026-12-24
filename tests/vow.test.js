@@ -25,10 +25,10 @@ test('a foe who retires frees them to swear again',()=>{
   assert(Life.story(s,f,()=>'x').some(x=>x.parts.includes('Had sworn to beat ')));
 });
 test('calling out books the sworn match once, and not again too soon',()=>{
-  const s=fresh(),g=foeOf(s),f=swore(s,'foe',{id:g.id,n:0});f.circuit=3;f.contract.until+=3;
+  const s=fresh(),g=foeOf(s),f=swore(s,'foe',{id:g.id,n:0});f.circuit=3;f.contract.until+=3;const before=JSON.stringify(s.offers);
   const b=C.callOut(s,f.id);assert.equal(b.fighterId,f.id);assert.equal(b.opponentId,g.id);assert.match(C.duel(s,f.id).error,/They meet in week/);assert.throws(()=>C.callOut(s,f.id));
   assert.equal(s.offers.filter(o=>o.week===b.week&&o.opponentId===g.id).length,1);
-  C.cancel(s,b.id);f.recent.unshift([s.week,g.id,'loss','split',3,0]);assert.match(C.duel(s,f.id).error,/before week/);
+  C.cancel(s,b.id);assert.equal(JSON.stringify(s.offers),before,'the event goes back to whoever it had asked');f.recent.unshift([s.week,g.id,'loss','split',3,0]);assert.match(C.duel(s,f.id).error,/before week/);
   assert(C.duel(s,'tavia').error);
 });
 test('who swore to stay is not tempted, and letting them go hurts everybody',()=>{

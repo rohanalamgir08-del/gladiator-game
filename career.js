@@ -470,13 +470,18 @@
   /* Fight Now: the fairest match of this week for one fighter. It is one of the events on the calendar, if somebody there
      is close enough. Otherwise a rival who is, and has nothing else on, comes to an open event in place of whoever was
      asked. close: how far from even a match may be, as a chance of winning; climb: how much of that one circuit higher
-     is worth. */
-  const QUICK={close:.1,climb:.03};
+     is worth; again: how much somebody met in the last few weeks counts against. Bitter rivals may meet again sooner,
+     though not twice in a row. */
+  const QUICK={close:.1,climb:.03,again:.025,weeks:4,rivals:2};
+  function metLately(s,f,id){
+    const last=f.recent.findIndex(r=>r[1]===id);
+    return last>=0&&s.week-f.recent[last][0]<=QUICK.weeks&&(last===0||P.grudge(f,id)<QUICK.rivals);
+  }
   function fairest(s,id){
     const f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking);let best=null;
-    const weigh=(offer,opponentId)=>{const x=entry(s,opponentId),gap=off(x),score=gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb;if(!best||score<best.score)best={offer,opponentId,gap,score};};
+    const weigh=(offer,opponentId)=>{const x=entry(s,opponentId),gap=off(x),again=metLately(s,f,opponentId),score=gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb+(again?QUICK.again:0);if(!best||score<best.score)best={offer,opponentId,gap,score,again};};
     for(const o of open)if(!eligibility(s,id,o))weigh(o,o.opponentId);
-    if(best&&best.gap<=QUICK.close)return best;
+    if(best&&best.gap<=QUICK.close&&!best.again)return best;
     // Whoever is on this week's calendar already, or resting for a Cup tie, is not asked.
     const asked=new Set(offers(s).filter(o=>o.week===s.week).map(o=>o.opponentId)),resting=Cup.kept(s,s.week),mine=open.filter(o=>!Ring.entryError(s,f,o)).sort((a,b)=>b.circuit-a.circuit);
     for(const x of rivals(s)){
@@ -503,18 +508,24 @@
     const first=offer.opponentId,foe=entry(s,id).vow.id;offer.opponentId=foe;
     const b=book(s,id,offer.id);if(first!==foe)b.swapped=first;return b;
   }
-  // Books that match and returns the booking.
+  // Books that match and returns the booking. swapped: whoever the event had asked before, for cancel to bring back.
   function bookFairest(s,id){
     if(!inSchool(s,id))throw Error('Choose a school fighter.');
     const x=fairest(s,id);if(!x)throw Error(entry(s,id).name+(readyWeek(s,id)>s.week?' is still recovering.':' has nobody to meet this week.'));
-    s.offers.find(o=>o.id===x.offer.id).opponentId=x.opponentId;return book(s,id,x.offer.id);
+    const offer=s.offers.find(o=>o.id===x.offer.id),first=offer.opponentId;offer.opponentId=x.opponentId;
+    const b=book(s,id,offer.id);if(first!==x.opponentId)b.swapped=first;return b;
+  }
+  // The event of a called off match goes back to whoever it had asked, unless they are on that week's calendar elsewhere by now.
+  function unswap(s,b){
+    const offer=b.swapped&&s.offers.find(o=>o.id===b.id);
+    if(offer&&!s.offers.some(o=>o.week===b.week&&o.opponentId===b.swapped))offer.opponentId=b.swapped;
   }
   function cancel(s,id){
     const i=s.bookings.findIndex(b=>b.id===id&&active(b));if(i<0)throw Error('No pending booking.');
     if(s.bookings[i].cup)throw Error('A Cup match cannot be called off once the teams are named.');
     if(s.bookings[i].title)return refuseTitle(s,s.bookings[i].title);
     if(s.bookings[i].tour)return withdraw(s,Tour.isOwn(s,s.bookings[i].opponentId)?s.bookings[i].opponentId:s.bookings[i].fighterId);
-    const [b]=s.bookings.splice(i,1),f=entry(s,b.fighterId);
+    const [b]=s.bookings.splice(i,1),f=entry(s,b.fighterId);unswap(s,b);
     if(b.unfit)f.readyWeek=b.unfit.ready;  // Back to the infirmary.
     if(b.challenge)backDown(s,f);
   }
@@ -730,7 +741,7 @@
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
-    return {outcome,earned,row,income,heat,grew,moved:own.potential-could,promoted,title,tour,cup,marks,vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    return {outcome,earned,row,income,heat,seats,grew,moved:own.potential-could,promoted,title,tour,cup,marks,vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   function titleResult(s,b,match){
     const winner=match.winner===null?null:match.sides[match.winner].fighter.id===s.titles[b.title].bout.a?'a':'b',r=Belt.decide(s,b.title,winner);
