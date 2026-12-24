@@ -155,6 +155,16 @@
     countEnd(f,result,how[0]);
     f.streak=result==='win'?f.streak+1:0;f.bestStreak=Math.max(f.bestStreak,f.streak);
   }
+  /* ---- Workload ----
+     Three matches in six weeks are fine. Somebody who fights more often than that begins the next one a little worn. */
+  const WORK={weeks:6,most:3,start:[null,{condition:97,stamina:95},{condition:92,stamina:88}],names:['','A little worn','Worn out']};
+  // 0, 1 or 2 for a match in a given week.
+  const workload=(f,week)=>clamp(f.recent.filter(r=>r[0]>week-WORK.weeks&&r[0]<=week).length-WORK.most+1,0,2);
+  // How a fighter begins a match that week: the worse of not having recovered and being worn. Null when fresh.
+  function starts(f,week,tired=null){
+    const worn=WORK.start[workload(f,week)];
+    return tired&&worn?{condition:Math.min(tired.condition,worn.condition),stamina:Math.min(tired.stamina,worn.stamina)}:tired||worn;
+  }
   const meetings=(f,id)=>Object.hasOwn(f.met,id)?f.met[id][0]+f.met[id][1]+f.met[id][2]:0;
   const isRivalry=m=>m[0]+m[1]+m[2]>=RIVALRY&&m[0]>0&&m[1]>0;
   /* Grudges grow by themselves when two fighters keep meeting: 0 is none, and GRUDGES names the
@@ -170,5 +180,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,ENDS,endings,endsKnown,applyResult,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

@@ -103,7 +103,7 @@ test('saves from before circuits keep everything; fighters are placed by the rec
   assert.deepEqual(s.bookings.map(strip),old.bookings);assert.deepEqual(s.offers.filter(o=>o.circuit===Ring.EXHIBITION).map(strip),old.offers);
   assert.equal(s.fighters.maro.circuit,2);assert.equal(s.fighters.cassian.circuit,0);assert([1,2,3].every(n=>C.rivals(s).some(f=>f.circuit===n)&&at(s,n)));
   C.persist(s,store);assert.deepEqual(C.load(store),s,'loading again changes nothing');
-  C.advance(s);assert.equal(C.due(s)[0].fighterId,'tavia');const money=s.school.money,due=C.due(s)[0],usual=M.prize(s.fighters[due.opponentId]);play(s,due.id,0);assert.equal(s.school.money,money+usual,'old terms');
+  C.advance(s);assert.equal(C.due(s)[0].fighterId,'tavia');const money=s.school.money,due=C.due(s)[0],usual=Ring.prize(due,s.fighters[due.opponentId],'win',s.fighters.tavia);play(s,due.id,0);assert.equal(s.school.money,money+usual,'old terms');
   // Whoever leads the rankings may be offered a title match on the way.
   for(let i=0;i<4;i++){while(C.due(s).length)C.cancel(s,C.due(s)[0].id);C.advance(s);}assert(s.offers.every(o=>o.circuit!==Ring.EXHIBITION));assert.equal(s.offers.length,32);
 });

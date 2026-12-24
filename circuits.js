@@ -31,6 +31,7 @@
     'cup-grand':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.9,desc:'The Grand Tournament.'},
     'cup-imperial':{id:'cup',name:'Tournament',prize:2.8,crowd:2,fame:4,xp:2.4,desc:'The Imperial Tournament.'},
     'cup-class':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.9,desc:'A tournament for one class.'},
+    duel:{id:'duel',name:'Challenge',prize:1.4,crowd:1.7,fame:3,xp:1.6,desc:'Part of a challenge between two schools.'},
     schools:{id:'schools',name:'Schools Cup',prize:1.5,crowd:1.6,fame:2,xp:1.6,desc:'A tie between two schools.'}};
   const level=o=>LEVELS[o.circuit]||TITLES[o.circuit]||SHOW;
   const reached=f=>f.circuit??0;
@@ -97,8 +98,11 @@
   const SLOTS=slate(1).length;
 
   /* ---- Rewards ---- */
-  const prize=(event,opponent,result='win')=>Math.round(M.prize(opponent,result)*level(event).prize);
+  // What an event pays this fighter for this opponent, as a part of its full prize and crowd. Title, tournament and
+  // Cup matches are not chosen, so they always pay in full. Without a fighter, the most it can pay.
+  const worth=(event,opponent,f)=>!f||event.title||event.tour||event.cup?1:M.worth(f,opponent);
+  const prize=(event,opponent,result='win',f=null)=>Math.round(M.prize(opponent,result)*level(event).prize*worth(event,opponent,f));
   const fame=(event,result)=>result==='win'?level(event).fame:Math.floor(level(event).fame/2);
   const xp=(event,result)=>Math.round(P.XP[result]*level(event).xp);
-  return {LEVELS,CAPITAL,EXHIBITION,SLOTS,OWN_RING,level,reached,top,needs,missing,review,entryError,slate,arenas,editor,event,prize,fame,xp};
+  return {LEVELS,CAPITAL,EXHIBITION,SLOTS,OWN_RING,level,reached,top,needs,missing,review,entryError,slate,arenas,editor,event,worth,prize,fame,xp};
 });

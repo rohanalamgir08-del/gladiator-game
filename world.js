@@ -6,8 +6,10 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,playerFloor:4,reputation:45,forget:.1,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
-  // forget: how much of a school's distance from the average is lost every year.
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
+  // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
+  // much more reputation changes hands when one of them beats number 1.
+  // forget: how much of a school's distance from the average is lost every year.  crown: how much more for each point above 55, for every school: the top is hard to keep.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
   // promise: how much potential newcomers have, the attributes a beginner of 19 starts with on average, and how
@@ -108,7 +110,8 @@
       rating:M.START_RATING,hiddenTraits:hiddenTraits(s,past.hidden),freeSince:s.week,circuit:0});
     // Skills start from how good the fighter is overall, so that no build begins with a hidden lead.
     for(const k in f.skills)f.skills[k]=clamp(Math.round(E.average(f))+(E.CLASSES[loadout].skills.includes(k)?3:-3)+(past.skills.includes(k)?5+late:0),0,99);
-    if(home.id)sign(s,f,home,between(s,2,3));
+    // A rival with little room under its wage limit pays a beginner what is left.
+    if(home.id)sign(s,f,home,between(s,2,3),home===s.school?M.wage(f):clamp(House.limit(s,home)-M.wages(s,home.id),1,M.wage(f)));
     if(kin)news(s,f.name+', '+RELATION[kin.relation]+' of '+kin.f.name+', enters the arena'+(home.id?' with '+school(s,home.id).name:' and is looking for a school')+'.',[f.id,kin.f.id]);
     return f;
   }
@@ -208,7 +211,7 @@
       f.xp+=Ring.xp(event,results[i]);tally(s,f.schoolId,results[i]);
     });
     const homes=people.map(f=>school(s,f.schoolId));
-    if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people);
+    if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people,toppled(s,homes,match.winner)?RULES.toppled:1);
     const held=match.winner!==null&&['title','crown'].includes(event.circuit)&&Belt.KEYS.some(k=>s.titles[k].bout?.at.circuit===event.circuit&&s.titles[k].holder===people[1-match.winner].id&&[s.titles[k].bout.a,s.titles[k].bout.b].includes(people[match.winner].id));
     for(const text of House.met(s,...homes,match.winner,people,held))news(s,text,people.map(f=>f.id),homes.includes(s.school));
     M.rate(...people,match.winner);
@@ -231,24 +234,26 @@
   const LONGEST_RECOVERY=3;
   // Share of matches won, held near a half until there are enough of them to mean something.
   const standing=f=>(f.record.win+3)/(f.record.win+f.record.loss+6);
+  // A fighter as they enter the arena this week. tired: they have not recovered from their last match.
+  const ready=(s,f,tired=false)=>{const start=P.starts(f,s.week,tired?RULES.tired:null);return start?{...f,start}:f;};
   // The Cup ties of the week. The player's own has been fought by now; see advance in career.js.
   function cupDay(s){
     for(const x of Cup.due(s)){
       Cup.nameTeams(s,x.tie,roll(s),true);tell(s,Cup.settleEmpty(s,x));
       for(let pair;pair=Cup.nextPair(x.tie);){
-        const at=Cup.at(s,x.round,x.tie),m=E.run(E.createMatch(...pair.map(id=>s.fighters[id]).map(f=>Cup.tired(s,f)?{...f,start:RULES.tired}:f),roll(s),Ring.editor(at).taste));s.yearBouts++;
+        const at=Cup.at(s,x.round,x.tie),m=E.run(E.createMatch(...pair.map(id=>s.fighters[id]).map(f=>ready(s,f,Cup.tired(s,f))),roll(s),Ring.editor(at).taste));s.yearBouts++;
         settle(s,m,at);tell(s,Cup.record(s,x,m.winner));
       }
     }
   }
   function matchDay(s){
     for(const {t,round,bout} of Tour.due(s)){
-      const at=Tour.at(s,t,round),[a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>f.readyWeek>s.week?{...f,start:RULES.tired}:f),roll(s),Ring.editor(at).taste));s.yearBouts++;
+      const at=Tour.at(s,t,round),[a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>ready(s,f,f.readyWeek>s.week)),roll(s),Ring.editor(at).taste));s.yearBouts++;
       settle(s,m,at);tell(s,Tour.decide(s,t.key,bout,m.winner===null?null:[a,b][m.winner].id).lines);
     }
     cupDay(s);
     for(const k of Belt.due(s)){
-      const {a,b,at}=s.titles[k].bout,m=E.run(E.createMatch(s.fighters[a],s.fighters[b],roll(s),Ring.editor(at).taste));s.yearBouts++;
+      const {a,b,at}=s.titles[k].bout,m=E.run(E.createMatch(ready(s,s.fighters[a]),ready(s,s.fighters[b]),roll(s),Ring.editor(at).taste));s.yearBouts++;
       settle(s,m,at);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
     }
     const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)],[...Cup.resting(s,LONGEST_RECOVERY)]));
@@ -268,7 +273,7 @@
       });
       if(best<0)continue;
       const [b]=free.splice(best,1);s.yearBouts++;
-      settle(s,E.run(E.createMatch(a,b,roll(s),Ring.editor({region:a.region,circuit:Math.min(Ring.reached(a),Ring.reached(b))}).taste)));
+      settle(s,E.run(E.createMatch(ready(s,a),ready(s,b),roll(s),Ring.editor({region:a.region,circuit:Math.min(Ring.reached(a),Ring.reached(b))}).taste)));
     }
   }
 
@@ -300,8 +305,8 @@
       if(f.retireWeek!==null){f.contract.until=year;continue;} // The last season is always seen out.
       const home=school(s,f.schoolId);
       if(isOwn(s,f)){
-        const offer=Interest.bid(s,f);leave(s,f);
-        if(offer&&House.canSign(s,offer.home,f)&&M.wages(s,offer.home.id)+offer.wage<=House.limit(s,offer.home)){sign(s,f,offer.home,between(s,1,3),offer.wage);news(s,f.name+' leaves your school for '+offer.home.name+', which offered '+offer.wage+' dn a week.',[f.id],true);}
+        const offer=Interest.bid(s,f),star=f.bid?.star;leave(s,f);
+        if(offer&&(star?!M.refusal(f,offer.home)&&makeRoom(s,offer.home,f,offer.wage):House.canSign(s,offer.home,f)&&M.wages(s,offer.home.id)+offer.wage<=House.limit(s,offer.home))){sign(s,f,offer.home,between(s,1,3),offer.wage);news(s,f.name+' leaves your school for '+offer.home.name+', which offered '+offer.wage+' dn a week.',[f.id],true);}
         else news(s,f.name+'’s contract has ended, and they are now for hire.',[f.id],true);
         continue;
       }
@@ -323,13 +328,29 @@
   const tellSigned=(s,f,home)=>{if(E.overall(f)>=80)news(s,home.name+' signs '+f.name+' ('+E.overall(f)+')'+(House.likes(home,f)?'. It likes '+House.taste(home).kind(home):'')+'.',[f.id]);};
   // During renewal talks, a rival may make an offer to one of the player's best. The loyal do not listen.
   function tempt(s){
-    const {talks}=Interest.RULES.bid;
+    const {bid,star}=Interest.RULES,hunted=s.chase?.leader===s.school.id;
     for(const f of members(s,s.school.id)){
-      if(f.bid||f.retireWeek!==null||!openly(f)||!M.inTalks(s,f)||f.hiddenTraits.includes('loyal')||random(s)>=talks)continue;
-      const home=Interest.tempters(s,f)[0];if(!home)continue;
-      Interest.offer(s,home,f,s.week+M.weeksLeft(s),roll(s));
+      const top=Interest.isStar(s,f);
+      if(f.bid||f.retireWeek!==null||!top&&!openly(f)||!M.inTalks(s,f)||f.hiddenTraits.includes('loyal')||random(s)>=(top?(P.weekOfYear(s.week)===P.YEAR_WEEKS-M.RULES.renewWeeks+1?star.first:star.talks)*(hunted?star.chased:1):bid.talks))continue;
+      const home=Interest.tempters(s,f,top)[0];if(!home)continue;
+      if(top)Interest.starOffer(home,f,s.week+M.weeksLeft(s),roll(s));else Interest.offer(s,home,f,s.week+M.weeksLeft(s),roll(s));
       news(s,home.name+' offers '+f.name+' '+f.bid.wage+' dn a week for when the contract with you ends.',[f.id],true);
     }
+  }
+  // Whether number 1 has lost to a school that is after it.
+  const toppled=(s,homes,winner)=>winner!==null&&!!s.chase&&s.chase.leader===homes[1-winner].id&&House.chasing(s,homes[winner]);
+  /* Once a year a school after number 1 takes the best fighter it can win over: a free agent, or somebody from a
+     school that is not in the chase itself. The player's own only leave when a contract ends. Returns news as {text, ids}. */
+  function strengthen(s,home){
+    const best=members(s,home.id).map(E.overall).sort((a,b)=>b-a)[2]||0,leader=s.chase?.leader;
+    const list=actives(s).filter(f=>!isOwn(s,f)&&f.retireWeek===null&&f.age<33&&!f.bid&&f.schoolId!==home.id&&E.overall(f)>best&&(!f.schoolId||!House.chasing(s,school(s,f.schoolId))&&f.schoolId!==leader&&members(s,f.schoolId).length>RULES.fightersMin-1)&&!M.refusal(f,home)&&Interest.of(s,f,home).total>=Interest.RULES.signs)
+      .sort((a,b)=>House.score(s,home,b)-House.score(s,home,a)).slice(0,5);
+    for(const f of list){
+      const from=school(s,f.schoolId),wage=M.wage(f);if(!makeRoom(s,home,f,wage))continue;
+      if(from){House.dropped(from,f);leave(s,f,'bought');House.offend(from,home,'bought',f.id);}
+      sign(s,f,home,between(s,2,3),wage);return {text:home.name+(from?' buys '+f.name+' ('+E.overall(f)+') from '+from.name:' signs '+f.name+' ('+E.overall(f)+')')+' to go after number 1.',ids:[f.id]};
+    }
+    return null;
   }
   function shop(s,home,market){
     let best=null,high=-Infinity;const all=members(s,home.id);
@@ -346,7 +367,7 @@
     for(const f of actives(s))if(f.schoolId)count[f.schoolId]=(count[f.schoolId]||0)+1;
     for(const home of shuffle(s,Object.values(s.schools))){
       let n=count[home.id]||0;const few=()=>n<RULES.playerFloor; // Too few to go on with: it looks until it has enough.
-      if(!few()&&(random(s)>=.09||n>=home.size))continue;
+      if(!few()&&(random(s)>=(s.chase&&House.chasing(s,home)?RULES.chasing:.09)||n>=home.size))continue;
       do{
         const pick=random(s)<(House.taste(home)?.market??.65)?shop(s,home,market.filter(f=>!f.schoolId&&!f.bid)):null;
         if(pick){
@@ -388,7 +409,7 @@
     // Reputation is a place among the schools, so what titles and tournaments hand out is taken back from all of them.
     const over=clamp(houses.reduce((a,h)=>a+h.reputation,0)/houses.length-RULES.reputation,-3,3);
     for(const h of houses){
-      h.reputation=clamp(h.reputation-over+(RULES.reputation-h.reputation)*RULES.forget,0,100); // A name fades unless it is earned again.
+      h.reputation=clamp(h.reputation-over+(RULES.reputation-h.reputation)*(RULES.forget+Math.max(0,h.reputation-55)*RULES.crown),0,100); // A name fades unless it is earned again.
       const {win,loss,draw}=h.season;if(win+loss+draw)(h.years??=[]).push([year,Math.round(h.reputation),win,loss,draw]);
       h.season=P.empty();
     }
@@ -410,13 +431,13 @@
       turn(s,f,Can.week(f,s.week,isOwn(s,f)?Mood.band(f).tone:''));
       const change=P.grow(f,roll(s));
       if(isOwn(s,f)){
-        if(random(s)<M.level(s,'training')*.04){f.xp+=RULES.coaching;change.xp=RULES.coaching;}
+        if(random(s)<M.gain(s,'training')){f.xp+=RULES.coaching;change.xp=RULES.coaching;}
         if(Object.keys(change).length)changes.push({id:f.id,change});
         continue;
       }
       // Better schools add some coaching on top of what matches teach.
       const home=school(s,f.schoolId);
-      if(random(s)<((home?.level||0)+House.care(home,f))*.04)f.xp+=RULES.coaching;
+      if(random(s)<((home?.level||0)+House.care(home,f)+(House.chasing(s,home)?RULES.drive:0))*.04)f.xp+=RULES.coaching;
       spend(s,f);
     }
     for(const f of actives(s))if(isGreat(f)&&!f.hailed){f.hailed=true;news(s,f.name+' has reached '+E.overall(f)+' overall, and is one of the greatest fighters alive.',[f.id],isOwn(s,f));}
@@ -459,5 +480,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,past,generate,place,total};
+  return {strengthen,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,past,generate,place,total};
 });
