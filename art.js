@@ -326,8 +326,10 @@ function person(p,x,y,c,s=C.wall0,t=0){x=Math.round(x);y=Math.round(y);veil(p,x-
 function rack(p,x,y){x=Math.round(x);y=Math.round(y);veil(p,x,y,14,1,.3);box(p,x,y-4,13,1,C.dark2);box(p,x,y-4,1,5,C.dark2);box(p,x+12,y-4,1,5,C.dark2);for(let i=2;i<12;i+=3){box(p,x+i,y-9,1,9,C.sand3);p.set(x+i,y-10,C.stone2);}}
 function pennant(p,x,y,s){x=Math.round(x);y=Math.round(y);box(p,x,y-16,1,17,C.dark2);for(let j=0;j<6;j++)box(p,s>0?x+1:x-7+j,y-16+j,7-j,1,j===0?C.gold:C.red);}
 /* The whole school. Returns where each place is, as fractions, so labels can sit on it. */
+// On a phone the buildings stand in three rows, one behind the other.
+const isTall=(W,H)=>W/H<(W<260?1.3:1.1);
 function ludus(W,H,t=0,lv={}){
-  const p=new Px(W,H),tall=W/H<1.1,hz=Math.round(tall?H*.19:H*.34),spots={};
+  const p=new Px(W,H),tall=isTall(W,H),hz=Math.round(tall?H*.19:H*.34),spots={};
   backdrop(p,W,H,hz,t);aqueduct(p,tall?W*.34:W*.2,hz+1,tall?W*.3:W*.24);
   for(let y=hz;y<H;y++)for(let x=0;x<W;x++){const n=fbm(x*.05,y*.09,8);p.set(x,y,n>.62?C.sand2:n<.35?C.pale:hash(x,y,7)>.965?C.sand3:C.sand);}
   for(let x=0;x<W;x++){const g=2+Math.round(noise(x*.2,3,3)*4);for(let y=0;y<g;y++)p.set(x,hz+y,y>g-2?C.near2:C.near);}
@@ -335,7 +337,7 @@ function ludus(W,H,t=0,lv={}){
   const L=tall?{tower:[9,H*.36,26,48],arena:[W*.36,H*.345,W*.6,H*.21],yard:[W*.5,H*.52,W*.46,H*.098],bar:[5,H*.8,W*.45,52],inf:[W*.545,H*.8,W*.42,52]}
     :{tower:[W*.045,H*.62,30,62],arena:[W*.655,H*.53,W*.3,H*.36],yard:[W*.47,H*.585,W*.155,H*.115],bar:[W*.03,H*.93,W*.25,62],inf:[W*.71,H*.93,W*.255,62]};
   // A better arena stands taller.
-  L.arena[3]*=.7+.07*(lv.arena||1);amphitheatre(p,...L.arena);spot('arena',L.arena[0]+L.arena[2]/2,L.arena[1]);
+  L.arena[3]*=.7+.07*(lv.arena||1);amphitheatre(p,...L.arena);spot('arena',L.arena[0]+L.arena[2]*(tall?.7:.5),L.arena[1]); // On a phone the sign stands clear of the two in the yard.
   tower(p,...L.tower);spot('scouts',L.tower[0]+L.tower[2]/2,L.tower[1]);
   for(const [x,h] of tall?[[W*.3,26],[W*.335,20],[W-5,24]]:[[W*.15,34],[W*.175,26],[W*.55,24],[W*.965,32],[W*.4,22]])cypress(p,Math.round(x),Math.round(tall?H*.35:H*.52),h);
   // Training yard
@@ -404,7 +406,7 @@ function darken(p,time,o){
 // The school at a time of day: 'day', 'dusk' or 'night'.
 function school(W,H,t,levels,time){
   const scene=ludus(W,H,t,levels);if(time==='day')return scene;
-  const at=k=>[scene.spots[k][0]*W,scene.spots[k][1]*H],tall=W/H<1.1,[yx,yb]=at('training'),[gx]=at('gate'),[ax,ay]=at('arena'),[bx,by]=at('barracks'),[ix,iy]=at('medical'),[tx,ty]=at('scouts');
+  const at=k=>[scene.spots[k][0]*W,scene.spots[k][1]*H],tall=isTall(W,H),[yx,yb]=at('training'),[gx]=at('gate'),[sx,ay]=at('arena'),ax=tall?W*.66:sx,[bx,by]=at('barracks'),[ix,iy]=at('medical'),[tx,ty]=at('scouts');
   const rx=tall?W*.46:W*.155,ry=tall?H*.098:H*.115,cy=yb-ry,flare=t%2?1:.94,fires=[[yx-rx*.9,cy-ry*.75],[yx+rx*.9,cy-ry*.75],[yx-rx*.55,yb+1],[yx+rx*.55,yb+1]].map(a=>a.map(Math.round));
   darken(scene.p,time,{flicker:t,horizon:Math.round(tall?H*.19:H*.34),windows:[[ax-W*.32,ay-H*.4,W*.64,H*.4],[ix-W*.22,iy-60,W*.44,60]],fires,
     lights:[...fires.map(f=>[f[0],f[1]+4,46*flare,.8]),[yx,cy,rx*1.1,.75],[gx,H-14,52*flare,1],[bx,by-6,44,.8],[ix,iy-6,44,.8],[ax,ay+2,tall?46:70,.7],[tx,ty,24,.7]]});
