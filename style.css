@@ -335,9 +335,9 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .info-list{list-style:none;margin:6px 0;padding:0;display:grid;gap:5px}.info-list li{padding-left:18px;position:relative}.info-list li::before{content:'•';position:absolute;left:2px;color:var(--muted)}.info-list .good::before{content:'+';color:var(--green)}.info-list .bad::before{content:'−';color:var(--red)}
 .info-box .link{margin-top:6px}@media(max-width:760px){.guide{width:100%;height:100%;border:0}.hud{column-gap:7px}.hud .help{width:38px}.hud #yearLine{font-size:16px}.hud .primary{padding-inline:12px}}
 :is(.start-scene,.arena-scene){position:relative}:is(.start-scene,.arena-scene) .help{position:absolute;top:8px;right:8px;z-index:2}
-/* Treasury */
-#treasury>section+section{margin-top:26px}#treasury>section>h2{margin-bottom:10px;padding-bottom:5px;border-bottom:3px solid var(--paint)}.facilities .opportunity{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.outlook{width:100%}.outlook th{width:70%}.outlook td{text-align:right;white-space:nowrap}
+/* Money */
+#school .keep .row-side{width:66px}.facilities .opportunity{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.outlook{width:100%}.outlook th:first-child{width:70%}.outlook td{text-align:right;white-space:nowrap}
 .chasers small{display:block;color:var(--muted)}.gift{color:var(--gold)}
 .easy{color:var(--muted);margin:2px 0 0}small.easy{display:block}
 

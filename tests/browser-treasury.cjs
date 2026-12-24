@@ -1,4 +1,4 @@
-// Optional browser smoke of the Treasury page: a star kept with a bonus, an old save, phone and desktop sizes.
+// Optional browser smoke of the treasury on the Money page: a star kept with a bonus, an old save, phone and desktop sizes.
 const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=require('path'),assert=require('node:assert/strict'),open=require('./open-view.cjs');
 (async()=>{
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.setDefaultTimeout(6000);p.on('pageerror',e=>errors.push(e.message));
@@ -6,20 +6,20 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=requi
   const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(Career.SAVE)));
   const start=async change=>{await p.evaluate(change=>{const s=Career.fresh(1);s.school.treasury=16000;s.school.money=5000;s.school.reputation=60;new Function('s',change)(s);localStorage.setItem(Career.SAVE,JSON.stringify(s));},change);await p.reload();};
   // An older career, from before the chase.
-  await start('delete s.chase;');await open(p,'treasuryView');assert.match(await p.locator('#treasury').innerText(),/16,000 dn/);
-  await open(p,'schoolView');await p.locator('#school [data-to=treasuryView]').click();assert(await p.locator('#treasuryView').isVisible());
+  await start('delete s.chase;');await open(p,'schoolView');assert.match(await p.locator('#school').innerText(),/16,000 dn/);
+  assert.equal(await p.locator('#subnav [data-view=treasuryView]').count(),0);assert.equal(await p.locator('[data-star]').count(),0);await p.locator('[data-fold=school-chase] summary').click();assert.match(await p.locator('[data-fold=school-chase]').innerText(),/Nobody has picked/);
   // One with a challenge booked, from when schools could still challenge each other: the stake comes back.
   await start('s.contest={duel:{week:s.week+2,id:Object.keys(s.schools)[0],stake:1000,theirs:false},call:null,last:s.week,met:{},held:[]};');
-  await open(p,'treasuryView');assert.match(await p.locator('#treasury').innerText(),/17,000 dn/);let s;
+  await open(p,'schoolView');assert.match(await p.locator('#school').innerText(),/17,000 dn/);let s;
   // A star with an offer from a rival.
   await start('const f=Career.roster(s)[0];s.week+=People.YEAR_WEEKS-People.weekOfYear(s.week)-2;f.contract.until=People.yearOf(s.week);for(const k in f.attrs)f.attrs[k]=88;f.skills=Object.fromEntries(Arena.treesFor(f).map(k=>[k,88]));f.bid={schoolId:Object.keys(s.schools)[0],wage:Math.round(Economy.wage(f)*1.5),week:s.week,star:true};');
-  await open(p,'treasuryView');const row=p.locator('[data-star]').first();await row.click();
-  const deal=p.locator('#membership details');assert(await deal.evaluate(d=>d.open),'the contract is open');
+  await open(p,'homeView');await p.locator('[data-week]').first().click();await p.locator('.tasks [data-to=schoolView]').click();const row=p.locator('[data-star]').first();await row.click();
+  assert.match(await p.locator('#fighterBack').innerText(),/Money/);const deal=p.locator('#membership details');assert(await deal.evaluate(d=>d.open),'the contract is open');
   await deal.locator('[data-bargain=bonus]').check();const id=await p.locator('#membership').getAttribute('data-fighter');assert.match(await deal.innerText(),/dn bonus/);
   await deal.locator('[data-sign]:not([disabled])').first().click();s=await saved();assert(s.school.treasury<16000);assert(!s.fighters[id].bid);
   for(const [width,height] of [[360,740],[1280,800]]){
     await p.setViewportSize({width,height});
-    for(const v of ['treasuryView','homeView','schoolView']){await open(p,v);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0,v+' at '+width);}
+    for(const v of ['homeView','schoolView']){await open(p,v);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0,v+' at '+width);}
   }
   await b.close();assert.deepEqual(errors,[]);console.log('Browser treasury passed: old saves, bonus for a star, sizes.');
 })().catch(e=>{console.error(e);process.exit(1);});

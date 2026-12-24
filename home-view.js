@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Purse){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -71,8 +71,8 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
   function tasks(s){
     const roster=C.roster(s),list=[],add=(when,to,text)=>{if(when)list.push('<li><button data-'+to+'>'+text+'<span aria-hidden="true">›</span></button></li>');};
     const promised=roster.filter(f=>f.promise!==null&&!Mood.booked(s,f)).sort((a,b)=>a.promise-b.promise)[0];
-    const wanted=Purse.wanted(s);
-    add(wanted.length,'to="treasuryView"',wanted.length===1?esc(wanted[0].name)+' has an offer from a rival':wanted.length+' of your stars have offers from rivals');
+    const wanted=S.tempted(s);
+    add(wanted.length,'to="schoolView"',wanted.length===1?esc(wanted[0].name)+' has an offer from a rival':wanted.length+' of your stars have offers from rivals');
     add(promised,'to="calendarView"',promised&&esc(promised.name)+' was promised a match by week '+promised.promise);
     add(C.backupDue(s),'to="careersView"','Save a backup file of your career');
     return list.length?'<ul class="tasks">'+list.join('')+'</ul>':'';
@@ -111,4 +111,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,TreasuryView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt);
