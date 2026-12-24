@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:10,detailedHistory:60};
@@ -240,6 +240,8 @@
       if(!s.craft)for(const f of everyone(s))P.revalue(f);
       // Saves from before Elo had its present scale.
       if(!s.elo)for(const f of everyone(s))M.widen(f);
+      // Saves from before marks: everybody gets what they have earned so far.
+      if(!everyone(s).some(f=>f.marks.length))for(const f of everyone(s))Marks.check(s,f);
       if(settleIn(s))fillOffers(s);
       return s;
     }
@@ -279,8 +281,8 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow'];
-  const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];return [id,x];}))});
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick'];
+  const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).
@@ -714,13 +716,14 @@
     // Whoever will not be stopped minds a match nobody should have made, however it ended.
     if(tooStrong&&Vow.open(own)?.kind==='unbowed')W.hurtVow(s,own);
     const vow=W.vow(s,own);W.vow(s,rival);
+    const marks=W.mark(s,own);W.mark(s,rival);
     const now=P.grudge(own,rival.id),grew=now>P.grudge({met:{[rival.id]:met}},rival.id)?now:0;
     if(grew)W.news(s,own.name+' and '+rival.name+' are now '+P.GRUDGES[grew].toLowerCase()+'.',[own.id,rival.id],true);
     b.status='completed';b.outcome=outcome;if(b.tour)syncTours(s);if(b.cup)syncCup(s);
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
-    return {outcome,earned,row,income,heat,grew,moved:own.potential-could,promoted,title,tour,cup,vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    return {outcome,earned,row,income,heat,grew,moved:own.potential-could,promoted,title,tour,cup,marks,vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   function titleResult(s,b,match){
     const winner=match.winner===null?null:match.sides[match.winner].fighter.id===s.titles[b.title].bout.a?'a':'b',r=Belt.decide(s,b.title,winner);
