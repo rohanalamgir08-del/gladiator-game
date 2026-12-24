@@ -340,3 +340,10 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .outlook{width:100%}.outlook th{width:70%}.outlook td{text-align:right;white-space:nowrap}
 .duel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-bottom:8px}.duel small,.chasers small{display:block;color:var(--muted)}.stakes{display:flex;gap:6px;flex-wrap:wrap}.stakes button{padding-inline:8px}.gift{color:var(--gold)}
 .circuit.c-duel{background:#7a2f12;color:#ffe2b8}.easy{color:var(--muted);margin:2px 0 0}small.easy{display:block}
+
+/* The tutorial: a message over the bottom of the screen, and the button it speaks of */
+.lesson{position:fixed;z-index:5;left:max(8px,calc(50vw - 300px));right:max(8px,calc(50vw - 300px));bottom:calc(var(--nav) + 8px);padding:10px 14px;background:#3b2813;border:3px solid var(--gold);box-shadow:0 6px 20px #000b;color:var(--ink)}.lesson.low{bottom:8px}.lesson p{margin:0 0 6px;font-size:21px}.lesson>div{display:flex;justify-content:space-between;align-items:center;gap:12px}.lesson small{color:var(--muted)}.lesson button{min-height:36px}.lesson .primary{width:auto}
+.lit{outline:4px solid var(--on-paint)!important;outline-offset:3px;animation:lit 1.2s ease-in-out infinite alternate}@keyframes lit{to{outline-color:var(--gold)}}@media(prefers-reduced-motion:reduce){.lit{animation:none}}
+.gamenav .lit,.meter.lit{outline-offset:-4px}.meter.lit{outline-offset:1px;outline-width:3px!important}.has-lesson footer,.has-lesson #picker .picker-body{padding-bottom:150px!important}#picker .lesson{left:8px;right:8px;bottom:8px}
+.lesson-again{width:100%;margin-top:14px}
+@media(max-width:899px){.has-lesson .up-panel{bottom:calc(var(--nav) + var(--lesson,0px))}}

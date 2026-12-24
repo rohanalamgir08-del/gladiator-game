@@ -57,10 +57,11 @@
   };
   const has=id=>Object.hasOwn(PAGES,id);
   const index=()=>'<div class="guide-tiles">'+Object.entries(PAGES).map(([id,[title,about,shape]])=>'<button data-guide="'+id+'">'+icon(shape,36)+'<span><strong>'+title+'</strong><small>'+about+'</small></span></button>').join('')+'</div>';
-  const page=(s,id)=>has(id)?PAGES[id][3](s):index();
+  const page=(s,id)=>has(id)?PAGES[id][3](s):index()+(s?'<button class="lesson-again" data-guide-lesson>Play the tutorial'+(s.lesson&&s.lesson.step?' from the start':'')+'</button>':'');
 
-  /* The box itself. save gives the career, or null before there is one; onOpen and onClose let a match wait. */
-  function start(document,{save,onOpen,onClose}){
+  /* The box itself. save gives the career, or null before there is one; onOpen and onClose let a match wait;
+     onLesson begins the tutorial. */
+  function start(document,{save,onOpen,onClose,onLesson}){
     const box=document.createElement('dialog');box.id='guide';box.className='guide';box.setAttribute('aria-labelledby','guideTitle');document.body.append(box);
     function show(id){
       const known=has(id);
@@ -70,6 +71,7 @@
     }
     document.addEventListener('click',e=>{
       const to=e.target.closest?.('[data-guide]');if(to)return show(to.dataset.guide);
+      if(e.target.closest?.('[data-guide-lesson]')){box.close();return onLesson();}
       if(e.target===box||e.target.closest?.('[data-guide-close]'))box.close();
     });
     box.addEventListener('close',()=>onClose?.());
