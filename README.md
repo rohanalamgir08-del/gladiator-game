@@ -21,9 +21,10 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
 
 Each screen shows what the next choice needs, and the rest opens with a tap.
 
-- A fighter in the list shows name, class, overall and at most two lines, only when something needs attention (`notes` in game.js).
+- A fighter in the list shows name, class, record, circuit, overall and at most two lines, only when something needs attention (`notes` in game.js).
+- What can be done at the school is a row of picture buttons with a number and a word (`tiles` in home-view.js). On a phone they stand under the drawing.
 - A match report starts with the result, what it earned and why it went that way (`told`). Key moments, rounds and all the numbers are folded.
-- `data-fold` marks a folded part. Whether it is open is remembered for the visit, not saved (`wireFolds`).
+- `data-fold` marks a folded part. Whether it is open is remembered for the visit, not saved (`wireFolds`). `data-wide` ones start open on a wide screen, and a heading says how much is inside.
 - World news shows the player's school, titles and trophies first. New viewers get Highlights in a match; whoever chose another setting keeps it.
 - In the game's own text, free agents are "for hire" and Auto and Custom orders are "Fighter decides" and "You decide".
 
