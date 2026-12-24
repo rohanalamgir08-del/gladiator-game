@@ -76,6 +76,10 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 .selection{margin-bottom:18px}.selection h3{margin:18px 0 4px}#membership{margin:20px 0}#profileView>h2,#profileView>h3,#profile h2{margin:20px 0 8px}
 .panel.fighter-head{padding-bottom:0;margin-bottom:0;border-bottom:0}.fighter-head:not([hidden])~.panel{margin-top:0;border-top:0}
 .picker{display:flex;gap:6px;align-items:stretch;margin-bottom:12px}.picker select{flex:1;min-width:0;margin:0}.picker button{white-space:nowrap}.picker [data-step]{width:46px;padding:0;font-size:28px}
+/* A click on the picture opens it large. */
+button.portrait{padding:0;box-shadow:none;cursor:zoom-in}button.portrait:hover:not(:disabled){background-color:#a9d6dc;border-color:var(--gold)}
+.zoom-box{width:min(94vw,528px,60dvh);max-width:none;max-height:none;margin:auto;padding:0 0 12px;background:var(--panel);color:var(--ink);border:3px solid var(--gold);text-align:center;cursor:zoom-out}.zoom-box::backdrop{background:#080306d9}
+.zoom-box img{display:block;width:100%;height:auto;aspect-ratio:6/7;margin-bottom:12px;background:linear-gradient(#6fb9dc,#c9e8d8);image-rendering:pixelated}.zoom-box h2{padding:0 8px}.zoom-box p{margin:4px 0 0;color:var(--muted)}
 #fighterCard .portrait{width:112px;height:132px;background-size:115px 134px}#fighterCard .fighter-name{font:26px/1.05 var(--title);text-transform:uppercase}#fighterCard .rating{font-size:46px}#xpBalance{display:block;font-size:26px;line-height:1.1;color:var(--gold)}#fighterCard{margin-bottom:6px}
 .fighter-tabs{margin:0 -16px;padding:0 12px}.fighter-tabs b{display:inline-block;min-width:20px;background:var(--green);color:#14240f;font-size:17px;line-height:20px;margin-left:2px}
 @media(max-width:540px){#fighterCard .portrait{width:92px;height:108px;background-size:96px 112px}#fighterCard .fighter-name{font-size:21px}}

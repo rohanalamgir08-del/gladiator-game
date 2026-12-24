@@ -77,26 +77,30 @@ const CHOSEN={
 };
 const KIND={bulwark:'Murmillo',vanguard:'Retiarius',thraex:'Thraex',secutor:'Secutor',dimachaerus:'Dimachaerus',hoplomachus:'Hoplomachus'};
 const BAREHEADED=['vanguard','dimachaerus'],GREY_FROM=36;
+// First names of women, who grow no beard.
+const SMOOTH=new Set(('Cassia Livia Octavia Valeria Junia Flavia Silvia Marcia Tullia Sabina Claudia Vesta Zaira Selma Imani Neferu Samira Yasmen Dalila Zuri Farah Halima Anit '+
+  'Hilda Sigrun Ragna Edda Yrsa Freya Runa Thyra Astrid Ingrid Greta Thea Daphne Phoebe Xanthe Ariadne Kalliope Ione Melina Eudora Zoe Galatea Myrto Tavia Lyra Sila Vira').split(' '));
+const smooth=f=>SMOOTH.has(String(f.name).split(' ')[0]);
 const seedOf=id=>[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
 // How somebody looks in the arena: hair only where the class wears no helmet.
 function look(f){
-  const seed=seedOf(f.id),pick=(list,n)=>list[Math.floor(hash(seed,n,17)*list.length)];
-  const own=CHOSEN[f.id]||{skin:pick(['skin1','skin2','skin3'],1),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
+  const seed=seedOf(f.id),pick=(list,n,from=seed)=>list[Math.floor(hash(from,n,17)*list.length)];
+  const own=CHOSEN[f.id]||{skin:CHOSEN[f.kin?.id]?.skin||pick(['skin1','skin2','skin3'],1,f.kin?seedOf(f.kin.id):seed),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
     ...(BAREHEADED.includes(f.loadout)?{hair:pick(['hair1','hair1','hair2'],6),style:pick(['bun','braids','crop','beard'],7)}:{})};
   const F={...own,cls:KIND[f.loadout]};
-  if(F.style==='beard')F.wrap=false;
+  if(F.style==='beard'){if(smooth(f))F.style='crop';else F.wrap=false;}
   if(F.hair&&f.age>=GREY_FROM)F.hair='hair3';
   return F;
 }
 /* The bare face of a portrait. Everything follows from the id, like the rest of the look, so nobody ever changes into
-   somebody else. Family share hair, eyes and the shape of the face. The temper sets the brows and the mouth. */
+   somebody else. Family share skin, hair, eyes and the shape of the face. The temper sets the brows and the mouth. */
 function features(f){
   const F=look(f),seed=seedOf(f.id),blood=f.kin?seedOf(f.kin.id):seed,pick=(list,n,from=seed)=>list[Math.floor(hash(from,n,17)*list.length)];
   const {brow,smile}=Temper.TEMPERS[Temper.of(f)],age=f.age||20;
   F.hair??=age>=GREY_FROM?'hair3':pick(['hair1','hair1','hair4','hair4','hair2','hair5'],8,blood);
   F.style??=pick(['bun','braids','crop','curls','curls','long','shaved','topknot'],9);
   if(F.style==='beard'){F.style='crop';F.chin='full';} // Beards once came with one kind of hair.
-  F.chin??=pick(['','','','','','full','short','moustache'],10);
+  F.chin??=smooth(f)?'':pick(['','','','full','short','moustache'],10);
   return {...F,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
     band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0};
 }
@@ -453,10 +457,10 @@ const shift=(P,n)=>({...P,hd:[P.hd[0],P.hd[1]+n],ch:[P.ch[0],P.ch[1]+n*.8],ew:[P
 
 /* ---- What the rest of the game uses ---- */
 const portraits=new Map();
-// A portrait as an image address. Each one is drawn once.
-function portraitURL(f){
-  const F=features(f),key=JSON.stringify(F);
-  if(!portraits.has(key))portraits.set(key,portrait(F).to(document.createElement('canvas')).toDataURL());
+// A portrait as an image address. Each one is drawn once. scale: dots per unit, more for a closer look.
+function portraitURL(f,scale=1){
+  const F=features(f),key=scale+JSON.stringify(F);
+  if(!portraits.has(key))portraits.set(key,portrait(F,scale).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
 // kit: the drawing tools, for map-art.js.

@@ -60,7 +60,8 @@ const folds={};
 function wireFolds(box){box.querySelectorAll('[data-fold]').forEach(d=>{d.open=folds[d.dataset.fold]??('wide' in d.dataset&&innerWidth>=900);d.ontoggle=()=>{folds[d.dataset.fold]=d.open;};});}
 // extra: more lines under the name. plain: the card is itself a button, so nothing inside can be one.
 function top(a,extra='',plain=false){
-  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+(plain?'OVR':Info.term('overall','OVR'))+'</small></div></div>';
+  const face='class="portrait" style="background-image:url('+Art.portraitURL(a)+')"';
+  return '<div class="fighter-top">'+(plain?'<span '+face+' aria-hidden="true"></span>':'<button type="button" '+face+' data-zoom aria-label="A closer look at '+esc(a.name)+'"></button>')+'<div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+(plain?'OVR':Info.term('overall','OVR'))+'</small></div></div>';
 }
 const traits=a=>Info.temper(a)+' '+Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
@@ -98,6 +99,12 @@ function openProfile(id){
   if(!onFighter())cameFrom=view;
   selected=id;releasing=false;bargain={};training.fighter=null;view='profileView';renderHall();window.scrollTo(0,0);
 }
+// The portrait on its own, as large as the screen allows. A click anywhere puts it away.
+function zoom(a){
+  const box=$('zoom');
+  box.innerHTML='<button type="button" class="panel-close" aria-label="Close">X</button><img src="'+Art.portraitURL(a,3)+'" alt=""><h2>'+esc(a.name)+'</h2><p>'+Temper.TEMPERS[Temper.of(a)].name+' · Age '+a.age+'</p>';
+  box.setAttribute('aria-label',a.name);box.onclick=()=>box.close();box.showModal();
+}
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
   const a=f(selected),own=C.inSchool(save,selected);
@@ -105,6 +112,7 @@ function renderFighterHead(){
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
   $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'');
+  $('fighterCard').querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>zoom(a));
   $('fighterCard').querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>fightNow(a.id));
   $('fighterTabs').hidden=!own;
   $('fighterTabs').innerHTML=own?'<button data-tab="profile" aria-pressed="'+(view==='profileView')+'">Profile</button>'+T.tabs(a,view==='trainingView'?training.tab:null):'';
