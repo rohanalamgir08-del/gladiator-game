@@ -315,3 +315,8 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .grow small{display:block;color:var(--muted);margin-top:3px}
 /* Who gives the verdict: a line before the match, and the palm afterwards. */
 .fight-card .editor{text-align:center;margin-bottom:10px}.verdict{display:flex;align-items:center;gap:14px;border:3px solid var(--gold);background:var(--warm);padding:10px 14px;margin:8px 0}.verdict .icon{flex:none}.verdict p{margin:0}.verdict strong{color:var(--gold);font-size:24px;line-height:1.1}
+/* Parts of a page folded away until they are asked for. */
+.fold>summary{min-height:48px;font-size:21px;color:var(--ink);justify-content:space-between;border-top:1px solid var(--edge)}.fold>summary::before{order:2;margin:0;color:var(--gold);text-align:right}.fold[open]{padding-bottom:12px}.folds{margin:18px 0;border-bottom:1px solid var(--edge)}.sheet>.fold>summary{border-top:0;border-bottom:3px solid var(--paint);margin-bottom:10px}
+.fighter-card{display:flex;align-items:center;gap:12px;min-height:84px}.fighter-card .portrait{flex:none;width:56px;height:62px;background-size:84px 98px;background-position:50% -10px}.fighter-card .fighter-identity>*{display:block}.fighter-card .fighter-name{font-size:23px}.card-note{line-height:1.15}.card-note .morale{color:inherit}
+.versus.waiting :is(.meter,.meter-label){display:none}
+.takings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.takings div{background:var(--inset);border:2px solid var(--edge);padding:10px 4px;text-align:center}.takings strong{display:block;font:22px/1.05 var(--title);color:var(--gold)}.takings span{color:var(--muted)}.told p{margin:4px 0}

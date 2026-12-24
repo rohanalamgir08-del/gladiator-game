@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    // The strongest opponent of the week, so there is time for a heavy hit.
    const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
    await openView.enter(page,id,'cassian');await openView(page,'calendarView');await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-go]').click();
+   await page.locator('[data-feed-mode=all]').click();await page.evaluate(()=>document.getElementById('arenaScene').scrollIntoView()); // Every action, not only the highlights.
    const canvas=page.locator('#arenaScene canvas'),picture=()=>canvas.evaluate(c=>c.toDataURL()),moving=reducedMotion==='no-preference';
    // On a phone the fighters, their bars and the newest line are on screen together.
    assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('feed').getBoundingClientRect().bottom<=innerHeight),'fits a phone');

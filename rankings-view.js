@@ -13,7 +13,7 @@
   const results=r=>plural(r.win,'win')+', '+plural(r.loss,'loss','losses')+(r.draw?', '+plural(r.draw,'draw'):'');
   const side=(value,label)=>'<span class="row-side"><strong>'+value+'</strong><small>'+label+'</small></span>';
   const place=n=>'<span class="rank-place">'+n+'</span>';
-  const schoolName=(s,f)=>W.school(s,f.schoolId)?.name||'Free agent';
+  const schoolName=(s,f)=>W.school(s,f.schoolId)?.name||'For hire';
   const isOwn=(s,f)=>f.schoolId===s.school.id;
 
   // Why a fighter has no place yet, or ''.

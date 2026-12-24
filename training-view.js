@@ -115,5 +115,5 @@
     const f=fighters.find(x=>x.id===view.fighter);
     return f?page(f,view):roster(fighters);
   }
-  return {start,PLAIN,icon,columns,goalStatus,tabs,strip,render};
+  return {start,PLAIN,icon,columns,goalStatus,ready,tabs,strip,render};
 });

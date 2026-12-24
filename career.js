@@ -332,7 +332,7 @@
   function scoutError(s,id){
     const f=entry(s,id);
     if(M.known(s,f))return 'Already known.';
-    return s.school.reports<1?'No scouting reports left. A new one arrives every '+M.RULES.reportEvery+' weeks.':'';
+    return s.school.reports<1?'No scouts’ reports left. A new one arrives every '+M.RULES.reportEvery+' weeks.':'';
   }
   function scout(s,id){
     const error=scoutError(s,id);if(error)throw Error(error);
