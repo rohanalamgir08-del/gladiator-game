@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  try{
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  await page.goto(pathToFileURL(path.join(__dirname,'..','index.html')).href);
- await page.locator('.tile').nth(5).click({timeout:60000});assert(await page.locator('#lesson').isHidden());await page.locator('[data-begin]').first().click();await page.locator('#lesson').waitFor();
+ await page.locator('[data-menu=fresh]').click();await page.locator('.tile').nth(5).click({timeout:60000});assert(await page.locator('#lesson').isHidden());await page.locator('[data-begin]').first().click();await page.locator('#lesson').waitFor();
  const lesson=()=>page.evaluate(()=>{const l=document.querySelector('#lesson'),x=document.querySelector('.lit'),r=x?.getBoundingClientRect(),q=l.getBoundingClientRect();
   return {text:l.hidden?'':l.textContent,lit:!!x,clear:!r||l.hidden||r.top>=0&&r.bottom<=innerHeight&&(r.bottom<=q.top||r.top>=q.bottom),wide:document.documentElement.scrollWidth<=innerWidth+1};});
  // Follows the light until the last message. Returns the steps in the order they came.

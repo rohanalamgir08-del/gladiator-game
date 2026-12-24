@@ -12,7 +12,7 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
   const stat=(k,v)=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>';
 
   // warning is a line shown above everything, if there is one.
-  function mount(box,{onBegin,onCancel,warning=''}){
+  function mount(box,{onBegin,onCancel,cancel='Back to my career',warning=''}){
     // open: 'own' or the id of a school. inside: on a phone, its full page is shown in place of the tiles.
     let s,past,open=null,picked=null,inside=false,ratings={},story=[],timer=null,busy=false,error='';
     let own={name:'',region:D.REGIONS[0].id,town:'',emblem:Object.keys(Emblem.OWN)[0]};
@@ -73,7 +73,7 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
       const draw=focus=>{
         picked=s.schools[open]?H.school(s,s.schools[open]):null;sign('');scene.redraw();
         stage.innerHTML=Emblem.html(school(open),'big')+(ratings[open]?'<p class="school-stars">'+HV.stars(ratings[open].stars)+'</p>':'');
-        page.innerHTML='<div class="start-grid'+(inside?' inside':'')+'"><section class="select"><h1>Choose your school</h1>'+alarm+rows().map(r=>row(...r)).join('')+'<p class="muted start-age">It is year '+P.yearOf(s.week)+', and the records go back '+W.RULES.pastYears+' years. '+age()+'</p><div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>Back to my career</button>':'')+'</div></section><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice"><button class="start-back" data-out>← All schools</button><h2>'+esc(title(open))+'</h2>'+(ratings[open]?HV.ratings(ratings[open].numbers):'')+detail()+'</section>'+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</div>';
+        page.innerHTML='<div class="start-grid'+(inside?' inside':'')+'"><section class="select"><h1>Choose your school</h1>'+alarm+rows().map(r=>row(...r)).join('')+'<p class="muted start-age">It is year '+P.yearOf(s.week)+', and the records go back '+W.RULES.pastYears+' years. '+age()+'</p><div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>'+cancel+'</button>':'')+'</div></section><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice"><button class="start-back" data-out>← All schools</button><h2>'+esc(title(open))+'</h2>'+(ratings[open]?HV.ratings(ratings[open].numbers):'')+detail()+'</section>'+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</div>';
         const on=(sel,fn)=>page.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
         const turnPage=to=>{inside=to;error='';draw(to?'#startDetail':'[data-pick][aria-pressed=true]');box.scrollIntoView();};
         // The tile stays under the finger while the row that was open above it closes.
