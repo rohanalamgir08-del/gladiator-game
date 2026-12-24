@@ -28,10 +28,12 @@
   const SORTS={overall:['Best now',(s,f)=>E.overall(f)],potential:['Best later',top],price:['Lowest price',(s,f,d)=>-d.t.fee],wage:['Lowest wage',(s,f,d)=>-d.t.wage],young:['Youngest',(s,f)=>-f.age]};
   const start=()=>({group:'affordable',loadout:'',sort:'overall',pick:null,years:1});
 
-  // Everybody on the market with their deal, then the ones in this tab, in order. Settles who has stepped forward.
+  /* Everybody on the market with their deal for the length picked, then the ones in this tab, in order. Settles who
+     has stepped forward: they stay when only a longer contract is too much, so picking a length never swaps the card. */
   function line(s,view){
-    const all=C.market(s).map(f=>({f,d:deal(s,f)})),by=SORTS[view.sort][1];
-    const list=all.filter(x=>TABS[view.group][1](s,x.f,x.d)&&(!view.loadout||x.f.loadout===view.loadout)).sort((a,b)=>by(s,b.f,b.d)-by(s,a.f,a.d)||E.overall(b.f)-E.overall(a.f));
+    const all=C.market(s).map(f=>({f,d:deal(s,f,view.years)})),by=SORTS[view.sort][1];
+    const test=TABS[view.group][1],stays=x=>x.f.id===view.pick&&view.years>1&&test(s,x.f,deal(s,x.f));
+    const list=all.filter(x=>(test(s,x.f,x.d)||stays(x))&&(!view.loadout||x.f.loadout===view.loadout)).sort((a,b)=>by(s,b.f,b.d)-by(s,a.f,a.d)||E.overall(b.f)-E.overall(a.f));
     if(!list.some(x=>x.f.id===view.pick))view.pick=list[0]?.f.id??null;
     return {all,list};
   }
@@ -82,9 +84,9 @@
     const {all,list}=line(s,view),chosen=list.find(x=>x.f.id===view.pick),options=(entries,now)=>entries.map(([v,label])=>'<option value="'+v+'"'+(v===now?' selected':'')+'>'+label+'</option>').join('');
     const tabs='<div class="world-tabs" role="group" aria-label="Which free agents">'+Object.entries(TABS).map(([k,[name,test]])=>'<button data-group="'+k+'" aria-pressed="'+(k===view.group)+'">'+name+' <b>'+all.filter(x=>test(s,x.f,x.d)).length+'</b></button>').join('')+'</div>';
     const filters='<div class="scout-filters"><label><span class="sr-only">Class</span><select data-market="loadout">'+options([['','All classes'],...Object.entries(E.CLASSES).map(([k,c])=>[k,c.name])],view.loadout)+'</select></label><label><span class="sr-only">Order by</span><select data-market="sort">'+options(Object.entries(SORTS).map(([k,x])=>[k,x[0]]),view.sort)+'</select></label></div>';
-    if(!chosen)return tabs+'<p class="scout-empty">'+(view.loadout?'No '+E.CLASSES[view.loadout].name+' in this list.':TABS[view.group][2]||broke(s))+'</p>'+filters;
+    if(!chosen)return tabs+'<p class="scout-empty">'+(view.loadout?'No '+E.CLASSES[view.loadout].name+' in this list.':TABS[view.group][2]||broke(s))+'</p>'+(view.group==='affordable'&&view.years>1?'<p class="scout-empty">These are prices for '+plural(view.years,'year')+'. <button data-years="1">Look at 1 year</button></p>':'')+filters;
     return tabs+'<div class="scout-stage"><div class="scout-line" tabindex="-1"><div class="scout-track"><canvas aria-hidden="true"></canvas>'+list.map(({f,d})=>'<button class="scout-stand" data-stand="'+esc(f.id)+'" aria-pressed="'+(f===chosen.f)+'" aria-label="'+esc(f.name)+', overall '+E.overall(f)+', '+TAGS[d.how]+'"><span class="'+d.how+'"><b>'+E.overall(f)+'</b>'+esc(f.name.split(' ')[0])+'</span></button>').join('')+'</div></div><button class="scout-step" data-step-line="-1" aria-label="Previous fighter">‹</button><button class="scout-step next" data-step-line="1" aria-label="Next fighter">›</button></div>'+
-      '<div class="scout-split">'+card(s,chosen.f,view)+'<div class="scout-all"><h3>Compare all '+list.length+'</h3>'+filters+'<p class="scout-heads" aria-hidden="true"><span>To sign</span><span>A week</span><span>Overall</span></p>'+
+      '<div class="scout-split">'+card(s,chosen.f,view)+'<div class="scout-all"><h3>Compare all '+list.length+'</h3><p class="muted">Prices for a contract of '+plural(view.years,'year')+'</p>'+filters+'<p class="scout-heads" aria-hidden="true"><span>To sign</span><span>A week</span><span>Overall</span></p>'+
       list.map(({f,d})=>'<button class="scout-row" data-pick-row="'+esc(f.id)+'" aria-pressed="'+(f===chosen.f)+'">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+'</small>'+status(s,f,d)+'</span><span>'+(d.t.fee||'Free')+'</span><span>'+d.t.wage+'</span><b>'+E.overall(f)+'</b></button>').join('')+'</div></div>';
   }
 
