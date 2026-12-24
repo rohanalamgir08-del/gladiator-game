@@ -63,7 +63,7 @@ test('the young improve, veterans fade, and Combat IQ lasts',()=>{
 });
 test('retirement gives notice, keeps the record, and leaves the place open',()=>{
   const s=fresh(),f=s.fighters.cassian;for(const x of C.roster(s))x.contract.until=310;f.age=39;f.birthWeek=P.weekOfYear(s.week+1);f.record.win=3;f.seasons=[[null,3,0,0,68]];
-  C.advance(s);assert.equal(f.age,40);assert.equal(f.retireWeek,s.week+12);assert(s.news.some(n=>n.own&&n.text.includes('will retire')));
+  C.advance(s);assert.equal(f.age,40);assert.equal(f.retireWeek,P.lastDay(s.week));assert(s.news.some(n=>n.own&&n.text.includes('will retire')));
   while(s.week<f.retireWeek-1)C.advance(s);
   const late=C.offers(s).find(o=>o.week>=f.retireWeek);assert.match(C.eligibility(s,'cassian',late),/retires/);
   C.advance(s);assert.equal(f.status,'retired');assert.deepEqual(f.record,{win:3,loss:0,draw:0});

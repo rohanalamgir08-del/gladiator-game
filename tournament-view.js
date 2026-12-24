@@ -91,7 +91,7 @@
   /* ---- Your fighters: who is in, and what the others still need ---- */
   // How a fighter without a place could get one: {text, far}, far is for sorting.
   function chase(s,f,places){
-    if(f.retireWeek!==null)return {text:'Retires in week '+f.retireWeek,far:1e4};
+    if(f.retireWeek!==null)return {text:'Retires at the end of year '+P.lastYear(f),far:1e4};
     const at=Ring.reached(f),place=M.rank(s,f);
     if(!at)return {text:'First the Provincial circuit: '+Ring.needs(s,f,1,place).filter(x=>!x.ok).map(x=>x.text.toLowerCase()+' ('+x.now+')').join(', '),far:1000+Math.max(0,Ring.LEVELS[1].wins-f.record.win)};
     if(!place)return {text:'Needs '+M.RANKED_BOUTS+' matches, one of them in the last year, to be ranked',far:900};

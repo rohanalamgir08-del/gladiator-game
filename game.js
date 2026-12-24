@@ -1,13 +1,13 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Purse=TreasuryView,$=id=>document.getElementById(id);
-let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedWeek=null,view='homeView';
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Purse=TreasuryView,Feast=FeastView,$=id=>document.getElementById(id);
+let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedSkip=false,view='homeView';
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
 let waiting=false; // A match that stands still while the Guide is open.
-let match=null,exhibition=null,found=false,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
+let match=null,found=false,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
 // The version of the game, from the address of this file.
 const BUILD=document.currentScript.src.split('?v=')[1]||'';
 let mapView=null;
@@ -45,13 +45,13 @@ function notice(message=''){
 function action(fn){try{const message=fn();persist();renderHall();notice(typeof message==='string'?message:'');}catch(err){notice(err.message);}}
 const f=id=>C.fighter(save,id);
 const record=id=>{const r=C.record(save,id);return r.win+'W · '+r.loss+'L · '+r.draw+'D';};
-const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):f(id).retireWeek!==null?'Ready · retires W'+f(id).retireWeek:'Ready';
+const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):f(id).retireWeek!==null?'Ready · last season is '+P.lastYear(f(id)):'Ready';
 const weeksUntil=n=>n<=1?'next week':'in '+n+' weeks';
 // What needs attention about a fighter, for the list. The two most pressing, if any; the rest is on their page.
 function notes(a){
   const up=C.upcoming(save,a.id)[0],rest=C.readyWeek(save,a.id)-save.week,ready=T.ready(a),say=(tone,text)=>'<div class="card-note '+tone+'">'+text+'</div>';
   return [Belt.tag(save,a)&&say('',Belt.tag(save,a)),
-    a.retireWeek!==null?say('loss','Retires '+(a.retireWeek>save.week?weeksUntil(a.retireWeek-save.week):'this week')):M.inTalks(save,a)&&say('loss','Contract ends this year'),Mood.band(a).tone==='low'&&say('loss',S.morale(a)),
+    a.retireWeek!==null?say('loss',P.lastYear(a)===P.yearOf(save.week)?'Last season':'Retires after next year'):M.inTalks(save,a)&&say('loss','Contract ends this year'),Mood.band(a).tone==='low'&&say('loss',S.morale(a)),
     rest>0?say('muted','Resting, back '+weeksUntil(rest)):up&&say('muted','Fights '+(up.week===save.week?'this week':weeksUntil(up.week-save.week))),ready&&say('win',ready+' upgrade'+(ready===1?'':'s')+' ready')].filter(Boolean).slice(0,2).join('');
 }
 // Parts of a page folded away stay as the player left them for the rest of the visit.
@@ -59,14 +59,13 @@ function notes(a){
 const folds={};
 function wireFolds(box){box.querySelectorAll('[data-fold]').forEach(d=>{d.open=folds[d.dataset.fold]??('wide' in d.dataset&&innerWidth>=900);d.ontoggle=()=>{folds[d.dataset.fold]=d.open;};});}
 // extra: more lines under the name. plain: the card is itself a button, so nothing inside can be one.
-// Outside a career there are no stars, as nobody knows what its fighters could become.
 function top(a,extra='',plain=false){
-  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div>'+(exhibition?'':'<div class="stars">'+S.stars(save,a)+'</div>')+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+(plain?'OVR':Info.term('overall','OVR'))+'</small></div></div>';
+  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+(plain?'OVR':Info.term('overall','OVR'))+'</small></div></div>';
 }
 const traits=a=>Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
-const VIEWS=['homeView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','treasuryView','careersView','marketView','ranksView','worldView'];
+const VIEWS=['homeView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','treasuryView','careersView','marketView','ranksView','worldView'];
 const PARTS={
   school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
   fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
@@ -75,12 +74,15 @@ const PARTS={
   ranks:['Rankings','ranksView',['....#....','...###...','..#####..','....#....','...###...','######...','######.##','#########','#########']],
   world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
 };
-const PART_OF={homeView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART_OF={homeView:'school',feastView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
 // A fighter's page is their profile or their own training. Both share one head with tabs.
 const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.fighter;
 function show(name){
+  // While a year is being closed there is only the ceremony, and the fighters it names.
+  const closing=!!(save.feast||newYear);document.body.classList.toggle('at-feast',closing);
+  if(closing&&!['profileView','trainingView'].includes(name))name='feastView';
   view=name;const part=PART_OF[view];
   for(const id of VIEWS)$(id).hidden=id!==view;
   document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());document.body.classList.toggle('on-upgrades',onFighter()&&view==='trainingView');
@@ -89,7 +91,7 @@ function show(name){
   pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
+  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
@@ -99,7 +101,7 @@ function openProfile(id){
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
   const a=f(selected),own=C.inSchool(save,selected);
-  $('fighterBack').textContent='← '+({homeView:'School',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
+  $('fighterBack').textContent='← '+({homeView:'School',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
   $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'');
@@ -116,6 +118,32 @@ function renderFighterHead(){
 function stepFighter(by){
   const list=C.roster(save),i=list.findIndex(x=>x.id===selected),next=list[((i<0?by>0?-1:0:i)+by+list.length)%list.length].id;
   notice();if(view==='trainingView')openTraining(next);else openProfile(next);
+}
+/* ---- The end of a year: feast-view.js has the steps ---- */
+let newYear=null; // {steps, gone} while the last step is read. By then the new year has begun.
+function renderFeast(){
+  const box=$('feastView'),steps=newYear?.steps||Feast.steps(save),step=newYear?'ahead':steps[save.feast.step]||'year';
+  box.innerHTML=Feast.page(save,{step,steps,gone:newYear?.gone});
+  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+  const turn=()=>{window.scrollTo(0,0);box.querySelector('h2').focus({preventScroll:true});};
+  const open=()=>{
+    const before=C.roster(save).map(x=>x.id);C.advance(save);keepWeek(save);
+    newYear={steps,gone:before.filter(id=>!C.inSchool(save,id))};
+  };
+  on('[data-profile]',b=>openProfile(b.dataset.profile));
+  on('[data-renew]',b=>signOn(b.dataset.renew,Number(b.dataset.years)));
+  on('[data-bargain-with]',b=>{openProfile(b.dataset.bargainWith);$('membership').scrollIntoView();window.scrollBy(0,-80);});
+  on('[data-feast]',b=>{
+    if(newYear){newYear=null;home={place:null,open:true};view='homeView';action(()=>{});window.scrollTo(0,0);return;}
+    action(()=>{
+      const to=b.dataset.feast;
+      if(to==='back')save.feast.step--;
+      else if(to==='next'&&steps[save.feast.step+1]!=='ahead')save.feast.step++;
+      // One warning before contracts run out; the button there goes ahead.
+      else if(to==='skip'&&!warnedSkip&&C.talks(save).length){warnedSkip=true;save.feast.step=steps.indexOf('contracts');return 'These contracts end now. Renew them here, or let them leave.';}
+      else open();
+    });turn();
+  });
 }
 /* ---- The school grounds ---- */
 const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
@@ -373,22 +401,21 @@ function renderMembership(a,own){
   box.querySelectorAll('[data-bargain]').forEach(x=>x.onchange=()=>{const key=x.dataset.bargain;bargain={...bargain,[key]:x.checked};if(key==='bonus')bargain.extra=false;renderProfile();box.querySelector('[data-bargain='+key+']')?.focus({preventScroll:true});});
   box.querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>scout(a.id));
 }
-/* ---- The main menu, and Fight Now ----
-   Four screens stand beside the arena: the menu, Fight Now, the start of a career, and the career itself. */
-const SCREENS=['menu','quick','start','hall','arena'];
+/* ---- The main menu ----
+   Four screens stand beside the arena: the menu, the start of a career, the career itself, and the search for an opponent. */
+const SCREENS=['menu','start','hall','search','arena'];
 let menu=null,loadPage=false; // The drawn menu, and whether Load career is open in it.
 function screen(name){
   for(const id of SCREENS)$(id).hidden=id!==name;
   if(name!=='hall'){document.body.classList.remove('at-home','on-fighter','on-upgrades');scene.run(false);}
-  if(name!=='quick')$('quick').replaceChildren();
   if(name!=='menu'){menu=null;loadPage=false;$('menu').replaceChildren();}
   window.scrollTo(0,0);
 }
-// Whether the player is in their career, rather than in front of it or in an exhibition.
-const inCareer=()=>!!save&&!exhibition&&(!$('hall').hidden||!$('arena').hidden);
+// Whether the player is in their career, rather than in front of it.
+const inCareer=()=>!!save&&(!$('hall').hidden||!$('arena').hidden);
 function openMenu(focus){
   asked=null;deskError='';loadPage=false;screen('menu');
-  menu=MenuView.mount($('menu'),{career:save&&{name:save.school.name,line:careerLine(save)},warning:canSave?'':storageWarning,on:{resume,fresh:()=>openStart(true),fight:openQuick,load:openLoad,settings:openSettings}});
+  menu=MenuView.mount($('menu'),{career:save&&{name:save.school.name,line:careerLine(save)},warning:canSave?'':storageWarning,on:{resume,fresh:()=>openStart(true),load:openLoad,settings:openSettings}});
   if(focus)$('menu').querySelector('[data-menu='+focus+']')?.focus();
 }
 function resume(){
@@ -413,10 +440,6 @@ async function openLoad(){
   box.querySelectorAll('[data-continue]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await fromShelf(Number(b.dataset.continue));}catch{deskError='That career could not be opened. Nothing was changed.';openLoad();}});
   wireRestore(box,openLoad);
 }
-function openQuick(){
-  exhibition=null;screen('quick');
-  QuickView.mount($('quick'),{career:()=>save,edge,on:{back:()=>openMenu('fight'),career:()=>openStart(true),fight:startExhibition}});
-}
 /* ---- Careers: starting one, and putting one aside for another ---- */
 // Opens a career on the screen as if the game had just been loaded.
 function enter(s){
@@ -424,7 +447,7 @@ function enter(s){
   s.uid??=newUid();s.build=BUILD;s.backup??={from:s.week,file:null};
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
   mapView=R.start(save);fights=Fights.start();worldView=V.start();ranksView=Ranks.start();marketView=Scouts.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
-  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedWeek=null;match=exhibition=null;view='homeView';$('signs').dataset.levels='';
+  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedSkip=false;newYear=null;match=null;view=s.feast?'feastView':'homeView';$('signs').dataset.levels='';
   $('start').replaceChildren();$('careers').replaceChildren();screen('hall');renderHall();persist();notice();window.scrollTo(0,0);
 }
 const newUid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
@@ -662,7 +685,7 @@ function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
   const fighter=match.sides[0].fighter;
   PlanView.mount($('corner'),{fighter,plan:match.sides[0].plan,...options,onGo:plan=>{
-    E.setPlan(match,0,plan);if(!exhibition){C.setBattlePlan(save,fighter.id,plan);persist();}closeCorner();options.then();
+    E.setPlan(match,0,plan);C.setBattlePlan(save,fighter.id,plan);persist();closeCorner();options.then();
   }});
   $('corner').hidden=false;$('corner').focus({preventScroll:true});
 }
@@ -673,10 +696,9 @@ function edge(a,b){
 }
 function beforeMatch(){
   $('feedPanel').hidden=true;$('fighters').classList.add('waiting'); // The bars are all full, so they wait for the fight.
-  const [a,b]=match.sides.map(s=>s.fighter),then=()=>{$('fighters').classList.remove('waiting');showFight();arenaView.run(true);schedule();};
-  if(exhibition)return openCorner({title:'Plan the match',go:'Enter the arena',back:'Back to Fight Now',onBack:()=>{closeCorner();leaveArena();},then,lines:'<p>You are in the corner of <strong>'+esc(a.name)+'</strong>. Pick a pace, or leave it to them. You can change it between rounds.</p>'+Info.editor(host())});
+  const [a,b]=match.sides.map(s=>s.fighter),then=()=>{found=false;$('fighters').classList.remove('waiting');showFight();arenaView.run(true);schedule();};
   const b0=booking(),stakes=found?Fights.found(save,b0):'';
-  openCorner({title:found?'A fair match':'Plan the match',go:'Enter the arena',back:found?'Do not fight':fromCup()?'Back to the tie':fromTour()?'Back to the tournament':'Back to matches',onBack:()=>{closeCorner();if(found)C.cancel(save,bookingId);leaveArena();},then,
+  openCorner({title:found?'A fair match':'Plan the match',go:'Enter the arena',back:found?'Do not fight':fromCup()?'Back to the tie':fromTour()?'Back to the tournament':'Back to matches',onBack:()=>{closeCorner();if(found){C.cancel(save,bookingId);found=false;persist();}leaveArena();},then,
     lines:stakes+grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,b0)))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><strong>'+esc(b.name)+'</strong> · '+Info.role(b)+' · '+record(b.id)+'<br>'+edge(a,b)+'</p><p>'+traits(b)+'</p>'+Info.editor(host())+(E.hasPlan(E.cleanPlan(a.battlePlan))?'<p class="muted">This is the plan '+esc(a.name)+' used last.</p>':'')});
 }
 function cornerBreak(){
@@ -689,13 +711,13 @@ function cornerBreak(){
 // On a phone, start at the arena: the fighters, their bars and the newest line fit on one screen.
 function showFight(){if(innerWidth<=540)$('arenaScene').scrollIntoView();else window.scrollTo(0,0);}
 // The editor of the match being fought.
-const booking=()=>exhibition?null:save.bookings.find(b=>b.id===bookingId);
-const host=()=>exhibition?exhibition.editor:Ring.editor(booking());
+const booking=()=>save.bookings.find(b=>b.id===bookingId);
+const host=()=>Ring.editor(booking());
 // A tournament match leads back to its bracket, a Cup match to its tie, any other to the schedule.
 const fromTour=()=>!!booking()?.tour,fromCup=()=>!!booking()?.cup;
 function leaveArena(){
   if(fromTour())Object.assign(tourView,{key:booking().tour,round:null});
-  match=null;arenaView.run(false);if(exhibition)return openQuick();
+  match=null;arenaView.run(false);
   screen('hall');view=fromCup()?'cupView':fromTour()?'toursView':'calendarView';renderHall();window.scrollTo(0,0);
 }
 // fair: Fight Now found it, so whoever turns back did not mean to book it.
@@ -703,19 +725,16 @@ function startMatch(id,instant,fair=false){
   if(match&&!match.done)return;
   try{match=E.createMatch(...C.matchup(save,id),Math.random,Ring.editor(save.bookings.find(b=>b.id===id)).taste);}catch(err){notice(err.message);return;}
   E.setPlan(match,0,match.sides[0].fighter.battlePlan);
-  bookingId=id;exhibition=null;found=fair;const at=booking();
+  bookingId=id;found=fair;const at=booking();
   enterArena((at.cup?Cup.label(at):at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue);
   if(instant)skip();else beforeMatch();
 }
-// A match outside the career. Nothing of it is kept.
-function startExhibition(a,b,place){
-  match=E.createMatch(a,b,Math.random,place.editor.taste);exhibition={a,b,...place};bookingId=null;found=false;
-  enterArena('Exhibition · '+place.venue);beforeMatch();
-}
-// Fight Now inside a career: finds a fair match for one fighter and goes straight to it. Nothing is stored until it begins.
+// Fight Now: finds a fair match for one fighter, shows the search, and goes on to the match. Nothing is stored until it begins.
 function fightNow(id){
   let b;try{b=C.bookFairest(save,id);}catch(err){notice(err.message);return;}
-  notice();startMatch(b.id,false,true);
+  found=true;notice();screen('search');
+  const near=C.rivals(save).filter(x=>x.id!==b.opponentId).sort((x,y)=>Math.abs(E.overall(x)-E.overall(f(id)))-Math.abs(E.overall(y)-E.overall(f(id)))).slice(0,12);
+  SearchView.mount($('search'),{fighter:f(id),foe:f(b.opponentId),passed:near,record,then:()=>startMatch(b.id,false,true)});
 }
 // Puts a new match on screen.
 function enterArena(place){
@@ -724,7 +743,7 @@ function enterArena(place){
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   $('matchPlace').textContent=place.toUpperCase();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),'dusk');
+  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
   window.scrollTo(0,0);
 }
 function skip(){
@@ -771,15 +790,9 @@ function numbers([a,b]){
 }
 const headline=()=>'<p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title">'+(match.winner===null?'A draw':esc(match.sides[match.winner].fighter.name)+' wins')+'</h2>'+verdict();
 const endPoses=()=>match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(match.method)?i===match.winner?'win':match.method==='knockout'?'down':'hurt':i===match.winner?'palm':'rest');
-function finishExhibition(){
-  arenaView.finish(endPoses(),'night');const {a,b,...place}=exhibition,on=(id,fn)=>{$(id).onclick=fn;};
-  $('result').innerHTML=headline()+told(match.winner===null?'draw':match.winner===0?'win':'loss')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div><button id="back" class="primary">Next match</button><div class="quick-acts"><button id="rematch">Rematch</button><button id="toMenu">Main menu</button></div>'+(save?'':'<p class="muted">Liked it? In a career you find, train and keep your own gladiators.</p><button id="toCareer">Start a career</button>');
-  on('back',leaveArena);on('rematch',()=>startExhibition(a,b,place));on('toMenu',()=>{match=exhibition=null;arenaView.run(false);openMenu('fight');});if($('toCareer'))on('toCareer',()=>{match=exhibition=null;arenaView.run(false);openStart(true);});
-}
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
-  if(exhibition){finishExhibition();wireFolds($('result'));$('result').hidden=false;$('result').focus();return;}
   const {outcome,earned,income,trained,heat,grew,moved,promoted,title:honour,tour,cup}=C.complete(save,bookingId,match);persist();
   arenaView.finish(endPoses(),H.fightTime(save,true));
   const [a,b]=match.sides;
@@ -793,9 +806,8 @@ $('fighterHead').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>stepFi
 $('homeClose').onclick=()=>lookInto({place:null,open:false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view==='homeView'&&home.open)lookInto({place:null,open:false});});
 $('advance').onclick=()=>action(()=>{
-  // One warning before contracts run out; a second press goes ahead.
-  const leaving=C.lastChance(save);
-  if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Next week again.';}
+  // The last week of a year ends with the ceremony, which goes on to the next.
+  if(C.yearEnds(save)){C.closeYear(save);warnedSkip=false;view='feastView';window.scrollTo(0,0);return;}
   // The panel at the school then shows what happened.
   Object.assign(tourView,{key:null,round:null});cupView.round=null; // A new week opens on the tournament that matters now.
   C.advance(save);keepWeek(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
@@ -809,7 +821,8 @@ GuideView.start(document,{save:()=>inCareer()?save:null,
   onOpen(){waiting=!!match&&!match.done&&!paused&&!inCorner&&!$('arena').hidden;if(waiting)$('pause').click();},
   onClose(){if(waiting&&paused)$('pause').click();waiting=false;},
   onLesson(){LessonView.begin(save);persist();if(!match)visit('homeView');}});
-LessonView.start(document,{changed:persist,state:()=>({save:inCareer()?save:null,
+// While a match that Fight now found has not begun, its booking must not be stored.
+LessonView.start(document,{changed:()=>{if(!found)persist();},state:()=>({save:inCareer()?save:null,
   ui:{view,fighter:training.fighter,picker:$('picker').open,match:$('arena').hidden?null:match,corner:inCorner,before:!match?.turn,result:!$('result').hidden}})});
 (async function boot(){
   let text=null;

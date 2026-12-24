@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:10,detailedHistory:60};
@@ -58,6 +58,9 @@
     s.titles??=Belt.start();for(const k of Belt.KEYS)s.titles[k].shot??=null;
     // Tournaments begin with the next draw.
     s.tours??=Tour.start();
+    // Saves from before the laurels: the year so far counts as the records tell it, and last seasons now end with the year.
+    if(!s.term)Laurels.resume(s);
+    for(const f of everyone(s))if(f.status==='active'&&f.retireWeek!==null)f.retireWeek+=P.mod(1-f.retireWeek,P.YEAR_WEEKS);
     // So does the Schools Cup, with the next naming of schools.
     s.cup??=Cup.start();
     // Challenges between schools were taken out of the game. A stake already paid for a coming one is returned.
@@ -131,6 +134,7 @@
       for(const f of roster(s))Object.assign(f,{scouted:true,morale:Mood.START,plan:null,goal:null,auto:false});
     }
     s.start={kind,twist,who:Starts.TWISTS[twist]?.who?.(x).id||null,foe:House.foe(s,s.school)?.id||null,beaten:0,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
+    if(s.term)s.term.rank=s.start.rank;
     syncTitles(s);fillOffers(s);
     if(kind!=='ember')W.news(s,Starts.opening(s.school,Starts.TWISTS[twist]?.name),[],true);
     return s;
@@ -352,8 +356,6 @@
   const convinced=(s,f)=>Interest.of(s,f,s.school).total>=Interest.RULES.signs;
   const willing=s=>market(s).filter(f=>convinced(s,f));
   const talks=s=>roster(s).filter(f=>f.retireWeek===null&&M.inTalks(s,f));
-  // Those who will leave if the week is advanced now.
-  const lastChance=s=>P.weekOfYear(s.week)===P.YEAR_WEEKS?talks(s):[];
   const upgradeFacility=(s,key)=>M.upgrade(s,key);
   function releaseError(s,id){
     if(!inSchool(s,id))return 'Not a school fighter.';
@@ -435,6 +437,7 @@
   function eligibility(s,id,offer,unfit=false){
     if(!Object.hasOwn(s.fighters,id)||!inSchool(s,id))return 'Choose a school fighter.';
     if(!offer||offer.week<s.week||offer.week>=s.week+RULES.horizon||s.bookings.some(b=>b.id===offer.id))return 'Opportunity unavailable.';
+    if(s.feast&&offer.week<=s.week)return 'The matches of this year are over.';
     const barred=Ring.entryError(s,entry(s,id),offer);if(barred)return barred;
     if(Ring.reached(entry(s,offer.opponentId))<offer.circuit)return 'Opponent has not qualified.';
     if(!staysUntil(entry(s,id),offer.week))return 'Fighter retires before then.';
@@ -571,7 +574,20 @@
   const dilemma=s=>D.current(s,calendar);
   const decide=(s,index)=>D.answer(s,index,calendar);
   function due(s){return s.bookings.filter(b=>active(b)&&b.week===s.week);}
+  /* ---- From one week to the next ----
+     Next week does both halves at once. At the end of a year the player stops in between, with closeYear: the matches
+     are over, the laurels are given and s.feast is there until advance opens the new year. Contracts can still be
+     renewed. feast: {step, lapsed, talks: whether any contract was ending}. */
+  const yearEnds=s=>P.weekOfYear(s.week)===P.YEAR_WEEKS;
+  function closeYear(s){
+    if(!yearEnds(s)||s.feast)throw Error('The year is not over yet.');
+    endWeek(s);
+  }
   function advance(s){
+    if(!s.feast)endWeek(s);
+    startWeek(s);return s.week;
+  }
+  function endWeek(s){
     if(due(s).length)throw Error('Complete or cancel this week’s matches first.');
     if(cupTie(s))finishTie(s);
     // Finished bookings are kept in the match history, so the calendar only needs recent ones.
@@ -579,7 +595,12 @@
     // No answer to a title match means yes.
     for(const k of Belt.asked(s))acceptTitle(s,k);
     const lapsed=D.lapse(s,calendar);
-    const told=[];closeWeek(s);s.digest=W.step(s);cupPurse(s);openWeek(s);syncTitles(s);
+    closeWeek(s);s.digest=W.finish(s);cupPurse(s);
+    s.feast={step:0,lapsed,talks:yearEnds(s)&&talks(s).length>0};
+  }
+  function startWeek(s){
+    const told=[],{lapsed}=s.feast;delete s.feast;
+    W.begin(s);cupPurse(s);openWeek(s);syncTitles(s);
     if(!s.chase||P.weekOfYear(s.week)===1){
       told.push(...House.chase(s));
       for(const h of House.chasers(s)){const x=W.strengthen(s,h);if(x)W.news(s,x.text,x.ids,House.hunted(s));}
@@ -590,7 +611,7 @@
     // A later booking can become incompatible with recovery after an earlier match.
     for(const b of due(s))if(!b.tour&&!b.cup&&(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week))b.status='missed';
     for(const f of roster(s))for(const line of Mood.week(s,f))W.news(s,line,[f.id],true);
-    fillOffers(s);D.pose(s,calendar);return s.week;
+    fillOffers(s);D.pose(s,calendar);
   }
   // Wages, patrons and building are settled for the week that is ending.
   function closeWeek(s){
@@ -732,5 +753,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,lastChance,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

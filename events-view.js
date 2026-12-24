@@ -27,7 +27,7 @@
     if(tie)list.push({week:tie.week,icon:'banner',title:'Schools Cup '+K.ROUNDS[tie.round].toLowerCase(),text:'Against '+esc(House.find(s,K.foe(s,tie.tie)).name),why:'Five of your fighters meet five from the other school. The first school to win three goes through.',to:'cupView',go:C.cupTie(s)?'Go to the tie':'See the Cup'});
     const talks=C.talks(s);
     if(talks.length)list.push({week:s.week+M.weeksLeft(s),icon:'scroll',title:plural(talks.length,'contract')+' ending',text:names(talks),why:'Agree new contracts before the year ends, or they may leave your school.',to:'schoolView',go:'See contracts'});
-    for(const f of roster.filter(f=>f.retireWeek!==null))list.push({week:f.retireWeek,icon:'heal',title:'Last matches',text:name(f.id)+' retires',why:'They can still fight until then. You may want somebody to take their place.',to:'marketView',go:'Find a fighter'});
+    for(const f of roster.filter(f=>f.retireWeek!==null))list.push({week:f.retireWeek-1,icon:'rudis',title:'Last matches',text:name(f.id)+' retires',why:'They can still fight until then. You may want somebody to take their place.',to:'marketView',go:'Find a fighter'});
     const draw=T.nextDraw(s),own=T.places(s,P.yearOf(draw)).flatMap(x=>x.ids).filter(id=>C.inSchool(s,id)).length;
     list.push({week:draw,icon:'cup',title:'Tournament places given out',text:own?plural(own,'fighter')+' of yours in line for a place':'None of yours in line yet',why:'The best ranked fighters get in. Winning matches moves your fighters up.',to:'toursView',go:'See who gets in'});
     return list.sort((a,b)=>a.week-b.week);

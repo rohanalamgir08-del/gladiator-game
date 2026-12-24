@@ -76,8 +76,6 @@ const KIND={bulwark:'Murmillo',vanguard:'Retiarius',thraex:'Thraex',secutor:'Sec
 const BAREHEADED=['vanguard','dimachaerus'],GREY_FROM=36;
 function look(f){
   const seed=[...f.id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7),pick=(list,n)=>list[Math.floor(hash(seed,n,17)*list.length)];
-  // Somebody made by the player has the look the player chose. Helmets hide the hair.
-  if(f.look){const {hair,style,...rest}=f.look;return {...rest,...(BAREHEADED.includes(f.loadout)?{hair,style}:{}),cls:KIND[f.loadout]};}
   const own=CHOSEN[f.id]||{skin:pick(['skin1','skin2','skin3'],1),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
     ...(BAREHEADED.includes(f.loadout)?{hair:pick(['hair1','hair1','hair2'],6),style:pick(['bun','braids','crop','beard'],7)}:{})};
   const F={...own,cls:KIND[f.loadout]};

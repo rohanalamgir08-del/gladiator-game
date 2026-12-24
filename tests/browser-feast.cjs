@@ -1,0 +1,37 @@
+// Optional browser test for the end of a year. Same requirements as browser-smoke.cjs.
+// Set SHOTS to a folder to keep screenshots, and CAREER to a file with a career in the last week of a year to use that one.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path'),fs=require('node:fs'),C=require('../career.js');
+function career(){
+ if(process.env.CAREER)return fs.readFileSync(process.env.CAREER,'utf8');
+ const s=C.fresh(1);while(!C.yearEnds(s)){for(const b of C.due(s))b.status='missed';C.advance(s);}
+ for(const b of C.due(s))b.status='missed';if(C.cupTie(s))C.declineCup(s);
+ C.roster(s)[0].retireWeek=25;for(const f of C.roster(s).slice(1,4))Object.assign(f.contract,{until:300,wage:5});return C.pack(s);
+}
+(async()=>{
+ const text=career(),browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+ try{
+ for(const [size,viewport] of [['phone',{width:390,height:844}],['wide',{width:1280,height:800}]]){
+  const page=await (await browser.newContext({viewport})).newPage(),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
+  const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,size+'-'+name+'.png'),fullPage:true});};
+  const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(Career.SAVE))),title=()=>page.locator('.feast-head h2').textContent(),next=()=>page.locator('[data-feast=next]').click();
+  const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing is wider than the screen');
+  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await page.evaluate(t=>localStorage.setItem(Career.SAVE,t),text);await page.reload();
+  const week=(await save()).week;await page.locator('#advance').click();
+  assert.equal(await title(),'Your year');assert(await page.locator('#gamenav').isHidden());await fits();await shot('1-year');
+  await next();assert.equal(await title(),'The laurels');assert(await page.locator('.feast-laurels li').count()>=5);await fits();await shot('2-laurels');
+  // A fighter's page leads back to the same step, also after a reload.
+  await page.locator('.feast-laurels [data-profile]').first().click();assert(await page.locator('#profileView').isVisible());assert(await page.locator('#gamenav').isHidden());await shot('2-profile');
+  await page.locator('#fighterBack').click();assert.equal(await title(),'The laurels');await page.reload();assert.equal(await title(),'The laurels');
+  await next();assert.equal(await title(),'Farewell');await fits();await shot('3-farewell');await page.locator('[data-feast=back]').click();
+  // Skipping stops once at contracts that would run out.
+  await page.locator('[data-feast=skip]').click();assert.equal(await title(),'Contracts');assert.match(await page.locator('#notice').textContent(),/Renew them here/);await fits();await shot('4-contracts');
+  const renew=page.locator('[data-renew]:not([disabled])').first(),id=await renew.getAttribute('data-renew'),talks=await page.locator('.feast-deal').count();await renew.click();
+  assert.equal(await page.locator('.feast-deal').count(),talks-1);assert.match(await page.locator('[data-feast=next]').textContent(),/Let \d leave/);assert.equal((await save()).week,week);
+  await next();assert.match(await title(),/^Year \d+$/);assert.equal((await save()).week,week+1);await fits();await shot('5-ahead');
+  const after=await save();assert.equal(after.fighters[id].schoolId,after.school.id);assert(!after.feast);assert(after.years.at(-1).laurels.gladiator);
+  await next();assert(await page.locator('#gamenav').isVisible());assert.equal(await page.locator('#weekTitle').textContent(),'Week '+(week+1));assert.match(await page.locator('#digest').textContent(),/budget of/);await shot('6-home');
+  assert.deepEqual(errors,[]);await page.close();
+ }
+ console.log('Browser feast passed: five steps, profile and back, reload, skip warning, renewal, new year, phone and wide.');
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});
