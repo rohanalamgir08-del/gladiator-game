@@ -560,9 +560,26 @@
     endWeek(s);
   }
   function advance(s){
+    if(s.fair)throw Error('Finish free agency first.');
     if(!s.feast)endWeek(s);
-    startWeek(s);return s.week;
+    startWeek(s);while(s.fair)nextRound(s);return s.week;
   }
+  /* ---- Free agency as a year begins ----
+     openYear opens the new year and stops at the first of a few rounds. Rival schools make their offers, the player
+     signs whom they like, and nextRound settles what is left. s.fair is there until the last round is over:
+     {round, signed: who went to a rival since the round before, as [id, school id], gone: ids who left the player's school}. */
+  function openYear(s){
+    if(!s.feast)throw Error('The year is not over yet.');
+    const before=roster(s).map(f=>f.id);startWeek(s);s.fair.gone=before.filter(id=>!inSchool(s,id));
+  }
+  function nextRound(s){
+    if(!s.fair)throw Error('Free agency is over.');
+    s.fair.signed=W.settleBids(s);
+    if(s.fair.round<W.RULES.fair.rounds){s.fair.round++;W.fairOffers(s);return;}
+    delete s.fair;fill(s);fillOffers(s);
+  }
+  // Nobody has to manage an empty school.
+  const fill=s=>{W.fillFloor(s);for(const f of roster(s))f.scouted=true;};
   function endWeek(s){
     if(due(s).length)throw Error('Complete or cancel this week’s matches first.');
     if(cupTie(s))finishTie(s);
@@ -576,7 +593,8 @@
   }
   function startWeek(s){
     const told=[],{lapsed}=s.feast;delete s.feast;
-    W.begin(s);cupPurse(s);openWeek(s);syncTitles(s);
+    W.begin(s);cupPurse(s);if(P.weekOfYear(s.week)===1)s.fair={round:1,signed:[],gone:[]};
+    openWeek(s);syncTitles(s);
     if(!s.chase||P.weekOfYear(s.week)===1){
       told.push(...House.chase(s));
       for(const h of House.chasers(s)){const x=W.strengthen(s,h);if(x)W.news(s,x.text,x.ids,House.hunted(s));}
@@ -588,6 +606,7 @@
     for(const b of due(s))if(!b.tour&&!b.cup&&(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week))b.status='missed';
     for(const f of roster(s))for(const line of Mood.week(s,f))W.news(s,line,[f.id],true);
     fillOffers(s);D.pose(s,calendar);
+    if(s.fair)W.fairOffers(s);
   }
   // Wages, patrons and building are settled for the week that is ending.
   function closeWeek(s){
@@ -611,7 +630,7 @@
       if(leaves){dropBookings(s,f.id);W.leave(s,f);}
       W.news(s,'A patron settles your school’s debts.'+(leaves?' In return, '+f.name+' leaves for the open market.':'')+' Supporters are unhappy.',leaves?[f.id]:[],true);
     }
-    W.fillFloor(s);for(const f of roster(s))f.scouted=true;
+    if(!s.fair)fill(s);
   }
   function matchup(s,id){
     const b=s.bookings.find(b=>b.id===id&&active(b));
@@ -729,5 +748,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TIRED:W.RULES.tired,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
