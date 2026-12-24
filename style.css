@@ -313,3 +313,9 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 @media(max-width:480px){.scout-row .portrait{width:40px;height:40px;background-size:60px 70px}.scout-heads span,.scout-row>span:not(.row-main,.portrait),.scout-row>b{width:46px}.scout-row{gap:5px}#market .world-tabs button{padding-inline:3px;font-size:13px}.scout-best li{padding:6px 5px;column-gap:5px}.scout-best span{font-size:15px;overflow-wrap:normal}.scout-acts{gap:6px}.scout-acts button{padding-inline:6px}}@media(max-width:374px){#market .world-tabs button{font-size:11px;padding-inline:2px}}
 @media(min-width:900px){.scout-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}.scout-card{position:sticky;top:84px}.scout-all{margin-top:14px}}
 .grow small{display:block;color:var(--muted);margin-top:3px}
+
+/* Treasury */
+#estate>section+section{margin-top:26px}#estate>section>h2{margin-bottom:10px;padding-bottom:5px;border-bottom:3px solid var(--paint)}#estate .opportunity,.facilities .opportunity{display:flex;flex-direction:column;align-items:flex-start;gap:6px}#estate .opportunity p{margin:0}#estate .opportunity button{margin-top:auto;width:100%}#estate .opportunity label{width:100%}
+#estate .outlook{width:100%;table-layout:auto}#estate .outlook :first-child{width:70%}
+.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;margin:10px 0}.outlook td{text-align:right;white-space:nowrap}#estate .aim .meter{margin:8px 0}
+.circuit.c-games{background:#7a2f12;color:#ffe2b8}.easy{color:var(--muted);margin:2px 0 0}small.easy{display:block}

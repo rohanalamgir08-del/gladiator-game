@@ -1,7 +1,7 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,$=id=>document.getElementById(id);
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Treasury=EstateView,$=id=>document.getElementById(id);
 let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedWeek=null,view='homeView';
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
@@ -52,7 +52,7 @@ function top(a,extra='',plain=false){
 const traits=a=>Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+E.ATTRS[k]+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
-const VIEWS=['homeView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','careersView','marketView','ranksView','worldView'];
+const VIEWS=['homeView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','estateView','careersView','marketView','ranksView','worldView'];
 const PARTS={
   school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
   fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
@@ -61,7 +61,7 @@ const PARTS={
   ranks:['Rankings','ranksView',['....#....','...###...','..#####..','....#....','...###...','######...','######.##','#########','#########']],
   world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
 };
-const PART_OF={homeView:'school',schoolView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART_OF={homeView:'school',schoolView:'school',estateView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
 // A fighter's page is their profile or their own training. Both share one head with tabs.
@@ -75,7 +75,7 @@ function show(name){
   pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
+  if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='estateView')renderEstate();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
@@ -85,7 +85,7 @@ function openProfile(id){
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
   const a=f(selected),own=C.inSchool(save,selected);
-  $('fighterBack').textContent='← '+({homeView:'School',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
+  $('fighterBack').textContent='← '+({homeView:'School',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',estateView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
   $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>';
@@ -103,7 +103,7 @@ function stepFighter(by){
   notice();if(view==='trainingView')openTraining(next);else openProfile(next);
 }
 /* ---- The school grounds ---- */
-const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
+const scene=H.scene($('scene'),()=>({...save.school.facilities,works:save.estate.works.map(w=>w.key+(w.done?'':'?')+(w.key==='statue'?w.who:''))}),()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
 function lookInto(change){Object.assign(home,change);renderHome();if(home.open)$('homePanel').focus({preventScroll:true});}
 function renderHome(){
   const box=$('homeView');
@@ -158,6 +158,18 @@ function renderSchool(){
   const box=$('school');box.innerHTML=S.school(save);
   box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgrade(b.dataset.upgrade));
+  box.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>visit(b.dataset.to));
+}
+function renderEstate(){
+  const box=$('estate');box.innerHTML=Treasury.page(save);
+  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+  on('[data-profile]',b=>openProfile(b.dataset.profile));
+  // Somebody to buy out: their price and contract are what the player came for.
+  on('.buyouts [data-profile]',b=>{openProfile(b.dataset.profile);const deal=$('membership').querySelector('details');if(deal)deal.open=true;});
+  const calendar=week=>{fights.week=week;visit('calendarView');renderCalendar();};
+  on('[data-games-week]',b=>{notice();calendar(Number(b.dataset.gamesWeek));});
+  on('[data-host]',b=>action(()=>{const g=C.hostGames(save,b.dataset.host);return 'The games are announced for week '+P.weekOfYear(g.week)+'. Now choose who fights.';}));
+  on('[data-work]',b=>action(()=>{const key=b.dataset.work,w=C.beginWork(save,key,box.querySelector('[data-choice='+key+']')?.value);return 'Work begins: '+Estate.title(save,w)+'.';}));
 }
 function renderMarket(){
   const box=$('market'),was=box.querySelector('.scout-line')?.scrollLeft;
@@ -332,7 +344,7 @@ function renderMembership(a,own){
   // Folded to one line unless there is something to decide, or the player opened it for this fighter.
   const open=releasing||!a.schoolId||own&&a.retireWeek===null&&M.inTalks(save,a)||box.dataset.fighter===a.id&&!!box.querySelector('details')?.open;
   let html=own?S.moralePanel(save,a):'';
-  html+=S.contract(save,a,bargain);
+  html+=S.contract(save,a,bargain,Treasury.buyout);
   if(own){
     const error=C.releaseError(save,a.id),pending=save.bookings.some(b=>b.status==='booked'&&b.fighterId===a.id);
     html+=releasing
@@ -344,7 +356,7 @@ function renderMembership(a,own){
   on('askRelease',()=>{releasing=true;renderProfile();$('confirmRelease').focus();});
   on('keepFighter',()=>{releasing=false;renderProfile();$('askRelease').focus();});
   on('confirmRelease',()=>{releasing=false;action(()=>C.release(save,a.id));});
-  box.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>signOn(a.id,Number(b.dataset.sign),bargain));
+  box.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>signOn(a.id,Number(b.dataset.sign),{...bargain,buyout:!own&&!!a.schoolId}));
   box.querySelectorAll('[data-bargain]').forEach(x=>x.onchange=()=>{const key=x.dataset.bargain;bargain={...bargain,[key]:x.checked};renderProfile();box.querySelector('[data-bargain='+key+']')?.focus({preventScroll:true});});
   box.querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>scout(a.id));
 }

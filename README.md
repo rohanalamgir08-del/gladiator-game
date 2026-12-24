@@ -14,7 +14,7 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
    To save taps, set a technique as a goal and press Train, or Train all goals for the whole school. Auto-train is an optional switch per fighter, off at first: it spends XP after each match on the goal, then on what suits the fighter.
 7. Fighters age and retire, with 12 weeks’ notice. Contracts end with the year: renewal talks open for its last 12 weeks, and the last week warns you before anyone leaves.
 8. Recruit is the scouting page: free agents stand in a line at your gate. Tap one for a card with their best strengths, how good they could become, what they cost and what you would keep. Affordable shows who would sign today within your budget, wage limit and places; the other tabs are Want to join, Young and Everyone. Scout one to learn their exact potential, how they grow and any hidden trait, or sign them for one, two or three years on the spot. Details opens their page, with what they think of your school and why; if they are not convinced, you can promise a match or pay extra there, at a price. Releasing a fighter costs four weeks of wages and puts them on the market.
-9. School, then Money and contracts, shows your yearly budget, the school treasury, three facilities to upgrade, contracts and accounts.
+9. School, then Money, shows your yearly budget, three facilities to upgrade, contracts and accounts. School, then Treasury, is where a rich school spends: host games at home once a year, build a great work that stays on your grounds, or buy a fighter out of a contract. It always says what a purchase does to next year's budget.
 10. School, then Careers, saves a backup file of a career, puts one aside, starts another and restores one from a file or an automatic copy. A restored career never replaces the one being played, which is put aside. On a device without a career, the start screen has Restore a career.
 
 ## Run / test / deploy
@@ -22,7 +22,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-tower.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` `node tests/browser-cup.cjs` and `node tests/browser-backup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-treasury.cjs`, `node tests/browser-tower.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` `node tests/browser-cup.cjs` and `node tests/browser-backup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -40,7 +40,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - fights-view.js: the week by week match page and the list of opponents. events-view.js: what is ahead, on the school page and under Big events.
 - map-view.js: the map page. map-art.js: the map drawing, from the first look demo.
 - dilemmas.js: the occasional choices, one entry per kind.
-- economy.js: budget and treasury, facilities, rankings, reputation, contract terms and what the player can see of potential.
+- economy.js: budget and treasury, facilities and their upkeep, what a mismatch pays, rankings, reputation, contract terms and what the player can see of potential.
 - scout-view.js: the Recruit page: what a free agent would cost, who is affordable, the card and the line at the gate.
 - school-view.js: School screen, contract panel and star display.
 - rankings-view.js: Rankings screen.
@@ -48,6 +48,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - fighter-view.js: a fighter’s Profile: Elo over time, honours, rivals, fight history, how matches end, abilities, seasons and background.
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
 - schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
+- estate.js: what the treasury pays for: games at home, great works and buyouts. estate-view.js: the Treasury page.
 - interest.js: why a fighter would join or stay, what extra pay it takes, and the offers of rival schools.
 - starts.js: what each way to begin hands the player, and the first aim. start-view.js: the select screen.
 - shelf.js: careers put aside, in IndexedDB.
@@ -61,7 +62,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - game.js: browser interface and live playback.
 - arena-view.js: moves the two fighters in the arena to act out what the commentary has just said.
 - info-view.js: what each class, build and trait does, and the box that shows it on hover or tap. Class and build lines come from the numbers in engine.js; trait lines are written by hand, so change them with the engine.
-- art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities.
+- art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities and great works.
 - home-view.js: the school grounds, its buildings and the This week panel.
 - index.html / style.css: page layout and the Living Ludus look. Colours are variables at the top of style.css.
 - fonts/: Tiny5 (titles), Jersey 25 (digits in titles) and VT323 (reading), all under the SIL Open Font License (fonts/OFL.txt).
@@ -132,13 +133,13 @@ Region names follow the design outline; Vespera and Nerath from earlier versions
 - **Kinds of start.** Rich and disliked, One brilliant prospect, Loved and broke, A crown it cannot afford, The last of the old guard, A house full of beginners, In the shadow of an enemy, One class above all, and Everything but a name. A school takes the strongest that fits, and each sets its own first aim.
 - **Stars of a school** (`ratings` in history.js). They show a school's place among the others, so every world has one 5-star school and a ladder down to 1 (`LADDER`). A new school starts at half a star. The place comes from eight parts: its five best fighters 27% (an empty place counts as 50 overall), its best fighter 17%, honours of the last five years 13%, its two most promising fighters of 25 or younger 12%, fame 12%, trainers 8%, purse 6% and supporters 5%. The stars decide nothing. This scale is separate from the one for fighters. The select screen says what kind of career a school offers (Stay on top, Chase the top, Break out of the middle, Rebuild or Start from the bottom), shows every part as a number from 0 to 99, and names up to three notable fighters with a reason (`notables`).
 - **First aims.** Each start sets one, shown on the school page. Nothing ends if it is missed, but supporters of a powerhouse lose patience after every year outside the three leading schools until it has kept its place for five.
-- **Reputation** is a place among the schools. Beating a much weaker fighter adds little, titles and tournaments are balanced by a yearly correction towards an average of 45, and a tenth of the distance from it fades each year.
+- **Reputation** is a place among the schools. Beating a much weaker fighter adds little, titles and tournaments are balanced by a yearly correction towards an average of 45, and a tenth of the distance from it fades each year. Above 55 it fades faster with every point (`crown` in world.js), for every school, so the top is hard to keep.
 
 ## Money, contracts and rankings
 All amounts, in denarii (dn), are first guesses, checked in simulated careers of up to 40 years with several kinds of manager.
 
-- **Budget and treasury.** Crowds and patrons fill the school treasury. Each year the school hands you 85% of it as a budget, never less than 1,400 or more than 1,400 + 22 × reputation; the first is 1,900. Prize money goes straight into the budget. You keep half of what is unspent and the rest returns to the treasury. So money still matters late in a career, however rich the school becomes. "Free to spend" leaves out wages due to the end of the year, and signings, renewals and upgrades cannot go past it.
-- **Wages.** One going rate for everybody: it rises steeply with overall and also with popularity and Elo (about 3 dn a week at 55 overall, 8 at 68, 30 or more at 85). No school may pay more than 120 a week in total, and poorer rivals pay less: 95, 105 or 115.
+- **Budget and treasury.** Crowds and patrons fill the school treasury. Each year the school hands you 85% of it as a budget, never less than 1,400 or more than 1,700 + 10 × reputation; the first is 1,900. Prize money goes straight into the budget. You keep a quarter of what is unspent and the rest returns to the treasury. So money still matters late in a career, and a famous school has only a little more to spend than the others. "Free to spend" leaves out wages due to the end of the year, and signings, renewals and upgrades cannot go past it.
+- **Wages.** One going rate for everybody: it rises steeply with overall, and winners ask for more: up to half as much again for fame, and again for a high Elo (`asks`). No school may pay more than 120 a week in total, and nothing the treasury buys raises that. Poorer rivals pay a little less: 110, 114 or 117.
 - **Signing fee.** Six weeks' wages for one year (three to renew), × 1.6 for two years and × 2.1 for three, plus a little for a young fighter who looks promising. The wage stays fixed for the whole deal. A school with fewer than six fighters signs beginners without a fee.
 - **Free agents choose** (`interest.js`). Interest runs from 0 to 100. Everybody starts at 50 and signs at 60. Money, reputation, playing time and rivals move it, and each fighter has one reason that counts double. From 70 overall fighters hope for a school with some reputation: 30 at 80 overall, 60 at 90. Beginners of 21 or younger do not mind waiting for their turn. Promising a match within four weeks adds to playing time.
 - **Overpaying.** Extra pay, up to twice the usual wage, can win over anybody whose interest is at least 30 without it. The wage counts against the limit for the whole contract; teammates about as good who earn less lose morale and ask 15% more to renew; somebody who came only for the money starts unhappy and renews only at 65 morale; and letting them go costs half of the wages left.
@@ -147,10 +148,22 @@ All amounts, in denarii (dn), are first guesses, checked in simulated careers of
 - **Free agents** are fighters whose contracts ended, released fighters and new prospects. Rival schools renew, let go and sign under the same wage limit; their other money is not simulated. Anyone unsigned for a year may retire.
 - **Scouting.** Without a report, potential is a 12-point range that always holds the truth. Three reports can be saved up; a new one arrives every two weeks.
 - **Matches** pay a prize set by the opponent's Elo (half for a draw, a quarter for a loss), and crowd takings set by both fighters' popularity, your supporters' mood and the arena.
-- **Facilities** have five levels (200, 400, 700 and 1,100 dn). Training gives extra XP, the infirmary shortens some recoveries and the arena raises crowd takings. There is no upkeep.
+- **Facilities** have five levels (200, 400, 700 and 1,100 dn). Training gives extra XP, the infirmary shortens some recoveries and the arena raises crowd takings. Each level adds less than the one before (`GAINS`).
+- **Upkeep.** Levels 2 to 5 cost 2, 5, 9 and 15 dn a week each, from the treasury. A building nobody has paid for in 4 weeks loses a level. Rivals with good trainers find it harder to grow richer.
+- **Easy wins.** Beating somebody more than 6 overall below the fighter pays less, down to half at 18 below (`EASY`), prize and crowd alike. Titles, tournaments and Cup ties always pay in full. Local events find tougher opponents once a school's best fighters are above 60 overall or so (`LOCAL` in career.js).
+- **Workload.** After three matches in six weeks a fighter starts the next one a little worn, and after four a little more (`WORK` in people.js). Against an equal the first step costs about 5 points of win chance. Rivals follow the same rule.
 - **Never stuck.** Debt past 150 is cleared by a patron, but the best-paid fighter leaves and supporters are unhappy. Trainees join a school that falls below four fighters.
 - **Elo.** Everybody starts at 1,500. Good contenders have about 1,900, champions about 2,200 and the best of an age about 2,600. Titles, defenses and tournament wins add points, fewer the higher somebody stands (`ELO` in economy.js). Prizes and wages read Elo through `merit`, which brings it back to the narrower scale they were set for. `elos` holds the Elo after each match and `peakElo` the highest. Careers from before this scale are converted when they load, in the same order, and past seasons get an estimated line from their results.
 - **Rankings.** One Elo score (`rating`) from results, shown to the player and filtered into world, class and region lists. Upsets count most, scores drift a little towards 1,500 each year, and fighters idle for over eight weeks slip. Title shots and tournament places follow the place in the ranking. A school's Elo is the average of its five best fighters and decides nothing; each of the latest matches keeps how much Elo it moved. It is separate from overall, stars, potential and popularity. School reputation (0 to 100) moves in a similar way when schools meet.
+
+### What the treasury buys (estate.js)
+Everything here competes with next year's budget, which is paid first. Only the player's school does these things.
+
+- **Games at home**, once a year, with two weeks' notice: local (1,500 dn, 3 matches), great (2,500 dn, 4 matches, arena level 3) and imperial (4,000 dn, 5 matches, marble arena). Rivals about as good as your best fighters come. Win more than you lose, with every place filled, and those who fought gain fame and supporters are happier. A poor showing costs as much.
+- **Great works**, one at a time, a quarter at once and the rest week by week: a statue of a retired champion (5,000 dn, up to four), public baths (6,000), a hall of trophies (8,000), a second yard in another region that finds one scouted prospect a year (10,000) and a marble arena (16,000). They are drawn on the school grounds. Work waits while the treasury is empty.
+- **Buying out a contract**, once a year, for 2,000 to 8,000 dn by wage, years left and promise. The fighter must want to come and the wage must fit the limit. The other school grows richer and holds a grudge. Sworn enemies never sell.
+
+In two simulated careers of 50 years, with three matches a week and steady spending, the treasury stayed under 6,000 dn (it passed 200,000 before upkeep and these rules), and the school was number 1 in 45% and 74% of weeks (78% and 88% before).
 
 ## Morale, dilemmas and grudges
 All numbers are first guesses, checked in simulated careers. They sit at the top of morale.js and dilemmas.js, in FORM (engine.js), GRUDGE_CROWD (economy.js) and REMATCH (career.js).
@@ -235,6 +248,8 @@ Championships were added within version 5 too. In an older career all seven titl
 Tournaments were added within version 5 as well. In an older career the first draw is the next week 8, with no past winners. Fighters keep the circuit they have reached, even if they would not meet the new minimum overall.
 
 Morale and dilemmas were added within version 5: careers without them start neutral, and nothing else changes.
+
+Upkeep, games at home, great works and buyouts were added within version 5 (`estate`). An older career keeps its treasury, buildings and contracts; upkeep starts with the next week, and the new budget rules with the next year.
 
 Career data uses `bronze-banner-career-v5` localStorage. `fighters` holds one complete record per person, keyed by a permanent id: identity, class, current attributes, disciplines, techniques, traits, age, birthday, region, potential, popularity, match record, XP, training goal, `auto`, recovery, `schoolId` (null when unattached), `status` (active or retired), `moves` (joined, left, retired), `seasons` (one line per year; they always add up to the record), `recent`, `met` (results per opponent), streaks and peak overall. `contract` (weekly wage and last year), `hiddenTraits`, `scouted`, `freeSince` and `rating` serve contracts, scouting and rankings. Records are never deleted, so match history always resolves. The save also holds the school and its record, rival `schools`, `regions`, `years`, `news`, the random `seed`, week, offers, bookings and match history. Detailed statistics are kept for the 60 newest matches. Match rows and `recent` also keep how and in which round a match ended; results from before rounds existed lack this and show their old wording. A 40-year career takes about 0.7 MB. Missing fields are filled with defaults on load. In code, use `Career.sign`, `addFighter`, `join`, `release` and `retire` instead of editing the save directly.
 

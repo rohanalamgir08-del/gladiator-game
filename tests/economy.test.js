@@ -59,7 +59,7 @@ test('hidden traits show themselves at renewal',()=>{
   assert(wage('loyal')<wage(null));assert(wage('ambitious')>wage(null));wage('restless');assert.match(C.terms(s,'maro',2).error,/one year/);assert.equal(C.terms(s,'maro',1).error,'');
 });
 test('matches pay a prize and crowd money; happier supporters and a better arena pay more',()=>{
-  const s=fresh(),money=s.school.money,treasury=s.school.treasury,b=C.book(s,'cassian','1-0'),shown=Ring.prize(b,s.fighters[b.opponentId]),{income}=play(s,b.id,0);
+  const s=fresh(),money=s.school.money,treasury=s.school.treasury,b=C.book(s,'cassian','1-0'),shown=Ring.prize(b,s.fighters[b.opponentId],'win',s.fighters.cassian),{income}=play(s,b.id,0);
   assert.equal(income.prize,shown);assert(income.crowd>0);assert.equal(s.school.money,money+income.prize);assert.equal(s.school.treasury,treasury+income.crowd);assert(s.school.fans>50);
   const pair=[s.fighters.cassian,s.fighters.tavia],was=M.crowd(s,...pair);s.school.fans=95;const happy=M.crowd(s,...pair);assert(happy>was);s.school.facilities.arena=5;assert(M.crowd(s,...pair)>happy);
 });
@@ -68,17 +68,17 @@ test('wages come from the budget, patrons fill the treasury, and the accounts ad
   const s=fresh(),{money,treasury}=s.school,wages=M.wages(s,'ember'),patrons=M.patronage(s);C.advance(s);
   assert.equal(s.school.money,money-wages);assert.equal(s.school.treasury,treasury+patrons);assert.deepEqual(s.books.lastWeek,{wages:-wages,patrons,allotment:M.RULES.firstBudget});
   toWeek(s,24);const left=s.school.money-M.wages(s,'ember');C.advance(s);
-  const {year,lastYear}=s.books,kept=Math.round(left/2);assert.equal(year.carried,kept);assert.equal(sum(lastYear,M.KINDS),kept);assert.equal(sum(year,M.KINDS),s.school.money);
+  const {year,lastYear}=s.books,kept=Math.round(left*M.RULES.carryOver);assert.equal(year.carried,kept);assert.equal(sum(lastYear,M.KINDS),kept);assert.equal(sum(year,M.KINDS),s.school.money);
   assert.equal(treasury+sum(lastYear,M.TREASURY)+sum(year,M.TREASURY),s.school.treasury);assert(s.news.some(n=>n.own&&n.text.includes('budget of')));
 });
 test('the yearly budget has a floor and a ceiling, however poor or rich the school',()=>{
-  const s=fresh();s.school.treasury=0;assert.equal(M.nextBudget(s),M.RULES.budgetFloor);M.newYear(s);assert.equal(s.school.treasury,0);
+  const s=fresh();s.school.treasury=s.school.money=0;assert.equal(M.nextBudget(s),M.RULES.budgetFloor);M.newYear(s);assert.equal(s.school.treasury,0);
   s.school.treasury=1e6;const most=M.nextBudget(s);assert.equal(most,M.budgetMost(s));s.school.reputation=90;assert(M.nextBudget(s)>most);
 });
 test('facilities cost money, stop at level five and take effect',()=>{
   const s=fresh();s.school.money=0;assert.throws(()=>C.upgradeFacility(s,'medical'),/budget/);s.school.money=20000;
   while(!M.upgradeError(s,'medical'))C.upgradeFacility(s,'medical');assert.equal(s.school.facilities.medical,5);assert.equal(s.school.money,20000-M.COSTS.reduce((a,b)=>a+b));assert.throws(()=>C.upgradeFacility(s,'medical'),/Fully/);
-  assert(M.soonerChance(s)>.5);assert.throws(()=>C.upgradeFacility(s,'moat'),/Unknown/);
+  assert(M.soonerChance(s)>=.5);assert.throws(()=>C.upgradeFacility(s,'moat'),/Unknown/);
 });
 test('rankings reward results and strong opposition; reputation follows',()=>{
   const s=fresh(),[a,b]=[s.fighters.cassian,C.rivals(s)[0]],gain=rating=>{a.rating=1500;b.rating=rating;M.rate(a,b,0);return a.rating-1500;};

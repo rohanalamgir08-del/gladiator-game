@@ -12,13 +12,14 @@
     firstBudget:1900,     // The first year's budget, and the least and most any later year brings.
     budgetFloor:1400,
     budgetShare:.85,      // Part of the treasury handed over each year, up to the most.
-    carryOver:.5,         // Part of an unspent budget the player keeps for the next year.
+    carryOver:.25,        // Part of an unspent budget the player keeps for the next year.
     debtLimit:150,        // Deeper debt than this is settled by a patron, at a price.
     maxYears:3,
     renewWeeks:12,        // Renewal talks open this long before the end of the last year.
     severanceWeeks:4,
     reportsMax:3,         // Scouting reports that can be saved up...
     reportEvery:2,        // ...and how many weeks each new one takes.
+    upkeepWarning:4,      // Weeks a building may go without its upkeep before it loses a level.
     freeSigningBelow:6    // A school with fewer fighters than this signs beginners without a fee.
   };
   const LENGTHS={1:1,2:1.6,3:2.1}; // Signing fee multiplier by contract years.
@@ -30,7 +31,7 @@
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
   const KINDS={carried:'Kept from last year',allotment:'Budget from the school',prizes:'Prize money',choices:'Choices you made',wages:'Wages',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
-  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you'};
+  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',upkeep:'Building upkeep',games:'Games you hosted',works:'Great works',buyout:'Contracts bought out'};
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){
     s.school[Object.hasOwn(TREASURY,kind)?'treasury':'money']+=amount;
@@ -38,7 +39,8 @@
     return amount;
   }
 
-  const budgetMost=s=>Math.round(1400+s.school.reputation*22);
+  // Flat on purpose: a great name brings half as much again, not three times as much.
+  const budgetMost=s=>Math.round(1700+s.school.reputation*10);
   // What next year's budget would be if the year ended now, before anything kept over.
   const nextBudget=s=>Math.round(clamp(s.school.treasury*RULES.budgetShare,RULES.budgetFloor,budgetMost(s)));
   const weeksLeft=s=>P.YEAR_WEEKS+1-P.weekOfYear(s.week);
@@ -57,12 +59,32 @@
   }
 
   /* ---- Facilities ---- */
+  // What each level is worth, from the first to the fifth. Every step up adds less than the one before.
+  const GAINS={training:[.04,.09,.13,.16,.18],medical:[0,.2,.35,.45,.5],arena:[0,.25,.45,.6,.7]};
+  const percent=(k,n)=>Math.round(GAINS[k][n-1]*100);
   const FACILITIES={
-    training:{name:'Training yard',effect:n=>'Each fighter has a '+n*4+'% chance of an extra training point every week.'},
-    medical:{name:'Infirmary',effect:n=>n===1?'Basic care. Upgrades give a chance to recover a week sooner.':(n-1)*15+'% chance to recover a week sooner after a match.'},
-    arena:{name:'Home arena',effect:n=>n===1?'Plain benches. Upgrades raise crowd takings.':'Crowd takings are '+(n-1)*20+'% higher.'}
+    training:{name:'Training yard',effect:n=>'Each fighter has a '+percent('training',n)+'% chance of an extra training point every week.'},
+    medical:{name:'Infirmary',effect:n=>n===1?'Basic care. Upgrades give a chance to recover a week sooner.':percent('medical',n)+'% chance to recover a week sooner after a match.'},
+    arena:{name:'Home arena',effect:n=>n===1?'Plain benches. Upgrades raise crowd takings.':'Crowd takings are '+percent('arena',n)+'% higher.'}
   };
   const COSTS=[0,0,200,400,700,1100],MAX_LEVEL=5; // COSTS[n] is the price of reaching level n.
+  // What a building of each level costs the treasury every week, by level.
+  const UPKEEP=[0,0,2,5,9,15];
+  const upkeep=s=>Object.keys(FACILITIES).reduce((a,k)=>a+UPKEEP[level(s,k)],0);
+  /* Pays the upkeep of the week from the treasury, as far as it goes. A building left unpaid for a few weeks in
+     a row loses a level. unpaid is {facility: weeks} and is changed. Returns lines of news. */
+  function maintain(s,unpaid){
+    const lines=[];
+    for(const k of Object.keys(FACILITIES)){
+      const cost=UPKEEP[level(s,k)];
+      if(!cost){delete unpaid[k];continue;}
+      if(s.school.treasury>=cost){pay(s,'upkeep',-cost);delete unpaid[k];continue;}
+      unpaid[k]=(unpaid[k]||0)+1;
+      if(unpaid[k]>=RULES.upkeepWarning){s.school.facilities[k]--;delete unpaid[k];lines.push(FACILITIES[k].name+' has gone without upkeep for too long, and falls to level '+level(s,k)+'.');}
+      else if(unpaid[k]===1)lines.push('The treasury cannot pay for the upkeep of the '+FACILITIES[k].name.toLowerCase()+'. In '+(RULES.upkeepWarning-1)+' more weeks it loses a level.');
+    }
+    return lines;
+  }
   const startFacilities=()=>({training:1,medical:1,arena:1});
   const level=(s,key)=>s.school.facilities[key];
   function upgradeError(s,key){
@@ -74,7 +96,7 @@
     const error=upgradeError(s,key);if(error)throw Error(error);
     pay(s,'building',-COSTS[level(s,key)+1]);s.school.facilities[key]++;
   }
-  const soonerChance=s=>(level(s,'medical')-1)*.15;
+  const gain=(s,key)=>GAINS[key][level(s,key)-1],soonerChance=s=>gain(s,'medical');
 
   /* ---- Rankings: Elo (f.rating) moves with results and with who they were against ---- */
   const START_RATING=1500,RANKED_BOUTS=5;
@@ -161,9 +183,11 @@
 
   /* ---- Contracts ---- */
   const wages=(s,id)=>Object.values(s.fighters).reduce((a,f)=>a+(f.status==='active'&&f.schoolId===id&&f.contract?f.contract.wage:0),0);
+  // What success adds to a wage. Titles, defenses and tournament wins all raise Elo, so winners cost more to keep.
+  const asks=f=>({fame:1+f.popularity/200,standing:1+clamp((merit(f)-70)/450,0,.5)});
   // The going weekly wage. Better, better known and higher ranked fighters ask for more.
   function wage(f){
-    const fame=1+f.popularity/250,standing=1+clamp((merit(f)-100)/1000,0,.35);
+    const {fame,standing}=asks(f);
     return Math.max(2,Math.round(4*Math.exp((E.overall(f)-60)*.075)*fame*standing));
   }
   // Reputation a school needs before this fighter listens.
@@ -175,8 +199,8 @@
      player can see, so it never gives away hidden potential. Loyal, ambitious and restless
      show themselves at renewal, and so does morale. */
   // how: {extra: pay above the usual wage, as a part of it; envy: what an overpaid teammate adds}. Whether they
-  // want to come at all is decided in interest.js.
-  function terms(s,f,years,{extra=0,envy=1}={}){
+  // want to come at all is decided in interest.js. buyout: their school lets them go for a price (estate.js).
+  function terms(s,f,years,{extra=0,envy=1,buyout=false}={}){
     const renewing=isOwn(s,f),home=s.school,year=P.yearOf(s.week),size=own(s).length;
     let pay=wage(f);
     if(renewing&&hidden(f,'loyal'))pay=Math.max(2,Math.round(pay*.8));
@@ -195,7 +219,7 @@
     else if(f.retireWeek!==null)error='This fighter is about to retire.';
     else if(renewing&&!inTalks(s,f))error='Talks open in the last '+RULES.renewWeeks+' weeks of the contract.';
     else if(mood.error)error=mood.error;
-    else if(!renewing&&f.schoolId)error='Under contract with another school.';
+    else if(!renewing&&f.schoolId&&!buyout)error='Under contract with another school.';
     else if(renewing&&hidden(f,'restless')&&years>1)error='Will only agree to one year at a time.';
     else if(renewing&&hidden(f,'ambitious')&&refusal(f,home))error=refusal(f,home);
     else if(total>RULES.wageLimit)error='Over the wage limit ('+total+' of '+RULES.wageLimit+').';
@@ -213,7 +237,11 @@
   const prize=(opponent,result='win')=>Math.round(clamp(18+merit(opponent)/16,8,45)*({win:1,draw:.5,loss:.25})[result]);
   // Famous fighters fill the seats, happy supporters pay more, and a grudge (level 1 to 3) draws a bigger crowd.
   const GRUDGE_CROWD=.25;
-  const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*draw*(.5+s.school.fans/100)*(1+(level(s,'arena')-1)*.2)*(1+heat*GRUDGE_CROWD));
+  /* Nobody pays much to see a mismatch: the pay falls with every point of overall above EASY.from that a fighter is
+     better than the opponent, down to EASY.least. Titles, tournaments and Cup ties always pay in full. */
+  const EASY={from:6,to:18,least:.5};
+  const worth=(f,opponent)=>1-(1-EASY.least)*clamp((E.overall(f)-E.overall(opponent)-EASY.from)/(EASY.to-EASY.from),0,1);
+  const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((4+f.popularity*.16+opponent.popularity*.08)*draw*(.5+s.school.fans/100)*(1+gain(s,'arena'))*(1+heat*GRUDGE_CROWD));
   // won and draw come from the event: the prize money, and how much its arena multiplies the crowd.
   function matchIncome(s,f,opponent,result,heat=0,won=prize(opponent,result),draw=1){
     const income={prize:won,crowd:crowd(s,f,opponent,heat,draw)};
@@ -225,5 +253,5 @@
   }
   const patronage=s=>Math.round(14+s.school.reputation*.3);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    UPKEEP,GAINS,gain,asks,upkeep,maintain,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

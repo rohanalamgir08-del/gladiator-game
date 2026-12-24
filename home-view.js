@@ -14,7 +14,8 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest){
   /* ---- One building ---- */
   function building(s,k){
     const n=M.level(s,k),x=M.FACILITIES[k],error=M.upgradeError(s,k);
-    return '<p class="level">Level '+n+' of '+M.MAX_LEVEL+'</p><p>'+x.effect(n)+'</p>'+(n>=M.MAX_LEVEL?'<p class="muted">Fully upgraded.</p>':'<p class="muted">Level '+(n+1)+': '+x.effect(n+1)+'</p><button class="primary" data-upgrade="'+k+'"'+(error?' disabled':'')+'>Upgrade for '+S.coin(M.COSTS[n+1])+'</button>'+(error?'<p class="unmet">'+esc(error)+'</p>':''));
+    const keep=n=>M.UPKEEP[n]?' Upkeep '+S.coin(M.UPKEEP[n])+' a week.':'';
+    return '<p class="level">Level '+n+' of '+M.MAX_LEVEL+'</p><p>'+x.effect(n)+keep(n)+'</p>'+(n>=M.MAX_LEVEL?'<p class="muted">Fully upgraded.</p>':'<p class="muted">Level '+(n+1)+': '+x.effect(n+1)+keep(n+1)+'</p><button class="primary" data-upgrade="'+k+'"'+(error?' disabled':'')+'>Upgrade for '+S.coin(M.COSTS[n+1])+'</button>'+(error?'<p class="unmet">'+esc(error)+'</p>':''));
   }
   const byPotential=(s,a,b)=>M.potential(s,b)[1]-M.potential(s,a)[1]||a.age-b.age;
   // The tower when no free agent would come: who is closest, and what would change their mind.
@@ -39,7 +40,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest){
       return '<h3>Free agents you can sign now</h3>'+(list.map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+f.age+' · '+C.terms(s,f.id,1).wage+' dn a week')).join('')||'<p class="muted">Nobody will sign with your current budget and places.</p>')+goTo('marketView','See all free agents');
     }
   };
-  const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('mapView','See the events'):'');
+  const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('estateView','Host games and great works')+goTo('mapView','See the events'):'');
 
   // Free agents who would sign today, best first.
   const signable=s=>C.market(s).filter(f=>!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a));

@@ -29,6 +29,7 @@
     lured:{weeks:16,overall:76}, // Signing somebody this good so soon after they left a school offends it.
     cheer:1.5            // Supporters won when somebody of the kind they come to see wins for the player.
   };
+  const UPKEEP=.05; // Good trainers and buildings cost rivals money too: a lower chance to grow richer for every level above 3.
   const active=(s,h)=>Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId===h.id);
   const homes=s=>[s.school,...Object.values(s.schools)];
   const find=(s,id)=>id===s.school.id?s.school:Object.hasOwn(s.schools,id||'')?s.schools[id]:null;
@@ -58,12 +59,12 @@
   const care=(h,f)=>h?.taste==='youth'&&f.age<=23?3:0;
 
   /* ---- Purse and public ---- */
-  const PURSES=['Poor','Modest','Comfortable','Wealthy','Rich'],LIMITS=[95,105,115,120,120];
+  const PURSES=['Poor','Modest','Comfortable','Wealthy','Rich'],LIMITS=[110,114,117,120,120];
   // What each purse leaves in the treasury when the player takes over, and the purse, 1 to 5, that a treasury is worth.
   const CHESTS=[100,350,1000,1800,2800];
   const wealthOf=n=>{const i=CHESTS.findIndex(x=>x>=n);return i===0?1:i<0?5:i+(n-CHESTS[i-1])/(CHESTS[i]-CHESTS[i-1]);};
   const purse=h=>PURSES[(h.wealth||3)-1];
-  // The most a rival pays in weekly wages. The player's limit is that of a rich school.
+  // The most a rival pays in weekly wages. Close together, so that a poor school can keep a good fighter.
   const limit=(s,h)=>isOwn(s,h)?M.RULES.wageLimit:LIMITS[(h.wealth||3)-1];
   const PUBLIC=[[72,'Loved'],[58,'Liked'],[42,'Respected'],[30,'Disliked'],[0,'Hated']];
   const standing=h=>PUBLIC.find(([from])=>h.fans>=from)[1];
@@ -109,7 +110,7 @@
   }
   /* The chance that a school offers a new contract to a fighter of its own, and why it might not:
      {chance, why}. why is a key of PARTINGS. */
-  const PARTINGS={money:'too expensive for a school that counts its coins',age:'past the age this school believes in',place:'no longer the kind of fighter it looks for',limit:'too expensive for its purse',own:'by their own choice'};
+  const PARTINGS={money:'too expensive for a school that counts its coins',age:'past the age this school believes in',place:'no longer the kind of fighter it looks for',limit:'too expensive for its purse',own:'by their own choice',bought:'bought out of their contract'};
   function keeps(s,h,f){
     const want=h.ambition?.key,wage=M.wage(f),marks=[];let chance=f.age>=32?.55:.85;
     const mark=(n,why)=>{chance+=n;if(n<0)marks.push([n,why]);};
@@ -132,6 +133,7 @@
     lore:()=>'It goes back to before the records.',
     title:(x,hurt)=>x.name+' won a championship from '+hurt.name+'.',
     cup:(x,hurt,other)=>other.name+' beat '+hurt.name+' in the final of the Schools Cup.',
+    bought:(x,hurt,other)=>other.name+' bought '+x.name+' out of a contract with '+hurt.name+'.',
     lured:(x,hurt,other)=>other.name+' signed '+x.name+' away from '+hurt.name+'.'
   };
   // The heat of bad blood that fills seats when these two schools meet, or 0.
@@ -183,7 +185,7 @@
       const a=ambition(h),done=a.done(s,h);
       h.fans=clamp(h.fans+(done?RULES.achieved:RULES.missed),5,100);h.ambition.missed=done?0:h.ambition.missed+1;h.ambition.last=done;
       // Money follows success, supporters and thrift, and leaks away in the hunt for titles.
-      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.45+(8.5-rank(h)/M.size(s))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.15:0)-(h.wealth-3)*.14,.05,.95)?1:-1),1,5);
+      if(rng()<.35)h.wealth=clamp(h.wealth+(rng()<clamp(.45+(8.5-rank(h)/M.size(s))*.03+(h.fans-50)*.005+(h.ambition.key==='profit'?.25:h.ambition.key==='titles'?-.15:0)-(h.wealth-3)*.14-Math.max(0,h.level-3)*UPKEEP,.05,.95)?1:-1),1,5);
       // A full chest is there to be spent; and a school that keeps failing looks for somebody new.
       const full=done&&h.ambition.key==='profit',failed=h.ambition.missed>=RULES.patience;
       if(full||failed){newAmbition(s,h,y+1,rng);lines.push(h.name+(full?' has filled its chest, and now wants ':' has a new head, who wants ')+{titles:'championships',profit:'a full chest',future:'a new generation',revenge:'revenge on '+foe(s,h)?.name}[h.ambition.key]+'.');}

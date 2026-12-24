@@ -102,7 +102,7 @@ test('retired fighters stay on record but cannot act; roster limits hold; an emp
 });
 test('a career from when schools had fifteen places keeps everybody, and signs again once there is room',()=>{
   const s=fresh(),most=C.RULES.rosterMax;assert.equal(most,10);try{C.RULES.rosterMax=15;while(C.roster(s).length<13)C.join(s,C.addFighter(s,spec()));}finally{C.RULES.rosterMax=most;}
-  const store=storage();C.persist(s,store);const v=C.load(store),extra=C.addFighter(v,spec());assert.equal(C.roster(v).length,13);C.advance(v);assert.equal(C.roster(v).length,13);
+  const store=storage();C.persist(s,store);const v=C.load(store);assert.equal(C.roster(v).length,13);C.advance(v);assert.equal(C.roster(v).length,13);const extra=C.addFighter(v,spec());
   assert.match(C.places(v),/^13 of 10 places filled\. Everybody can stay/);assert.match(C.joinError(v,extra),/full: 13 of 10/);
   v.week=22;v.fighters.cassian.contract.until=300;assert(!/full/.test(C.terms(v,'cassian',1).error),'their own can still renew');
   while(C.roster(v).length>9)C.release(v,C.roster(v).at(-1).id);assert.equal(C.places(v),'9 of 10 places filled.');C.join(v,extra);assert.equal(C.roster(v).length,10);

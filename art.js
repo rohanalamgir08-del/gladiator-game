@@ -251,10 +251,10 @@ function backdrop(p,W,H,hz,t=0){
   for(let x=0;x<W;x++){const a=hz-12-fbm(x*.022,1,5)*26,b=hz-3-fbm(x*.03,4,6)*18;for(let y=Math.round(a);y<hz;y++)p.set(x,y,C.far);for(let y=Math.round(b);y<hz+2;y++)p.set(x,y,(y-b<2)?C.mid:hash(x,y,2)>.86?C.near2:C.near);}
 }
 function aqueduct(p,x,y,w){for(let i=0;i<w;i+=9){box(p,x+i,y-15,9,4,C.stone2);box(p,x+i,y-12,9,1,C.stone0);box(p,x+i,y-11,3,11,C.stone1);p.set(Math.round(x+i+3),y-11,C.stone1);p.set(Math.round(x+i+8),y-11,C.stone1);}}
-function amphitheatre(p,x,y,w,h){x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);const cx=x+w/2,rows=3;veil(p,x+w-2,y-h*.7,8,h*.7,.22);
+function amphitheatre(p,x,y,w,h,marble=false){const M=marble?MARBLE:C;x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);const cx=x+w/2,rows=3;veil(p,x+w-2,y-h*.7,8,h*.7,.22);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=(i+.5-w/2)/(w/2),top=h*(.16*(1-Math.sqrt(1-u*u*.98))),curve=(1-Math.sqrt(1-u*u*.98))*h*.1;if(j<h*.02+top)continue;if(j>h-curve)continue;
     const rj=(j-h*.05-top)/(h*.95-top-curve),row=Math.floor(rj*rows),fr=rj*rows-row,ang=Math.asin(clamp(u,-1,1)),ca=(ang/Math.PI+.5)*13,fc=ca-Math.floor(ca),sh=u>.55?0:u<-.35?2:1;
-    let c=[C.wall0,C.wall1,C.wall2][sh];if(fr<.12)c=C.wall3;else if(fr>.32&&fc>.24&&fc<.8&&!(fr<.45&&(fc<.36||fc>.68)))c=sh?C.dark2:C.dark;else if(fc<.1)c=sh?C.wall3:C.wall1;
+    let c=[M.wall0,M.wall1,M.wall2][sh];if(fr<.12)c=marble&&row===0?C.gold:M.wall3;else if(fr>.32&&fc>.24&&fc<.8&&!(fr<.45&&(fc<.36||fc>.68)))c=sh?C.dark2:C.dark;else if(fc<.1)c=sh?M.wall3:M.wall1;
     p.set(x+i,y-h+j,c);}
   for(let i=0;i<5;i++){const u=(i-2)*.38,fx=Math.round(cx+u*w/2),fy=Math.round(y-h+h*.16*(1-Math.sqrt(1-u*u)));box(p,fx,fy-9,1,10,C.dark2);box(p,fx+1,fy-9,5,4,i%2?C.gold:C.red);}
   arch(p,cx-6,y-h*.36,12,h*.36,C.dark,C.gold);
@@ -266,6 +266,20 @@ function tower(p,x,y,w,h){x=Math.round(x);y=Math.round(y);h=Math.round(h);veil(p
 function person(p,x,y,c,s=C.wall0,t=0){x=Math.round(x);y=Math.round(y);veil(p,x-2,y,6,1,.35);box(p,x,y-9,2,2,s);p.set(x,y-10,C.dark2);p.set(x+1,y-10,C.dark2);box(p,x-1,y-7,4,4,c);p.set(x-1,y-6,s);box(p,x-(t%2),y-3,1,3,s);box(p,x+1+(t%2),y-3,1,3,s);}
 function rack(p,x,y){x=Math.round(x);y=Math.round(y);veil(p,x,y,14,1,.3);box(p,x,y-4,13,1,C.dark2);box(p,x,y-4,1,5,C.dark2);box(p,x+12,y-4,1,5,C.dark2);for(let i=2;i<12;i+=3){box(p,x+i,y-9,1,9,C.sand3);p.set(x+i,y-10,C.stone2);}}
 function pennant(p,x,y,s){x=Math.round(x);y=Math.round(y);box(p,x,y-16,1,17,C.dark2);for(let j=0;j<6;j++)box(p,s>0?x+1:x-7+j,y-16+j,7-j,1,j===0?C.gold:C.red);}
+/* ---- Great works ---- */
+const MARBLE=Object.fromEntries(Object.entries({wall0:'#a9b4c4',wall1:'#d5dde6',wall2:'#f1f5f7',wall3:'#ffffff'}).map(([k,v])=>[k,hex(v)]));
+// Poles and planks around a work that is not finished. y is the ground line.
+function scaffold(p,x,y,w,h){x=Math.round(x);y=Math.round(y);for(let i=0;i<=w;i+=Math.max(4,Math.round(w/4)))box(p,x+i,y-h,1,h,C.dark2);for(let j=5;j<=h;j+=7)box(p,x-1,y-j,w+3,1,C.sand3);box(p,x+w-5,y-3,5,3,C.stone2);}
+// A gilded fighter on a pedestal, sword raised.
+function statue(p,x,y){x=Math.round(x);y=Math.round(y);veil(p,x+4,y-3,6,3,.3);box(p,x-5,y-9,11,9,MARBLE.wall1);box(p,x-6,y-10,13,2,MARBLE.wall3);box(p,x-6,y-1,13,1,MARBLE.wall0);box(p,x+3,y-8,3,7,MARBLE.wall0);box(p,x-2,y-6,5,1,C.gold);
+  box(p,x-2,y-15,2,5,C.sand3);box(p,x+1,y-15,2,5,C.roof3);box(p,x-2,y-21,5,6,C.gold);box(p,x+2,y-21,1,6,C.sand3);box(p,x-1,y-25,3,3,C.gold);box(p,x-1,y-27,3,1,C.red);box(p,x-5,y-20,3,5,C.sand3);box(p,x+3,y-23,1,3,C.gold);box(p,x+4,y-30,1,8,C.white);}
+// A round bath house under a dome.
+function baths(p,x,y,w){x=Math.round(x);y=Math.round(y);const r=w/2,h=Math.round(w*.42);veil(p,x+w,y-h*.8,5,h*.8,.25);
+  for(let j=0;j<r*.72;j++)for(let i=0;i<w;i++){const u=(i+.5-r)/r,v=1-j/(r*.72);if(u*u+v*v<1)p.set(x+i,Math.round(y-h-r*.72+j),u>.45?C.stone0:u<-.3?C.stone2:C.stone1);}
+  box(p,x-1,y-h,w+2,h,C.wall1);box(p,x-1,y-h,w+2,1,C.wall3);box(p,x+w-3,y-h,4,h,C.wall0);for(let i=3;i<w-5;i+=7)arch(p,x+i,y-h+3,4,h-5,C.water,C.wall0);box(p,x-2,y-1,w+4,1,C.water2);}
+// A small temple on the hill.
+function temple(p,x,y,w){x=Math.round(x);y=Math.round(y);const h=Math.round(w*.5),t=Math.round(w*.22);box(p,x,y-h,w,h,C.dark2);for(let i=0;i<w-1;i+=5)column(p,x+i,y-h,h,1);box(p,x-2,y-1,w+4,2,MARBLE.wall1);
+  for(let j=0;j<t;j++){const q=(j+1)/t*(w/2+2);for(let i=-Math.ceil(q);i<=q;i++)p.set(Math.round(x+w/2+i),y-h-t+j,Math.abs(i)>q-2?C.gold:MARBLE.wall2);}box(p,x-2,y-h,w+4,1,C.gold);}
 /* The whole school. Returns where each place is, as fractions, so labels can sit on it. */
 function ludus(W,H,t=0,lv={}){
   const p=new Px(W,H),tall=W/H<1.1,hz=Math.round(tall?H*.19:H*.34),spots={};
@@ -275,8 +289,13 @@ function ludus(W,H,t=0,lv={}){
   const spot=(k,x,y)=>spots[k]=[x/W,y/H];
   const L=tall?{tower:[9,H*.36,26,48],arena:[W*.36,H*.345,W*.6,H*.21],yard:[W*.5,H*.52,W*.46,H*.098],bar:[5,H*.8,W*.45,52],inf:[W*.545,H*.8,W*.42,52]}
     :{tower:[W*.045,H*.62,30,62],arena:[W*.655,H*.53,W*.3,H*.36],yard:[W*.47,H*.585,W*.155,H*.115],bar:[W*.03,H*.93,W*.25,62],inf:[W*.71,H*.93,W*.255,62]};
+  // Great works: finished ones by name, and the one being built with a question mark.
+  const works=lv.works||[],has=k=>works.some(w=>w.startsWith(k)&&!w.includes('?')),rising=k=>works.some(w=>w.startsWith(k+'?'));
+  const hill=tall?[W*.23,hz+7,20]:[W*.36,hz+4,34],pool=tall?[W*.215,H*.355,25]:[W*.235,H*.5,44];
+  if(has('trophies'))temple(p,...hill);else if(rising('trophies'))scaffold(p,...hill,14);
+  if(has('baths'))baths(p,...pool);else if(rising('baths'))scaffold(p,...pool,16);
   // A better arena stands taller.
-  L.arena[3]*=.7+.07*(lv.arena||1);amphitheatre(p,...L.arena);spot('arena',L.arena[0]+L.arena[2]/2,L.arena[1]);
+  L.arena[3]*=.7+.07*(lv.arena||1);amphitheatre(p,...L.arena,has('marble'));if(rising('marble'))scaffold(p,L.arena[0]-2,L.arena[1],Math.round(L.arena[2]*.3),Math.round(L.arena[3]*.8));spot('arena',L.arena[0]+L.arena[2]/2,L.arena[1]);
   tower(p,...L.tower);spot('scouts',L.tower[0]+L.tower[2]/2,L.tower[1]);
   for(const [x,h] of tall?[[W*.3,26],[W*.335,20],[W-5,24]]:[[W*.15,34],[W*.175,26],[W*.55,24],[W*.965,32],[W*.4,22]])cypress(p,Math.round(x),Math.round(tall?H*.35:H*.52),h);
   // Training yard
@@ -306,6 +325,7 @@ function ludus(W,H,t=0,lv={}){
   arch(p,gx+gw/2-(tall?10:13),H-gh+11,tall?20:26,gh-11,C.sand2,C.dado1);box(p,gx+6,H-gh+4,gw-12,4,C.dado1);for(let i=0;i<gw-18;i+=4)box(p,gx+9+i,H-gh+5,2,2,C.gold);
   for(const s of[-1,1]){const x=Math.round(W/2+s*(gw/2-6));box(p,x,H-gh+18,1,8,C.dark2);p.set(x,H-gh+17,C.gold);p.set(x,H-gh+16-(t%2),C.white);p.set(x+(t%2?1:-1),H-gh+17,C.roof3);}
   person(p,W/2-3,H-2,C.water,C.wall0,t>>1);person(p,W/2+4,H-3,C.leaf1,C.sand3,(t>>1)+1);spot('gate',W/2,H-2);
+  works.filter(w=>w.startsWith('statue')).forEach((w,i)=>{const x=W*(tall?[.06,.94,.29,.71]:[.31,.69,.02,.98])[i];if(w.includes('?'))scaffold(p,x-6,wt-3,12,26);else statue(p,x,wt-3);});
   amphora(p,gx-8,wt-3);amphora(p,gx-14,wt-3);bush(p,gx+gw+10,wt-5,4);
   for(let i=0;i<3;i++){const bx=Math.round(W*.2+i*13+Math.sin(t*Math.PI/4)*1.5),by=Math.round(hz*.35+i*4+Math.sin(t*Math.PI/4+i)*2),f=(t+i)%2;p.set(bx,by,C.dark2);p.set(bx-1,by-f,C.dark2);p.set(bx+1,by-f,C.dark2);p.set(bx-2,by-f*2+1,C.dark2);p.set(bx+2,by-f*2+1,C.dark2);}
   return {p,spots};
