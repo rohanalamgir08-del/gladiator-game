@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow){
   'use strict';
   const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
@@ -66,7 +66,42 @@
     f.moves.push({week:s.week,type:'joined',schoolId:home.id});
   }
   // why is a key of PARTINGS in schools.js, when it was the school that decided.
-  function leave(s,f,why){f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
+  function leave(s,f,why){if(isOwn(s,f)&&Vow.open(f))parted(s,f);f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
+  /* ---- Vows: vow.js has the rules, and here is what they do to the player's school ---- */
+  const cheer=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);};
+  // Looks at the vow of one fighter and tells what became of it. Returns the answer of Vow.check.
+  function vow(s,f){
+    const v=f.vow,what=Vow.check(s,f),own=isOwn(s,f);
+    if(what==='lost'){
+      Life.add(f,s.week,'unmet',v.id);f.vow=null;if(f.contract)delete f.contract.vow;
+      if(own)news(s,f.name+' had sworn to beat '+s.fighters[v.id].name+', who has retired. That vow can never be kept.',[f.id,v.id],true);
+    }
+    if(what==='kept'){
+      if(own){Mood.shift(s,f,'vowKept',Vow.RULES.kept);f.popularity=Math.min(100,f.popularity+Vow.RULES.fame);cheer(s,v.backed?Vow.RULES.cheerBacked:Vow.RULES.cheer);if(f.contract)delete f.contract.vow;}
+      // Others are news when it was one of the player's they had sworn to beat, or somebody who once fought for the player.
+      const known=v.kind==='foe'&&isOwn(s,s.fighters[v.id])||f.moves.some(m=>m.schoolId===s.school.id);
+      if(own||known)news(s,f.name+' has kept a vow: to '+Vow.short(s,f)+'.',[f.id],true);
+    }
+    if(what==='broken'&&own)news(s,f.name+'’s vow is broken: to '+Vow.short(s,f)+'.',[f.id],true);
+    return what;
+  }
+  // The player has got in the way of a vow. It costs more when the contract promised otherwise, and the usual wage is due again.
+  function hurtVow(s,f){
+    const written=f.contract?.vow;if(!Vow.open(f))return;
+    Mood.shift(s,f,written?'vowBroken':'vowHurt',written?Vow.RULES.hurtWritten:Vow.RULES.hurt);
+    if(written||f.vow.backed)cheer(s,Vow.RULES.booed);
+    if(written){f.contract.wage=Math.round(f.contract.wage/Vow.RULES.pay);delete f.contract.vow;}
+    news(s,f.name+' had sworn to '+Vow.short(s,f)+', and you got in the way.'+(written?' It was in the contract, so the usual wage of '+f.contract.wage+' dn is due again.':''),[f.id],true);
+  }
+  // Somebody with a vow leaves the player's school.
+  function parted(s,f){
+    if(f.vow.kind==='home'){
+      for(const x of members(s,s.school.id))if(x!==f)Mood.shift(s,x,'vowLeft',Vow.RULES.left);
+      cheer(s,Vow.RULES.leftFans);news(s,f.name+' had sworn never to leave your school. The others will remember it.',[f.id],true);
+    }
+    if(f.contract?.vow)cheer(s,Vow.RULES.booed);
+    delete f.vow.asked;delete f.vow.backed;
+  }
   const hiddenTraits=(s,suits=[])=>random(s)<.5?[random(s)<.4&&suits.length?choose(s,suits):choose(s,Object.keys(P.HIDDEN))]:[];
   // One key of {key: weight}.
   const weighted=(s,weights)=>P.pick(weights,roll(s));
@@ -284,6 +319,7 @@
   const total=r=>r.win+'–'+r.loss+(r.draw?'–'+r.draw:'');
   function retire(s,f){
     const own=isOwn(s,f);
+    const vowed=Vow.retire(s,f);if(own&&vowed)news(s,f.name+(vowed==='kept'?' has kept a vow to the end: to ':' retires with a vow still open: to ')+Vow.short(s,f)+'.',[f.id],true);
     f.moves.push({week:s.week,type:'retired',schoolId:f.schoolId});P.retire(f);Life.forget(s,f);
     if(own||(P.bouts(f)>=30&&f.record.win>=f.record.loss*1.5))news(s,f.name+' retires at '+f.age+' with a record of '+total(f.record)+'.',[f.id],own);
   }
@@ -348,7 +384,7 @@
     const {bid,star}=Interest.RULES,hunted=s.chase?.leader===s.school.id;
     for(const f of members(s,s.school.id)){
       const top=Interest.isStar(s,f);
-      if(f.bid||f.retireWeek!==null||!top&&!openly(f)||!M.inTalks(s,f)||f.hiddenTraits.includes('loyal')||random(s)>=(top?(P.weekOfYear(s.week)===P.YEAR_WEEKS-M.RULES.renewWeeks+1?star.first:star.talks)*(hunted?star.chased:1):bid.talks))continue;
+      if(f.bid||f.retireWeek!==null||!top&&!openly(f)||!M.inTalks(s,f)||f.hiddenTraits.includes('loyal')||Vow.open(f)?.kind==='home'||random(s)>=(top?(P.weekOfYear(s.week)===P.YEAR_WEEKS-M.RULES.renewWeeks+1?star.first:star.talks)*(hunted?star.chased:1):bid.talks))continue;
       const home=Interest.tempters(s,f,top)[0];if(!home)continue;
       if(top)Interest.starOffer(home,f,s.week+M.weeksLeft(s),roll(s));else Interest.offer(s,home,f,s.week+M.weeksLeft(s),roll(s));
       news(s,home.name+' offers '+f.name+' '+f.bid.wage+' dn a week for when the contract with you ends.',[f.id],true);
@@ -477,7 +513,9 @@
     for(const f of actives(s))if(isGreat(f)&&!f.hailed){f.hailed=true;news(s,f.name+' has reached '+E.overall(f)+' overall, and is one of the greatest fighters alive.',[f.id],isOwn(s,f));}
     for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);
     House.week(s);
+    for(const f of actives(s))vow(s,f);
     if(P.weekOfYear(s.week)===P.YEAR_WEEKS){
+      for(const f of members(s,s.school.id))if(Vow.idle(s,f))hurtVow(s,f);
       Laurels.award(s);
       const gone=actives(s).filter(f=>f.retireWeek!==null&&f.retireWeek<=s.week+1);
       s.term.farewells=gone.filter(f=>isOwn(s,f)).map(f=>f.id);for(const f of gone)retire(s,f);
@@ -529,5 +567,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {vow,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

@@ -4,9 +4,9 @@
    save.feuds    every meeting of two who keep meeting, oldest first, by both ids in order, such as 'f-1|f-20':
                  [[week, 0 or 1 for who won or null, method, round, circuit]]. circuit is null where it was not known. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./titles.js'),require('./tournaments.js'));
-  else root.Life=factory(root.Arena,root.People,root.Titles,root.Tournaments);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Belt,Tour){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./titles.js'),require('./tournaments.js'),require('./vow.js'));
+  else root.Life=factory(root.Arena,root.People,root.Titles,root.Tournaments,root.Vow);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Belt,Tour,Vow){
   'use strict';
   // meets: meetings before a pair is followed, and lasting: how many it takes to be kept once both have retired. runs: wins in a row worth a line. broke: a run worth ending.
   // upset: how much stronger the beaten one was. kept: most lines for one fighter; the smallest upsets go first.
@@ -19,7 +19,8 @@
     broke:(id,n)=>['Ends ',{id},'’s run of '+n+' straight wins.'],
     broken:(id,n)=>[{id},' ends a run of '+n+' straight wins.'],
     upset:(id,n)=>['Beats ',{id},', who was '+n+' overall stronger.'],
-    fall:(id)=>['Is stopped for the first time, by ',{id},'.']
+    fall:(id)=>['Is stopped for the first time, by ',{id},'.'],
+    unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']
   };
   function add(f,week,kind,id,n){
     f.life.push(n===undefined?[week,kind,id]:[week,kind,id,n]);
@@ -63,6 +64,10 @@
       else if(m.type==='left'){if(next?.type!=='joined')say(m.week,'Leaves '+schoolName(m.schoolId)+'.');}
       else say(m.week,from?.type!=='left'?'Joins '+schoolName(m.schoolId)+'.':from.schoolId===m.schoolId?'Comes back to '+schoolName(m.schoolId)+'.':'Goes from '+schoolName(from.schoolId)+' to '+schoolName(m.schoolId)+'.');
     });
+    if(f.vow){
+      say(f.vow.week,'Swears: “'+Vow.says(s,f)+'”');
+      if(f.vow.how)say(f.vow.end,{kept:'Keeps the vow.',broken:'Has to break the vow.',open:'The vow stays open.'}[f.vow.how]);
+    }
     for(const r of Belt.reigns(s,x=>x.id===f.id)){
       say(r.from,'Becomes '+Belt.champion(r.key)+'.');
       if(r.to!==null&&r.how==='lost')say(r.to,'Loses the title of '+Belt.champion(r.key)+(r.defenses?' after '+plural(r.defenses,'defense'):'')+'.');
