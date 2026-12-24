@@ -16,7 +16,7 @@
     run:3,streak:.7, // From this many wins or losses in a row, each counts this much more between equals, less the more it was expected.
     patience:8,idle:-.1, // Weeks a ready fighter can go without a match, and what each week after that costs.
     glad:.03,low:-.04, // Each week with high or low morale.
-    lift:1.8,        // How much faster a fighter grows for every point gained, and slower for every point lost.
+    lift:1.15,slowest:.75,fastest:1.5, // How much faster a fighter grows for every point gained, and slower for every point lost, and the limits of both.
     log:4,trend:.35  // How far towards the next point counts as a direction.
   };
   const REASONS={upset:'Beat stronger opponents',won:'Won even matches',beat:'Beat weaker opponents',beaten:'Lost to weaker opponents',lost:'Lost even matches',fell:'Lost to stronger opponents',streak:'A winning run',slump:'A losing run',idle:'Too long without a match',glad:'High morale',low:'Low morale'};
@@ -39,7 +39,7 @@
     return key==='early'&&late(f)?'slow':key; // Nobody both blooms late and peaks early.
   }
   // A career on the rise carries a fighter along, and one that has stalled holds them back.
-  const lift=f=>Math.max(.1,Math.min(4,RULES.lift**(f.potential-f.born)));
+  const lift=f=>Math.max(RULES.slowest,Math.min(RULES.fastest,RULES.lift**(f.potential-f.born)));
   const pace=f=>STYLES[style(f)].pace(f.age,(f.age+Math.floor(born(f)/20))%2===0)*lift(f);
 
   /* ---- What moves potential ----
