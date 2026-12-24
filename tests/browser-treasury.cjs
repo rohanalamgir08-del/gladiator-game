@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=requi
   assert.match(await p.locator('#treasury').innerText(),/0 of 3 matches/);
   await open(p,'eventsView');assert.match(await p.locator('#eventsView').innerText(),/Challenge/);
   await open(p,'treasuryView');await p.locator('[data-duel-week]').click();assert(await p.locator('#calendarView').isVisible());
+  await open(p,'schoolView');await p.locator('#school [data-to=treasuryView]').click();assert(await p.locator('#treasuryView').isVisible());
   // A rival calls you out, from the school page.
   await start('Contest.chase(s);const h=Contest.willing(s)[0].h;s.contest.call={id:h.id,stake:1000,until:s.week+2};');
   assert.match(await p.locator('[data-week]').innerText(),/1 choice to make/i);await p.locator('[data-week]').click();await p.locator('[data-call=yes]').click();s=await saved();assert.equal(s.contest.duel.theirs,true);assert.equal(s.school.treasury,15000);
