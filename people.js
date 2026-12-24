@@ -58,6 +58,7 @@
      titleWait    wins still needed after a lost title match before another chance; see titles.js
      rating       Elo, which orders the rankings; null only while an old save is being upgraded
      peakElo      highest Elo reached
+     marks        what a career has left on them, and nick, what the crowd calls them; see marks.js
      vow          what they have sworn to do; see vow.js
      life         the moments worth remembering; see life.js
      elos         Elo after each match, oldest first; thinned out once a fighter retires */
@@ -69,13 +70,17 @@
     late:{name:'Late Bloomer',desc:'Keeps improving about three years longer.'},
     hardy:{name:'Hardy',desc:'Never needs more than two weeks to recover.'}
   };
+  // Marks take little room in a save: a letter, the week in base 36 and who it was, for each.
+  const LETTERS={scar:'s',patch:'p',ribbon:'r',streak:'w',torque:'t',tablet:'v',ink:'i',paint:'e',laurel:'l'},KIND_OF=Object.fromEntries(Object.entries(LETTERS).map(([k,l])=>[l,k]));
+  const foldMarks=l=>l.map(([kind,week,id])=>LETTERS[kind]+(week===null?'':week.toString(36))+(id===null?'':'.'+id)).join(' ');
+  const unfoldMarks=text=>text.split(' ').filter(Boolean).map(x=>{const [head,...id]=x.split('.'),week=parseInt(head.slice(1),36);return [KIND_OF[head[0]],Number.isNaN(week)?null:week,id.length?id.join('.'):null];});
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
-    out.born??=out.potential;out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
+    out.born??=out.potential;out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.marks=typeof out.marks==='string'?unfoldMarks(out.marks):out.marks.map(x=>[...x]);out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
     if(!f.ends){out.ends=noEnds();for(const [,,result,method] of out.recent)countEnd(out,result,method);}
     else out.ends=[...f.ends];
     out.met=Object.fromEntries(Object.entries(f.met||{}).map(([k,v])=>[k,[...v]]));
@@ -186,5 +191,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {LETTERS,foldMarks,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

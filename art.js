@@ -102,7 +102,7 @@ function features(f){
   if(F.style==='beard'){F.style='crop';F.chin='full';} // Beards once came with one kind of hair.
   F.chin??=smooth(f)?'':pick(['','','','full','short','moustache'],10);
   return {...F,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
-    band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0};
+    band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0,...worn(f,seed)};
 }
 function portrait(F,S=1){
   const p=new Px(96*S,112*S,S),sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron,k=F.cls;
@@ -138,7 +138,7 @@ function portrait(F,S=1){
   if(k==='Murmillo'||k==='Secutor'){p.poly([[-2,84],[12,79],[28,84],[29,114],[-2,114]],cl,{t:(x,y)=>.8-Math.abs(x-9)*.024});p.cap(-1,84,12,79.5,1.5,1.5,me,{...METAL,add:.1});p.cap(12,79.5,28,84,1.5,1.5,me,{...METAL,add:.1});p.cap(28,84,29,114,1.4,1.4,me,METAL);p.ell(12,102,8,8,me,METAL);p.poly([[12,84],[15,91],[12,94],[9,91]],RAMP.gold,{t:.8});}
   if(k==='Thraex'||k==='Hoplomachus'){p.ell(12,106,19,19,cl,{amb:.42});p.ell(12,106,14,14,me,METAL);p.ell(12,106,5,5,cl);}
   if(k==='Thraex')p.poly([[86,112],[88,76],[80,58],[71,50],[84,52],[93,66],[94,112]],ir,{t:x=>x>88?.92:.55});
-  head(p,F);
+  head(p,F);wear(p,F);
   if(!BARE.includes(k)){p.s=S*.5;p.ox=104;p.oy=142;helmet(p,F);p.s=S;p.ox=p.oy=0;} // The helmet waits under the arm.
   return p;
 }
@@ -454,6 +454,49 @@ function arena(W,H,time,fighters,poses){
 const near=(a,b)=>['hd','hw','ff'].every(k=>Math.abs(a[k][0]-b[k][0])+Math.abs(a[k][1]-b[k][1])<2);
 // Shifts the upper body, leaving the feet where they are.
 const shift=(P,n)=>({...P,hd:[P.hd[0],P.hd[1]+n],ch:[P.ch[0],P.ch[1]+n*.8],ew:[P.ew[0],P.ew[1]+n],hw:[P.hw[0]+n*.6,P.hw[1]+n],es:[P.es[0],P.es[1]+n*.8],hs:[P.hs[0],P.hs[1]+n*.8]});
+
+/* ---- What a career has left on them ----
+   marks.js says who wears what. */
+const STREAK={bun:1,braids:1,long:1,topknot:1,crop:1,curls:1};
+// Where a wound can be, in portrait units: both ends, how far the middle bends aside, and how wide it is there.
+// The first goes through the brow, but spares the eye.
+const WOUNDS=[[[57.8,31.6],[52.2,52],.8,1.05],[[61.4,43.4],[51.2,50.4],.6,.95],[[42,44.6],[55.8,47.4],.5,.85],[[36.6,47],[41.8,57],-.5,.95]];
+function worn(f,seed){
+  const marks=f.marks||[],has=k=>marks.some(m=>m[0]===k);if(!marks.length)return {};
+  const at=Math.floor(hash(seed,18,17)*4),scars=marks.filter(m=>m[0]==='scar').map((m,i)=>(at+i*(1+Math.floor(hash(seed,19,17)*3)))%4);
+  const out={worn:[...new Set(marks.map(m=>m[0]))].filter(k=>k!=='scar').sort().join(' '),scars};
+  if(has('laurel'))out.band='';if(has('ink'))out.wrap=0;if(has('paint'))out.paint=false;
+  return out;
+}
+// A clean cut: a deep groove with one lit edge, pointed at both ends.
+function scar(p,F,place){
+  const [[x1,y1],[x2,y2],bend,wide]=WOUNDS[place],sk=RAMP[F.skin],long=Math.hypot(x2-x1,y2-y1),nx=-(y2-y1)/long,ny=(x2-x1)/long;
+  // from, to: how far the two sides of the shape lie from the middle of the cut.
+  const slash=(from,to,t)=>{const side=(by,q)=>{const d=bend*Math.sin(Math.PI*q)+by*Math.sin(Math.PI*(.06+q*.88))**.6;return [lerp(x1,x2,q)+nx*d,lerp(y1,y2,q)+ny*d];},steps=[0,.1,.25,.4,.5,.6,.75,.9,1];
+    p.poly([...steps.map(q=>side(from,q)),...steps.map(q=>side(to,1-q))],sk,{line:0,dither:0,t});};
+  slash(-wide*1.1,wide*1.25,.62); // Whole skin around it: no hair grows on a scar.
+  slash(-wide*1.25,-wide*.3,1);slash(-wide*.5,wide*.75,.16);
+  if(!place)eye(p,F,1);
+}
+function eye(p,F,s){
+  const x=48+s*6.6;p.ell(x,41.2,3.8,2.3,RAMP.cream,{line:0,add:.25});p.ell(x+.6,41.2,1.75,2.2,RAMP[F.eyes],{line:0,amb:F.eyes==='hair1'?0:.22,k:.1});p.cap(x-3.6,39.6,x+3.6,39.6,.7,.7,RAMP[F.skin],{line:0,amb:0,k:.1});
+}
+const WEAR={
+  paint(p,F){p.poly([[35.4,37.6],[60.8,37.6],[61.4,45.2],[52,44.6],[48,43],[44,44.6],[34.8,45.2]],RAMP.red,{t:()=>.5,line:0,a:.62});eye(p,F,-1);eye(p,F,1);},
+  streak(p,F){if(STREAK[F.style])p.poly([[50,14],[54,13],[58.6,19.6],[60.8,26.9],[57.2,26.9],[54.6,20.6]],F.hair==='hair3'?RAMP.hair1:RAMP.hair3,{t:x=>x<57?.95:.7,line:0});},
+  ink(p){const c=RAMP.blue,at=(...l)=>l.map(([x,y])=>[x-4.5,y]);p.poly(at([33,75.5],[39,73],[45,75.5],[43.6,84],[39,88],[34.4,84]),c,{t:.22,line:0});p.poly(at([35,77],[39,75.2],[43,77],[42,83.2],[39,86],[36,83.2]),RAMP.skin2,{t:.62,line:0});p.poly(at([39,76.6],[41.2,81],[39,84.6],[36.8,81]),c,{t:.22,line:0});},
+  torque(p){const gold=RAMP.gold;for(let i=0;i<=14;i++){const q=i/14;p.ell(36.5+q*23,64+Math.sin(q*Math.PI)*8.5,2.4,2.2,gold,{amb:i%2?.28:.5});}for(const x of[36.5,59.5])p.ell(x,63.8,3.2,3.2,gold,{amb:.5});},
+  tablet(p){for(const x of[39,57])p.cap(x,64,48,75,.8,.8,RAMP.leather,{line:0});p.poly([[43,74],[53,74],[53,85],[48,88],[43,85]],RAMP.bronze,{t:(x,y)=>.9-(y-74)*.03});for(const y of[77,79.5,82])p.cap(45.4,y,50.6,y,.45,.45,RAMP.hair1,{line:0,amb:0,k:.1});},
+  laurel(p){for(const s of[-1,1])for(let i=0;i<6;i++){const x=48+s*(2+i*2.9),y=27.5+i*i*.12-i*.2;p.ell(x+s*1.4,y-2.4,3.1,1.5,RAMP.gold,{rot:s*-.8,amb:.5});p.ell(x+s*1.7,y+1.5,2.9,1.4,RAMP.gold,{rot:s*.55,amb:.36});}p.ell(48,28,2.2,2.2,RAMP.red,{amb:.5});},
+  patch(p){p.cap(37,30.5,62.5,46.5,.95,.95,RAMP.hair1,{line:0});p.ell(54.8,41.2,6.2,5.6,RAMP.leather,{amb:.2});p.ell(54.8,41.2,1.1,1.1,RAMP.gold,{line:0,amb:.6});},
+  ribbon(p){const c=RAMP.red;p.cap(60,20,70,27,2.2,1.2,c,{amb:.5});p.cap(60,20,69.5,17,2.2,1.2,c,{amb:.5});p.cap(60.5,21,65,36,1.7,.9,c,{amb:.42});p.ell(60,20,3,3,c,{add:.15});}
+};
+function wear(p,F){
+  if(!F.scars)return;
+  if(F.worn.includes('paint'))WEAR.paint(p,F);
+  for(const x of F.scars)scar(p,F,x);
+  for(const k of Object.keys(WEAR))if(k!=='paint'&&F.worn.includes(k))WEAR[k](p,F);
+}
 
 /* ---- What the rest of the game uses ---- */
 const portraits=new Map();

@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./career.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Career,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,C,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,6 +61,25 @@
     const all=Life.story(s,f,id=>V.schoolName(s,id)).reverse(),part=p=>typeof p==='string'?esc(p):link(s.fighters[p.id]);
     const lines=l=>'<ol class="life">'+l.map((x,i)=>'<li><b>'+(i&&P.yearOf(l[i-1].week)===P.yearOf(x.week)?'':P.yearOf(x.week))+'</b><span>'+x.parts.map(part).join('')+'</span></li>').join('')+'</ol>';
     return section('Life so far',all.length?lines(all.slice(0,LATEST))+(all.length>LATEST?'<details class="unfold"><summary>Show '+plural(all.length-LATEST,'earlier moment')+'</summary>'+lines(all.slice(LATEST))+'</details>':''):'');
+  }
+
+  /* ---- What it has left on them ---- */
+  const MARKS=4; // Shown before "show more".
+  const nick=f=>Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'';
+  // One mark with where it came from.
+  function mark(s,m){
+    const [kind,week,id]=m,part=p=>typeof p==='string'?esc(p):p.school?esc(V.schoolName(s,p.school)):link(s.fighters[p.id]);
+    return '<li><strong>'+Marks.KINDS[kind].name+'</strong> <span>'+Marks.KINDS[kind].tells(id).map(part).join('')+(week===null?'':' <small>Year '+P.yearOf(week)+'</small>')+'</span></li>';
+  }
+  // The newest first.
+  function marks(s,f){
+    const all=[...f.marks].reverse(),list=l=>'<ul class="marks">'+l.map(m=>mark(s,m)).join('')+'</ul>',more=all.length-MARKS;
+    return section('Marks',all.length?list(all.slice(0,MARKS))+(more>0?'<details class="unfold"><summary>Show '+plural(more,'earlier mark')+'</summary>'+list(all.slice(MARKS))+'</details>':''):'');
+  }
+  // After a match: the marks it left. kinds: those that are new.
+  function marked(s,f,kinds){
+    const list=f.marks.slice(-kinds.length);
+    return kinds.length?'<div class="marked">'+face(f)+'<ul class="marks">'+list.map(m=>mark(s,m)).join('')+'</ul></div>':'';
   }
 
   /* ---- Potential: where it began, where it is heading and why ---- */
@@ -194,6 +213,6 @@
     const list=Laurels.won(s,f.id).reverse();
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
-  const career=(s,f)=>life(s,f)+growth(s,f)+elo(s,f)+section('Honours',laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
-  return {voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
+  const career=(s,f)=>life(s,f)+marks(s,f)+growth(s,f)+elo(s,f)+section('Honours',laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
+  return {nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });
