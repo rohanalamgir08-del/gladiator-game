@@ -8,12 +8,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    // A seed whose first round has a heavy hit in it.
    await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},3);
-   // Every action on screen, not only the highlights.
-   await page.addInitScript(()=>localStorage.setItem('bronze-banner-match-view','{"speed":1,"feed":"all"}'));
    await page.clock.install();await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page);
    // The strongest opponent of the week, so there is time for a heavy hit.
    const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
    await openView.enter(page,id,'cassian');await openView(page,'calendarView');await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-go]').click();
+   await page.locator('[data-feed-mode=all]').click();await page.evaluate(()=>document.getElementById('arenaScene').scrollIntoView()); // Every action, not only the highlights.
    const canvas=page.locator('#arenaScene canvas'),picture=()=>canvas.evaluate(c=>c.toDataURL()),moving=reducedMotion==='no-preference';
    // On a phone the fighters, their bars and the newest line are on screen together.
    assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('feed').getBoundingClientRect().bottom<=innerHeight),'fits a phone');
