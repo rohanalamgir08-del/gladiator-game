@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper){
   'use strict';
   const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
@@ -66,7 +66,7 @@
     f.moves.push({week:s.week,type:'joined',schoolId:home.id});
   }
   // why is a key of PARTINGS in schools.js, when it was the school that decided.
-  function leave(s,f,why){if(isOwn(s,f)&&Vow.open(f))parted(s,f);f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
+  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
   /* ---- Vows: vow.js has the rules, and here is what they do to the player's school ---- */
   const cheer=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);};
   // Looks at the vow of one fighter and tells what became of it. Returns the answer of Vow.check.
@@ -99,6 +99,11 @@
     const fresh=Marks.check(s,f);
     if(!isOwn(s,f)&&Marks.famous(f))f.nick=Marks.suited(s,f);
     return fresh;
+  }
+  // Friends at the table feel it when somebody of the player's goes; see supper.js.
+  function missed(s,f,how){
+    const near=Supper.parted(s,f,how).map(x=>x.name);
+    if(near.length&&how!=='retired')news(s,near.join(' and ')+(near.length>1?' have':' has')+' lost a friend: '+f.name+' is gone.',[f.id],true);
   }
   // Somebody with a vow leaves the player's school.
   function parted(s,f){
@@ -325,7 +330,7 @@
   /* ---- Leaving and arriving ---- */
   const total=r=>r.win+'–'+r.loss+(r.draw?'–'+r.draw:'');
   function retire(s,f){
-    const own=isOwn(s,f);
+    const own=isOwn(s,f);if(own)missed(s,f,'retired');
     const vowed=Vow.retire(s,f);if(own&&vowed)news(s,f.name+(vowed==='kept'?' has kept a vow to the end: to ':' retires with a vow still open: to ')+Vow.short(s,f)+'.',[f.id],true);
     f.moves.push({week:s.week,type:'retired',schoolId:f.schoolId});P.retire(f);Life.forget(s,f);
     if(own||(P.bouts(f)>=30&&f.record.win>=f.record.loss*1.5))news(s,f.name+' retires at '+f.age+' with a record of '+total(f.record)+'.',[f.id],own);

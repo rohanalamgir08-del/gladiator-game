@@ -66,7 +66,7 @@ function top(a,extra='',plain=false){
 const traits=a=>Info.temper(a)+' '+Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
-const VIEWS=['homeView','wallView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','treasuryView','careersView','marketView','ranksView','worldView'];
+const VIEWS=['homeView','wallView','tableView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','treasuryView','careersView','marketView','ranksView','worldView'];
 const PARTS={
   school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
   fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
@@ -75,9 +75,11 @@ const PARTS={
   ranks:['Rankings','ranksView',['....#....','...###...','..#####..','....#....','...###...','######...','######.##','#########','#########']],
   world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
 };
-const PART_OF={homeView:'school',wallView:'school',feastView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART_OF={homeView:'school',wallView:'school',tableView:'school',feastView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
+// Saved careers are rarely needed, so on a phone their tab is only a picture.
+document.querySelector('#subnav [data-view=careersView]').innerHTML=icon(['.#######.','.#.....#.','.#.###.#.','.#.....#.','.#######.','.#######.','.##.####.','.##.####.','.#######.'])+'<span>Careers</span>';
 // A fighter's page is their profile or their own training. Both share one head with tabs.
 const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.fighter;
 function show(name){
@@ -89,10 +91,10 @@ function show(name){
   document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());document.body.classList.toggle('on-upgrades',onFighter()&&view==='trainingView');
   document.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===part));
   const pages=[...document.querySelectorAll('[data-in]')];
-  pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
+  pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view==='treasuryView'?'schoolView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='wallView')renderWall();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
+  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='wallView')renderWall();if(view==='tableView')renderTable();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
@@ -108,6 +110,16 @@ function zoom(a){
 /* ---- The street wall outside ---- */
 const renderWall=()=>WallView.mount($('wallView'),save,{profile:openProfile,meetings:(a,b)=>showMeetings(f(a),f(b))});
 let wallWidth=0;addEventListener('resize',()=>{if(view==='wallView'&&innerWidth!==wallWidth){wallWidth=innerWidth;renderWall();}});
+/* ---- The school's table ---- */
+const supper={pick:null};
+function renderTable(){
+  const box=$('tableView');SupperView.mount(box,save,supper);
+  box.querySelectorAll('[data-seat]').forEach(b=>b.onclick=()=>{supper.pick=b.dataset.seat;renderTable();[...box.querySelectorAll('.seat[data-seat]')].find(x=>x.dataset.seat===supper.pick)?.focus({preventScroll:true});});
+  box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+  box.querySelectorAll('[data-cup]').forEach(b=>b.onclick=()=>action(()=>{const n=C.shareCup(save,b.dataset.cup);return 'You share a cup with '+f(b.dataset.cup).name+'. Morale '+(n>0?'+':'')+n+'.';}));
+  box.querySelectorAll('[data-peace]').forEach(b=>b.onclick=()=>action(()=>{const [x,y]=C.makePeace(save,b.dataset.peace);return x.name+' and '+y.name+' drink from one cup. The quarrel is over.';}));
+}
+let tableWidth=0;addEventListener('resize',()=>{if(view==='tableView'&&innerWidth!==tableWidth){tableWidth=innerWidth;renderTable();}});
 function showMeetings(a,b){
   const box=$('meetings');box.innerHTML=WallView.meetings(save,a,b);
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(x=>x.onclick=()=>{box.close();fn(x);});
@@ -117,7 +129,7 @@ function showMeetings(a,b){
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
   const a=f(selected),own=C.inSchool(save,selected);
-  $('fighterBack').textContent='← '+({homeView:'School',wallView:'Wall',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
+  $('fighterBack').textContent='← '+({homeView:'School',wallView:'Wall',tableView:'Table',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
   $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'');
@@ -167,17 +179,18 @@ function renderFeast(){
   });
 }
 /* ---- The school grounds ---- */
-const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
+const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];const half=b.offsetWidth/2+4;b.style.left='clamp('+half+'px,'+x*100+'%,100% - '+half+'px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
 function lookInto(change){Object.assign(home,change);renderHome();if(home.open)$('homePanel').focus({preventScroll:true});}
 function renderHome(){
   const box=$('homeView');
-  const labels=JSON.stringify([save.school.facilities,H.signable(save).length]);
-  if($('signs').dataset.labels!==labels){$('signs').innerHTML=H.signs(save,home.place);$('signs').dataset.labels=labels;scene.redraw();}
+  const labels=H.signs(save,null);
+  if($('signs').dataset.labels!==labels){$('signs').innerHTML=labels;$('signs').dataset.labels=labels;scene.redraw();}
   document.querySelectorAll('#signs .sign').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===home.place));
   $('scene').setAttribute('aria-label','Your gladiator school, '+{day:'by day',dusk:'at dusk',night:'at night'}[H.time(save)]);
   $('homePanel').classList.toggle('open',home.open);$('homePanel').classList.toggle('inside',!!home.place);
   $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save);
   $('homeName').textContent=save.school.name;
+  document.body.classList.toggle('to-do',H.time(save)!=='night');
   $('weekStrip').innerHTML=H.strip(save);renderDigest();
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   on('[data-place]',b=>lookInto({place:b.dataset.place,open:true}));
@@ -396,7 +409,7 @@ function renderProfile(){
   const group=(label,list)=>list.length?'<optgroup label="'+label+'">'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';
   $('profileSelect').innerHTML=group('School',C.roster(save))+group('Former members',Object.values(save.fighters).filter(x=>x.id!==a.id&&(C.formerMember(save,x.id)||x.moves.some(m=>m.type==='retired'&&m.schoolId===save.school.id))))+(own?'':group('Viewing',[a]));
   $('profileSelect').value=selected;
-  $('profile').innerHTML=Page.voice(save,a)+Page.overview(save,a,own&&Ring.reached(a)<Ring.LEVELS.length-1?R.next(save,a):'')+Page.vow(save,a);
+  $('profile').innerHTML=Page.voice(save,a)+Page.overview(save,a,own&&Ring.reached(a)<Ring.LEVELS.length-1?R.next(save,a):'')+Page.vow(save,a)+SupperView.ties(save,a);
   $('profile').querySelectorAll('[data-call-out]').forEach(b=>b.onclick=()=>action(()=>{const m=C.callOut(save,a.id);return a.name+' will meet '+f(m.opponentId).name+' in week '+m.week+'.';}));
   renderMembership(a,own);
   $('career').innerHTML=Page.career(save,a);Page.wire($('career'));wireFolds($('career'));
@@ -412,7 +425,7 @@ function renderMembership(a,own){
   if(own){
     const error=C.releaseError(save,a.id),pending=save.bookings.some(b=>b.status==='booked'&&b.fighterId===a.id);
     html+=releasing
-      ?'<p>Release '+esc(a.name)+'? This costs '+S.coin(M.severance(save,a))+'. They will be for hire, any school can sign them, and they keep their record and development.'+(Vow.open(a)?.kind==='home'?' <strong class="loss">They have sworn never to leave your school.</strong> The others lose '+-Vow.RULES.left+' morale and supporters '+-Vow.RULES.leftFans+'.':'')+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
+      ?'<p>Release '+esc(a.name)+'? This costs '+S.coin(M.severance(save,a))+'. They will be for hire, any school can sign them, and they keep their record and development.'+(Vow.open(a)?.kind==='home'?' <strong class="loss">They have sworn never to leave your school.</strong> The others lose '+-Vow.RULES.left+' morale and supporters '+-Vow.RULES.leftFans+'.':'')+SupperView.warning(save,a)+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
       :'<button id="askRelease" '+(error?'disabled':'')+'>Release from school</button>'+(error?'<p class="muted">'+esc(error)+'</p>':'');
   }
   box.dataset.fighter=a.id;box.innerHTML='<details class="deal"'+(open?' open':'')+'><summary><strong>'+(own?'Contract and morale':'Contract')+'</strong><small>'+S.contractLine(save,a)+'</small>'+(own?S.morale(a):'')+'</summary>'+html+'</details>';

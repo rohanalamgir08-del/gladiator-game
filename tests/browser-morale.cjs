@@ -16,10 +16,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   const foe=s.offers[0].opponentId;s.fighters.cassian.met[foe]=[3,2,0];s.fighters[foe].met.cassian=[2,3,0];
   s.dilemmas.now={kind:'bench',fighterId:'tavia'};`);
  assert.match(await page.locator('#weekStrip').textContent(),/1 choice/);await page.locator('[data-week]').first().click();await shot('dilemma');await fits('with a dilemma');
- const panel=await page.locator('#homeInfo').textContent();assert(panel.includes('A fighter wants a match')&&panel.includes('2unhappy'));
+ const panel=await page.locator('#homeInfo').textContent();assert(panel.includes('A fighter wants a match'));assert.match(await page.locator('#signs [data-place=barracks]').textContent(),/2 unhappy/);
  await page.locator('[data-decide="0"]').click();assert.match(await notice(),/Tavia Soren will fight by week 5/);assert.equal(await page.locator('.dilemma').count(),0);
  assert.match(await page.locator('#homeInfo').textContent(),/Tavia Soren was promised a match/);assert.equal((await save()).fighters.tavia.promise,5);await shot('after');
- await page.locator('#homeInfo [data-place=barracks]').first().click();await shot('barracks');
+ await page.locator('#homeClose').click();await page.locator('#signs [data-place=barracks]').click();await shot('barracks');
  await open('rosterView');assert.equal(await page.locator('#roster .morale').count(),2,'only the unhappy are marked');assert.match(await page.locator('#roster [data-profile=oren]').textContent(),/Bitter/);await fits('on the roster');await shot('roster');
  await page.locator('#roster [data-profile=maro]').click();const mood=await page.locator('#membership').textContent();assert(mood.includes('Unhappy')&&mood.includes('Waiting too long')&&mood.includes('15% more'));
  await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('profile');await fits('on a profile');
