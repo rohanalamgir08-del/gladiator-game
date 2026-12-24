@@ -1,9 +1,9 @@
 /* Matches, week by week: what is booked, who is free and who is resting; and the list of opponents for one
    fighter. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./info-view.js'),require('./vow.js'),require('./marks.js'));
-  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.InfoView,root.Vow,root.Marks,Art);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,Info,Vow,Marks,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./info-view.js'),require('./vow.js'),require('./marks.js'),require('./titles.js'),require('./tournaments.js'));
+  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.InfoView,root.Vow,root.Marks,root.Titles,root.Tournaments,Art,IconArt);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,Info,Vow,Marks,Titles,Tours,A,I){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -52,6 +52,19 @@
     const f=s.fighters[id],near=offer&&C.tight(s,id,offer),load=worn(f,week);
     return (near?'<p class="picker-warn">'+first(f)+' also has a '+(near.title?'title match':near.tour?'tournament match':'match')+' in week '+near.week+'. Fighters rest 1 to 3 weeks after a match, so the later one may be missed.</p>':'')+(load?'<p class="picker-warn">'+load+'</p>':'');
   }
+  /* ---- Asking first ----
+     What a match could cost somebody with something important ahead (atStake in career.js), or '' when nothing is. */
+  function risk(s,id,week=s.week){
+    const f=s.fighters[id],list=C.atStake(s,id,week);if(!list.length)return '';
+    const away=w=>w===s.week+1?'next week':'in '+(w-s.week)+' weeks',rest='A match can cost up to 3 weeks of rest. ',tired='If they are not rested, they start it tired, with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.';
+    const say={
+      title:x=>['crown',(x.holder?'Defends the ':'Fights for the ')+Titles.name(x.key)+' '+away(x.week),x.late?rest+(x.lost?x.holder?'If they are not fit in time, they lose the title.':'If they are not fit in time, the chance is gone.':'If they are not fit in time, the title match moves back by up to '+plural(x.late,'week')+'.'):x.start?'They will be rested by then, but so many matches would leave them worn: '+x.start.condition+' condition and '+x.start.stamina+' stamina at the start.':'There is still time to rest before it.'],
+      next:x=>['crown','Next in line for a title match','The challenger for the '+Titles.name(x.key)+' is named '+away(x.week)+'. A defeat before then could cost them the place.'],
+      tour:x=>['cup',Tours.name(x.key)+' '+away(x.week),rest+tired],
+      cup:x=>['banner','Schools Cup tie '+away(x.week),'One of your five strongest. '+rest+tired]
+    };
+    return '<header>'+face(f)+'<h2>Should '+first(f)+' fight '+(week===s.week?'now':'in week '+week)+'?</h2></header><div class="picker-body"><p>There is something important ahead.</p>'+list.map(x=>{const [icon,title,text]=say[x.kind](x);return '<div class="at-stake">'+(I?I.html(icon,36):'')+'<div><strong>'+title+'</strong><p>'+text+'</p></div></div>';}).join('')+'<div class="risk-acts"><button data-risk="no" class="primary" autofocus>Not now</button><button data-risk="yes">'+(week===s.week?'Fight anyway':'Book it anyway')+'</button></div></div>';
+  }
   // The stakes of a match that Fight Now has found, for the corner.
   const found=(s,b)=>'<div class="stake">'+odds(s,s.fighters[b.fighterId],s.fighters[b.opponentId])+'<span>Prize '+Ring.prize(b,s.fighters[b.opponentId],'win',s.fighters[b.fighterId])+' dn</span></div>'+warnings(s,b.fighterId,b,b.week);
 
@@ -64,5 +77,5 @@
       return '<div class="versus-foe">'+face(x)+'<div><button class="link" data-profile="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong></button> <b class="ovr">'+E.overall(x)+'</b><small>'+T.PLAIN[x.loadout]+style(x)+'</small><div class="stake">'+odds(s,f,x)+'<span>Prize '+Ring.prize(o,x,'win',f)+' dn</span>'+Map.badge(o)+'</div>'+easy(o,f,x)+vowLine(s,f,x)+(heat?heatLine(heat):feud?'<p class="heat">'+C.HEAT[feud]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+'</div><button class="primary" data-book="'+o.id+'" data-with="'+esc(id)+'">Pick</button></div>';
     }).join('')+'</div>';
   }
-  return {start,page,picker,found,choices,firstWeek};
+  return {start,page,picker,risk,found,choices,firstWeek};
 });

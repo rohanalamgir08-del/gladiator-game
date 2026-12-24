@@ -123,7 +123,7 @@ let tableWidth=0;addEventListener('resize',()=>{if(view==='tableView'&&innerWidt
 function showMeetings(a,b){
   const box=$('meetings');box.innerHTML=WallView.meetings(save,a,b);
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(x=>x.onclick=()=>{box.close();fn(x);});
-  on('.panel-close',()=>{});on('[data-profile]',x=>openProfile(x.dataset.profile));on('[data-match]',x=>startMatch(x.dataset.match,false));
+  on('.panel-close',()=>{});on('[data-profile]',x=>openProfile(x.dataset.profile));on('[data-match]',x=>goFight(x.dataset.match,false));
   box.onclick=e=>{if(e.target===box)box.close();};box.showModal();
 }
 function renderFighterHead(){
@@ -197,7 +197,7 @@ function renderHome(){
   on('[data-week]',()=>lookInto({place:null,open:true}));
   on('[data-profile]',b=>openProfile(b.dataset.profile));
   on('[data-to]',b=>{notice();if(b.dataset.group)marketView={...Scouts.start(),group:b.dataset.group};visit(b.dataset.to);});
-  on('[data-match]',b=>startMatch(b.dataset.match,false));
+  on('[data-match]',b=>goFight(b.dataset.match,false));
   on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
   wireTitles(box);
   on('[data-decide]',b=>{action(()=>C.decide(save,Number(b.dataset.decide)));$('homePanel').focus({preventScroll:true});});
@@ -305,11 +305,11 @@ function grudgeLine(id,rivalId,heat,seats=heat){
 function wireMatches(box){
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   on('[data-profile]',b=>openProfile(b.dataset.profile));
-  on('[data-book]',b=>action(()=>{const x=C.book(save,b.dataset.with,b.dataset.book);return f(x.fighterId).name+' will fight '+f(x.opponentId).name+' in week '+x.week+'.';}));
+  on('[data-book]',b=>askFirst(b.dataset.with,C.offers(save).find(o=>o.id===b.dataset.book)?.week,()=>action(()=>{const x=C.book(save,b.dataset.with,b.dataset.book);return f(x.fighterId).name+' will fight '+f(x.opponentId).name+' in week '+x.week+'.';})));
   on('[data-cancel]',b=>action(()=>{const text=C.cancel(save,b.dataset.cancel);return text||'Booking cancelled.';}));
   wireTitles(box);
-  on('[data-play]',b=>startMatch(b.dataset.play,false));
-  on('[data-sim]',b=>startMatch(b.dataset.sim,true));
+  on('[data-play]',b=>goFight(b.dataset.play,false));
+  on('[data-sim]',b=>goFight(b.dataset.sim,true));
   on('[data-to]',b=>{notice();visit(b.dataset.to);});
   return on;
 }
@@ -761,8 +761,25 @@ function startMatch(id,instant,fair=false){
   enterArena((at.cup?Cup.label(at):at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue);
   if(instant)skip();else beforeMatch();
 }
+/* Before a match that could cost something bigger, ask. then() goes on. Whoever has said yes is not asked again about
+   the same match week for the same reasons, and nobody is while the tutorial leads the way to a first match. */
+const agreed=new WeakMap();
+function askFirst(id,week,then){
+  const who=save.fighters[id],html=Fights.risk(save,id,week),reasons=week+C.atStake(save,id,week).map(x=>x.kind+x.key+x.week).join();
+  if(!html||save.lesson?.step||agreed.get(who)===reasons)return then();
+  const box=$('risk');box.innerHTML=html;box.onclick=e=>{if(e.target===box)box.close();};
+  box.querySelector('[data-risk=no]').onclick=()=>box.close();
+  box.querySelector('[data-risk=yes]').onclick=()=>{box.close();agreed.set(who,reasons);then();};
+  box.showModal();
+}
+// Starts a booked match. The big ones are what the others are asked about.
+function goFight(id,instant){
+  const b=save.bookings.find(b=>b.id===id),go=()=>startMatch(id,instant);
+  if(!b||b.title||b.tour||b.cup)go();else askFirst(b.fighterId,b.week,go);
+}
+const fightNow=id=>askFirst(id,save.week,()=>seekFight(id));
 // Fight Now: finds a fair match for one fighter, shows the search, and goes on to the match. Nothing is stored until it begins.
-function fightNow(id){
+function seekFight(id){
   let b;try{b=C.bookFairest(save,id);}catch(err){notice(err.message);return;}
   found=true;notice();screen('search');
   const near=C.rivals(save).filter(x=>x.id!==b.opponentId).sort((x,y)=>Math.abs(E.overall(x)-E.overall(f(id)))-Math.abs(E.overall(y)-E.overall(f(id)))).slice(0,12);
