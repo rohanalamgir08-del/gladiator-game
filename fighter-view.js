@@ -145,10 +145,13 @@
   function rivalry(s,f){
     const r=rivals(f),again=Object.entries(f.met).filter(([id])=>P.meetings(f,id)>=2).sort((a,b)=>P.meetings(f,b[0])-P.meetings(f,a[0]));
     const who=id=>{const g=s.fighters[id];return E.CLASSES[g.loadout].name+' · '+(g.status==='retired'?'peak ':'')+(g.status==='retired'?g.peak:E.overall(g))+' overall';};
+    // The bitterest of the three, where there is something to look back on.
+    const feudWith=[r.nemesis,r.prey,r.rival].filter(x=>x&&P.grudge(f,x[0])>=2).map(x=>x[0]).sort((a,b)=>P.meetings(f,b)-P.meetings(f,a))[0];
     const active=r.scores.filter(([id])=>s.fighters[id].status==='active'),gone=r.scores.length-active.length;
     const body=(r.nemesis?foe(s,r.nemesis,'Nemesis','loss',feud(f,r.nemesis[0])+plural(r.nemesis[1][1],'loss','losses')+early(f,r.nemesis[1][4])):'')+
       (r.prey?foe(s,r.prey,'Favourite opponent','win',feud(f,r.prey[0])+plural(r.prey[1][0],'win')+early(f,r.prey[1][3])):'')+
       (r.rival?foe(s,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
+      (feudWith?'<button data-meetings="'+esc(feudWith)+'">Every meeting with '+esc(s.fighters[feudWith].name)+'</button>':'')+
       (r.scores.length?'<h3>Unanswered losses</h3><p class="muted">Lost to them, and never beat them.</p>'+(f.status==='retired'?r.scores:active).slice(0,SCORES).map(x=>foe(s,x,'','',who(x[0]))).join('')+(f.status!=='retired'&&gone?'<p class="muted">'+(active.length?'And ':'')+plural(gone,'opponent')+' who retired first.</p>':''):'')+
       (again.length>1?'<details class="unfold"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
     return folded('Rivals',body||'<p class="muted">No rivals yet. They appear when the same two fighters meet again.</p>','',again.length||'');

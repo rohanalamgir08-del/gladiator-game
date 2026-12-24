@@ -520,7 +520,7 @@
     for(const f of actives(s))if(isGreat(f)&&!f.hailed){f.hailed=true;news(s,f.name+' has reached '+E.overall(f)+' overall, and is one of the greatest fighters alive.',[f.id],isOwn(s,f));}
     for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);
     House.week(s);
-    for(const f of actives(s)){vow(s,f);mark(s,f);}
+    for(const f of actives(s)){vow(s,f);if(f.recent[0]?.[0]===s.week||s.week%6===0)mark(s,f);} // Matches leave marks; now and then a look at the rest.
     if(P.weekOfYear(s.week)===P.YEAR_WEEKS){
       for(const f of members(s,s.school.id))if(Vow.idle(s,f))hurtVow(s,f);
       Laurels.award(s);
