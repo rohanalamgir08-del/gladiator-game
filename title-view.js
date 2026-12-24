@@ -38,9 +38,13 @@
       '<details'+(view.open==='c-'+k?' open':'')+' data-keep="c-'+k+'"><summary>Challengers</summary>'+(list.length?'<ol class="contenders">'+list.map(c=>'<li'+(C.inSchool(s,c.id)?' class="mine"':'')+'>'+link(s,c.id)+' <span class="muted">#'+c.place+' in the world</span><small class="'+(c.error?'unmet':'met')+'">'+(c.error||(c.shot?'Won a tournament, so is next in line':'Can challenge'))+'</small></li>').join('')+'</ol>':'<p class="muted">Nobody is ranked high enough yet.</p>')+'</details>'+
       '<details'+(view.open==='h-'+k?' open':'')+' data-keep="h-'+k+'"><summary>Past champions ('+past.length+')</summary>'+(past.length?'<ul class="reigns">'+past.map(([id,school,from,to,n,how])=>'<li>'+link(s,id)+' <span class="muted">'+esc(V.schoolName(s,school))+'</span><small>'+when(from)+' to '+when(to)+' · '+plural(n,'defense')+' · '+B.ENDS[how]+'</small></li>').join('')+'</ul>':'<p class="muted">No past champions. History starts here.</p>')+'</details></article>';
   }
-  function page(s,view={}){
+  // How it works, for the Guide.
+  function rules(){
     const R=B.RULES;
-    return offers(s)+'<div class="titles">'+B.KEYS.map(k=>title(s,k,view)).join('')+'</div><details class="ladder"><summary>How championships work</summary><p>The highest ranked challenger who is fit gets each title match. A class title takes a place in the top '+R.contenders+' of that class and the Grand circuit. The Imperial Grand Championship is open to the class champions, and to the top '+R.contenders+' in the world on the Imperial circuit.</p><p>Class champions defend twice a year, from week '+R.first+' and week '+R.second+', one class a week. The grand title is fought in week '+R.grandWeek+'. A draw keeps the champion. After losing a title match, a fighter needs '+R.winsBack+' wins before another.</p><p>Winning a class tournament earns the next match for that title, and winning the Imperial Tournament earns the next match for the grand title.</p><p>A match moves by up to '+R.delay+' weeks when somebody is recovering. A champion who cannot or will not defend after that loses the title. Fighters keep their title when they change schools.</p><p class="muted">These rules are a first version and will be tuned.</p></details>';
+    return '<p>The highest ranked challenger who is fit gets each title match. A class title takes a place in the top '+R.contenders+' of that class and the Grand circuit. The Imperial Grand Championship is open to the class champions, and to the top '+R.contenders+' in the world on the Imperial circuit.</p><p>Class champions defend twice a year, from week '+R.first+' and week '+R.second+', one class a week. The grand title is fought in week '+R.grandWeek+'. A draw keeps the champion. After losing a title match, a fighter needs '+R.winsBack+' wins before another.</p><p>Winning a class tournament earns the next match for that title, and winning the Imperial Tournament earns the next match for the grand title.</p><p>A match moves by up to '+R.delay+' weeks when somebody is recovering. A champion who cannot or will not defend after that loses the title. Fighters keep their title when they change schools.</p>';
+  }
+  function page(s,view={}){
+    return offers(s)+'<div class="titles">'+B.KEYS.map(k=>title(s,k,view)).join('')+'</div><button class="link" data-guide="events">How championships work</button>';
   }
 
   /* ---- On a profile or a school's page ---- */
@@ -51,5 +55,5 @@
   const career=(s,f)=>honours(s,r=>r.id===f.id,false),school=(s,id)=>honours(s,r=>r.school===id,true);
   // For the match report.
   const result=(s,b,r)=>'<p class="promoted"><strong>'+(r.changed?'New '+B.champion(b.title):r.champion?'Still '+B.champion(b.title):'The title stays vacant')+'</strong> '+(r.champion?esc(s.fighters[r.champion].name)+(r.changed?' takes the title for ':' keeps the title for ')+(C.inSchool(s,r.champion)?'your school':esc(V.schoolName(s,s.fighters[r.champion].schoolId)))+'.':'A draw settles nothing. There will be another match.')+'</p>';
-  return {page,offers,tag,career,school,result,wreath,refusal:B.refusal,open:s=>B.asked(s).length};
+  return {rules,page,offers,tag,career,school,result,wreath,refusal:B.refusal,open:s=>B.asked(s).length};
 });

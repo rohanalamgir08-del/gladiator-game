@@ -1,11 +1,11 @@
-/* What a class, a build or a trait really does, and the small box that says so: on hover
+/* What a class, a build, a trait or a word from terms.js really does, and the small box that says so: on hover
    with a mouse, on tap or keyboard focus otherwise. Class and build lines are worked out from
    the numbers in engine.js. Trait lines are written by hand here, because their effects are
    spread over the engine, so change them together. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'),require('./world-data.js'),require('./people.js'));
-  else root.InfoView=factory(root.Arena,root.Development,root.WorldData,root.People);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,T,W,P){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'),require('./world-data.js'),require('./people.js'),require('./terms.js'));
+  else root.InfoView=factory(root.Arena,root.Development,root.WorldData,root.People,root.Terms);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,T,W,P,Terms){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const and=list=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];
@@ -62,16 +62,21 @@
     if(kind==='class'){const c=E.CLASSES[id];return {kind:'Class',name:c.name,desc:c.equipment+'. '+c.desc,lines:classLines(id)};}
     if(kind==='build'){const b=E.BUILDS[id][sub];return {kind:E.CLASSES[id].name+' build',name:b.name,desc:b.desc,lines:buildLines(b)};}
     if(kind==='taste'){const t=E.TASTES.find(t=>t.id===id);return {kind:'What this editor rewards',name:t.name,desc:'If a match lasts all three rounds, the editor who hosts the games gives a palm branch to the winner. This one looks for '+t.rewards+'.',lines:[[null,TASTE_TIPS[id]]]};}
+    if(kind==='term'){const t=Terms.ALL[id];return {kind:id in Terms.ATTRIBUTES?'Attribute':id in Terms.SKILLS?'Skill':'What it means',name:t.name,desc:t.text,lines:(t.helps||[]).map(x=>[true,x])};}
     if(kind==='hidden')return {kind:'Hidden trait',name:P.HIDDEN[id].name,desc:P.HIDDEN[id].desc,lines:[]};
     return {kind:'Trait',name:E.TRAITS[id].name,desc:'',lines:traitLines(id)};
   }
+  // The page of the Guide that says more.
+  const guide=key=>{const [kind,id]=key.split(':');return {class:'classes',build:'classes',taste:'match',term:Terms.ALL[id]?.page}[kind]||'morale';};
   const box=key=>{
     const x=about(key);
     return '<p class="panel-kind">'+x.kind+'</p><h3>'+esc(x.name)+'</h3>'+(x.desc?'<p>'+esc(x.desc)+'</p>':'')+
-      (x.lines.length?'<ul>'+x.lines.map(([good,text])=>'<li class="'+(good===null?'':good?'good':'bad')+'">'+esc(text)+'</li>').join('')+'</ul>':'');
+      (x.lines.length?'<ul>'+x.lines.map(([good,text])=>'<li class="'+(good===null?'':good?'good':'bad')+'">'+esc(text)+'</li>').join('')+'</ul>':'')+'<button type="button" class="link" data-guide="'+guide(key)+'">More in the Guide</button>';
   };
   // Something with an explanation. Inside a button it can only be a span, which answers to hover alone.
-  const word=(key,cls,plain)=>{const tag=plain?'span':'button';return '<'+tag+(plain?'':' type="button"')+' class="info '+cls+'" data-info="'+key+'">'+esc(about(key).name)+'</'+tag+'>';};
+  const word=(key,cls,plain,text)=>{const tag=plain?'span':'button';return '<'+tag+(plain?'':' type="button"')+' class="info '+cls+'" data-info="'+key+'">'+esc(text||about(key).name)+'</'+tag+'>';};
+  // A word from terms.js, written as text where the place needs it shorter or longer.
+  const term=(id,text,plain)=>word('term:'+id,'role',plain,text);
   const role=(f,plain)=>word('class:'+f.loadout,'role',plain)+(E.buildOf(f)?' · '+word('build:'+f.loadout+':'+f.build,'role',plain):'');
   const traits=(f,known)=>[...f.traits.map(t=>word('trait:'+t,'trait')),...(known?f.hiddenTraits.map(t=>word('hidden:'+t,'trait hidden-trait')):[])].join(' ');
 
@@ -104,5 +109,5 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     window.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
   }
-  return {TRAITS,about,box,role,traits,editor,start};
+  return {TRAITS,about,guide,box,term,role,traits,editor,start};
 });

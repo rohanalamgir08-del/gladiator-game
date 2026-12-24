@@ -147,12 +147,14 @@
     const t=list.find(t=>t.key===key),w=t.winner&&s.fighters[t.winner],shown=view.round??t.rounds.length-1;
     return '<h3>The brackets</h3>'+tabs+'<article class="board t-'+tone(key)+'">'+head+(w?'<div class="crowned">'+face(w)+'<p><strong>'+link(s,w.id)+' won</strong>'+(C.inSchool(s,w.id)?'for your school':'for '+esc(V.schoolName(s,w.schoolId)))+'</p></div>':'')+bracket(s,t,shown)+own(s,t).filter(()=>!t.winner).map(id=>'<button data-withdraw="'+esc(id)+'">Withdraw '+esc(s.fighters[id].name)+'</button>').join('')+'</article>';
   }
+  // How it works, for the Guide.
+  const rules=()=>'<p>Four tournaments run every year, with eight fighters each: Provincial, Grand, Imperial, and one for a class that changes every year. Places go by world ranking in week '+T.RULES.draw+' of the year, and rounds are in weeks '+weeksText+'. A fighter can be in one tournament, and a school can have several fighters in each.</p><p>Fighters from one school are kept in opposite halves where possible. A draw sends the higher seed through. A fighter who has not recovered starts tired, with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.</p><p>You may withdraw a fighter. Before the first round somebody else takes the place; after that the opponent goes through.</p>';
   function page(s,view={}){
     const at=standing(s);at.places=at.phase==='on'?[]:T.places(s,P.yearOf(at.next));
     const past=s.tours.past.filter(x=>at.phase==='ahead'||x[0]!==s.tours.now[0].year);
     return lead(s,at)+season(s,at)+'<div id="tourPeople">'+people(s,at)+'</div><div id="tourBoard">'+board(s,at,view)+'</div>'+
       '<details class="ladder"'+(view.open==='past'?' open':'')+' data-keep="past"><summary>Past winners ('+past.length+')</summary>'+(past.length?'<ul class="reigns">'+past.map(([y,key,id,school])=>'<li>'+link(s,id)+' <span class="muted">'+esc(V.schoolName(s,school))+'</span><small>'+T.name(key)+', year '+y+'</small></li>').join('')+'</ul>':'<p class="muted">No tournaments have been held yet.</p>')+'</details>'+
-      '<details class="ladder"'+(view.open==='rules'?' open':'')+' data-keep="rules"><summary>How tournaments work</summary><p>Four tournaments run every year, with eight fighters each: Provincial, Grand, Imperial, and one for a class that changes every year. Places go by world ranking in week '+T.RULES.draw+' of the year, and rounds are in weeks '+weeksText+'. A fighter can be in one tournament, and a school can have several fighters in each.</p><p>Fighters from one school are kept in opposite halves where possible. A draw sends the higher seed through. A fighter who has not recovered starts tired, with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.</p><p>You may withdraw a fighter. Before the first round somebody else takes the place; after that the opponent goes through.</p><p class="muted">These rules are a first version and will be tuned.</p></details>';
+      '<button class="link" data-guide="events">How tournaments work</button>';
   }
 
   /* ---- Elsewhere ---- */
@@ -169,5 +171,5 @@
     const w=s.fighters[r.winner],title=T.prizeTitle(b.tour);
     return '<p class="promoted"><strong>'+(r.won?T.name(b.tour)+' won':T.ROUNDS[b.round]+' decided')+'</strong> '+esc(w.name)+(r.won?' wins the tournament'+(purse?' and a purse of '+purse+' dn':'')+(title&&s.titles[title].shot===w.id?', and earns the next match for the '+B.name(title):'')+'.':' goes through to the '+T.ROUNDS[b.round+1].toLowerCase()+(r.how==='draw'?' as the higher seed':'')+'.')+'</p>';
   }
-  return {page,stage,label,tired,career,school,result};
+  return {rules,page,stage,label,tired,career,school,result};
 });

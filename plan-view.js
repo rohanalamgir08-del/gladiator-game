@@ -1,9 +1,9 @@
 /* The corner: choosing a fight plan before a match and changing it between rounds.
    Builds and wires its own panel; game.js decides when to show it and what to do with the plan. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'));
-  else root.PlanView=factory(root.Arena);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./info-view.js'));
+  else root.PlanView=factory(root.Arena,root.InfoView);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,Info){
   'use strict';
   const START={quick:50,heavy:20,defend:20,regroup:10}; // Where the sliders begin when switched to Custom.
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,7 +58,7 @@
     function draw(focus){
       const keeps=Math.round(E.discipline(fighter)*100);
       box.innerHTML='<h2>'+esc(options.title)+'</h2>'+options.lines+
-        '<h3>Pace</h3><div class="paces" role="group" aria-label="Pace">'+Object.entries(E.PACES).map(([k,p])=>'<button type="button" data-pace="'+k+'" aria-pressed="'+(k===plan.pace)+'">'+p.name+'</button>').join('')+'</div><p class="pace-note">'+E.PACES[plan.pace].desc+'</p>'+
+        '<h3>'+Info.term('pace')+'</h3><div class="paces" role="group" aria-label="Pace">'+Object.entries(E.PACES).map(([k,p])=>'<button type="button" data-pace="'+k+'" aria-pressed="'+(k===plan.pace)+'">'+p.name+'</button>').join('')+'</div><p class="pace-note">'+E.PACES[plan.pace].desc+'</p>'+
         '<button type="button" data-advanced aria-expanded="'+advanced+'">Advanced '+(advanced?'▴':'▾')+(Object.keys(plan.custom).length?' · '+Object.keys(plan.custom).length+' set':'')+'</button>'+
         (advanced?'<p class="muted">Set how often to do what in each situation. “Fighter decides” follows the pace. The four bars always add up to 100%, so moving one moves the rest. If several apply, the highest on this list counts. Repeating one move makes it easier to read.</p>'+Object.keys(E.SITUATIONS).map(k=>situation(k,plan.custom[k])).join('')+
         '<p class="muted">With '+fighter.attrs.iq+' Combat IQ'+(E.has(fighter,'impulsive')?' and an Impulsive nature':'')+', '+esc(fighter.name)+' keeps to a plan about '+keeps+'% of the time.</p>':'')+

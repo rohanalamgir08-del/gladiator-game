@@ -6,6 +6,7 @@ let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={}
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
+let waiting=false; // A match that stands still while the Guide is open.
 let match=null,narrator=null,bookingId=null,timer=null,paused=false,inCorner=false,restedRound=0,hold=0,queue=[],shown=[];
 // The version of the game, from the address of this file.
 const BUILD=document.currentScript.src.split('?v=')[1]||'';
@@ -59,10 +60,10 @@ const folds={};
 function wireFolds(box){box.querySelectorAll('[data-fold]').forEach(d=>{d.open=folds[d.dataset.fold]??('wide' in d.dataset&&innerWidth>=900);d.ontoggle=()=>{folds[d.dataset.fold]=d.open;};});}
 // extra: more lines under the name. plain: the card is itself a button, so nothing inside can be one.
 function top(a,extra='',plain=false){
-  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>OVR</small></div></div>';
+  return '<div class="fighter-top"><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><div class="fighter-identity"><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a,plain)+'</div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+(plain?'OVR':Info.term('overall','OVR'))+'</small></div></div>';
 }
 const traits=a=>Info.traits(a,M.known(save,a));
-function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+E.ATTRS[k]+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
+function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
 const VIEWS=['homeView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','careersView','marketView','ranksView','worldView'];
 const PARTS={
@@ -147,7 +148,7 @@ function renderHall(){
   $('yearLine').innerHTML='<span>'+esc(save.school.name)+' · </span>Year '+P.yearOf(save.week)+' · '+yearLeft(P.YEAR_WEEKS-P.weekOfYear(save.week));
   $('weekNote').textContent=tie?'Your Schools Cup tie is this week. Finish it before next week.':due?due+' booked match'+(due===1?'':'es')+' to complete or cancel before next week.':'No match is waiting. Find one above, or move to the next week.';
   $('advance').disabled=due>0||tie;$('advance').title=tie?'Finish your Schools Cup tie first':due?'Finish this week’s matches first':'';
-  $('summary').innerHTML=[['To spend',S.coin(M.spare(save))],['Wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['Supporters',S.mood(save.school.fans)],['Ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+  $('summary').innerHTML=[['spend',S.coin(M.spare(save))],['wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['supporters',S.mood(save.school.fans)],['ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('');
   $('rosterCount').textContent=C.places(save);
   $('roster').innerHTML=roster.map(base=>{const a=f(base.id);
     return '<button class="fighter-card" data-profile="'+a.id+'">'+'<span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><span class="fighter-identity"><span class="fighter-name">'+esc(a.name)+'</span><span class="class-label">'+E.CLASSES[a.loadout].name+' · <span class="record">'+record(a.id).replaceAll(' · ',' ')+'</span></span>'+notes(a)+'</span><span class="card-side"><strong class="rating">'+E.overall(a)+'<span class="sr-only"> overall</span></strong>'+R.levelBadge(a)+'</span></button>';
@@ -521,7 +522,7 @@ const METERS=['condition','stamina','momentum'];
 // shown is what the viewer has seen so far; it catches up with the match card by card.
 function renderMeters(){
   shown=match.sides.map(s=>Object.fromEntries(METERS.map(k=>[k,s[k]])));
-  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter)+METERS.map(k=>'<div class="meter-label"><span>'+k[0].toUpperCase()+k.slice(1)+'</span><strong data-value="'+k+'"></strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuemin="0" aria-valuemax="100"><i></i></div>').join('')+'</div>').join('');
+  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter)+METERS.map(k=>'<div class="meter-label"><span>'+Info.term(k)+'</span><strong data-value="'+k+'"></strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuemin="0" aria-valuemax="100"><i></i></div>').join('')+'</div>').join('');
   updateMeters();
 }
 // Changes numbers in place, so the bars can move.
@@ -716,6 +717,9 @@ $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+
 $('skip').onclick=skip;
 addEventListener('resize',()=>{if(match)arenaView.redraw();drawTours();drawCup();drawLine();});
 Info.start(document);
+GuideView.start(document,{save:()=>save||null,
+  onOpen(){waiting=!!match&&!match.done&&!paused&&!inCorner&&!$('arena').hidden;if(waiting)$('pause').click();},
+  onClose(){if(waiting&&paused)$('pause').click();waiting=false;}});
 (async function boot(){
   let text=null;
   try{
