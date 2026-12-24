@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Purse,Temper,Info){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Purse,Temper,Info,Page){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -64,7 +64,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
   // The choice of the week, if there is one. Every answer says what it does.
   function dilemma(s){
     const d=C.dilemma(s);if(!d)return '';
-    return '<section class="dilemma" aria-label="Decision"><h2>'+esc(d.title)+'</h2><div class="dilemma-text">'+(d.people.length?face(C.fighter(s,d.people[0])):'')+'<p>'+esc(d.text)+'</p></div>'+
+    return '<section class="dilemma" aria-label="Decision"><h2>'+esc(d.title)+'</h2><div class="dilemma-text">'+(d.people.length?face(C.fighter(s,d.people[0])):'')+'<p>'+esc(d.text)+'</p></div>'+(d.kind==='vow'?Page.tablet(s,s.fighters[d.people[0]]):'')+
       d.options.map((o,i)=>'<button data-decide="'+i+'"'+(o.error?' disabled':'')+'><strong>'+esc(o.label)+'</strong><small>'+esc(o.effect)+'</small>'+(o.error?'<small class="unmet">'+esc(o.error)+'</small>':'')+'</button>').join('')+
       '<p class="muted">No answer by next week means “'+esc(d.options[d.options.length-1].label)+'”.</p></section>';
   }
@@ -117,4 +117,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Pur
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,TreasuryView,Temper,InfoView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,TreasuryView,Temper,InfoView,FighterView);
