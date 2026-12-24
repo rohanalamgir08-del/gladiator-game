@@ -1,7 +1,7 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Purse=TreasuryView,Feast=FeastView,$=id=>document.getElementById(id);
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Feast=FeastView,$=id=>document.getElementById(id);
 let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedSkip=false,view='homeView';
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
@@ -66,7 +66,7 @@ function top(a,extra='',plain=false){
 const traits=a=>Info.temper(a)+' '+Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
-const VIEWS=['homeView','wallView','tableView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','treasuryView','careersView','marketView','ranksView','worldView'];
+const VIEWS=['homeView','wallView','tableView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','careersView','marketView','ranksView','worldView'];
 const PARTS={
   school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
   fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
@@ -75,7 +75,7 @@ const PARTS={
   ranks:['Rankings','ranksView',['....#....','...###...','..#####..','....#....','...###...','######...','######.##','#########','#########']],
   world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
 };
-const PART_OF={homeView:'school',wallView:'school',tableView:'school',feastView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART_OF={homeView:'school',wallView:'school',tableView:'school',feastView:'school',schoolView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
 // Saved careers are rarely needed, so on a phone their tab is only a picture.
@@ -91,10 +91,10 @@ function show(name){
   document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());document.body.classList.toggle('on-upgrades',onFighter()&&view==='trainingView');
   document.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.part===part));
   const pages=[...document.querySelectorAll('[data-in]')];
-  pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view==='treasuryView'?'schoolView':view));});
+  pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='wallView')renderWall();if(view==='tableView')renderTable();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
+  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='wallView')renderWall();if(view==='tableView')renderTable();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
@@ -129,7 +129,7 @@ function showMeetings(a,b){
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
   const a=f(selected),own=C.inSchool(save,selected);
-  $('fighterBack').textContent='← '+({homeView:'School',wallView:'Wall',tableView:'Table',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
+  $('fighterBack').textContent='← '+({homeView:'School',wallView:'Wall',tableView:'Table',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Money',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
   $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'');
@@ -237,12 +237,8 @@ function renderSchool(){
   box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
   box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgrade(b.dataset.upgrade));
   box.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>visit(b.dataset.to));
-}
-function renderTreasury(){
-  const box=$('treasury');box.innerHTML=Purse.page(save);wireFolds(box);
-  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   // The contract is what the player came for.
-  on('[data-star]',b=>{openProfile(b.dataset.star);const deal=$('membership').querySelector('details');if(deal)deal.open=true;$('membership').scrollIntoView();window.scrollBy(0,-80);});
+  box.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{openProfile(b.dataset.star);const deal=$('membership').querySelector('details');if(deal)deal.open=true;$('membership').scrollIntoView();window.scrollBy(0,-80);});
 }
 function renderMarket(){
   const box=gate(),was=box.querySelector('.scout-line')?.scrollLeft;
