@@ -1,5 +1,5 @@
 // Opens a page of the game the way a player does: the main part first, then the page inside it.
-const PART={homeView:'school',schoolView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',mapView:'matches',cupView:'matches',calendarView:'matches',eventsView:'matches',titlesView:'matches',toursView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART={homeView:'school',treasuryView:'school',schoolView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',mapView:'matches',cupView:'matches',calendarView:'matches',eventsView:'matches',titlesView:'matches',toursView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 module.exports=async(page,view)=>{
   await page.locator('[data-part='+PART[view]+']').click();
   const inside=page.locator('#subnav [data-view='+view+']');if(await inside.count())await inside.click();

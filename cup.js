@@ -99,10 +99,10 @@
 
   /* ---- Picking a team ----
      How likely one fighter is to beat another, measured in simulated matches: a point of overall, a point of
-     accuracy from class against class (see matchup in engine.js) or from morale, and starting tired.
+     accuracy from class against class (see matchup in engine.js) or from morale, and starting tired or worn.
      The Matches page shows the same estimate. */
-  const ODDS={overall:.206,matchup:8.2,morale:4.1,tired:.69};
-  const strength=(s,f)=>E.rating(f)+E.formOf(f)*ODDS.morale/ODDS.overall-(tired(s,f)?ODDS.tired/ODDS.overall:0);
+  const ODDS={overall:.206,matchup:8.2,morale:4.1,tired:.69,worn:[0,.2,.4]};
+  const strength=(s,f)=>E.rating(f)+E.formOf(f)*ODDS.morale/ODDS.overall-Math.max(tired(s,f)?ODDS.tired:0,ODDS.worn[P.workload(f,s.week)])/ODDS.overall;
   const edge=(a,b)=>(E.BEATS[a.loadout][b.loadout]?1:0)-(E.BEATS[b.loadout][a.loadout]?1:0);
   const lean=(s,a,b)=>(strength(s,a)-strength(s,b))*ODDS.overall+E.matchup(a,b)*ODDS.matchup;
   const chance=(s,a,b)=>1/(1+Math.exp(-lean(s,a,b)));

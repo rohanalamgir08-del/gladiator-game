@@ -14,6 +14,9 @@
   const ODDS=[[.7,'Should win',''],[.56,'Favourite',''],[.44,'Even match','even'],[.28,'Risky','risk'],[0,'Long shot','risk']];
   const odds=(s,a,b)=>{const p=K.chance(s,a,b),[,text,tone]=ODDS.find(x=>p>=x[0]);return '<span class="odds '+tone+'">'+text+'</span>';};
   const heatLine=(level,seats=level)=>'<p class="heat">'+P.GRUDGES[level]+' · crowd takings +'+Math.round(seats*M.GRUDGE_CROWD*100)+'%</p>';
+  // A mismatch in the fighter's favour pays less, and somebody who fights too often begins a little worn.
+  const easy=(o,f,x)=>{const n=Ring.worth(o,x,f);return n<1?'<p class="easy">Easy win: pays '+Math.round(n*100)+'% of the usual</p>':'';};
+  const worn=(f,week)=>{const x=P.WORK.start[P.workload(f,week)];return x?first(f)+' has fought '+f.recent.filter(r=>r[0]>week-P.WORK.weeks).length+' times in the last '+P.WORK.weeks+' weeks, and would start with '+x.condition+' condition and '+x.stamina+' stamina.':'';};
   const choices=(s,id,week)=>C.offers(s).filter(o=>o.week===week&&!o.booking&&!C.eligibility(s,id,o));
   const firstWeek=(s,id)=>Array.from({length:C.RULES.horizon},(_,i)=>s.week+i).find(w=>choices(s,id,w).length);
 
@@ -23,7 +26,7 @@
     const side=f=>'<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+T.PLAIN[f.loadout]+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
     const result='<p class="stake">'+(b.status==='completed'?'<strong class="'+b.outcome+'">'+{win:'Won',loss:'Lost',draw:'Drew'}[b.outcome]+'</strong>':'Missed, still recovering. No loss is recorded.')+'</p>';
     return '<article class="fight-card"><p class="where"><span>'+Ring.level(b).name+(b.title||b.tour||b.cup?'':' · '+esc(b.venue))+'</span><span>'+esc(b.region)+'</span></p>'+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+'<div class="bout">'+side(sides[0])+'<span>VS</span>'+side(sides[1])+'</div>'+
-      (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1])+' dn</span></div>'+Info.editor(Ring.editor(b))+(heat?heatLine(heat):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':'')+
+      (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1],'win',sides[0])+' dn</span></div>'+Info.editor(Ring.editor(b))+easy(b,...sides)+(heat?heatLine(heat):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':worn(sides[0],b.week)?'<p class="unmet">'+worn(sides[0],b.week)+'</p>':'')+
         '<div class="booking-actions">'+(now?'<button class="primary" data-play="'+b.id+'">Fight</button><button data-sim="'+b.id+'">Quick result</button>':'')+(b.cup?'<button data-to="cupView">See the tie</button>':'<button data-cancel="'+b.id+'">'+(b.title||b.tour?'Withdraw':'Cancel')+'</button>')+'</div>'+(b.title?'<p><small>Withdrawing: '+Belt.refusal(s,b.title)+'</small></p>':''):result)+'</article>';
   }
 
@@ -41,12 +44,13 @@
 
   /* ---- Choosing an opponent ---- */
   function picker(s,id,week){
-    const f=s.fighters[id],list=choices(s,id,week).sort((a,b)=>K.chance(s,f,s.fighters[b.opponentId])-K.chance(s,f,s.fighters[a.opponentId])),near=list.length&&C.tight(s,id,list[0]);
+    const f=s.fighters[id],list=choices(s,id,week).sort((a,b)=>!!b.duel-!!a.duel||K.chance(s,f,s.fighters[b.opponentId])-K.chance(s,f,s.fighters[a.opponentId])),near=list.length&&C.tight(s,id,list[0]);
     const style=x=>E.BEATS[f.loadout][x.loadout]?'. Your style beats theirs':E.BEATS[x.loadout][f.loadout]?'. Their style beats yours':'';
     const warning=near?'<p class="picker-warn">'+first(f)+' also has a '+(near.title?'title match':near.tour?'tournament match':'match')+' in week '+near.week+'. Fighters rest 1 to 3 weeks after a match, so the later one may be missed.</p>':'';
-    return '<header>'+face(f)+'<h2>Who should '+first(f)+' fight?</h2><button class="panel-close" aria-label="Close">×</button></header><div class="picker-body">'+warning+list.map(o=>{
+    const load=worn(f,week)?'<p class="picker-warn">'+worn(f,week)+'</p>':'';
+    return '<header>'+face(f)+'<h2>Who should '+first(f)+' fight?</h2><button class="panel-close" aria-label="Close">×</button></header><div class="picker-body">'+warning+load+list.map(o=>{
       const x=s.fighters[o.opponentId],heat=P.grudge(f,x.id),feud=C.feud(s,x.id);
-      return '<div class="versus-foe">'+face(x)+'<div><button class="link" data-profile="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong></button> <b class="ovr">'+E.overall(x)+'</b><small>'+T.PLAIN[x.loadout]+style(x)+'</small><div class="stake">'+odds(s,f,x)+'<span>Prize '+Ring.prize(o,x)+' dn</span>'+Map.badge(o)+'</div>'+(heat?heatLine(heat):feud?'<p class="heat">'+C.HEAT[feud]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+'</div><button class="primary" data-book="'+o.id+'" data-with="'+esc(id)+'">Pick</button></div>';
+      return '<div class="versus-foe">'+face(x)+'<div><button class="link" data-profile="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong></button> <b class="ovr">'+E.overall(x)+'</b><small>'+T.PLAIN[x.loadout]+style(x)+'</small><div class="stake">'+odds(s,f,x)+'<span>Prize '+Ring.prize(o,x,'win',f)+' dn</span>'+Map.badge(o)+'</div>'+easy(o,f,x)+(heat?heatLine(heat):feud?'<p class="heat">'+C.HEAT[feud]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+'</div><button class="primary" data-book="'+o.id+'" data-with="'+esc(id)+'">Pick</button></div>';
     }).join('')+'</div>';
   }
   return {start,page,picker,choices,firstWeek};

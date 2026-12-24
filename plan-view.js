@@ -47,7 +47,7 @@
   function situation(key,shares){
     const x=E.SITUATIONS[key];
     return '<fieldset class="orders" data-orders="'+key+'"><legend>'+x.name+'</legend><div class="orders-head"><span class="muted">'+x.desc+'</span><strong data-summary>'+summary(shares)+'</strong></div><div class="orders-mode"><button type="button" data-mode="auto" aria-pressed="'+!shares+'">Fighter decides</button><button type="button" data-mode="custom" aria-pressed="'+!!shares+'">You decide</button></div>'+
-      (shares?Object.entries(E.KINDS).map(([k,name])=>'<label class="share"><span>'+name+'</span><input type="range" min="0" max="100" step="1" data-share="'+k+'" value="'+shares[k]+'"><output>'+shares[k]+'%</output></label>').join(''):'')+'</fieldset>';
+      (shares?Object.entries(E.KINDS).map(([k,name])=>'<label class="share"><span>'+Info.term(k,name)+'</span><input type="range" min="0" max="100" step="1" data-share="'+k+'" value="'+shares[k]+'"><output>'+shares[k]+'%</output></label>').join(''):'')+'</fieldset>';
   }
   /* options: title, lines (HTML), fighter, plan, go (button text), onGo(plan), and optionally
      back (button text) with onBack(). */

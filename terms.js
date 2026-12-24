@@ -45,10 +45,14 @@
     supporters:{name:'Supporters',text:'The mood of the people who follow your school. Happy supporters bring in more money at every match.',page:'money'},
     budget:{name:'Budget',text:'The money you may use this year. It pays wages, signings and upgrades. Prize money adds to it.',page:'money'},
     spend:{name:'To spend',text:'Your budget, without the wages you still owe this year.',page:'money'},
-    treasury:{name:'School treasury',text:'What the school itself owns. Crowds and patrons fill it, and your budget comes out of it every year.',page:'money'},
+    treasury:{name:'School treasury',text:'What the school itself owns. Crowds and patrons fill it, and your budget comes out of it every year. It also pays for challenges and bonuses.',page:'money'},
     wages:{name:'Wages',text:'What you pay every week, and the most any school may pay. Signing somebody has to fit under the limit.',page:'money'},
     ready:{name:'Ready',text:'How many of your fighters can fight this week. The others are resting after a match.',page:'basics'},
     morale:{name:'Morale',text:'How a fighter of yours feels, from 0 to 100. High morale helps a little in a match and makes them cheaper to keep. Somebody bitter will not renew.',page:'morale'},
+    quick:{name:'Quick attacks',text:'Cheap and safe. They score, but do less harm.',page:'match'},
+    heavy:{name:'Heavy attacks',text:'Do the most harm and build momentum. They cost a lot of stamina and leave a fighter open to a knockdown.',page:'match'},
+    defend:{name:'Defend',text:'Costs little, brings back some stamina and makes a knockdown less likely.',page:'match'},
+    regroup:{name:'Regroup',text:'Steps back to breathe. Brings back the most stamina and a little momentum, and scores nothing.',page:'match'},
     pace:{name:'Pace',text:'How your fighter should fight. You can change it in every break.',page:'match'}
   };
   for(const x of Object.values(ATTRIBUTES))x.page='attributes';
