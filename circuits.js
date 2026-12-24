@@ -82,6 +82,13 @@
       ...(data.arenas.imperial?[{circuit:3,venue:data.arenas.imperial,town:'',host:null}]:[])
     ];
   }
+  // Who hosts an event and gives the verdict: {name, taste}. Great arenas have an editor of their own. A rival
+  // match has no venue, only a region and a level.
+  function editor(event){
+    const {arenas:at,editors}=D.REGIONS.find(r=>r.id===event.region)||D.REGIONS[0],great=['provincial','grand','imperial'];
+    const key=event.venue?great.find(k=>at[k]===event.venue):LEVELS[event.circuit]?.id,[name,taste]=editors[key]||(key==='imperial'?D.REGIONS.find(r=>r.id===CAPITAL).editors.imperial:editors.local);
+    return {name,taste};
+  }
   // The event in one place of a week's slate, without an opponent.
   function event(s,week,slot){
     const [circuit,region]=slate(week)[slot],list=arenas(s,region).filter(a=>a.circuit===circuit);
@@ -93,5 +100,5 @@
   const prize=(event,opponent,result='win')=>Math.round(M.prize(opponent,result)*level(event).prize);
   const fame=(event,result)=>result==='win'?level(event).fame:Math.floor(level(event).fame/2);
   const xp=(event,result)=>Math.round(P.XP[result]*level(event).xp);
-  return {LEVELS,CAPITAL,EXHIBITION,SLOTS,OWN_RING,level,reached,top,needs,missing,review,entryError,slate,arenas,event,prize,fame,xp};
+  return {LEVELS,CAPITAL,EXHIBITION,SLOTS,OWN_RING,level,reached,top,needs,missing,review,entryError,slate,arenas,editor,event,prize,fame,xp};
 });

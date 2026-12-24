@@ -54,11 +54,14 @@
     more(attack,'to attack');more(attack*demand,'on heavy attacks');more(guard,'to guard');
     return lines;
   }
-  // {kind, name, desc, lines} for a key such as class:bulwark, build:bulwark:wall, trait:steady or hidden:loyal.
+  // What to do about an editor's taste. It matters only if nobody is stopped first.
+  const TASTE_TIPS={force:'Power counts for more here',skill:'All-out attacks that miss count for little here',courage:'Speed and a Pressing plan count for more here, and a Guarded one costs more'};
+  // {kind, name, desc, lines} for a key such as class:bulwark, build:bulwark:wall, trait:steady, hidden:loyal or taste:courage.
   function about(key){
     const [kind,id,sub]=key.split(':');
     if(kind==='class'){const c=E.CLASSES[id];return {kind:'Class',name:c.name,desc:c.equipment+'. '+c.desc,lines:classLines(id)};}
     if(kind==='build'){const b=E.BUILDS[id][sub];return {kind:E.CLASSES[id].name+' build',name:b.name,desc:b.desc,lines:buildLines(b)};}
+    if(kind==='taste'){const t=E.TASTES.find(t=>t.id===id);return {kind:'What this editor rewards',name:t.name,desc:'If a match lasts all three rounds, the editor who hosts the games gives a palm branch to the winner. This one looks for '+t.rewards+'.',lines:[[null,TASTE_TIPS[id]]]};}
     if(kind==='hidden')return {kind:'Hidden trait',name:P.HIDDEN[id].name,desc:P.HIDDEN[id].desc,lines:[]};
     return {kind:'Trait',name:E.TRAITS[id].name,desc:'',lines:traitLines(id)};
   }
@@ -71,6 +74,9 @@
   const word=(key,cls,plain)=>{const tag=plain?'span':'button';return '<'+tag+(plain?'':' type="button"')+' class="info '+cls+'" data-info="'+key+'">'+esc(about(key).name)+'</'+tag+'>';};
   const role=(f,plain)=>word('class:'+f.loadout,'role',plain)+(E.buildOf(f)?' · '+word('build:'+f.loadout+':'+f.build,'role',plain):'');
   const traits=(f,known)=>[...f.traits.map(t=>word('trait:'+t,'trait')),...(known?f.hiddenTraits.map(t=>word('hidden:'+t,'trait hidden-trait')):[])].join(' ');
+
+  // One line on who gives the verdict. ed comes from editor in circuits.js; mood is whom they seem to like so far.
+  const editor=(ed,mood)=>'<p class="editor">'+esc(ed.name)+(mood?', who rewards ':' gives the verdict here, and rewards ')+word('taste:'+ed.taste,'role')+(mood?', '+esc(mood):'')+'.</p>';
 
   // One box serves the whole page.
   function start(document){
@@ -98,5 +104,5 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     window.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
   }
-  return {TRAITS,about,box,role,traits,start};
+  return {TRAITS,about,box,role,traits,editor,start};
 });
