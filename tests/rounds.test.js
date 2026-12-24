@@ -67,7 +67,7 @@ test('matches can end either way: many go to a verdict, many do not, and draws s
 test('the report explains each kind of ending, and older results still read',()=>{
   many(300,m=>{
     const text=E.factors(m).join(' '),line=E.ending(E.summary(m));assert(!/undefined|NaN/.test(text+line));
-    if(m.method==='umpire')assert(text.includes('umpire')&&/^Umpire stoppage, round [123] \([0-3]:\d\d\)$/.test(line));
+    if(m.method==='umpire')assert(text.includes('umpire')&&/^Stopped by the umpire, round [123] \([0-3]:\d\d\)$/.test(line));
     if(m.method==='yield')assert(/^Yielded after round [12]$/.test(line));
     if(m.method==='unanimous'){assert.equal(line,'Clear verdict');assert.equal(E.ending({method:'unanimous',reason:'Unanimous decision'}),line);}
   });

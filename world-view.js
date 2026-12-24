@@ -7,29 +7,37 @@
   const PAGE=30;
   const TABS={news:'News',schools:'Schools',fighters:'Fighters',past:'History'};
   const SORTS={overall:['Overall',f=>E.overall(f)],season:['Wins this year',(f,year)=>thisYear(f,year)[1]],wins:['Career wins',f=>f.record.win],popularity:['Popularity',f=>f.popularity],young:['Youngest',f=>-f.age]};
-  const start=()=>({tab:'news',school:null,region:'',loadout:'',sort:'overall',past:'ages',shown:PAGE});
+  const start=()=>({tab:'news',school:null,region:'',loadout:'',sort:'overall',past:'ages',shown:PAGE,allNews:false});
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const thisYear=(f,year)=>{const x=f.seasons[f.seasons.length-1];return x&&x[0]===year?x:[year,0,0,0,0];};
   const when=week=>'Year '+P.yearOf(week)+', week '+P.weekOfYear(week);
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
-  const schoolName=(s,id)=>W.school(s,id)?.name||'Free agent';
+  const schoolName=(s,id)=>W.school(s,id)?.name||'For hire';
   const person=(s,id)=>'<button class="link" data-profile="'+esc(id)+'">'+esc(s.fighters[id].name)+'</button>';
   const house=(s,id)=>'<button class="link" data-school="'+esc(id)+'">'+esc(schoolName(s,id))+'</button>';
   function row(s,f){
     const year=P.yearOf(s.week),x=thisYear(f,year);
     return '<button class="world-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+' · '+(f.status==='retired'?'Retired':esc(schoolName(s,f.schoolId)))+'</small></span><span class="row-side"><strong>'+(f.status==='retired'?f.peak:E.overall(f))+'</strong><small>'+(f.status==='retired'?'peak':W.total(f.record))+'</small></span>'+(f.status==='retired'?'<span class="row-side"><strong>'+W.total(f.record)+'</strong><small>career</small></span>':'<span class="row-side"><strong>'+W.total({win:x[1],loss:x[2],draw:x[3]})+'</strong><small>this year</small></span>')+'</button>';
   }
+  // Weeks count from the start of the career, so one before it is told as the week of its own year.
+  const dated=text=>text.replace(/\bweek (0|-\d+)\b/g,(_,n)=>'week '+P.weekOfYear(Number(n)));
   // Names in a news line become links to those fighters.
   function newsLine(s,n){
-    const text=n.ids.reduce((t,id)=>s.fighters[id]?t.replace(esc(s.fighters[id].name),()=>person(s,id)):t,esc(n.text));
+    const text=n.ids.reduce((t,id)=>s.fighters[id]?t.replace(esc(s.fighters[id].name),()=>person(s,id)):t,esc(dated(n.text)));
     return '<li'+(n.own?' class="own"':'')+'><span class="muted">'+when(n.week)+'</span><br>'+text+'</li>';
   }
   // Everybody at the top of the overall scale, the player's own included.
   function greatest(s){
     const list=Object.values(s.fighters).filter(f=>f.status==='active'&&W.isGreat(f)).sort((a,b)=>E.overall(b)-E.overall(a));
-    return '<h3>The greatest alive</h3><p class="muted">'+(list.length?'Fighters at '+W.RULES.great.at+' overall or more.':'Nobody has reached '+W.RULES.great.at+' overall.')+'</p>'+list.map(f=>row(s,f)).join('')+'<h3>Latest news</h3>';
+    return '<h3>The greatest alive</h3><p class="muted">'+(list.length?'Fighters at '+W.RULES.great.at+' overall or more.':'Nobody has reached '+W.RULES.great.at+' overall.')+'</p>'+list.map(f=>row(s,f)).join('');
   }
-  const news=s=>greatest(s)+(s.news.length?'<ul class="news">'+s.news.map(n=>newsLine(s,n)).join('')+'</ul>':'<p class="muted">Nothing to report yet.</p>');
+  // At first only what concerns the player's school, and titles and trophies won. The rest is one tap away.
+  const TOP=12,big=n=>n.own||/ is the new .*Champion|wins the .*(Tournament|Schools Cup)/.test(n.text);
+  function news(s,view){
+    if(!s.news.length)return '<p class="muted">Nothing to report yet.</p>'+greatest(s);
+    const list=view.allNews?s.news:s.news.filter(big).slice(0,TOP);
+    return '<h3>'+(view.allNews?'All news':'Your school and the titles')+'</h3><ul class="news">'+list.map(n=>newsLine(s,n)).join('')+'</ul><button data-all-news aria-pressed="'+!!view.allNews+'">'+(view.allNews?'Show less':'Show all '+s.news.length+' stories')+'</button>'+greatest(s);
+  }
   const average=list=>list.length?Math.round(list.reduce((a,f)=>a+E.overall(f),0)/list.length):'–';
   function schools(s){
     const ratings=H.ratings(s);
@@ -55,7 +63,7 @@
     return '<div class="filters">'+select('region','Region',[['','All regions'],...s.regions.map(r=>[r.id,r.id])])+select('loadout','Class',[['','All classes'],...Object.entries(E.CLASSES).map(([k,c])=>[k,c.name])])+select('sort','Order by',Object.entries(SORTS).map(([k,x])=>[k,x[0]]))+'</div><p class="muted">'+plural(list.length,'active fighter')+', yours included.</p>'+list.slice(0,view.shown).map(f=>row(s,f)).join('')+(list.length>view.shown?'<button data-more>Show more</button>':'');
   }
   function render(s,view){
-    const body={news:()=>news(s),schools:()=>view.school?schoolPage(s,view.school):schools(s),fighters:()=>fighters(s,view),past:()=>HV.page(s,view)}[view.tab]();
+    const body={news:()=>news(s,view),schools:()=>view.school?schoolPage(s,view.school):schools(s),fighters:()=>fighters(s,view),past:()=>HV.page(s,view)}[view.tab]();
     return '<div class="world-tabs" role="group" aria-label="World pages">'+Object.entries(TABS).map(([k,label])=>'<button data-world-tab="'+k+'" aria-pressed="'+(k===view.tab)+'">'+label+'</button>').join('')+'</div>'+body;
   }
   return {start,render,when,schoolName,PAGE};

@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await shot('wide');await page.setViewportSize({width:390,height:844});
  // Play it: the arena is named, the prize is the one shown, and the result is remembered.
  const prize=await page.evaluate(id=>{const s=Career.load(localStorage),o=s.offers.find(o=>o.id===id);return Circuits.prize(o,s.fighters[o.opponentId]);},imperial);
- await openView(page,'calendarView');await page.locator('#calendar [data-sim="'+imperial+'"]').click();assert.match(await text('#matchPlace'),/IMPERIAL · IMPERIAL ARENA/);if(/Cassian Vale wins/.test(await text('#result')))assert((await text('#result')).includes('+'+prize+' dn prize'));
+ await openView(page,'calendarView');await page.locator('#calendar [data-sim="'+imperial+'"]').click();assert.match(await text('#matchPlace'),/IMPERIAL · IMPERIAL ARENA/);if(/Cassian Vale wins/.test(await text('#result')))assert((await text('#result')).includes('Prize '+prize+' dn'));
  await page.locator('#back').click();assert.equal((await save()).history[0].circuit,3);
  // Qualifying shows in the report.
  await stage(`s.fighters.lyra.record.win=4;s.fighters.lyra.seasons=[[299,4,0,0,70]];s.fighters.lyra.rating=3000;const o=s.offers.find(o=>o.week===1&&!Career.eligibility(s,'lyra',o));Career.book(s,'lyra',o.id);const g=s.fighters[o.opponentId];for(const k in g.attrs)g.attrs[k]=20;for(const k in s.fighters.lyra.attrs)s.fighters.lyra.attrs[k]=95;`);

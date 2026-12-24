@@ -42,7 +42,7 @@ test('potential is a range that holds the truth, and price does not give it away
   const id=agent(s,60,{age:19,potential:84,hiddenTraits:['late']}),before=C.terms(s,id,1);assert.notEqual(...M.potential(s,s.fighters[id]));
   assert(!S.contract(s,C.fighter(s,id)).includes('Late'));C.scout(s,id);
   assert.deepEqual(M.potential(s,s.fighters[id]),[84,84]);assert.equal(C.terms(s,id,1).fee,before.fee);assert.throws(()=>C.scout(s,id),/known/);
-  C.scout(s,agent(s,60));C.scout(s,agent(s,60));assert.throws(()=>C.scout(s,agent(s,60)),/No scouting/);
+  C.scout(s,agent(s,60));C.scout(s,agent(s,60));assert.throws(()=>C.scout(s,agent(s,60)),/No scouts’ reports/);
   toWeek(s,s.week+2);assert.equal(s.school.reports,1);
 });
 test('renewal talks open for the last half year; without a deal the fighter becomes a free agent',()=>{

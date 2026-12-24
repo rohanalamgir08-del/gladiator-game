@@ -17,6 +17,16 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
 9. School, then Money, shows your yearly budget, three facilities to upgrade, contracts and accounts. School, then Treasury, is where a rich school spends: challenge another school for a pot of money, or pay a bonus to keep a star. It also shows which schools are after number 1.
 10. School, then Careers, saves a backup file of a career, puts one aside, starts another and restores one from a file or an automatic copy. A restored career never replaces the one being played, which is put aside. On a device without a career, the start screen has Restore a career.
 
+### Less on screen at once
+
+Each screen shows what the next choice needs, and the rest opens with a tap.
+
+- A fighter in the list shows name, class, overall and at most two lines, only when something needs attention (`notes` in game.js).
+- A match report starts with the result, what it earned and why it went that way (`told`). Key moments, rounds and all the numbers are folded.
+- `data-fold` marks a folded part. Whether it is open is remembered for the visit, not saved (`wireFolds`).
+- World news shows the player's school, titles and trophies first. New viewers get Highlights in a match; whoever chose another setting keeps it.
+- In the game's own text, free agents are "for hire" and Auto and Custom orders are "Fighter decides" and "You decide".
+
 ## Run / test / deploy
 No server or account is needed. Download ZIP from GitHub, extract, open index.html. For reliable browser storage use the live site or a local static HTTP server. With Node.js 18+:
 ```
@@ -96,7 +106,7 @@ How a match is won (first guesses, all in RULES, TASTES and finish() in engine.j
 - **The editor's verdict.** Whoever hosts the games gives a palm branch to the winner of a match that lasts the distance, and says why. There are thirteen editors: one for the local rings of each region and one for each great arena (`editors` in world-data.js, `editor` in circuits.js). Each rewards one thing (`TASTES` in engine.js): force is damage and knockdowns, skill is clean hits and blocks, courage is moving first and attacking often. The booking, the map and the corner name the editor and the taste beforehand. Rival matches use the same editors.
 - **Scores stay hidden.** Under the surface the editor scores each full round 10–9, 10–8 if one-sided, or 10–10 if level, and the crowd is the other two tastes. An editor who has it level follows the crowd if it agrees, otherwise it is a draw. No score is ever shown: between rounds the commentary and the corner only hint at whom the editor and the crowd favour (`leaning`, `favour`). Fighters react to who is really ahead.
 - **Knockout.** Any clean hit can floor an opponent, more easily a worn or tired one. The fall costs condition, and the fighter may not get up in time.
-- **Umpire stoppage.** At 15 condition or less, three scores without reply end it.
+- **Stopped by the umpire.** At 15 condition or less, three scores without reply end it.
 - **Could not continue.** Condition reaches zero.
 - **Yield.** At a break, a fighter with 25 condition or less may give up. Resilience, Driven, Steady and being ahead make that less likely.
 

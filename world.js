@@ -307,12 +307,12 @@
       if(isOwn(s,f)){
         const offer=Interest.bid(s,f),star=f.bid?.star;leave(s,f);
         if(offer&&(star?!M.refusal(f,offer.home)&&makeRoom(s,offer.home,f,offer.wage):House.canSign(s,offer.home,f)&&M.wages(s,offer.home.id)+offer.wage<=House.limit(s,offer.home))){sign(s,f,offer.home,between(s,1,3),offer.wage);news(s,f.name+' leaves your school for '+offer.home.name+', which offered '+offer.wage+' dn a week.',[f.id],true);}
-        else news(s,f.name+'’s contract has ended, and they are now a free agent.',[f.id],true);
+        else news(s,f.name+'’s contract has ended, and they are now for hire.',[f.id],true);
         continue;
       }
       const wage=M.wage(f),{chance,why}=isGreat(f)&&!f.hiddenTraits.includes('ambitious')&&makeRoom(s,home,f,wage)?{chance:1}:House.keeps(s,home,f);
       if(random(s)<chance)f.contract={wage,until:year+(f.hiddenTraits.includes('restless')?0:between(s,0,2))};
-      else{House.dropped(home,f);leave(s,f,why);if(E.overall(f)>=80)news(s,f.name+' ('+E.overall(f)+') leaves '+home.name+', '+House.PARTINGS[why]+', and is a free agent.',[f.id]);}
+      else{House.dropped(home,f);leave(s,f,why);if(E.overall(f)>=80)news(s,f.name+' ('+E.overall(f)+') leaves '+home.name+', '+House.PARTINGS[why]+', and is for hire.',[f.id]);}
     }
   }
   // Free agents a rival trainer would look at. Everybody spends at least a week on the market first.

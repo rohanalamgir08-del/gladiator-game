@@ -31,7 +31,7 @@
   const value=(taste,r)=>Object.entries(taste.parts).reduce((n,[k,x])=>n+r[k]*x,0);
   const tasteOf=m=>Math.max(0,TASTES.findIndex(t=>t.id===m.taste));
   // The ids are kept in careers. Before there were editors, three judges voted: all, two or two against one.
-  const METHODS={knockout:'Knockout',spent:'Could not continue',umpire:'Umpire stoppage',yield:'Yielded',unanimous:'Clear verdict',majority:'Close verdict',split:'Disputed verdict',draw:'Draw','majority-draw':'Draw','split-draw':'Draw'};
+  const METHODS={knockout:'Knockout',spent:'Could not continue',umpire:'Stopped by the umpire',yield:'Yielded',unanimous:'Clear verdict',majority:'Close verdict',split:'Disputed verdict',draw:'Draw','majority-draw':'Draw','split-draw':'Draw'};
   /* Fight plans. A plan is {pace, custom}. The pace shifts how often a fighter picks each kind of
      action; 'own' leaves it to the fighter, who then also reacts to who is ahead in the last round.
      custom may set exact shares for a situation: {tired:{quick:10,heavy:0,defend:40,regroup:50}}.

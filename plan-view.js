@@ -19,7 +19,7 @@
     return Object.fromEntries(Object.keys(E.KINDS).map(k=>[k,k===key?value:out[keys.indexOf(k)]]));
   }
   function summary(shares){
-    if(!shares)return 'Auto';
+    if(!shares)return '';
     const top=Object.keys(shares).reduce((a,b)=>shares[b]>shares[a]?b:a);
     return E.KINDS[top]+' '+shares[top]+'%';
   }
@@ -46,7 +46,7 @@
   }
   function situation(key,shares){
     const x=E.SITUATIONS[key];
-    return '<fieldset class="orders" data-orders="'+key+'"><legend>'+x.name+'</legend><div class="orders-head"><span class="muted">'+x.desc+'</span><strong data-summary>'+summary(shares)+'</strong></div><div class="orders-mode"><button type="button" data-mode="auto" aria-pressed="'+!shares+'">Auto</button><button type="button" data-mode="custom" aria-pressed="'+!!shares+'">Custom</button></div>'+
+    return '<fieldset class="orders" data-orders="'+key+'"><legend>'+x.name+'</legend><div class="orders-head"><span class="muted">'+x.desc+'</span><strong data-summary>'+summary(shares)+'</strong></div><div class="orders-mode"><button type="button" data-mode="auto" aria-pressed="'+!shares+'">Fighter decides</button><button type="button" data-mode="custom" aria-pressed="'+!!shares+'">You decide</button></div>'+
       (shares?Object.entries(E.KINDS).map(([k,name])=>'<label class="share"><span>'+name+'</span><input type="range" min="0" max="100" step="1" data-share="'+k+'" value="'+shares[k]+'"><output>'+shares[k]+'%</output></label>').join(''):'')+'</fieldset>';
   }
   /* options: title, lines (HTML), fighter, plan, go (button text), onGo(plan), and optionally
@@ -60,8 +60,8 @@
       box.innerHTML='<h2>'+esc(options.title)+'</h2>'+options.lines+
         '<h3>Pace</h3><div class="paces" role="group" aria-label="Pace">'+Object.entries(E.PACES).map(([k,p])=>'<button type="button" data-pace="'+k+'" aria-pressed="'+(k===plan.pace)+'">'+p.name+'</button>').join('')+'</div><p class="pace-note">'+E.PACES[plan.pace].desc+'</p>'+
         '<button type="button" data-advanced aria-expanded="'+advanced+'">Advanced '+(advanced?'▴':'▾')+(Object.keys(plan.custom).length?' · '+Object.keys(plan.custom).length+' set':'')+'</button>'+
-        (advanced?'<p class="muted">Set how often to do what in each situation. Auto follows the pace. The four bars always add up to 100%, so moving one moves the rest. If several apply, the highest on this list counts. Repeating one move makes it easier to read.</p>'+Object.keys(E.SITUATIONS).map(k=>situation(k,plan.custom[k])).join(''):'')+
-        '<p class="muted">With '+fighter.attrs.iq+' Combat IQ'+(E.has(fighter,'impulsive')?' and an Impulsive nature':'')+', '+esc(fighter.name)+' keeps to a plan about '+keeps+'% of the time.</p>'+
+        (advanced?'<p class="muted">Set how often to do what in each situation. “Fighter decides” follows the pace. The four bars always add up to 100%, so moving one moves the rest. If several apply, the highest on this list counts. Repeating one move makes it easier to read.</p>'+Object.keys(E.SITUATIONS).map(k=>situation(k,plan.custom[k])).join('')+
+        '<p class="muted">With '+fighter.attrs.iq+' Combat IQ'+(E.has(fighter,'impulsive')?' and an Impulsive nature':'')+', '+esc(fighter.name)+' keeps to a plan about '+keeps+'% of the time.</p>':'')+
         '<button type="button" class="primary" data-go>'+esc(options.go)+'</button>'+(options.back?'<button type="button" class="back" data-back>'+esc(options.back)+'</button>':'');
       box.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>{plan.pace=b.dataset.pace;draw('[data-pace='+plan.pace+']');});
       box.querySelector('[data-advanced]').onclick=()=>{advanced=!advanced;draw('[data-advanced]');};
