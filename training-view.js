@@ -38,6 +38,12 @@
     const [kind,key]=node.split(':'),t=kind==='technique'&&E.technique(f,key),n=t?E.level(f,t):0;
     return t?{kind,key,icon:picture(t),name:t.name,text:about(t),verb:STAGE_VERB[n+1]}:{kind,key,icon:key,name:label(f,key),text:ATTRIBUTE_HELP[key]||SKILL_HELP[key],verb:'+1'};
   }
+  // Something this fighter can buy now and where it is, {branch, node}, or null: a technique if there is one.
+  function offer(f){
+    for(const k of branches(f)){const t=list(f,k).find(t=>affordable(f,'technique',t.id));if(t)return {branch:k,node:'technique:'+t.id};}
+    const k=Object.keys(f.attrs).find(k=>affordable(f,'attribute',k)),b=branches(f).find(k=>affordable(f,'skill',k));
+    return k?{branch:'body',node:'attribute:'+k}:b?{branch:b,node:'skill:'+b}:null;
+  }
   // Fills in what the player has not chosen: the first weapon, and something that can be bought there.
   function settle(f,view){
     if(view.node){const [kind,key]=view.node.split(':');if(kind==='attribute')return {branch:'body',node:view.node};if(kind==='skill'&&branches(f).includes(key))return {branch:key,node:view.node};const t=kind==='technique'&&branches(f).flatMap(k=>list(f,k)).find(t=>t.id===key);if(t)return {branch:t.skill,node:view.node};}
@@ -115,5 +121,5 @@
     const f=fighters.find(x=>x.id===view.fighter);
     return f?page(f,view):roster(fighters);
   }
-  return {start,PLAIN,icon,columns,goalStatus,ready,tabs,strip,render};
+  return {start,offer,PLAIN,icon,columns,goalStatus,ready,tabs,strip,render};
 });

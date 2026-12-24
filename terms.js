@@ -45,7 +45,7 @@
     supporters:{name:'Supporters',text:'The mood of the people who follow your school. Happy supporters bring in more money at every match.',page:'money'},
     budget:{name:'Budget',text:'The money you may use this year. It pays wages, signings and upgrades. Prize money adds to it.',page:'money'},
     spend:{name:'To spend',text:'Your budget, without the wages you still owe this year.',page:'money'},
-    treasury:{name:'School treasury',text:'What the school itself owns. Crowds and patrons fill it, and your budget comes out of it every year. It also pays for challenges and bonuses.',page:'money'},
+    treasury:{name:'School treasury',text:'What the school itself owns. Crowds and patrons fill it, and your budget comes out of it every year. It also pays for bonuses.',page:'money'},
     wages:{name:'Wages',text:'What you pay every week, and the most any school may pay. Signing somebody has to fit under the limit.',page:'money'},
     ready:{name:'Ready',text:'How many of your fighters can fight this week. The others are resting after a match.',page:'basics'},
     morale:{name:'Morale',text:'How a fighter of yours feels, from 0 to 100. High morale helps a little in a match and makes them cheaper to keep. Somebody bitter will not renew.',page:'morale'},
