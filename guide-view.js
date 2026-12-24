@@ -1,9 +1,9 @@
 /* The Guide: short pages on how the game works, opened from the ? on every screen or from a word's box.
    It lies over whatever is on screen, a match included. Numbers come from the rules where they can. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./terms.js'),require('./info-view.js'),require('./economy.js'),require('./morale.js'),require('./people.js'),require('./techniques.js'),require('./interest.js'),require('./career.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./rankings-view.js'),require('./schools.js'));
-  else root.GuideView=factory(root.Arena,root.Terms,root.InfoView,root.Economy,root.Morale,root.People,root.Techniques,root.Interest,root.Career,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.RankingsView,root.Schools,IconArt); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,Terms,Info,M,Mood,P,D,Interest,C,Belt,Tour,Cup,Map,Ranks,House,I){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./terms.js'),require('./info-view.js'),require('./economy.js'),require('./morale.js'),require('./people.js'),require('./techniques.js'),require('./interest.js'),require('./career.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./rankings-view.js'),require('./schools.js'),require('./temper.js'));
+  else root.GuideView=factory(root.Arena,root.Terms,root.InfoView,root.Economy,root.Morale,root.People,root.Techniques,root.Interest,root.Career,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.RankingsView,root.Schools,root.Temper,IconArt); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,Terms,Info,M,Mood,P,D,Interest,C,Belt,Tour,Cup,Map,Ranks,House,Temper,I){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon=(k,size)=>I?I.html(k,size):'';
@@ -52,6 +52,7 @@
       '<h3>At the top</h3><p>The school that leads when a year begins is chased by the next '+House.CHASE.schools+'. They spend more and tempt its stars.</p><p>Schools at the bottom are not lost: now and then a gifted newcomer chooses one of them.</p>'],
     morale:['Morale and traits','How they feel, and who they are','resilience',()=>
       '<h3>Morale</h3><p>'+Terms.WORDS.morale.text+'</p>'+rows([['palm','What raises it','Winning, and above all winning a title. A promise you kept.'],['fall','What lowers it','Losing, waiting more than '+Mood.RULES.patience+' weeks for a match, and a promise you broke.']])+
+      '<h3>Tempers</h3><p>What somebody is like to live with. It shows in their face and in what they say, and moves the morale of your fighters a little.</p>'+Object.values(Temper.TEMPERS).map(t=>fold(t.name,'<p>'+t.desc+'</p>')).join('')+
       '<h3>Traits</h3><p>Everybody has a few things that never change.</p>'+Object.keys(E.TRAITS).filter(k=>Info.TRAITS[k]).map(k=>fold(esc(E.TRAITS[k].name),lines(Info.about('trait:'+k).lines))).join('')+
       '<h3>Hidden traits</h3><p>You learn these by scouting somebody or signing them.</p>'+rows(Object.values(P.HIDDEN).map(x=>['',x.name,x.desc]))]
   };
