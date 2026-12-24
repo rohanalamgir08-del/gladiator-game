@@ -8,13 +8,13 @@ test('every technique has wording',()=>{
     if(['counter','riposte','followup','snare'].some(k=>t.effects[k]))assert(N.TRIGGERS[t.id],t.id);
   }
 });
-test('all matchups read cleanly: filled templates, one to six lines, one ending that names the winner',()=>{
+test('all matchups read cleanly: filled templates, one to six lines, an ending that names the winner',()=>{
   const paths={tangle:3,flurry:3,rolling:3,answering:3,circling:2,opening:2,closering:2};
   for(const a of E.ROSTER)for(const b of E.OPPONENTS){
     const {m,n,out}=watch({...a,techniques:{...a.techniques,...paths}},b,a.name.length*31+b.name.length);
     for(const lines of out){assert(lines.length>=1&&lines.length<=8);for(const l of lines){assert(!/[{}]|undefined|NaN/.test(l.text+l.detail),l.text);assert.match(l.text,/^[A-Z].*[.!]$/);}}
-    const ends=out.flat().filter(l=>['end','finish'].includes(l.tone));assert.equal(ends.length,1);
-    if(m.winner!==null)assert(ends[0].text.includes(m.sides[m.winner].fighter.name.split(' ')[0]));
+    const ends=out.flat().filter(l=>['end','finish'].includes(l.tone));assert.equal(ends.length,E.isEarly(m.method)?1:m.winner===null?2:3);
+    if(m.winner!==null)assert(ends[ends.length>1?1:0].text.includes(m.sides[m.winner].fighter.name.split(' ')[0]));
     assert(n.intro().text.includes(a.name));
   }
 });
@@ -63,7 +63,22 @@ test('each action line says what to act out, and who did it',()=>{
     assert.equal(acts.filter(a=>['score','heavy'].includes(a.type)).length,hits.length-falls.length);
     assert.equal(acts.filter(a=>a.type==='knockdown').length,falls.length);
     for(const line of out[i])if(line.act&&line.loss)assert.equal(line.loss.fighter,1-line.act.fighter);
-    for(const a of acts)if(!['begin','horn'].includes(a.type))assert(e.beats.some(b=>b.fighter===a.fighter&&(b.type===a.type||a.type==='heavy'&&b.significant)));
+    for(const a of acts)if(!['begin','horn','verdict','palm'].includes(a.type))assert(e.beats.some(b=>b.fighter===a.fighter&&(b.type===a.type||a.type==='heavy'&&b.significant)));
   });
   assert(out.flat().some(l=>l.act?.type==='heavy'));
+});
+test('between rounds there are only hints that agree with the engine, and the editor is named; no line shows a score',()=>{
+  let hints=0;const name='Tullia Lentul';
+  for(const taste of E.TASTES)for(let i=1;i<=60;i++){
+    const m=E.createMatch(E.ROSTER[i%8],E.OPPONENTS[i%20],rng(i*17),taste.id),n=N.create(m,rng(i),name);
+    while(!m.done){
+      const e=E.step(m),lines=n.narrate(e),horn=lines.find(l=>l.act?.type==='horn');
+      for(const l of lines)assert(!/judge|card|\d+–\d+/i.test(l.text+l.detail),l.text);
+      if(!horn)continue;
+      const {editor}=E.leaning(m,e.bell),said=horn.text.split(name)[1];assert(said);
+      if(editor!==null){hints++;assert(said.includes(m.sides[editor].fighter.name.split(' ')[0]));}
+    }
+    assert.equal(N.reason(m)==='',E.isEarly(m.method)||m.winner===null);
+  }
+  assert(hints>100);
 });

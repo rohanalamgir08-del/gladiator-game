@@ -107,3 +107,12 @@ test('saves from before circuits keep everything; fighters are placed by the rec
   // Whoever leads the rankings may be offered a title match on the way.
   for(let i=0;i<4;i++){while(C.due(s).length)C.cancel(s,C.due(s)[0].id);C.advance(s);}assert(s.offers.every(o=>o.circuit!==Ring.EXHIBITION));assert.equal(s.offers.length,32);
 });
+test('every event has an editor with a known taste, and every region has more than one taste',()=>{
+  const s=fresh(),{REGIONS}=require('../world-data');
+  for(const r of REGIONS)assert(new Set(Object.values(r.editors).map(x=>x[1])).size>1);
+  for(const o of s.offers){const e=Ring.editor(o);assert(E.TASTES.some(t=>t.id===e.taste));assert.equal(e.name,REGIONS.find(r=>r.id===o.region).editors[Ring.LEVELS[o.circuit].id][0]);}
+  // Titles and tournaments are fought in the same arenas; a rival match has only a region and a level.
+  assert.deepEqual(Ring.editor({circuit:'crown',region:'Aurelia',venue:'Imperial Arena'}),{name:'Quintus Severan',taste:'skill'});
+  assert.deepEqual(Ring.editor({circuit:2,region:'Sareth'}),Ring.editor({circuit:'title',region:'Sareth',venue:'Arena of Sails'}));
+  assert.equal(Ring.editor({circuit:3,region:'Sareth'}).name,'Quintus Severan');assert(Ring.editor({circuit:'exhibition',region:'Vardania',venue:'Sand Court'}).name);
+});

@@ -241,20 +241,20 @@
     for(const x of Cup.due(s)){
       Cup.nameTeams(s,x.tie,roll(s),true);tell(s,Cup.settleEmpty(s,x));
       for(let pair;pair=Cup.nextPair(x.tie);){
-        const m=E.run(E.createMatch(...pair.map(id=>s.fighters[id]).map(f=>ready(s,f,Cup.tired(s,f))),roll(s)));s.yearBouts++;
-        settle(s,m,Cup.at(s,x.round,x.tie));tell(s,Cup.record(s,x,m.winner));
+        const at=Cup.at(s,x.round,x.tie),m=E.run(E.createMatch(...pair.map(id=>s.fighters[id]).map(f=>ready(s,f,Cup.tired(s,f))),roll(s),Ring.editor(at).taste));s.yearBouts++;
+        settle(s,m,at);tell(s,Cup.record(s,x,m.winner));
       }
     }
   }
   function matchDay(s){
     for(const {t,round,bout} of Tour.due(s)){
-      const [a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>ready(s,f,f.readyWeek>s.week)),roll(s)));s.yearBouts++;
-      settle(s,m,Tour.at(s,t,round));tell(s,Tour.decide(s,t.key,bout,m.winner===null?null:[a,b][m.winner].id).lines);
+      const at=Tour.at(s,t,round),[a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>ready(s,f,f.readyWeek>s.week)),roll(s),Ring.editor(at).taste));s.yearBouts++;
+      settle(s,m,at);tell(s,Tour.decide(s,t.key,bout,m.winner===null?null:[a,b][m.winner].id).lines);
     }
     cupDay(s);
     for(const k of Belt.due(s)){
-      const {a,b}=s.titles[k].bout,m=E.run(E.createMatch(ready(s,s.fighters[a]),ready(s,s.fighters[b]),roll(s)));s.yearBouts++;
-      settle(s,m,s.titles[k].bout.at);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
+      const {a,b,at}=s.titles[k].bout,m=E.run(E.createMatch(ready(s,s.fighters[a]),ready(s,s.fighters[b]),roll(s),Ring.editor(at).taste));s.yearBouts++;
+      settle(s,m,at);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
     }
     const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)],[...Cup.resting(s,LONGEST_RECOVERY)]));
     const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&f.readyWeek<=s.week&&random(s)<RULES.matchChance));
@@ -273,7 +273,7 @@
       });
       if(best<0)continue;
       const [b]=free.splice(best,1);s.yearBouts++;
-      settle(s,E.run(E.createMatch(ready(s,a),ready(s,b),roll(s))));
+      settle(s,E.run(E.createMatch(ready(s,a),ready(s,b),roll(s),Ring.editor({region:a.region,circuit:Math.min(Ring.reached(a),Ring.reached(b))}).taste)));
     }
   }
 

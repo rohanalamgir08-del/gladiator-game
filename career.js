@@ -544,7 +544,7 @@
   function finishTie(s){
     if(!cupTie(s))throw Error('There is no Cup tie this week.');
     if(!cupTie(s).tie.teams[Cup.side(s,cupTie(s).tie)])sendTeam(s,Cup.suggest(s,s.school.id));
-    for(let b;b=due(s).find(b=>b.cup);)complete(s,b.id,E.run(E.createMatch(...matchup(s,b.id),()=>W.random(s))));
+    for(let b;b=due(s).find(b=>b.cup);)complete(s,b.id,E.run(E.createMatch(...matchup(s,b.id),()=>W.random(s),Ring.editor(b).taste)));
   }
 
   // A tournament or Cup match goes ahead even if somebody has not recovered: they begin it tired.

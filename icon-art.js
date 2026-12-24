@@ -29,6 +29,7 @@ cup:['.gggggggggg.','gggaggggggog','g.gaggggog.g','g.gaggggog.g','.ggaggggogg.',
 banner:['.cccccccccc.','..rrrrrrrr..','..rrrggrrr..','..rrggggrr..','..rrrggrrr..','..rrrggrrr..','..rrggggrr..','..rrrrrrrr..','..rrrrrrrr..','..rrr..rrr..','..rr....rr..','..r......r..'],
 scroll:['............','.bbbbbbbbb..','.oaaaaaaaab.','..aaaaaaaa..','..acccccaa..','..aaaaaaaa..','..acccccca..','..aaaaaaaa..','..accccaaa..','..aaaaaaaao.','..bbbbbbbbb.','............'],
 heal:['............','....rrrr....','....rrrr....','....rrrr....','.rrrrrrrrrr.','.raarrrrrrr.','.rrrrrrrrrr.','.rrrrrrrrrr.','....rrrr....','....rrrr....','....rrrr....','............'],
+palm:['.......nn...','..nn..n.nnn.','.nnnnnn...nn','.n..nnnnnn..','...nnnn.nnn.','..nnnnnn..n.','..n.nnnnnn..','....nnn..nn.','...lnn......','..ll........','.ll.........','ll..........'],
 lock:['...bbbbbb...','..bb....bb..','..bb....bb..','..bb....bb..','.gggggggggg.','.gggggggggg.','.ggggkkgggg.','.ggggkkgggg.','.gggggkgggg.','.gggggkgggg.','.oooooooooo.','............']
 };
 const memo={};

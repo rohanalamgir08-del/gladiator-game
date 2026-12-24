@@ -15,6 +15,7 @@ const RAMP=Object.fromEntries(Object.entries({
   teal:'#0f2c35 #17504f #25786a #46a383 #86cba0 #cdeec2',
   purple:'#25103a #45205c #6e337f #9c539d #c883b8 #ecbcd4',
   cream:'#5b3a3c #977058 #c9a67c #e8d1a2 #f8ebc8 #fffbea',
+  palm:'#1d3a1c #2f6b2c #4c9a48 #7cc05a #b3dc7a #e4f5b0',
   leather:'#26121a #47231f #6e3a27 #965735 #bd7f4f #dcab78',
   hair1:'#160d17 #291a22 #432b2b #644238 #876049 #ac8462',
   hair2:'#44181a #7a3020 #ad5427 #d58239 #f0b35c #ffdc95',
@@ -170,9 +171,17 @@ const POSE={
   dodge:{hd:[-12,-46],ch:[-9,-35],hp:[-7,-21],kf:[4,-14],ff:[6,0],kb:[-14,-9],fb:[-20,0],ew:[-16,-29],hw:[-11,-24],wa:-.4,es:[-1,-33],hs:[5,-34]},
   rest: {hd:[4,-50],ch:[1,-39],hp:[-2,-24],kf:[5,-12],ff:[6,0],kb:[-6,-12],fb:[-9,0],ew:[-5,-32],hw:[0,-24],wa:1.1,es:[5,-32],hs:[9,-24]},
   down: {hd:[-24,-8],ch:[-14,-7],hp:[1,-5],kf:[10,-13],ff:[17,-1],kb:[13,-5],fb:[22,0],ew:[-13,-3],hw:[-4,-2],wa:.05,es:[-22,-3],hs:[-29,-3]},
-  win:  {hd:[1,-56],ch:[0,-42],hp:[-1,-25],kf:[4,-13],ff:[5,0],kb:[-4,-13],fb:[-6,0],ew:[5,-51],hw:[6,-62],wa:-1.45,es:[8,-36],hs:[11,-29]}
+  win:  {hd:[1,-56],ch:[0,-42],hp:[-1,-25],kf:[4,-13],ff:[5,0],kb:[-4,-13],fb:[-6,0],ew:[5,-51],hw:[6,-62],wa:-1.45,es:[8,-36],hs:[11,-29]},
+  // The winner of a verdict lifts a palm branch instead of the weapon.
+  palm: {hd:[1,-55],ch:[0,-42],hp:[-1,-25],kf:[4,-13],ff:[5,0],kb:[-4,-13],fb:[-6,0],ew:[9,-46],hw:[14,-53],wa:-1.2,es:[-7,-35],hs:[-6,-27]}
 };
 const mix=(a,b,t)=>Object.fromEntries(Object.keys(a).map(k=>[k,k==='wa'?lerp(a.wa,b.wa,t):[lerp(a[k][0],b[k][0],t),lerp(a[k][1],b[k][1],t)]]));
+// A palm branch held by its stem at x, y, bending forward.
+function branch(p,x,y){
+  const at=t=>[x+t*t*9-2,y+5-t*21],leaf={line:0,amb:.5};
+  for(let i=1;i<=7;i++){const [u,v]=at(.25+i*.11),n=7.5-Math.abs(i-3)*1.1;p.cap(u,v,u-n,v+n*.25,1,.5,RAMP.palm,leaf);p.cap(u,v,u+n,v-n*.1,1,.5,RAMP.palm,leaf);}
+  for(let i=0;i<8;i++)p.cap(...at(i/8),...at((i+1)/8),.8,.8,RAMP.wood,{line:0});
+}
 function figure(p,F,x,y,dir,P){
   const k=F.cls,sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron;
   p.ox=x;p.oy=y;p.flip=dir;
@@ -208,7 +217,8 @@ function figure(p,F,x,y,dir,P){
   }
   // Weapon arm, nearest to us
   const H=P.hw,a=P.wa;
-  if(k==='Retiarius'||k==='Hoplomachus'){const c=Math.cos(a*.6),s=Math.sin(a*.6);p.cap(H[0]-c*17,H[1]-s*17,H[0]+c*21,H[1]+s*21,1.15,1.15,RAMP.wood);
+  if(P===POSE.palm)branch(p,...H);
+  else if(k==='Retiarius'||k==='Hoplomachus'){const c=Math.cos(a*.6),s=Math.sin(a*.6);p.cap(H[0]-c*17,H[1]-s*17,H[0]+c*21,H[1]+s*21,1.15,1.15,RAMP.wood);
     if(k==='Retiarius')for(const o of[-3.6,0,3.6])p.cap(H[0]+c*20-s*o,H[1]+s*20+c*o,H[0]+c*28-s*o,H[1]+s*28+c*o,1.1,.7,ir,{amb:.6});else p.cap(H[0]+c*21,H[1]+s*21,H[0]+c*29,H[1]+s*29,2,.5,ir,{amb:.6});if(k==='Retiarius')p.cap(H[0]+c*20+s*4,H[1]+s*20-c*4,H[0]+c*20-s*4,H[1]+s*20+c*4,1.1,1.1,ir,{amb:.5});}
   else if(k==='Thraex'){const m=[H[0]+Math.cos(a)*9,H[1]+Math.sin(a)*9];blade(H,a,9,1.5,ir);blade(m,a-.7,9,1.5,ir);}
   else blade(H,a,k==='Secutor'?14:16,1.7,ir);
