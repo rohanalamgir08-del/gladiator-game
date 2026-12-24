@@ -421,7 +421,7 @@ function openStart(){
     if(save&&canSave){
       try{await putAside();}catch(err){throw Error('Your current career could not be put aside, so nothing was changed. '+(err?.message||''));}
     }
-    enter(made);keepWeek(made);
+    LessonView.begin(made);enter(made);keepWeek(made);
   }});
   if(!save)renderRestore(broken!==null);
 }
@@ -726,7 +726,10 @@ addEventListener('resize',()=>{if(match)arenaView.redraw();drawTours();drawCup()
 Info.start(document);
 GuideView.start(document,{save:()=>save||null,
   onOpen(){waiting=!!match&&!match.done&&!paused&&!inCorner&&!$('arena').hidden;if(waiting)$('pause').click();},
-  onClose(){if(waiting&&paused)$('pause').click();waiting=false;}});
+  onClose(){if(waiting&&paused)$('pause').click();waiting=false;},
+  onLesson(){LessonView.begin(save);persist();if(!match)visit('homeView');}});
+LessonView.start(document,{changed:persist,state:()=>({save:$('start').hidden?save:null,
+  ui:{view,fighter:training.fighter,picker:$('picker').open,match:$('arena').hidden?null:match,corner:inCorner,before:!match?.turn,result:!$('result').hidden}})});
 (async function boot(){
   let text=null;
   try{

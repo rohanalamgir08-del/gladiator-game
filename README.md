@@ -73,6 +73,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - game.js: browser interface and live playback.
 - arena-view.js: moves the two fighters in the arena to act out what the commentary has just said.
 - terms.js: what the words and numbers of the game mean, for the box and the Guide. The ways a number helps are written by hand, so change them with the formulas in engine.js.
+- lesson-view.js: the tutorial of a new career and the tips after it. It reads the career and the screen to see where the player is and changes nothing but `save.lesson`. Buttons it points at are found by selector, so check tests/browser-lesson.cjs after moving one.
 - guide-view.js: the Guide, over any screen. A button with `data-guide="page"` opens it, and a running match waits meanwhile. The rules of titles, tournaments, the Cup, circuits and Elo are `rules` in their own views.
 - info-view.js: what each class, build and trait does, and the box that shows it on hover or tap. Class and build lines come from the numbers in engine.js; trait lines are written by hand, so change them with the engine.
 - art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities.
