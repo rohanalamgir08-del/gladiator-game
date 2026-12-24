@@ -13,7 +13,16 @@ test('the tutorial follows what the player does, from the first booking to the n
   E.run(m);C.complete(s,b.id,m);assert.equal(at({match:m,result:true}).key,'4result');
   s.fighters.tavia.xp+=500;assert.equal(at().step,5);assert.equal(at({view:'trainingView',fighter:'tavia'}).key,'5buy');
   C.train(s,'tavia','attribute','speed');assert.equal(at().key,'6week');
-  C.advance(s);assert.equal(at().key,'6end');assert.equal(at().next,'Done');L.over(s);assert.equal(at(),null);
+  C.advance(s);assert.equal(at().key,'6end');assert.equal(at().last,true);L.over(s);assert.equal(at(),null);
+});
+test('Next always has something to do',()=>{
+  const s=career(),at=x=>L.look(s,ui(x)),pressed=x=>assert(x.press?.length,x.key);
+  pressed(at());pressed(at({view:'calendarView'}));pressed(at({picker:true}));const b=book(s);pressed(at());
+  const m=E.createMatch(...C.matchup(s,b.id),()=>.5);pressed(at({match:m,corner:true,before:true}));
+  for(const key of ['3condition','3stamina','3momentum']){const x=at({match:m});assert.equal(x.key,key);assert.equal(x.press,null);L.pass(s,x);}
+  assert.equal(at({match:m}),null);E.run(m);C.complete(s,b.id,m);assert.deepEqual(at({match:m,result:true}).press,['#back']);
+  s.fighters.tavia.xp+=500;pressed(at());pressed(at({view:'rosterView'}));pressed(at({view:'profileView'}));
+  const xp=s.fighters.tavia.xp;L.pass(s,at({view:'trainingView',fighter:'tavia'}));assert.equal(at().key,'6week');assert.equal(s.fighters.tavia.xp,xp);
 });
 test('a cancelled match goes back a step, and a week without a match does not end the tutorial',()=>{
   const s=career(),b=book(s);assert.equal(L.look(s,ui()).step,2);C.cancel(s,b.id);assert.equal(L.look(s,ui()).step,1);
