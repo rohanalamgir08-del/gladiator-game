@@ -44,7 +44,7 @@
 
   /* ---- Choosing an opponent ---- */
   function picker(s,id,week){
-    const f=s.fighters[id],list=choices(s,id,week).sort((a,b)=>!!b.duel-!!a.duel||K.chance(s,f,s.fighters[b.opponentId])-K.chance(s,f,s.fighters[a.opponentId])),near=list.length&&C.tight(s,id,list[0]);
+    const f=s.fighters[id],list=choices(s,id,week).sort((a,b)=>K.chance(s,f,s.fighters[b.opponentId])-K.chance(s,f,s.fighters[a.opponentId])),near=list.length&&C.tight(s,id,list[0]);
     const style=x=>E.BEATS[f.loadout][x.loadout]?'. Your style beats theirs':E.BEATS[x.loadout][f.loadout]?'. Their style beats yours':'';
     const warning=near?'<p class="picker-warn">'+first(f)+' also has a '+(near.title?'title match':near.tour?'tournament match':'match')+' in week '+near.week+'. Fighters rest 1 to 3 weeks after a match, so the later one may be missed.</p>':'';
     const load=worn(f,week)?'<p class="picker-warn">'+worn(f,week)+'</p>':'';

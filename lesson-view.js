@@ -5,9 +5,9 @@
    save.lesson: {step: 1 to 6, or 0 when over; week it began; xp: spent on training when step 5 began; seen: tips given}.
    Careers from before there was a tutorial have none, and get neither until it is started from the Guide. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./career.js'),require('./titles.js'),require('./cup.js'),require('./tournaments.js'),require('./contest.js'),require('./training-view.js'));
-  else root.LessonView=factory(root.Career,root.Titles,root.SchoolsCup,root.Tournaments,root.Contest,root.TrainingView);
-})(typeof globalThis!=='undefined'?globalThis:this,function(C,B,Cup,Tour,X,T){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./career.js'),require('./titles.js'),require('./cup.js'),require('./tournaments.js'),require('./training-view.js'));
+  else root.LessonView=factory(root.Career,root.Titles,root.SchoolsCup,root.Tournaments,root.TrainingView);
+})(typeof globalThis!=='undefined'?globalThis:this,function(C,B,Cup,Tour,T){
   'use strict';
   const STEPS=6,LOW=45; // Morale under LOW is unhappy.
   const begin=s=>{s.lesson={step:1,week:s.week,seen:s.lesson?.seen||[]};};
@@ -80,7 +80,6 @@ if(ui.view==='trainingView'){
   /* ---- Tips, once each ---- */
   const TIPS=[
     ['title',s=>B.asked(s).length,'Somebody wants a title match with one of yours. The winner takes the title. No answer by next week means yes.','events'],
-    ['call',s=>s.contest?.call,'Another school has called you out. Both put up money, and whoever wins more of three matches takes most of it.','money'],
     ['contract',s=>C.talks(s).length,'Some contracts end with this year. Agree new ones under School, then Money, or those fighters may leave.','money'],
     ['unhappy',s=>C.roster(s).some(f=>f.morale!==null&&f.morale<LOW),'One of your fighters is unhappy. Wins and matches cheer them up. Somebody bitter will not stay.','morale'],
     ['cup',s=>Cup.own(s),'Your school is in the Schools Cup. Five of yours meet five of theirs, so keep them rested.','events'],

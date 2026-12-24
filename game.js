@@ -1,7 +1,7 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Rivals=ContestView,$=id=>document.getElementById(id);
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Purse=TreasuryView,$=id=>document.getElementById(id);
 let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedWeek=null,view='homeView';
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
@@ -136,7 +136,6 @@ function renderHome(){
   on('[data-match]',b=>startMatch(b.dataset.match,false));
   on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
   wireTitles(box);
-  on('[data-call]',b=>{answerCall(b.dataset.call==='yes');$('homePanel').focus({preventScroll:true});});
   on('[data-decide]',b=>{action(()=>C.decide(save,Number(b.dataset.decide)));$('homePanel').focus({preventScroll:true});});
 }
 const upgrade=key=>action(()=>{C.upgradeFacility(save,key);return M.FACILITIES[key].name+' is now level '+M.level(save,key)+'.';});
@@ -175,15 +174,11 @@ function renderSchool(){
   box.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgrade(b.dataset.upgrade));
   box.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>visit(b.dataset.to));
 }
-function answerCall(yes){action(()=>{if(!yes)return C.refuseCall(save);const d=C.acceptCall(save);return 'You accept. The matches are in week '+P.weekOfYear(d.week)+'. Now choose who fights.';});}
 function renderTreasury(){
-  const box=$('treasury');box.innerHTML=Rivals.page(save);wireFolds(box);
+  const box=$('treasury');box.innerHTML=Purse.page(save);wireFolds(box);
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   // The contract is what the player came for.
   on('[data-star]',b=>{openProfile(b.dataset.star);const deal=$('membership').querySelector('details');if(deal)deal.open=true;$('membership').scrollIntoView();window.scrollBy(0,-80);});
-  on('[data-duel-week]',b=>{notice();fights.week=Number(b.dataset.duelWeek);visit('calendarView');renderCalendar();});
-  on('[data-challenge]',b=>action(()=>{const d=C.challenge(save,b.dataset.challenge,Number(b.dataset.stake));return 'They accept. The matches are in week '+P.weekOfYear(d.week)+'. Now choose who fights.';}));
-  on('[data-call]',b=>answerCall(b.dataset.call==='yes'));
 }
 function renderMarket(){
   const box=$('market'),was=box.querySelector('.scout-line')?.scrollLeft;
