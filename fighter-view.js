@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./career.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Career,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,C,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,6 +30,29 @@
   function voice(s,f,shown=false){
     const text=Mood.says(s,f,M.inTalks(s,f));
     return text?'<figure class="voice">'+(shown?face(f):'')+'<blockquote>“'+esc(text)+'”</blockquote><figcaption class="sr-only">'+esc(f.name)+'</figcaption></figure>':'';
+  }
+
+  /* ---- What they have sworn, on a tablet ----
+     What it asks of the player is shown only for the player's own. */
+  const ENDED={kept:'The vow is kept',broken:'The vow is broken',open:'The vow was never kept'};
+  function tablet(s,f){
+    const v=f.vow,bar=Vow.open(f)?Vow.bar(s,f):null;
+    return '<blockquote class="tablet '+(v.how||'')+'"><small>'+(v.how?ENDED[v.how]:'Sworn in year '+P.yearOf(v.week))+'</small>'+esc(Vow.says(s,f))+(bar===null?'':'<span class="vow-bar" aria-hidden="true"><i style="width:'+Math.round(bar*100)+'%"></i></span>')+'</blockquote>';
+  }
+  function vow(s,f){
+    if(f.status==='retired'&&!f.vow)return '';
+    const own=f.schoolId===s.school.id,v=Vow.open(f),hunters=f.status==='retired'?[]:Vow.hunters(s,f).slice(0,SCORES);
+    let html=f.vow?tablet(s,f):own?'<p class="muted">Has not sworn a vow yet. That comes after some matches.</p>':'';
+    if(v){
+      html+='<p>'+esc(Vow.near(s,f))+'</p>';
+      if(own){
+        const cost=f.contract.vow?Vow.RULES.hurtWritten:Vow.RULES.hurt;
+        html+='<p><span class="loss">What hurts it:</span> '+esc(Vow.risk(s,f))+'. '+(v.kind==='home'?'The others lose '+-Vow.RULES.left+' morale and supporters '+-Vow.RULES.leftFans+'.':'That costs '+-cost+' morale.')+'</p>'+(f.contract.vow?'<p class="gift">It is written into the contract, for a lower wage.</p>':'');
+        if(v.kind==='foe'){const d=C.duel(s,f.id);html+='<button data-call-out '+(d.error?'disabled':'')+'>Call out '+esc(s.fighters[v.id].name)+(d.offer?' · '+(d.offer.week===s.week?'this week':'week '+d.offer.week):'')+'</button>'+(d.error?'<p class="muted">'+esc(d.error)+'</p>':'');}
+      }else if(v.kind==='foe')html+='<p>'+link(s.fighters[v.id])+'</p>';
+    }else if(own&&f.vow?.how==='kept'&&f.vow.home===s.school.id)html+='<p>They have not forgotten where they kept it, and ask for a tenth less when they renew.</p>';
+    html+=hunters.map(x=>'<p class="hunter">'+link(x)+' has sworn to beat them.</p>').join('');
+    return html?section('The vow',html,'vow'):'';
   }
 
   /* ---- The story of the career, newest first ---- */
@@ -172,5 +195,5 @@
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
   const career=(s,f)=>life(s,f)+growth(s,f)+elo(s,f)+section('Honours',laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
-  return {voice,life,overview,growth,career,wire,rivals,fights,line};
+  return {voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });
