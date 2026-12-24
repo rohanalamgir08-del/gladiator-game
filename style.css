@@ -347,3 +347,19 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .gamenav .lit,.meter.lit{outline-offset:-4px}.meter.lit{outline-offset:1px;outline-width:3px!important}.has-lesson footer,.has-lesson #picker .picker-body{padding-bottom:150px!important}#picker .lesson{left:8px;right:8px;bottom:8px}
 .lesson-again{width:100%;margin-top:14px}
 @media(max-width:899px){.has-lesson .up-panel{bottom:calc(var(--nav) + var(--lesson,0px))}}
+
+/* The end of a year: one step on the screen at a time, and nothing else to press. */
+.at-feast :is(.hud,.gamenav,#subnav),.at-feast:not(.on-fighter) footer:not(.feast-foot){display:none}.at-feast #hall{padding-bottom:0}
+.feast{max-width:760px;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}.feast-body{flex:1}
+.feast-head{margin:-14px -12px 14px;padding:16px 14px 12px;background:#7b2324;border-bottom:3px solid var(--lit)}.feast-head .eyebrow{color:#ffd27a}.feast-head h2{font-size:32px;color:var(--on-paint);margin:2px 0 10px}.feast-head h2:focus{outline:none}
+.feast-steps{list-style:none;display:flex;gap:6px;margin:0;padding:0}.feast-steps li{flex:1;height:8px;background:#4d1416}.feast-steps .done{background:#b07a12}.feast-steps .now{background:#ffd27a}
+.feast-foot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;margin:16px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:3px solid var(--paint)}.feast-foot .primary{flex:1;width:auto}.feast-foot .feast-skip{flex-basis:100%}
+.feast-rank{display:flex;align-items:center;gap:14px;background:var(--inset);border:2px solid var(--edge);padding:12px}.feast-rank p{margin:0}.feast-rank strong{display:block;font:36px/1.1 var(--title)}.feast-rank small{color:var(--muted)}
+.feast .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.feast .profile-stats small{display:block;color:var(--muted);line-height:1.05}
+.feast-list{list-style:none;margin:10px 0;padding:0}.feast-list li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--edge);padding:8px 0}.feast-list .icon{flex:none}.feast-list strong,.feast-list small{display:block}.feast-list strong{font-size:22px;line-height:1.1}.feast-list small{color:var(--muted)}
+.feast-laurels{list-style:none;margin:0;padding:0;display:grid;gap:8px}.feast-laurels li{display:flex;align-items:center;gap:12px;background:var(--inset);border:2px solid var(--edge);padding:10px}.feast-laurels li>div{min-width:0}.feast-laurels .mine{background:var(--warm);border-color:var(--lit)}
+.feast-laurels .link{font-size:22px}.feast-laurels small{color:var(--muted);margin-left:8px}.feast-laurels p{margin:0}.feast-award{font:17px/1.1 var(--title);text-transform:uppercase;color:var(--gold);word-spacing:.12em}.feast-crest{flex:none;min-width:64px;display:grid;place-items:center}
+.feast-farewell{border-top:2px solid var(--edge);padding:14px 0;display:grid;gap:4px 16px}.feast-freed{display:flex;justify-content:center;align-items:end;gap:10px}.feast-farewell .big{width:150px;height:176px;background-size:154px 179px;background-position:50% 0}.feast-farewell h3{font-size:26px}
+.feast-deal{background:var(--inset);border:2px solid var(--edge);padding:10px;margin-bottom:10px}.feast-who{display:flex;align-items:center;gap:10px}.feast-who>div{flex:1;min-width:0}.feast-who .link{font-size:22px}.feast-who small{display:block;color:var(--muted)}.feast-who .rating{color:var(--gold);font-size:32px}
+.feast-terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.feast-terms button{padding:6px 4px 9px}.feast-terms :is(strong,span){display:block}.feast-deal>p{margin:8px 0}
+@media(min-width:620px){.feast-laurels{grid-template-columns:1fr 1fr;grid-auto-flow:dense}.feast-laurels .first{grid-column:1/-1}.feast-farewell{grid-template-columns:220px 1fr}.feast-foot .feast-skip{flex-basis:auto}}

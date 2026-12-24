@@ -130,7 +130,11 @@
     f.peak=Math.max(f.peak,E.overall(f));
     return changes;
   }
-  // Chance, at a birthday, that the coming months are the last.
+  // Careers end with a year. Somebody who decides it in the last weeks of one stays for the next. The day is the week after the last.
+  const NOTICE=6;
+  const lastDay=week=>{const next=week-weekOfYear(week)+1+YEAR_WEEKS;return next-week<NOTICE?next+YEAR_WEEKS:next;};
+  const lastYear=f=>yearOf(f.retireWeek-1);
+  // Chance, at a birthday, that the last season has come.
   const LAST_SEASON={31:.04,32:.08,33:.15,34:.24,35:.36,36:.5,37:.65,38:.8,39:.9};
   function retireChance(f){
     const r=f.record;
@@ -180,5 +184,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

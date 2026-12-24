@@ -18,13 +18,13 @@ test('the opponents offered are exactly the ones that can be booked',()=>{
   s.fighters[s.offers[1].opponentId].name='<b>&';assert(!F.picker(s,'tavia',1).includes('<b>&'));
 });
 test('coming events are in order and name title offers, tournaments, the Cup, contracts and farewells',()=>{
-  const s=fresh();s.week=14;s.fighters.maro.retireWeek=20;
+  const s=fresh();s.week=14;s.fighters.maro.retireWeek=25;
   for(const f of C.roster(s))f.contract.until=f.id==='lyra'?P.yearOf(14):P.yearOf(14)+3;
   s.titles.bulwark.bout={week:17,a:s.titles.bulwark.holder||C.rivals(s)[0].id,b:'cassian',vacant:false,answer:'asked',moved:0,at:B.place(s,'bulwark',17)};
   const list=V.ahead(s),html=V.page(s);assert(!bad.test(html));
   assert.deepEqual(list.map(x=>x.week),list.map(x=>x.week).sort((a,b)=>a-b));
   const of=title=>list.find(x=>x.title.startsWith(title));
-  assert.equal(of('Title match offered').week,17);assert.equal(of('1 contract ending').week,25);assert.equal(of('Last matches').week,20);
+  assert.equal(of('Title match offered').week,17);assert.equal(of('1 contract ending').week,25);assert.equal(of('Last matches').week,24);
   assert.equal(of('Tournament places').week,T.nextDraw(s));
   assert(V.short(s).match(/class="coming-row"/g).length<=3);
 });

@@ -1,8 +1,8 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Purse=TreasuryView,$=id=>document.getElementById(id);
-let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedWeek=null,view='homeView';
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Purse=TreasuryView,Feast=FeastView,$=id=>document.getElementById(id);
+let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedSkip=false,view='homeView';
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView'; // The building looked into, and where Back leads from a fighter.
@@ -45,13 +45,13 @@ function notice(message=''){
 function action(fn){try{const message=fn();persist();renderHall();notice(typeof message==='string'?message:'');}catch(err){notice(err.message);}}
 const f=id=>C.fighter(save,id);
 const record=id=>{const r=C.record(save,id);return r.win+'W · '+r.loss+'L · '+r.draw+'D';};
-const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):f(id).retireWeek!==null?'Ready · retires W'+f(id).retireWeek:'Ready';
+const readiness=id=>C.readyWeek(save,id)>save.week?'Recovering · W'+C.readyWeek(save,id):f(id).retireWeek!==null?'Ready · last season is '+P.lastYear(f(id)):'Ready';
 const weeksUntil=n=>n<=1?'next week':'in '+n+' weeks';
 // What needs attention about a fighter, for the list. The two most pressing, if any; the rest is on their page.
 function notes(a){
   const up=C.upcoming(save,a.id)[0],rest=C.readyWeek(save,a.id)-save.week,ready=T.ready(a),say=(tone,text)=>'<div class="card-note '+tone+'">'+text+'</div>';
   return [Belt.tag(save,a)&&say('',Belt.tag(save,a)),
-    a.retireWeek!==null?say('loss','Retires '+(a.retireWeek>save.week?weeksUntil(a.retireWeek-save.week):'this week')):M.inTalks(save,a)&&say('loss','Contract ends this year'),Mood.band(a).tone==='low'&&say('loss',S.morale(a)),
+    a.retireWeek!==null?say('loss',P.lastYear(a)===P.yearOf(save.week)?'Last season':'Retires after next year'):M.inTalks(save,a)&&say('loss','Contract ends this year'),Mood.band(a).tone==='low'&&say('loss',S.morale(a)),
     rest>0?say('muted','Resting, back '+weeksUntil(rest)):up&&say('muted','Fights '+(up.week===save.week?'this week':weeksUntil(up.week-save.week))),ready&&say('win',ready+' upgrade'+(ready===1?'':'s')+' ready')].filter(Boolean).slice(0,2).join('');
 }
 // Parts of a page folded away stay as the player left them for the rest of the visit.
@@ -65,7 +65,7 @@ function top(a,extra='',plain=false){
 const traits=a=>Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
-const VIEWS=['homeView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','treasuryView','careersView','marketView','ranksView','worldView'];
+const VIEWS=['homeView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','treasuryView','careersView','marketView','ranksView','worldView'];
 const PARTS={
   school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
   fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
@@ -74,12 +74,15 @@ const PARTS={
   ranks:['Rankings','ranksView',['....#....','...###...','..#####..','....#....','...###...','######...','######.##','#########','#########']],
   world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
 };
-const PART_OF={homeView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART_OF={homeView:'school',feastView:'school',schoolView:'school',treasuryView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
 // A fighter's page is their profile or their own training. Both share one head with tabs.
 const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.fighter;
 function show(name){
+  // While a year is being closed there is only the ceremony, and the fighters it names.
+  const closing=!!(save.feast||newYear);document.body.classList.toggle('at-feast',closing);
+  if(closing&&!['profileView','trainingView'].includes(name))name='feastView';
   view=name;const part=PART_OF[view];
   for(const id of VIEWS)$(id).hidden=id!==view;
   document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());document.body.classList.toggle('on-upgrades',onFighter()&&view==='trainingView');
@@ -88,7 +91,7 @@ function show(name){
   pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
+  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='treasuryView')renderTreasury();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function openProfile(id){
@@ -98,7 +101,7 @@ function openProfile(id){
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
   const a=f(selected),own=C.inSchool(save,selected);
-  $('fighterBack').textContent='← '+({homeView:'School',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
+  $('fighterBack').textContent='← '+({homeView:'School',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Contracts',treasuryView:'Treasury',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
   $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+'</small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>';
@@ -114,6 +117,32 @@ function renderFighterHead(){
 function stepFighter(by){
   const list=C.roster(save),i=list.findIndex(x=>x.id===selected),next=list[((i<0?by>0?-1:0:i)+by+list.length)%list.length].id;
   notice();if(view==='trainingView')openTraining(next);else openProfile(next);
+}
+/* ---- The end of a year: feast-view.js has the steps ---- */
+let newYear=null; // {steps, gone} while the last step is read. By then the new year has begun.
+function renderFeast(){
+  const box=$('feastView'),steps=newYear?.steps||Feast.steps(save),step=newYear?'ahead':steps[save.feast.step]||'year';
+  box.innerHTML=Feast.page(save,{step,steps,gone:newYear?.gone});
+  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+  const turn=()=>{window.scrollTo(0,0);box.querySelector('h2').focus({preventScroll:true});};
+  const open=()=>{
+    const before=C.roster(save).map(x=>x.id);C.advance(save);keepWeek(save);
+    newYear={steps,gone:before.filter(id=>!C.inSchool(save,id))};
+  };
+  on('[data-profile]',b=>openProfile(b.dataset.profile));
+  on('[data-renew]',b=>signOn(b.dataset.renew,Number(b.dataset.years)));
+  on('[data-bargain-with]',b=>{openProfile(b.dataset.bargainWith);$('membership').scrollIntoView();window.scrollBy(0,-80);});
+  on('[data-feast]',b=>{
+    if(newYear){newYear=null;home={place:null,open:true};view='homeView';action(()=>{});window.scrollTo(0,0);return;}
+    action(()=>{
+      const to=b.dataset.feast;
+      if(to==='back')save.feast.step--;
+      else if(to==='next'&&steps[save.feast.step+1]!=='ahead')save.feast.step++;
+      // One warning before contracts run out; the button there goes ahead.
+      else if(to==='skip'&&!warnedSkip&&C.talks(save).length){warnedSkip=true;save.feast.step=steps.indexOf('contracts');return 'These contracts end now. Renew them here, or let them leave.';}
+      else open();
+    });turn();
+  });
 }
 /* ---- The school grounds ---- */
 const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];b.style.left='clamp(64px,'+x*100+'%,100% - 64px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
@@ -377,7 +406,7 @@ function enter(s){
   s.uid??=newUid();s.build=BUILD;s.backup??={from:s.week,file:null};
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
   mapView=R.start(save);fights=Fights.start();worldView=V.start();ranksView=Ranks.start();marketView=Scouts.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
-  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedWeek=null;match=null;view='homeView';$('signs').dataset.levels='';
+  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedSkip=false;newYear=null;match=null;view=s.feast?'feastView':'homeView';$('signs').dataset.levels='';
   $('start').hidden=true;$('start').replaceChildren();$('careers').replaceChildren();$('hall').hidden=false;renderHall();persist();notice();window.scrollTo(0,0);
 }
 const newUid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
@@ -712,9 +741,8 @@ $('fighterHead').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>stepFi
 $('homeClose').onclick=()=>lookInto({place:null,open:false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view==='homeView'&&home.open)lookInto({place:null,open:false});});
 $('advance').onclick=()=>action(()=>{
-  // One warning before contracts run out; a second press goes ahead.
-  const leaving=C.lastChance(save);
-  if(leaving.length&&warnedWeek!==save.week){warnedWeek=save.week;view='schoolView';return 'The year ends this week. Without a new contract you lose: '+leaving.map(a=>a.name).join(', ')+'. Renew from their profile, or press Next week again.';}
+  // The last week of a year ends with the ceremony, which goes on to the next.
+  if(C.yearEnds(save)){C.closeYear(save);warnedSkip=false;view='feastView';window.scrollTo(0,0);return;}
   // The panel at the school then shows what happened.
   Object.assign(tourView,{key:null,round:null});cupView.round=null; // A new week opens on the tournament that matters now.
   C.advance(save);keepWeek(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);

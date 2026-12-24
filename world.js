@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels){
   'use strict';
   const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,tired:{condition:80,stamina:85}};
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
@@ -214,7 +214,7 @@
     if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people,toppled(s,homes,match.winner)?RULES.toppled:1);
     const held=match.winner!==null&&['title','crown'].includes(event.circuit)&&Belt.KEYS.some(k=>s.titles[k].bout?.at.circuit===event.circuit&&s.titles[k].holder===people[1-match.winner].id&&[s.titles[k].bout.a,s.titles[k].bout.b].includes(people[match.winner].id));
     for(const text of House.met(s,...homes,match.winner,people,held))news(s,text,people.map(f=>f.id),homes.includes(s.school));
-    M.rate(...people,match.winner);
+    M.rate(...people,match.winner);Laurels.match(s,people,match.winner,ratings,event.circuit);
     report(s,people,match.winner,before,ratings);
     return result;
   }
@@ -287,12 +287,11 @@
   function birthdays(s){
     const now=P.weekOfYear(s.week);
     for(const f of actives(s)){
-      if(f.retireWeek!==null&&f.retireWeek<=s.week){retire(s,f);continue;}
       if(f.birthWeek!==now)continue;
       f.age++;
       if(f.retireWeek!==null||random(s)>=P.retireChance(f))continue;
-      f.retireWeek=s.week+P.YEAR_WEEKS/2; // Half a year's notice, longer than the booking window.
-      if(isOwn(s,f))news(s,f.name+', now '+f.age+', will retire in '+P.YEAR_WEEKS/2+' weeks.',[f.id],true);
+      f.retireWeek=P.lastDay(s.week);
+      if(isOwn(s,f))news(s,f.name+', now '+f.age+', will retire at the end of year '+P.lastYear(f)+'.',[f.id],true);
       else if(f.record.win>=25&&f.record.win>=f.record.loss*1.8)news(s,f.name+' announces a final season at '+f.age+'.',[f.id]);
     }
   }
@@ -381,7 +380,7 @@
     }
     if(free.filter(f=>!f.schoolId&&f.age<=21).length<RULES.prospects&&random(s)<.5){newcomer(s,{region:choose(s,D.REGIONS).id});s.yearDebuts++;}
     // Those nobody signs for a year drift out of the arena, with the usual notice.
-    for(const f of free)if(!f.schoolId&&f.freeSince<=s.week-P.YEAR_WEEKS&&random(s)<.05)f.retireWeek=s.week+P.YEAR_WEEKS/2;
+    for(const f of free)if(!f.schoolId&&f.freeSince<=s.week-P.YEAR_WEEKS&&random(s)<.05)f.retireWeek=P.lastDay(s.week);
   }
   // The player always has somebody to field: local trainees join a school that has almost emptied.
   function fillFloor(s){
@@ -389,16 +388,19 @@
       const t=newcomer(s,s.school);news(s,t.name+', '+t.age+', joins your short-handed school as a trainee.',[t.id],true);
     }
   }
+  // The school with the best season so far, by wins less losses, or null before the first match.
+  function topSchool(s){
+    const margin=h=>h.season.win-h.season.loss;
+    return [s.school,...Object.values(s.schools)].filter(h=>h.season.win+h.season.loss+h.season.draw).reduce((a,b)=>!a||margin(b)>margin(a)?b:a,null);
+  }
   function closeYear(s,year){
     const line=f=>{const x=f.seasons[f.seasons.length-1];return x&&x[0]===year?x:null;};
-    const score=x=>x[1]-x[2];
-    const best=everyone(s).filter(line).sort((a,b)=>score(line(b))-score(line(a))||line(b)[1]-line(a)[1]||line(b)[4]-line(a)[4])[0];
+    const {laurels}=s.term,best=s.fighters[laurels.gladiator?.[0]];
     // The player's school does not count while the past is played: nobody is in it yet.
-    const houses=[s.school,...Object.values(s.schools)].filter(h=>members(s,h.id).length||h.season.win+h.season.loss+h.season.draw),margin=h=>h.season.win-h.season.loss;
-    const top=houses.filter(h=>h.season.win+h.season.loss+h.season.draw).reduce((a,b)=>!a||margin(b)>margin(a)?b:a,null);
-    if(best)s.years.push({year,best:[best.id,...line(best).slice(1,4)],school:[top.id,top.season.win,top.season.loss,top.season.draw],matches:s.yearBouts,debuts:s.yearDebuts,
+    const houses=[s.school,...Object.values(s.schools)].filter(h=>members(s,h.id).length||h.season.win+h.season.loss+h.season.draw),top=topSchool(s);
+    if(best)s.years.push({year,best:[best.id,...line(best).slice(1,4)],school:[top.id,top.season.win,top.season.loss,top.season.draw],laurels,matches:s.yearBouts,debuts:s.yearDebuts,
       retired:everyone(s).filter(f=>f.status==='retired'&&P.yearOf(f.moves[f.moves.length-1].week)===year).length});
-    if(best)news(s,'Year '+year+' closes. '+best.name+' had the best season ('+total({win:line(best)[1],loss:line(best)[2],draw:line(best)[3]})+'), and '+top.name+' was the leading school.',[best.id]);
+    if(best)news(s,'Year '+year+' closes. '+best.name+' is Gladiator of the Year ('+total({win:line(best)[1],loss:line(best)[2],draw:line(best)[3]})+'), and '+top.name+' is School of the Year.',[best.id]);
     const places=new Map(houses.map(h=>[h.id,M.schoolRank(s,h)]));
     for(const text of House.year(s,year,h=>places.get(h.id)??houses.length,roll(s)))news(s,text);
     for(const h of Object.values(s.schools)){
@@ -422,8 +424,11 @@
   }
 
   /* ---- The weekly step ---- */
-  // Finishes the current week and moves to the next. Returns changes to the player's fighters.
-  function step(s){
+  /* A week ends and the next begins. The two are apart because the player closes the year in between: once the
+     last matches are over, the laurels are given and those who announced it retire. Returns changes to the
+     player's fighters. */
+  function step(s){const changes=finish(s);begin(s);return changes;}
+  function finish(s){
     matchDay(s);
     const changes=[];
     for(const f of actives(s)){
@@ -442,12 +447,21 @@
     }
     for(const f of actives(s))if(isGreat(f)&&!f.hailed){f.hailed=true;news(s,f.name+' has reached '+E.overall(f)+' overall, and is one of the greatest fighters alive.',[f.id],isOwn(s,f));}
     for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);
-    House.week(s);s.week++;
-    if(P.weekOfYear(s.week)===1)closeYear(s,P.yearOf(s.week-1));
+    House.week(s);
+    if(P.weekOfYear(s.week)===P.YEAR_WEEKS){
+      Laurels.award(s);
+      const gone=actives(s).filter(f=>f.retireWeek!==null&&f.retireWeek<=s.week+1);
+      s.term.farewells=gone.filter(f=>isOwn(s,f)).map(f=>f.id);for(const f of gone)retire(s,f);
+      tell(s,Belt.tidy(s)); // A champion who retires leaves the title in the year it was held.
+    }
+    return changes;
+  }
+  function begin(s){
+    s.week++;
+    if(P.weekOfYear(s.week)===1){closeYear(s,P.yearOf(s.week-1));Laurels.open(s);}
     birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);
     recruit(s);
     tell(s,Cup.tidy(s));tell(s,Cup.begin(s,roll(s)));tell(s,Tour.begin(s));tell(s,Belt.open(s,(id,week)=>Tour.playing(s,id,week)));
-    return changes;
   }
 
   /* ---- Creating a world ---- */
@@ -469,6 +483,7 @@
       }
     }
     for(const h of Object.values(s.schools))House.settle(s,h,roll(s));
+    Laurels.open(s);
     while(s.week<now){step(s);if(P.weekOfYear(s.week)===1)yield P.yearOf(s.week-1);}
     s.fighters={...waiting,...s.fighters};Object.assign(s,{offers,bookings});
     return s;
@@ -480,5 +495,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {strengthen,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,past,generate,place,total};
+  return {topSchool,strengthen,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

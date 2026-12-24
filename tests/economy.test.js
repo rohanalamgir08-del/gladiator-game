@@ -50,7 +50,7 @@ test('renewal talks open for the last half year; without a deal the fighter beco
   toWeek(s,13);assert(C.talks(s).some(f=>f.id==='maro')&&C.talks(s).some(f=>f.id==='sila'));
   s.school.money=2000;C.sign(s,'maro',2);assert.equal(s.fighters.maro.contract.until,302);
   const late=C.offers(s).find(o=>o.week===16);assert.equal(C.eligibility(s,'sila',late),'');
-  toWeek(s,24);assert.match(C.eligibility(s,'sila',C.offers(s).find(o=>o.week===25)),/Contract ends/);assert(C.lastChance(s).some(f=>f.id==='sila'));
+  toWeek(s,24);assert.match(C.eligibility(s,'sila',C.offers(s).find(o=>o.week===25)),/Contract ends/);assert(C.yearEnds(s)&&C.talks(s).some(f=>f.id==='sila'));
   C.advance(s);assert(C.inSchool(s,'maro'));assert.equal(s.fighters.sila.schoolId,null);assert(s.news.some(n=>n.own&&n.text.includes('Sila Rook')));
   assert(C.market(s).some(f=>f.id==='sila'),'can still be signed back this week');
 });

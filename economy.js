@@ -42,7 +42,8 @@
   const budgetMost=s=>Math.round(1700+s.school.reputation*10);
   // What next year's budget would be if the year ended now, before anything kept over.
   const nextBudget=s=>Math.round(clamp(s.school.treasury*RULES.budgetShare,RULES.budgetFloor,budgetMost(s)));
-  const weeksLeft=s=>P.YEAR_WEEKS+1-P.weekOfYear(s.week);
+  // None once the year's matches are over and its wages paid; see feast in career.js.
+  const weeksLeft=s=>s.feast?0:P.YEAR_WEEKS+1-P.weekOfYear(s.week);
   // Budget not yet spoken for by wages up to the end of the year.
   const spare=(s,weekly=wages(s,s.school.id))=>Math.round(s.school.money-weekly*weeksLeft(s));
   // Closes one year's accounts and opens the next.
