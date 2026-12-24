@@ -3,9 +3,9 @@
    the numbers in engine.js. Trait lines are written by hand here, because their effects are
    spread over the engine, so change them together. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'),require('./world-data.js'),require('./people.js'),require('./terms.js'));
-  else root.InfoView=factory(root.Arena,root.Development,root.WorldData,root.People,root.Terms);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,T,W,P,Terms){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'),require('./world-data.js'),require('./people.js'),require('./terms.js'),require('./temper.js'));
+  else root.InfoView=factory(root.Arena,root.Development,root.WorldData,root.People,root.Terms,root.Temper);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,T,W,P,Terms,Temper){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const and=list=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];
@@ -54,6 +54,9 @@
     more(attack,'to attack');more(attack*demand,'on heavy attacks');more(guard,'to guard');
     return lines;
   }
+  // What a temper does to morale. Small, and only for the player's own.
+  const FEELS={win:'Wins raise morale',loss:'Losses lower morale',grudgeWin:'Grudge wins raise morale',grudgeLoss:'Grudge losses lower morale',bench:'Waiting for a match lowers morale'};
+  const temperLines=t=>Object.entries(t.feels).map(([k,n])=>[(n>1)===/[wW]in$/.test(k),FEELS[k]+' '+Math.round(Math.abs(n-1)*100)+'% '+(n>1?'more':'less')]);
   // What to do about an editor's taste. It matters only if nobody is stopped first.
   const TASTE_TIPS={force:'Power counts for more here',skill:'All-out attacks that miss count for little here',courage:'Speed and a Pressing plan count for more here, and a Guarded one costs more'};
   // {kind, name, desc, lines} for a key such as class:bulwark, build:bulwark:wall, trait:steady, hidden:loyal or taste:courage.
@@ -63,6 +66,7 @@
     if(kind==='build'){const b=E.BUILDS[id][sub];return {kind:E.CLASSES[id].name+' build',name:b.name,desc:b.desc,lines:buildLines(b)};}
     if(kind==='taste'){const t=E.TASTES.find(t=>t.id===id);return {kind:'What this editor rewards',name:t.name,desc:'If a match lasts all three rounds, the editor who hosts the games gives a palm branch to the winner. This one looks for '+t.rewards+'.',lines:[[null,TASTE_TIPS[id]]]};}
     if(kind==='term'){const t=Terms.ALL[id];return {kind:id in Terms.ATTRIBUTES?'Attribute':id in Terms.SKILLS?'Skill':'What it means',name:t.name,desc:t.text,lines:(t.helps||[]).map(x=>[true,x])};}
+    if(kind==='temper'){const t=Temper.TEMPERS[id];return {kind:'Temper',name:t.name,desc:t.desc,lines:temperLines(t)};}
     if(kind==='hidden')return {kind:'Hidden trait',name:P.HIDDEN[id].name,desc:P.HIDDEN[id].desc,lines:[]};
     return {kind:'Trait',name:E.TRAITS[id].name,desc:'',lines:traitLines(id)};
   }
@@ -78,6 +82,7 @@
   // A word from terms.js, written as text where the place needs it shorter or longer.
   const term=(id,text,plain)=>word('term:'+id,'role',plain,text);
   const role=(f,plain)=>word('class:'+f.loadout,'role',plain)+(E.buildOf(f)?' · '+word('build:'+f.loadout+':'+f.build,'role',plain):'');
+  const temper=(f,plain)=>word('temper:'+Temper.of(f),'trait temper',plain);
   const traits=(f,known)=>[...f.traits.map(t=>word('trait:'+t,'trait')),...(known?f.hiddenTraits.map(t=>word('hidden:'+t,'trait hidden-trait')):[])].join(' ');
 
   // One line on who gives the verdict. ed comes from editor in circuits.js; mood is whom they seem to like so far.
@@ -109,5 +114,5 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     window.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
   }
-  return {TRAITS,about,guide,box,term,role,traits,editor,start};
+  return {TRAITS,about,guide,box,term,role,temper,traits,editor,start};
 });

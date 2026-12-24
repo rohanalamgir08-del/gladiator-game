@@ -2,9 +2,9 @@
    which counts as neutral. Its effect on a fight is FORM in engine.js.
    Uses no randomness and no browser. Every number here is a first guess. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'));
-  else root.Morale=factory(root.Arena,root.People);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./temper.js'));
+  else root.Morale=factory(root.Arena,root.People,root.Temper);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Temper){
   'use strict';
   const {clamp}=P,START=E.FORM.neutral;
   const RULES={
@@ -26,13 +26,15 @@
     {from:25,name:'Unhappy',tone:'low',pay:1.15},
     {from:0,name:'Bitter',tone:'low',pay:1.15,leaves:true}
   ];
-  const REASONS={win:'Won a match',loss:'Lost a match',grudgeWin:'Won a grudge match',grudgeLoss:'Lost a grudge match',title:'Won a title match',bench:'Waiting too long for a match',promise:'You promised a match',kept:'You kept your promise',broken:'You broke your promise',patience:'You asked for patience',unfit:'Sent to fight before recovering',spared:'You let them recover',feast:'You sent them to a feast',snub:'You turned down a feast for them',bonus:'You paid a bonus',nobonus:'You refused a bonus',backed:'You took their side',blamed:'You took the other side',envy:'A teammate is paid more for less',forced:'Came only for the money',drills:'Extra drills after a quarrel',backdown:'You turned down a challenge for them',leave:'You granted time at home',noleave:'You refused time at home'};
+  const REASONS={win:'Won a match',loss:'Lost a match',grudgeWin:'Won a grudge match',grudgeLoss:'Lost a grudge match',title:'Won a title match',bench:'Waiting too long for a match',promise:'You promised a match',kept:'You kept your promise',broken:'You broke your promise',patience:'You asked for patience',unfit:'Sent to fight before recovering',spared:'You let them recover',feast:'You sent them to a feast',snub:'You turned down a feast for them',bonus:'You paid a bonus',nobonus:'You refused a bonus',backed:'You took their side',blamed:'You took the other side',envy:'A teammate is paid more for less',forced:'Came only for the money',drills:'Extra drills after a quarrel',backdown:'You turned down a challenge for them',leave:'You granted time at home',noleave:'You refused time at home',vowBacked:'You read their vow to the crowd',vowKept:'Kept their vow',vowHurt:'You got in the way of their vow',vowBroken:'You broke what the contract says about their vow',vowLeft:'You let somebody go who had sworn to stay',cup:'You shared a cup with them',peace:'You made them settle a quarrel',sour:'A quarrel at the table',friendLeft:'Their friend is gone',friendFreed:'Their friend has retired',rid:'Whoever they quarrelled with is gone'};
   const band=f=>BANDS.find(b=>(f.morale??START)>=b.from);
   const hidden=(f,t)=>f.hiddenTraits.includes(t);
   // What a change really comes to for this fighter.
   const effect=(f,amount)=>Math.round(amount*(E.has(f,'steady')?.7:1)*(amount<0&&hidden(f,'loyal')?.67:1));
   function shift(s,f,reason,amount){
-    const change=effect(f,amount);if(!change)return 0;
+    let change=effect(f,amount*Temper.feels(f,reason));
+    if(reason==='bench')change=Math.max(change,Math.ceil(RULES.benchFloor-f.morale)); // However impatient, waiting never makes anybody bitter.
+    if(!change||reason==='bench'&&change>0)return 0;
     f.morale=clamp((f.morale??START)+change,0,100);
     const last=f.moraleLog[0];
     if(last&&last[1]===reason&&reason==='bench'){last[0]=s.week;last[2]+=change;}
@@ -66,5 +68,14 @@
   }
   // At renewal: how the wage changes, and whether they will talk at all.
   const renewal=f=>({pay:band(f).pay,error:band(f).leaves?'Too bitter to renew. Raise their morale first.':''});
-  return {START,RULES,BANDS,REASONS,band,effect,shift,patience,waited,booked,promise,afterMatch,week,renewal};
+  /* What a fighter has to say this week: the most pressing thing, as an event of temper.js. Null for the retired.
+     talks: whether a contract of the player's is up for renewal. */
+  function says(s,f,talks=false){
+    if(f.status==='retired')return null;
+    const own=f.schoolId===s.school.id,[last]=f.recent,met=last&&last[0]>=s.week-1?last:null,foe=met&&s.fighters[met[1]];
+    const event=!P.bouts(f)?'fresh':own&&band(f).tone==='low'?'unhappy':met?(met[2]!=='draw'&&P.grudge(f,met[1])>=2?'grudge'+(met[2]==='win'?'Win':'Loss'):met[2]):
+      own&&talks&&f.retireWeek===null?'talks':f.readyWeek>s.week?'resting':f.retireWeek!==null?'last':own&&waited(s,f)>patience(f)&&!booked(s,f)?'waiting':own&&band(f)===BANDS[0]?'happy':'ready';
+    return Temper.line(f,event,s.week,foe);
+  }
+  return {says,START,RULES,BANDS,REASONS,band,effect,shift,patience,waited,booked,promise,afterMatch,week,renewal};
 });

@@ -1,0 +1,80 @@
+/* The story of a career: the moments worth remembering, written down as they happen, because results alone
+   are thinned out. Works on a save; uses no randomness and no browser, and changes nothing in a fight.
+   fighter.life  [[week, kind, id of the other or null, number]], oldest first. Kinds are in WORDS.
+   save.feuds    every meeting of two who keep meeting, oldest first, by both ids in order, such as 'f-1|f-20':
+                 [[week, 0 or 1 for who won or null, method, round, circuit]]. circuit is null where it was not known. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./titles.js'),require('./tournaments.js'),require('./vow.js'));
+  else root.Life=factory(root.Arena,root.People,root.Titles,root.Tournaments,root.Vow);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Belt,Tour,Vow){
+  'use strict';
+  // meets: meetings before a pair is followed, and lasting: how many it takes to be kept once both have retired. runs: wins in a row worth a line. broke: a run worth ending.
+  // upset: how much stronger the beaten one was. kept: most lines for one fighter; the smallest upsets go first.
+  const RULES={meets:3,lasting:5,runs:[10,15,20,25,30,40,50],broke:8,upset:10,kept:20};
+  const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+  // Each line as pieces; {id} stands for a person.
+  const WORDS={
+    first:(id)=>['Wins for the first time, against ',{id},'.'],
+    run:(id,n)=>['Has won '+n+' in a row.'],
+    broke:(id,n)=>['Ends ',{id},'’s run of '+n+' straight wins.'],
+    broken:(id,n)=>[{id},' ends a run of '+n+' straight wins.'],
+    upset:(id,n)=>['Beats ',{id},', who was '+n+' overall stronger.'],
+    fall:(id)=>['Is stopped for the first time, by ',{id},'.'],
+    unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']
+  };
+  function add(f,week,kind,id,n){
+    f.life.push(n===undefined?[week,kind,id]:[week,kind,id,n]);
+    while(f.life.length>RULES.kept){
+      const upsets=f.life.filter(x=>x[1]==='upset'),least=upsets.sort((a,b)=>a[3]-b[3])[0];
+      f.life.splice(least?f.life.indexOf(least):1,1);
+    }
+  }
+  const pair=(a,b)=>[a,b].sort().join('|');
+  const meetings=(s,a,b)=>s.feuds?.[pair(a,b)]||[];
+  // Once two have met often enough, writes down this meeting, and the earlier ones that are still known.
+  function follow(s,a,b){
+    if(P.meetings(a,b.id)<RULES.meets)return;
+    const key=pair(a.id,b.id),list=(s.feuds??={})[key]??=[],side=key.startsWith(a.id+'|')?0:1;
+    if(!list.length)for(const [week,id,result,method,round] of a.recent.slice(1).reverse())if(id===b.id)list.push([week,result==='draw'?null:result==='win'?side:1-side,method??null,round??null,null]);
+    return {list,side};
+  }
+  /* After a match has been written into both careers. streaks and ratings are from before it. */
+  function match(s,people,m,streaks,ratings,circuit){
+    const [a,b]=people,feud=follow(s,a,b);
+    if(feud)feud.list.push([s.week,m.winner===null?null:m.winner===0?feud.side:1-feud.side,m.method,m.round,circuit]);
+    if(m.winner===null)return;
+    const w=people[m.winner],l=people[1-m.winner],run=streaks[1-m.winner],gap=ratings[1-m.winner]-ratings[m.winner];
+    if(w.record.win===1)add(w,s.week,'first',l.id);
+    if(run>=RULES.broke){add(w,s.week,'broke',l.id,run);add(l,s.week,'broken',w.id,run);}
+    else if(gap>=RULES.upset)add(w,s.week,'upset',l.id,gap);
+    if(RULES.runs.includes(w.streak))add(w,s.week,'run',null,w.streak);
+    if(E.isEarly(m.method)&&P.endsKnown(l)&&P.endings(l,'loss').slice(0,-1).reduce((x,n)=>x+n,0)===1)add(l,s.week,'fall',w.id);
+  }
+  // Two retired fighters whose meetings nobody will ask about again.
+  function forget(s,f){
+    for(const id of Object.keys(f.met)){const g=s.fighters[id],key=pair(f.id,id);if(g.status==='retired'&&s.feuds?.[key]&&!(P.isRivalry(f.met[id])&&P.meetings(f,id)>=RULES.lasting))delete s.feuds[key];}
+  }
+  /* The whole story, oldest first: [{week, parts}]. Titles, tournaments and schools have records of their own. */
+  function story(s,f,schoolName){
+    const list=f.life.map(([week,kind,id,n])=>({week,parts:WORDS[kind](id,n)})),say=(week,...parts)=>list.push({week,parts});
+    // Leaving one school for the next is one step, told when it is complete.
+    f.moves.forEach((m,i)=>{
+      const next=f.moves[i+1],from=f.moves[i-1];
+      if(m.type==='retired')say(m.week,'Retires.');
+      else if(m.type==='left'){if(next?.type!=='joined')say(m.week,'Leaves '+schoolName(m.schoolId)+'.');}
+      else say(m.week,from?.type!=='left'?'Joins '+schoolName(m.schoolId)+'.':from.schoolId===m.schoolId?'Comes back to '+schoolName(m.schoolId)+'.':'Goes from '+schoolName(from.schoolId)+' to '+schoolName(m.schoolId)+'.');
+    });
+    if(f.vow){
+      say(f.vow.week,'Swears: “'+Vow.says(s,f)+'”');
+      if(f.vow.how)say(f.vow.end,{kept:'Keeps the vow.',broken:'Has to break the vow.',open:'The vow stays open.'}[f.vow.how]);
+    }
+    for(const r of Belt.reigns(s,x=>x.id===f.id)){
+      say(r.from,'Becomes '+Belt.champion(r.key)+'.');
+      if(r.to!==null&&r.how==='lost')say(r.to,'Loses the title of '+Belt.champion(r.key)+(r.defenses?' after '+plural(r.defenses,'defense'):'')+'.');
+    }
+    // Only the year of a tournament is kept, so it closes that year.
+    for(const t of Tour.wins(s,x=>x.id===f.id))say((t.year-P.FIRST_YEAR+1)*P.YEAR_WEEKS,'Wins the '+Tour.name(t.key)+'.');
+    return list.map((x,i)=>[x,i]).sort((a,b)=>a[0].week-b[0].week||a[1]-b[1]).map(x=>x[0]);
+  }
+  return {RULES,WORDS,add,match,meetings,forget,story};
+});

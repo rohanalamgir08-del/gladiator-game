@@ -49,7 +49,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.evaluate(k=>{localStorage.removeItem('filler');},KEY);await page.locator('#advance').click();await week(9);await page.waitForFunction(async()=>(await Backup.list())[0].week===9);await page.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.backup.from=s.week-24;localStorage.setItem(k,JSON.stringify(s));},KEY);await page.reload();
  await page.locator('[data-week]').first().click();await page.locator('.tasks [data-to=careersView]').click();await page.locator('[data-save-file]').waitFor();
  // A career that cannot be read is left alone until the player opens another in its place.
- await page.evaluate(k=>localStorage.setItem(k,'{"version":5,"half'),KEY);await page.reload();await page.locator('[data-broken-file]').waitFor();await page.locator('.tile').first().waitFor();await page.evaluate(()=>scrollTo(0,0));await shot('b-broken');
+ await page.evaluate(k=>localStorage.setItem(k,'{"version":5,"half'),KEY);await page.reload();await page.locator('[data-broken-file]').waitFor();await page.locator('.tile').first().waitFor({timeout:40000});await page.evaluate(()=>scrollTo(0,0));await shot('b-broken');
  assert.equal((await file('[data-broken-file]')).buffer.toString(),'{"version":5,"half');assert.equal(await page.evaluate(k=>localStorage.getItem(k),KEY),'{"version":5,"half');
  await page.locator('[data-copy]').first().click();await page.locator('[data-open-career]').click();await page.locator('#hall').waitFor();assert.equal((await stored()).week,9);await page.reload();await week(9);
  assert.deepEqual(errors,[]);

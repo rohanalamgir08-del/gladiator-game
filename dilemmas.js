@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -85,9 +85,9 @@
     },
     quarrel:{
       title:'A quarrel in the barracks',
-      find(s){const all=own(s).filter(f=>isReady(s,f)),f=choose(s,all,f=>E.has(f,'impulsive')),g=f&&choose(s,all.filter(x=>x!==f));return g?{fighterId:f.id,otherId:g.id}:null;},
+      find(s){const all=own(s).filter(f=>isReady(s,f)),f=choose(s,all,f=>E.has(f,'impulsive')||Supper.feuds(s,f).length),g=f&&choose(s,all.filter(x=>x!==f&&!Supper.friends(s,f).some(t=>t.f===x)),x=>Supper.feuds(s,f).some(t=>t.f===x));return g?{fighterId:f.id,otherId:g.id}:null;},
       text:(s,d,f,g)=>f.name+' and '+g.name+' blame each other for a broken training blade, and the whole barracks is watching.',
-      options:(s,d,f,g)=>[[f,g],[g,f]].map(([a,b])=>({label:'Side with '+first(a),effect:list(feel(a,5),feel(b,-7)),run(){Mood.shift(s,a,'backed',5);Mood.shift(s,b,'blamed',-7);return 'You side with '+a.name+'.';}})).concat(
+      options:(s,d,f,g)=>[[f,g],[g,f]].map(([a,b])=>({label:'Side with '+first(a),effect:list(feel(a,5),feel(b,-7),Supper.tie(s,a,b)?'':'they may stop speaking'),run(){Mood.shift(s,a,'backed',5);Mood.shift(s,b,'blamed',-7);return 'You side with '+a.name+'.'+(Supper.sided(s,a,b)?' '+b.name+' will not sit near them any more.':'');}})).concat(
         {label:'Extra drills for both',effect:list(feel(f,-3),feel(g,-3),'both gain 10 XP'),run(){for(const x of [f,g]){Mood.shift(s,x,'drills',-3);x.xp+=10;}return f.name+' and '+g.name+' drill until sunset.';}})
     },
     challenge:{
@@ -130,14 +130,32 @@
       ]
     }
   };
+  // Somebody of the player's has sworn a vow. It comes before anything else, once for each, and never out of turn.
+  const VOW={
+    title:'A vow at the altar',
+    find(s){const f=own(s).find(f=>Vow.open(f)&&!f.vow.asked);return f?{fighterId:f.id}:null;},
+    text:(s,d,f)=>f.name+' has carved a vow into a tablet at the school’s altar.',
+    options:(s,d,f)=>[
+      {label:'Read it to the crowd',effect:list(feel(f,Vow.RULES.backed),'supporters +'+Vow.RULES.cheerBacked+' if it is kept',signed(Vow.RULES.booed)+' each time you get in its way'),run(){Object.assign(f.vow,{asked:true,backed:true});Mood.shift(s,f,'vowBacked',Vow.RULES.backed);return 'The whole town has heard what '+f.name+' has sworn.';}},
+      {label:'Keep it inside the school',effect:list('supporters +'+Vow.RULES.cheer+' if it is kept'),run(){f.vow.asked=true;return f.name+' has sworn to '+Vow.short(s,f)+'.';}}
+    ]
+  };
+  // The crowd has begun to call one of the player's something. Once for each, like a vow.
+  const NAME={
+    title:'The crowd has a name for them',
+    find(s){const f=own(s).find(Marks.famous);return f?{fighterId:f.id,names:Marks.names(s,f)}:null;},
+    text:(s,d,f)=>'They shout for '+f.name+' at the gate, but cannot agree on what. Which name do you paint on the wall?',
+    options:(s,d,f)=>d.names.map(k=>({label:first(f)+' '+Marks.NAMES[k].name,effect:'Because '+Marks.NAMES[k].why+'. Popularity +'+Marks.RULES.nick.popularity+'.',run(){W.named(s,f,k);return 'From today on, the crowd shouts for '+first(f)+' '+Marks.NAMES[k].name+'.';}}))
+  };
+  const kindOf=kind=>kind==='vow'?VOW:kind==='name'?NAME:Object.hasOwn(KINDS,kind)?KINDS[kind]:null;
   const start=()=>({now:null,last:0,recent:[]});
   // The open dilemma ready to show, or null. One about somebody who has since left is dropped.
   function current(s,cal){
     const d=s.dilemmas.now;if(!d)return null;
-    const k=Object.hasOwn(KINDS,d.kind)?KINDS[d.kind]:null,person=id=>Object.hasOwn(s.fighters,id||'')?s.fighters[id]:null,f=person(d.fighterId),g=person(d.otherId);
+    const k=kindOf(d.kind),person=id=>Object.hasOwn(s.fighters,id||'')?s.fighters[id]:null,f=person(d.fighterId),g=person(d.otherId);
     const gone=d.fighterId&&!own(s).includes(f)||d.otherId&&(d.kind==='quarrel'?!own(s).includes(g):g?.status!=='active');
     const offer=d.offerId&&s.offers.find(o=>o.id===d.offerId);
-    if(!k||gone||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
+    if(!k||gone||d.kind==='vow'&&!Vow.open(f)||d.kind==='name'&&f.nick||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
     return {kind:d.kind,title:k.title,text:k.text(s,d,f,g),people:[f,g].filter(Boolean).map(x=>x.id),options:k.options(s,d,f,g,cal)};
   }
   function answer(s,index,cal){
@@ -155,7 +173,9 @@
   // Perhaps brings a new dilemma at the start of a week.
   function pose(s,cal){
     const x=s.dilemmas;
-    if(x.now||s.week<RULES.first||x.last&&s.week-x.last<RULES.gap||W.random(s)>=RULES.chance)return;
+    if(x.now||s.week<RULES.first||x.last&&s.week-x.last<RULES.gap)return;
+    for(const [kind,k] of [['vow',VOW],['name',NAME]]){const found=k.find(s);if(found){Object.assign(x,{now:{kind,...found},last:s.week});return;}}
+    if(W.random(s)>=RULES.chance)return;
     const kinds=Object.keys(KINDS).filter(k=>!x.recent.includes(k));
     while(kinds.length){
       const kind=kinds.splice(Math.floor(W.random(s)*kinds.length),1)[0],found=KINDS[kind].find(s,cal);
@@ -163,5 +183,5 @@
       Object.assign(x,{now:{kind,...found},last:s.week,recent:[kind,...x.recent].slice(0,RULES.unlike)});return;
     }
   }
-  return {RULES,UNFIT,KINDS,start,current,answer,lapse,pose};
+  return {RULES,UNFIT,KINDS,VOW,NAME,start,current,answer,lapse,pose};
 });

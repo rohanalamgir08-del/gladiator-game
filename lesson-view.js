@@ -1,8 +1,9 @@
 /* The tutorial of a new career: one short message at a time over the bottom of the screen, with the button to
-   press lit up. It works out from the career and the screen where the player is, so it cannot get out of step,
-   and it changes nothing itself. Afterwards it gives a few tips, each of them once.
+   press lit up, and a Next button that presses it. It works out from the career and the screen where the player is,
+   so it cannot get out of step, and it changes nothing itself. Afterwards it gives a few tips, each of them once.
 
-   save.lesson: {step: 1 to 6, or 0 when over; week it began; xp: spent on training when step 5 began; seen: tips given}.
+   save.lesson: {step: 1 to 6, or 0 when over; week it began; xp: spent on training when step 5 began;
+   bar: how many of the three bars Next has passed; seen: tips given}.
    Careers from before there was a tutorial have none, and get neither until it is started from the Guide. */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./career.js'),require('./titles.js'),require('./cup.js'),require('./tournaments.js'),require('./training-view.js'));
@@ -24,19 +25,20 @@
     ['momentum','Momentum shows who has the upper hand. Whoever has it moves first and lands more.']
   ],EACH=5; // Exchanges for each.
 
-  /* Moves the lesson on as far as what has happened allows, and says what to show: {key, step, text, target, next},
-     or null. target is where to look, the first of them that can be seen; next is the word on a button that moves on.
+  /* Moves the lesson on as far as what has happened allows, and says what to show: {key, step, text, target, press, last},
+     or null. target is where to look, the first of them that can be seen; Next presses that too, or press if there is
+     one. A step without anything to press moves on by pass(). last: nothing comes after it.
      ui: {view, fighter: on the upgrade page, picker: open, match: running or just over, corner: open, before: no round fought yet, result: shown} */
   function look(s,ui){
     const l=s.lesson;if(!l||!l.step)return null;
-    const say=(key,text,target=[],next='')=>({key:l.step+key,step:l.step,text,target,next});
+    const say=(key,text,target=[],rest={})=>({key:l.step+key,step:l.step,text,target,press:target,last:false,...rest});
     const booked=s.bookings.find(b=>fresh(s,b));
     if(l.step<4&&ui.match){
       if(ui.result)l.step=4;
       else if(ui.corner&&ui.before){l.step=2;return say('pace','This is your plan. Own judgement is fine for a first match. Then send them in.',['#corner [data-go]']);}
       else{
         l.step=3;if(ui.corner)return say('break','A break between rounds. You may change the plan here, or keep it.',['#corner [data-go]']);
-        const bar=BARS[Math.floor(Math.max(0,ui.match.turn-1)/EACH)];return bar?say(bar[0],bar[1],['#fighters .meter.'+bar[0]]):null;
+        const bar=BARS[Math.max(l.bar||0,Math.floor(Math.max(0,ui.match.turn-1)/EACH))];return bar?say(bar[0],bar[1],['#fighters .meter.'+bar[0]],{press:null}):null;
       }
     }
     // Next week was pressed before the lesson came to it.
@@ -45,8 +47,8 @@
     if(l.step===1&&booked)l.step=2;
     if(l.step===1){
       if(!C.roster(s).some(f=>C.readyWeek(s,f.id)<=s.week))return say('rest','Nobody is ready to fight. Press Next week.',['#advance']);
-      if(ui.picker)return say('foe','Pick somebody your fighter should beat. “Should win” is a good start, though very easy wins pay less.',['#picker [data-book]']);
-      if(ui.view==='calendarView')return say('who','Choose who fights. The number is how good they are overall.',['#calendar [data-pick]']);
+      if(ui.picker)return say('foe','Pick somebody your fighter should beat. “Should win” is a good start, though very easy wins pay less.',['#picker [data-book]','#picker .panel-close']);
+      if(ui.view==='calendarView')return say('who','Choose who fights. The number is how good they are overall.',['#calendar [data-pick]','#calendar [data-fight-week="'+s.week+'"][aria-pressed=false]','#advance']);
       return say('book','Your fighters earn money and XP by fighting. Book your first match.',['#weekStrip .primary[data-to=calendarView]','#homeInfo .primary[data-to=calendarView]',nav('matches')]);
     }
     if(l.step===2||l.step===3){
@@ -54,17 +56,17 @@
       else return say('go','The match is booked. Time to fight it.',['#calendar [data-play]','#weekStrip [data-match]','#homeInfo [data-match]','#mapPanel [data-play]',nav('matches')]);
     }
     if(l.step===4){
-      if(ui.match)return say('result','What they earned is at the top, and under it why it went that way.',['#result .takings','#back']);
+      if(ui.match)return say('result','What they earned is at the top, and under it why it went that way.',['#result .takings','#back'],{press:['#back']});
       l.step=5;
     }
     if(l.step===5){
       const able=learnable(s);l.xp??=spent(s);
       if(spent(s)>l.xp||!able.length)l.step=6;
       else{
-if(ui.view==='trainingView'){
+        if(ui.view==='trainingView'){
           const f=able.find(f=>f.id===ui.fighter),at=f&&T.offer(f);
           if(!f)return say('other','Pick somebody who can learn something now.',able.flatMap(f=>['#fighterStrip [data-open="'+f.id+'"]','#trainingView .training-open[data-open="'+f.id+'"]']));
-          return say('buy','A gold button teaches it. Green marks show what else they can learn now.',['#trainingView .up-panel [data-train]:not(:disabled)','#trainingView [data-branch="'+at.branch+'"][aria-pressed=false]','#trainingView [data-node="'+at.node+'"]']);
+          return say('buy','Press the gold button to learn it, or pick another green mark. Next keeps the XP for later.',['#trainingView .up-panel [data-train]:not(:disabled)','#trainingView [data-branch="'+at.branch+'"][aria-pressed=false]','#trainingView [data-node="'+at.node+'"]'],{press:null});
         }
         if(ui.view==='profileView')return say('tab','Open Upgrades to spend their XP.',['#fighterTabs [data-tab=upgrades]',nav('fighters')]);
         if(ui.view==='rosterView')return say('pupil','Open somebody who can learn something now.',able.map(f=>'#roster [data-profile="'+f.id+'"]'));
@@ -72,7 +74,12 @@ if(ui.view==='trainingView'){
       }
     }
     if(s.week===l.week)return say('week','Fighters rest one to three weeks after a match. When you are done, press Next week.',['#advance']);
-    return say('end','That is a week. Look for new people under Recruit, and tap ? whenever you want to know more.',[nav('market')],'Done');
+    return say('end','That is a week. Look for new people under Recruit, and tap ? whenever you want to know more.',[nav('market')],{press:null,last:true});
+  }
+  // Next, on a message with nothing to press: the next of the three bars, or training left for later.
+  function pass(s,x){
+    const l=s.lesson,bar=BARS.findIndex(([k])=>x.key===3+k);
+    if(bar>=0)l.bar=bar+1;else if(l.step===5)l.step=6;
   }
   // Everything the player's fighters have learned, as one number that goes up when they train and never by itself.
   const spent=s=>C.roster(s).reduce((n,f)=>n+Object.values(f.skills).reduce((a,b)=>a+b,0)+Object.values(f.techniques||{}).reduce((a,b)=>a+(Number(b)||0),0)+Object.values(f.attrs).reduce((a,b)=>a+b,0),0);
@@ -98,21 +105,22 @@ if(ui.view==='trainingView'){
   function start(document,{state,changed}){
     const window=document.defaultView,box=document.createElement('aside');
     box.id='lesson';box.className='lesson';box.hidden=true;box.setAttribute('role','status');document.body.append(box);
-    let shown='',lit=null;
+    let shown='',lit=null,now=null;
     const visible=el=>{if(!el||el.disabled)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&window.getComputedStyle(el).visibility!=='hidden';};
+    const find=list=>list.map(q=>[...document.querySelectorAll(q)].find(visible)).find(Boolean)||null;
     const light=el=>{if(el===lit&&(!el||el.classList.contains('lit')))return;lit?.classList.remove('lit');lit=el;el?.classList.add('lit');};
     const hide=()=>{box.hidden=true;shown='';light(null);document.body.classList.remove('has-lesson');};
     function draw(){
       const {save,ui}=state();if(!save?.lesson||document.querySelector('#guide[open]'))return hide();
-      const before=save.lesson.step,x=look(save,ui),t=x||ui.match||ui.view!=='homeView'?null:tip(save);
+      const before=save.lesson.step,x=now=look(save,ui),t=x||ui.match||ui.view!=='homeView'?null:tip(save);
       if(save.lesson.step!==before)changed();
       if(!x&&!t)return hide();
       const key=save.uid+(x?x.key:'tip'+t.key);
       // A list of opponents lies over everything else, so the message goes inside it.
       const home=document.querySelector('#picker[open]')||document.body;if(box.parentElement!==home)home.append(box);
       document.body.classList.add('has-lesson');box.classList.toggle('low',!!ui.match);box.hidden=false;
-      const target=x?x.target.map(q=>[...document.querySelectorAll(q)].find(visible)).find(Boolean)||null:null;const moved=target!==lit;light(target);
-      if(key!==shown){shown=key;box.innerHTML='<p>'+(x||t).text+'</p><div>'+(x?'<small>Step '+x.step+' of '+STEPS+'</small>'+(x.next?'<button class="primary" data-lesson="over">'+x.next+'</button>':'<button class="link" data-lesson="over">Skip the tutorial</button>'):'<button class="link" data-guide="'+t.page+'">More in the Guide</button><button data-lesson="'+t.key+'">Got it</button>')+'</div>';}
+      const target=x?find(x.target):null,moved=target!==lit;light(target);
+      if(key!==shown){shown=key;box.innerHTML='<p>'+(x||t).text+'</p><div>'+(x?'<small>Step '+x.step+' of '+STEPS+'</small>'+(x.last?'<button class="primary" data-lesson="over">Done</button>':'<button class="link" data-lesson="over">Skip the tutorial</button><button class="primary" data-lesson="next">Next</button>'):'<button class="link" data-guide="'+t.page+'">More in the Guide</button><button data-lesson="'+t.key+'">Got it</button>')+'</div>';}
       else if(!moved)return;
       // Keeps what it speaks of clear of the message.
       document.body.style.setProperty('--lesson',box.offsetHeight+16+'px');
@@ -120,12 +128,13 @@ if(ui.view==='trainingView'){
     }
     box.addEventListener('click',e=>{
       const b=e.target.closest('[data-lesson]');if(!b)return;const {save}=state();
-      if(b.dataset.lesson==='over')over(save);else seen(save,b.dataset.lesson);
+      if(b.dataset.lesson==='next'){if(now?.press)return find(now.press)?.click();pass(save,now);}
+      else if(b.dataset.lesson==='over')over(save);else seen(save,b.dataset.lesson);
       changed();draw();
     });
     document.addEventListener('click',()=>window.setTimeout(draw,0));
     window.setInterval(draw,300);
     return {draw};
   }
-  return {STEPS,TIPS,begin,over,look,tip,seen,start};
+  return {STEPS,TIPS,begin,over,look,pass,tip,seen,start};
 });

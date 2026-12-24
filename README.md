@@ -23,7 +23,7 @@ Open https://rohanalamgir08-del.github.io/gladiator-game/ on a phone or computer
 Each screen shows what the next choice needs, and the rest opens with a tap.
 
 - A fighter in the list shows name, class, record, circuit, overall and at most two lines, only when something needs attention (`notes` in game.js).
-- What can be done at the school is a row of picture buttons with a number and a word (`tiles` in home-view.js). On a phone they stand under the drawing.
+- What can be done at the school hangs on the signs of its buildings (`news` in home-view.js): a number with a word, or an arrow when it can be upgraded. The word needs a wide screen. Under the drawing a phone shows one line about this week and one large button; the rest is one tap away. Only one button is gold at a time: Next week turns gold once the week's matches are done (`to-do` on the body).
 - A match report starts with the result, what it earned and why it went that way (`told`). Key moments, rounds and all the numbers are folded.
 - `data-fold` marks a folded part. Whether it is open is remembered for the visit, not saved (`wireFolds`). `data-wide` ones start open on a wide screen, and a heading says how much is inside.
 - World news shows the player's school, titles and trophies first. New viewers get Highlights in a match; whoever chose another setting keeps it.
@@ -80,7 +80,13 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - lesson-view.js: the tutorial of a new career and the tips after it. It reads the career and the screen to see where the player is and changes nothing but `save.lesson`. Buttons it points at are found by selector, so check tests/browser-lesson.cjs after moving one.
 - guide-view.js: the Guide, over any screen. A button with `data-guide="page"` opens it, and a running match waits meanwhile. The rules of titles, tournaments, the Cup, circuits and Elo are `rules` in their own views.
 - info-view.js: what each class, build and trait does, and the box that shows it on hover or tap. Class and build lines come from the numbers in engine.js; trait lines are written by hand, so change them with the engine.
-- art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities.
+- art.js: pixel art drawn by code: a portrait for every fighter, made from their id, and the school, which grows with its facilities. Portraits show the bare face (`features`), with the helmet under the arm; in the arena (`look`) helmets are on. Relatives share hair, eyes and the shape of the face.
+- temper.js: the eight tempers. A temper follows from the id, name and traits, so nothing is saved. It sets the brows and mouth in the portrait, chooses what a fighter says (`Morale.says` picks the event) and scales some changes of morale. It never touches a fight.
+- vow.js: the one thing each fighter swears to do (`vow` on a fighter), after 6 to 18 matches, chosen from their own career without randomness. `World.vow` looks at everybody once a week, and at both fighters after a match of the player's. `World.hurtVow` is what getting in the way costs, `Career.duel` and `callOut` arrange the match somebody has sworn to win, and `contract.vow` marks a vow written into a contract. It never touches a fight.
+- marks.js: what a career leaves on somebody (`marks` on a fighter: scars, trophies, paint) and their nickname (`nick`). `World.mark` looks at everybody once a week, and at both fighters after a match of the player's. The names are a decision in dilemmas.js for the player's own, and follow without randomness for everybody else. art.js draws them under "What a career has left on them". They never touch a fight.
+- wall.js / wall-view.js: the street wall outside the school (School, then Wall). Everything on it is read off the career, so nothing is saved: bills for matches between rivals and for titles, scratched lines in the temper of the rival, runs and wins near a record, champions, vows and farewells. wall-view.js draws the street, and the list of every meeting of two fighters.
+- supper.js / supper-view.js: the school's table (School, then Table). Every sixth week the player's fighters eat together, and may become friends or fall out, for a reason found in their careers and without randomness. `save.table` keeps the ties, the empty seats and the last cup the player shared; `Supper.settle` gives older careers theirs. `World.leave` and `World.retire` call `Supper.parted`, so a goodbye costs the friends morale. It moves morale and the wage at renewal, never a fight. supper-view.js draws the table.
+- life.js: the moments of a career worth remembering (`life` on a fighter) and every meeting of two who keep meeting (`feuds` on the save, from their third match on). The simulated past writes them too. Nothing in a fight reads them.
 - home-view.js: the school grounds, its buildings and the This week panel.
 - index.html / style.css: page layout and the Living Ludus look. Colours are variables at the top of style.css.
 - fonts/: Tiny5 (titles), Jersey 25 (digits in titles) and VT323 (reading), all under the SIL Open Font License (fonts/OFL.txt).
@@ -268,6 +274,8 @@ Circuits were added within version 5. Fighters in older careers are placed by th
 Championships were added within version 5 too. In an older career all seven titles start vacant with no past champions, because none were fought. The first champions are decided on the next title dates.
 
 Tournaments were added within version 5 as well. In an older career the first draw is the next week 8, with no past winners. Fighters keep the circuit they have reached, even if they would not meet the new minimum overall.
+
+Life stories (`life`, `feuds`) were added within version 5: older careers start with none and write them from then on, while titles, tournaments and schools are told from the records they already had.
 
 Morale and dilemmas were added within version 5: careers without them start neutral, and nothing else changes.
 

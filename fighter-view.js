@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,6 +24,62 @@
       '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires at the end of year '+P.lastYear(f):'')+'</p>')+
       tiles([[Info.term('potential'),retired?Math.max(f.potential,f.peak):S.potential(s,f)],[Info.term('peak'),f.peak],[Info.term('circuit'),Ring.LEVELS[Ring.reached(f)].name],[Info.term('popularity'),f.popularity]])+
       (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
+  }
+
+  // What they have to say this week, in their own way. shown: with their face, where it is not on the page already.
+  function voice(s,f,shown=false){
+    const text=Mood.says(s,f,M.inTalks(s,f));
+    return text?'<figure class="voice">'+(shown?face(f):'')+'<blockquote>“'+esc(text)+'”</blockquote><figcaption class="sr-only">'+esc(f.name)+'</figcaption></figure>':'';
+  }
+
+  /* ---- What they have sworn, on a tablet ----
+     What it asks of the player is shown only for the player's own. */
+  const ENDED={kept:'The vow is kept',broken:'The vow is broken',open:'The vow was never kept'};
+  function tablet(s,f){
+    const v=f.vow,bar=Vow.open(f)?Vow.bar(s,f):null;
+    return '<blockquote class="tablet '+(v.how||'')+'"><small>'+(v.how?ENDED[v.how]:'Sworn in year '+P.yearOf(v.week))+'</small>'+esc(Vow.says(s,f))+(bar===null?'':'<span class="vow-bar" aria-hidden="true"><i style="width:'+Math.round(bar*100)+'%"></i></span>')+'</blockquote>';
+  }
+  function vow(s,f){
+    if(f.status==='retired'&&!f.vow)return '';
+    const own=f.schoolId===s.school.id,v=Vow.open(f),hunters=f.status==='retired'?[]:Vow.hunters(s,f).slice(0,SCORES);
+    let html=f.vow?tablet(s,f):own?'<p class="muted">Has not sworn a vow yet. That comes after some matches.</p>':'';
+    if(v){
+      html+='<p>'+esc(Vow.near(s,f))+'</p>';
+      if(own){
+        const cost=f.contract.vow?Vow.RULES.hurtWritten:Vow.RULES.hurt;
+        html+='<p><span class="loss">What hurts it:</span> '+esc(Vow.risk(s,f))+'. '+(v.kind==='home'?'The others lose '+-Vow.RULES.left+' morale and supporters '+-Vow.RULES.leftFans+'.':'That costs '+-cost+' morale.')+'</p>'+(f.contract.vow?'<p class="gift">It is written into the contract, for a lower wage.</p>':'');
+        if(v.kind==='foe'){const d=C.duel(s,f.id);html+='<button data-call-out '+(d.error?'disabled':'')+'>Call out '+esc(s.fighters[v.id].name)+(d.offer?' · '+(d.offer.week===s.week?'this week':'week '+d.offer.week):'')+'</button>'+(d.error?'<p class="muted">'+esc(d.error)+'</p>':'');}
+      }else if(v.kind==='foe')html+='<p>'+link(s.fighters[v.id])+'</p>';
+    }else if(own&&f.vow?.how==='kept'&&f.vow.home===s.school.id)html+='<p>They have not forgotten where they kept it, and ask for a tenth less when they renew.</p>';
+    html+=hunters.map(x=>'<p class="hunter">'+link(x)+' has sworn to beat them.</p>').join('');
+    return html?section('The vow',html,'vow'):'';
+  }
+
+  /* ---- The story of the career, newest first ---- */
+  const LATEST=6; // Lines shown before "show more".
+  function life(s,f){
+    const all=Life.story(s,f,id=>V.schoolName(s,id)).reverse(),part=p=>typeof p==='string'?esc(p):link(s.fighters[p.id]);
+    const lines=l=>'<ol class="life">'+l.map((x,i)=>'<li><b>'+(i&&P.yearOf(l[i-1].week)===P.yearOf(x.week)?'':P.yearOf(x.week))+'</b><span>'+x.parts.map(part).join('')+'</span></li>').join('')+'</ol>';
+    return section('Life so far',all.length?lines(all.slice(0,LATEST))+(all.length>LATEST?'<details class="unfold"><summary>Show '+plural(all.length-LATEST,'earlier moment')+'</summary>'+lines(all.slice(LATEST))+'</details>':''):'');
+  }
+
+  /* ---- What it has left on them ---- */
+  const MARKS=4; // Shown before "show more".
+  const nick=f=>Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'';
+  // One mark with where it came from.
+  function mark(s,m){
+    const [kind,week,id]=m,part=p=>typeof p==='string'?esc(p):p.school?esc(V.schoolName(s,p.school)):link(s.fighters[p.id]);
+    return '<li><strong>'+Marks.KINDS[kind].name+'</strong> <span>'+Marks.KINDS[kind].tells(id).map(part).join('')+(week===null?'':' <small>Year '+P.yearOf(week)+'</small>')+'</span></li>';
+  }
+  // The newest first.
+  function marks(s,f){
+    const all=[...f.marks].reverse(),list=l=>'<ul class="marks">'+l.map(m=>mark(s,m)).join('')+'</ul>',more=all.length-MARKS;
+    return section('Marks',all.length?list(all.slice(0,MARKS))+(more>0?'<details class="unfold"><summary>Show '+plural(more,'earlier mark')+'</summary>'+list(all.slice(MARKS))+'</details>':''):'');
+  }
+  // After a match: the marks it left. kinds: those that are new.
+  function marked(s,f,kinds){
+    const list=f.marks.slice(-kinds.length);
+    return kinds.length?'<div class="marked">'+face(f)+'<ul class="marks">'+list.map(m=>mark(s,m)).join('')+'</ul></div>':'';
   }
 
   /* ---- Potential: where it began, where it is heading and why ---- */
@@ -89,10 +145,13 @@
   function rivalry(s,f){
     const r=rivals(f),again=Object.entries(f.met).filter(([id])=>P.meetings(f,id)>=2).sort((a,b)=>P.meetings(f,b[0])-P.meetings(f,a[0]));
     const who=id=>{const g=s.fighters[id];return E.CLASSES[g.loadout].name+' · '+(g.status==='retired'?'peak ':'')+(g.status==='retired'?g.peak:E.overall(g))+' overall';};
+    // The bitterest of the three, where there is something to look back on.
+    const feudWith=[r.nemesis,r.prey,r.rival].filter(x=>x&&P.grudge(f,x[0])>=2).map(x=>x[0]).sort((a,b)=>P.meetings(f,b)-P.meetings(f,a))[0];
     const active=r.scores.filter(([id])=>s.fighters[id].status==='active'),gone=r.scores.length-active.length;
     const body=(r.nemesis?foe(s,r.nemesis,'Nemesis','loss',feud(f,r.nemesis[0])+plural(r.nemesis[1][1],'loss','losses')+early(f,r.nemesis[1][4])):'')+
       (r.prey?foe(s,r.prey,'Favourite opponent','win',feud(f,r.prey[0])+plural(r.prey[1][0],'win')+early(f,r.prey[1][3])):'')+
       (r.rival?foe(s,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
+      (feudWith?'<button data-meetings="'+esc(feudWith)+'">Every meeting with '+esc(s.fighters[feudWith].name)+'</button>':'')+
       (r.scores.length?'<h3>Unanswered losses</h3><p class="muted">Lost to them, and never beat them.</p>'+(f.status==='retired'?r.scores:active).slice(0,SCORES).map(x=>foe(s,x,'','',who(x[0]))).join('')+(f.status!=='retired'&&gone?'<p class="muted">'+(active.length?'And ':'')+plural(gone,'opponent')+' who retired first.</p>':''):'')+
       (again.length>1?'<details class="unfold"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
     return folded('Rivals',body||'<p class="muted">No rivals yet. They appear when the same two fighters meet again.</p>','',again.length||'');
@@ -149,15 +208,14 @@
       section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(Info.term(k),v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
   }
 
-  function moves(s,f){
-    const list=f.moves.map(m=>'<li>'+V.when(m.week)+' · '+(m.type==='retired'?'Retired':(m.type==='left'?'Left ':'Joined ')+esc(V.schoolName(s,m.schoolId)))+'</li>').reverse().join('');
-    const missed=s.bookings.filter(b=>b.status==='missed'&&(b.fighterId===f.id||b.opponentId===f.id)).map(b=>'<li>'+V.when(b.week)+' · '+esc(s.fighters[b.fighterId===f.id?b.opponentId:b.fighterId].name)+' · Still recovering (no record change)</li>').join('');
-    return section('Schools',list&&'<ul class="facts">'+list+'</ul>')+section('Missed bookings',missed&&'<ul class="facts">'+missed+'</ul>');
+  function missed(s,f){
+    const list=s.bookings.filter(b=>b.status==='missed'&&(b.fighterId===f.id||b.opponentId===f.id)).map(b=>'<li>'+V.when(b.week)+' · '+esc(s.fighters[b.fighterId===f.id?b.opponentId:b.fighterId].name)+' · Still recovering (no record change)</li>').join('');
+    return section('Missed bookings',list&&'<ul class="facts">'+list+'</ul>');
   }
   function laurels(s,f){
     const list=Laurels.won(s,f.id).reverse();
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
-  const career=(s,f)=>growth(s,f)+elo(s,f)+section('Honours',laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+moves(s,f);
-  return {overview,growth,career,wire,rivals,fights,line};
+  const career=(s,f)=>life(s,f)+marks(s,f)+growth(s,f)+elo(s,f)+section('Honours',laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
+  return {nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });

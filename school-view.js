@@ -1,8 +1,8 @@
 /* School screen, and the contract panel on a profile. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'),require('./interest.js'),require('./info-view.js'));
-  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView,root.Interest,root.InfoView);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV,Interest,Info){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'),require('./interest.js'),require('./info-view.js'),require('./vow.js'),require('./supper.js'));
+  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView,root.Interest,root.InfoView,root.Vow,root.Supper);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV,Interest,Info,Vow,Supper){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const coin=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' dn';
@@ -79,13 +79,20 @@
     const {fame,standing}=M.asks(f),part=n=>Math.round((n-1)*100),parts=[...(part(fame)>=5?['their fame adds '+part(fame)+'%']:[]),...(part(standing)>=5?['their Elo adds '+part(standing)+'%']:[])];
     return parts.length?'<p class="muted">Success has its price: '+parts.join(' and ')+' to the wage they ask.</p>':'';
   }
+  // The vow as part of a new contract.
+  const written=(s,f,how)=>Vow.open(f)?'<label class="choice"><input type="checkbox" data-bargain="vow"'+(how.vow?' checked':'')+'> Write the vow into the contract, for '+Math.round((1-Vow.RULES.pay)*100)+'% less pay. '+(f.vow.kind==='home'?'If you let them go, supporters lose '+-Vow.RULES.booed+' more.':'If '+esc(Vow.risk(s,f))+', it costs '+-Vow.RULES.hurtWritten+' morale instead of '+-Vow.RULES.hurt+', supporters mind too, and the usual wage is due again.')+'</label>':'';
+  // Who would mind losing them; see supper.js.
+  function missed(s,f){
+    const near=Supper.friends(s,f).map(t=>esc(t.f.name.split(' ')[0]));
+    return near.length?' '+near.join(' and ')+' would lose a friend, and they ask '+Math.round((1-Supper.RULES.pay)*100)+'% less to stay.':'';
+  }
   function contract(s,f,how={}){
     const own=C.inSchool(s,f.id);
     if(f.status==='retired')return '';
     let html='<h2>Contract</h2><p>'+contractLine(s,f)+'.</p>';
     if(own){
       const talks=f.retireWeek===null&&M.inTalks(s,f);
-      html+=talks?'<p>Renewal talks are open. Without a new deal they leave when the year ends.</p>'+success(f)+(f.contract.forced?'<p>They came only for the money, and renew only with a morale of '+Interest.RULES.wonOver+' or more.</p>':'')+(Interest.envies(s,f)?'<p>They ask for more because '+esc(Interest.envies(s,f).name)+' is paid so well.</p>':'')+(Interest.bid(s,f)?interest(s,f,how):'')+offers(s,f,how):f.retireWeek===null?'<p class="muted">Renewal talks open in week '+(P.YEAR_WEEKS-M.RULES.renewWeeks+1)+' of year '+f.contract.until+'.</p>':'';
+      html+=talks?'<p>Renewal talks are open. Without a new deal they leave when the year ends.'+missed(s,f)+'</p>'+success(f)+(f.contract.forced?'<p>They came only for the money, and renew only with a morale of '+Interest.RULES.wonOver+' or more.</p>':'')+(Interest.envies(s,f)?'<p>They ask for more because '+esc(Interest.envies(s,f).name)+' is paid so well.</p>':'')+(Interest.bid(s,f)?interest(s,f,how):'')+written(s,f,how)+offers(s,f,how):f.retireWeek===null?'<p class="muted">Renewal talks open in week '+(P.YEAR_WEEKS-M.RULES.renewWeeks+1)+' of year '+f.contract.until+'.</p>':'';
     }else if(!f.schoolId){
       const n=House.suitors(s,f);if(f.retireWeek===null)html+=interest(s,f,how);
       html+='<p class="muted">'+(f.retireWeek!==null?'About to retire.':n.length?wanted(n)+'.':'No rival school can sign them at the moment.')+' Wages: '+M.wages(s,s.school.id)+' of '+M.RULES.wageLimit+' dn a week.</p>'+offers(s,f,how);
