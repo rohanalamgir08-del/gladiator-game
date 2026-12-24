@@ -162,7 +162,7 @@ All amounts, in denarii (dn), are first guesses, checked in simulated careers of
 - **Being challenged.** Schools in the chase and sworn enemies can challenge the player, who has two weeks to answer. A refusal or no answer costs 1 reputation and some supporters.
 - **Bonuses for stars** (interest.js: `star`, `bonus`). A star has 78 overall or more, or a title. When the contract is ending, a rival often offers 20 to 60% above the going rate. The player can match that wage, or pay once from the treasury (500 to 6,000 dn, more for longer contracts) and keep the usual wage. The wage still has to fit the limit, so a school cannot keep everybody.
 
-In four simulated careers of 50 years, with three matches a week, about one challenge a year and every star kept that the wage limit allowed, the school was number 1 in 35% to 47% of weeks (78% and 88% in two careers before the new budget rules). The treasury held 400 to 9,500 dn after 15 years and at most 11,900 to 35,200 dn in 50 (it passed 200,000 before). About half of the challenges were won.
+In four simulated careers of 50 years, with three matches a week, about one challenge a year and every star kept that the wage limit allowed, the school was number 1 in 26% to 54% of weeks (78% and 88% in two careers before the new budget rules). The treasury held 0 to 13,800 dn after 15 years and at most 6,100 to 41,700 dn in 50 (it passed 200,000 before). About half of the challenges were won.
 
 ## Morale, dilemmas and grudges
 All numbers are first guesses, checked in simulated careers. They sit at the top of morale.js and dilemmas.js, in FORM (engine.js), GRUDGE_CROWD (economy.js) and REMATCH (career.js).
