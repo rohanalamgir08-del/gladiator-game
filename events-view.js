@@ -10,13 +10,14 @@
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
   const icon=(k,size)=>I?I.html(k,size):'';
   const names=list=>list.map(f=>esc(f.name.split(' ')[0])).join(', ');
-  /* Everything ahead, soonest first: {week, icon, title, text, why, to, go}. why explains it to somebody
-     who has never met it; to and go are the page that deals with it and the words on its button. */
+  /* Everything ahead, soonest first: {week, due, icon, title, text, why, to, go}. why explains it to somebody
+     who has never met it; due is the week an answer
+     is needed by, if that comes before the event; to and go are the page that deals with it and the words on its button. */
   function ahead(s){
     const list=[],roster=C.roster(s),name=id=>esc(s.fighters[id].name),first=id=>esc(s.fighters[id].name.split(' ')[0]);
     for(const k of B.asked(s)){
       const b=s.titles[k].bout,mine=B.refuser(s,k);
-      list.push({week:b.week,icon:'crown',title:'Title match offered',text:first(mine)+' against '+name(b.a===mine?b.b:b.a)+'. Your answer is needed.',why:'The winner holds the '+B.name(k)+'.',to:'titlesView',go:'Answer'});
+      list.push({week:b.week,due:s.week,icon:'crown',title:'Title match offered',text:first(mine)+' against '+name(b.a===mine?b.b:b.a)+'. Answer this week. The match is '+(b.week-s.week>1?'in '+(b.week-s.week)+' weeks':b.week>s.week?'next week':'this week')+'.',why:'The winner holds the '+B.name(k)+'.',to:'titlesView',go:'Answer'});
     }
     for(const b of s.bookings.filter(b=>b.status==='booked')){
       const text=first(b.fighterId)+' against '+name(b.opponentId);
@@ -30,9 +31,9 @@
     for(const f of roster.filter(f=>f.retireWeek!==null))list.push({week:f.retireWeek-1,icon:'rudis',title:'Last matches',text:name(f.id)+' retires',why:'They can still fight until then. You may want somebody to take their place.',to:'marketView',go:'Find a fighter'});
     const draw=T.nextDraw(s),own=T.places(s,P.yearOf(draw)).flatMap(x=>x.ids).filter(id=>C.inSchool(s,id)).length;
     list.push({week:draw,icon:'cup',title:'Tournament places given out',text:own?plural(own,'fighter')+' of yours in line for a place':'None of yours in line yet',why:'The best ranked fighters get in. Winning matches moves your fighters up.',to:'toursView',go:'See who gets in'});
-    return list.sort((a,b)=>a.week-b.week);
+    return list.sort((a,b)=>(a.due??a.week)-(b.due??b.week));
   }
-  const when=(s,x)=>{const n=x.week-s.week;return '<span class="when'+(n<2?' soon':'')+'">'+(n<1?'Now':n===1?'Next week':n+' weeks')+'</span>';};
+  const when=(s,x)=>{const n=(x.due??x.week)-s.week;return '<span class="when'+(n<2?' soon':'')+'">'+(n<1?'Now':n===1?'Next week':n+' weeks')+'</span>';};
   const inside=(s,x)=>icon(x.icon,36)+'<span><strong>'+x.title+'</strong><small>'+x.text+'</small></span>'+when(s,x);
   const short=s=>'<section class="coming-short" aria-label="Coming up"><div class="coming-title"><h3>Coming up</h3><button class="link" data-to="eventsView">See all</button></div>'+ahead(s).slice(0,SHORT).map(x=>'<button class="coming-row" data-to="'+x.to+'">'+inside(s,x)+'</button>').join('')+'</section>';
   function page(s){

@@ -20,3 +20,23 @@ test('Fight Now takes one of the week’s own matches when it is fair, and never
   s.fighters.tavia.readyWeek=s.week+1;assert.throws(()=>C.bookFairest(s,'tavia'),/recovering/);
   assert.throws(()=>C.bookFairest(s,o.opponentId),/school fighter/);
 });
+test('turning back from Fight Now leaves the calendar as it was, whoever was brought in',()=>{
+  let swapped=0;
+  for(const level of [50,58,66,72,76,80]){
+    const s=structuredClone(world);shape(s.fighters.cassian,level);const before=JSON.stringify(s),b=C.bookFairest(s,'cassian');
+    if(b.swapped)swapped++;C.cancel(s,b.id);assert.equal(JSON.stringify(s),before);
+  }
+  assert(swapped>0);
+  // Somebody who has found another match that week by then is not called back.
+  const s=structuredClone(world);shape(s.fighters.cassian,76);const b=C.bookFairest(s,'cassian');b.swapped??='x';
+  const other=s.offers.find(o=>o.week===s.week&&o.id!==b.id);b.swapped=other.opponentId;C.cancel(s,b.id);assert.equal(s.offers.find(o=>o.id===b.id).opponentId,b.opponentId);
+});
+test('Fight Now looks for somebody new after a recent meeting, except between bitter rivals',()=>{
+  const s=structuredClone(world);s.week=5;for(const o of s.offers)o.week+=4;
+  const first=C.fairest(s,'cassian').opponentId,f=s.fighters.cassian,met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};};
+  met(0,first,[1,0,0]);const next=C.fairest(s,'cassian');assert.notEqual(next.opponentId,first);assert(next.gap<=.13);
+  met(1,first,[1,0,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);
+  met(1,first,[2,1,0]);assert.equal(C.fairest(s,'cassian').opponentId,first);         // Bitter rivals.
+  met(0,first,[2,1,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);      // But not twice in a row.
+  f.recent=[[s.week-5,first,'win']];assert.equal(C.fairest(s,'cassian').opponentId,first); // Long enough ago.
+});

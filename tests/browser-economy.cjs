@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert((await page.locator('#school').textContent()).includes('Facility upgrades'));
  // A match pays a prize and a crowd.
  await openView.enter(page,'1-0','cassian');await shot('calendar');await page.locator('#mapPanel [data-sim="1-0"]').click();
- assert.match(await page.locator('#result').textContent(),/dn earned|Prize \d+ dn/);await page.locator('#back').click();
+ assert.match(await page.locator('#result').textContent(),/Prize \d+ dn to your budgetCrowd \d+ dn to your treasury/);await page.locator('#back').click();
  // Play on to the end of the year: a warning, then unrenewed contracts end.
  // The new fighter or the school may have a place in a tournament or the Schools Cup: those matches come first.
  const due=async()=>{

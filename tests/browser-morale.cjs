@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // The old enemy: first in the list, marked, and worth a bigger crowd.
  await openView.event(page,'1-0');assert.match(await page.locator('.entrants li').first().textContent(),/Cassian Vale[^]*Sworn enemies · crowd takings \+75%/);
  await shot('grudge');await fits('on the calendar');await page.locator('[data-book="1-0"][data-with=cassian]').click();await open('calendarView');await fits('on the schedule');await page.locator('#calendar [data-play="1-0"]').click();assert.equal(await page.locator('#corner .grudge').count(),1);await shot('corner');
- await page.locator('[data-go]').click();await page.locator('#skip').click();assert.match(await page.locator('#result').textContent(),/grudge match, \+75%/);await shot('result');await page.locator('#back').click();
+ await page.locator('[data-go]').click();await page.locator('#skip').click();assert.match(await page.locator('#result').textContent(),/\+75% for bad blood/);await shot('result');await page.locator('#back').click();
  // Ignoring a dilemma takes its last answer and says so.
  await stage(`s.dilemmas.now={kind:'openDay',fee:40};`);await page.locator('#advance').click();assert.match(await page.locator('#digest').textContent(),/you gave no answer.*Keep them closed/);
  await page.setViewportSize({width:1280,height:800});await stage(`s.dilemmas.now={kind:'quarrel',fighterId:'vira',otherId:'renn'};`);await shot('wide');

@@ -17,11 +17,12 @@
   const tag=(s,f)=>B.held(s,f.id).map(k=>'<span class="belt">'+wreath+B.champion(k)+'</span>').join(' ');
 
   /* ---- Offers ---- */
+  const away=(s,week)=>{const n=week-s.week;return n<1?'This week':n===1?'Next week':'In '+n+' weeks';};
   function offer(s,k){
     const t=s.titles[k],b=t.bout,mine=B.refuser(s,k),other=b.a===mine?b.b:b.a,defending=mine===t.holder,x=Ring.level(b.at),both=B.isOwn(s,b.a)&&B.isOwn(s,b.b);
     const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+' · '+record(f.record)+'</small></div>';};
-    return '<section class="title-offer" aria-label="Title match"><p class="belt">'+wreath+B.name(k)+'</p><h2>'+(both?'Your own two fighters for the title':b.vacant?'A chance at a vacant title':defending?'A title to defend':'A title shot')+'</h2><div class="bout">'+side(mine)+'<span>against</span>'+side(other)+'</div><p>Week '+b.week+' at '+esc(b.at.venue)+', '+esc(b.at.region)+'. '+(b.vacant?'The winner becomes champion.':'A draw keeps the champion.')+' Prize and crowd are ×'+x.prize+' and ×'+x.crowd+' of the usual.</p>'+
-      '<button class="primary" data-title-yes="'+k+'">Accept</button><button data-title-no="'+k+'">'+(defending?t.refused?'Give up the title':'Put it off':'Turn it down')+'</button><small>'+B.refusal(s,k)+' No answer by next week means yes.</small></section>';
+    return '<section class="title-offer" aria-label="Title match"><p class="belt">'+wreath+B.name(k)+'</p><h2>'+(both?'Your own two fighters for the title':b.vacant?'A chance at a vacant title':defending?'A title to defend':'A title shot')+'</h2><div class="bout">'+side(mine)+'<span>against</span>'+side(other)+'</div><dl class="deadlines"><div><dt>Your answer</dt><dd>This week</dd></div><div><dt>The match</dt><dd>'+away(s,b.week)+'<small>Week '+P.weekOfYear(b.week)+' of the year</small></dd></div></dl><p>At '+esc(b.at.venue)+', '+esc(b.at.region)+'. '+(b.vacant?'The winner becomes champion.':'A draw keeps the champion.')+' Prize and crowd are ×'+x.prize+' and ×'+x.crowd+' of the usual.</p>'+
+      '<button class="primary" data-title-yes="'+k+'">Accept</button><button data-title-no="'+k+'">'+(defending?t.refused?'Give up the title':'Put it off':'Turn it down')+'</button><small>'+B.refusal(s,k)+' If you go to next week without answering, that means yes.</small></section>';
   }
   const offers=s=>B.asked(s).map(k=>offer(s,k)).join('');
 
