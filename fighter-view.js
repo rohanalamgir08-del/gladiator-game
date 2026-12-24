@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),null);
-  else root.FighterView=factory(root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),null);
+  else root.FighterView=factory(root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,7 +22,7 @@
     const retired=f.status==='retired',belt=Belt.tag(s,f);
     return '<section class="sheet">'+(belt?'<p>'+belt+'</p>':'')+
       '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires in week '+f.retireWeek:'')+'</p>')+
-      tiles([['Potential',retired?Math.max(f.potential,f.peak):S.potential(s,f)],['Best overall',f.peak],['Circuit',Ring.LEVELS[Ring.reached(f)].name],['Popularity',f.popularity]])+
+      tiles([[Info.term('potential'),retired?Math.max(f.potential,f.peak):S.potential(s,f)],[Info.term('peak'),f.peak],[Info.term('circuit'),Ring.LEVELS[Ring.reached(f)].name],[Info.term('popularity'),f.popularity]])+
       (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
   }
 
@@ -56,7 +56,7 @@
   const READ='Touch to read';
   function elo(s,f){
     const ranked=M.isRanked(s,f),place=(only,label)=>[label,'#'+M.rank(s,f,only)],more=M.RANKED_BOUTS-P.bouts(f);
-    return section('Elo','<div class="elo"><div class="elo-now"><strong>'+number(f.rating)+'</strong><span>'+(f.status==='retired'?'Final Elo':'Elo now')+'</span></div><div class="elo-peak"><strong>'+number(f.peakElo)+'</strong><span>Peak Elo</span></div>'+graph(f)+'</div>'+
+    return section('Elo','<div class="elo"><div class="elo-now"><strong>'+number(f.rating)+'</strong><span>'+(f.status==='retired'?'Final Elo':Info.term('elo','Elo now'))+'</span></div><div class="elo-peak"><strong>'+number(f.peakElo)+'</strong><span>Peak Elo</span></div>'+graph(f)+'</div>'+
       (ranked?'<div class="standing">'+tiles([place(undefined,'World'),place(x=>x.loadout===f.loadout,E.CLASSES[f.loadout].name),place(x=>x.region===f.region,esc(f.region))])+'</div>':f.status==='retired'?'':'<p class="muted">Not ranked. '+(more>0?plural(more,'more match','more matches')+' to get a place.':'One match brings the place back.')+'</p>'));
   }
   // Reading the line: the nearest match to a finger or the mouse.
@@ -145,8 +145,8 @@
   function abilities(f){
     const more=k=>{const n=E.proficiency(f,k)-f.skills[k];return n>0?' <small>+'+n+'</small>':'';};
     const known=E.knownTechniques(f);
-    return section('Attributes','<p class="muted">Overall '+E.overall(f)+' is half body ('+Math.round(E.body(f))+', these attributes) and half craft ('+Math.min(99,Math.round(E.craft(f)))+', their skills and techniques).</p><div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(E.ATTRS[k],v)).join('')+'</div>')+
-      section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(E.DISCIPLINES[k],v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
+    return section('Attributes','<p class="muted">Overall '+E.overall(f)+' is half body ('+Math.round(E.body(f))+', these attributes) and half craft ('+Math.min(99,Math.round(E.craft(f)))+', their skills and techniques).</p><div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(Info.term(k),v)).join('')+'</div>')+
+      section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(Info.term(k),v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
   }
 
   function moves(s,f){

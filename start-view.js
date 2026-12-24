@@ -16,7 +16,7 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
     // open: 'own' or the id of a school. inside: on a phone, its full page is shown in place of the tiles.
     let s,past,open=null,picked=null,inside=false,ratings={},story=[],timer=null,busy=false,error='';
     let own={name:'',region:D.REGIONS[0].id,town:'',emblem:Object.keys(Emblem.OWN)[0]};
-    box.innerHTML='<div class="scene start-scene"><canvas role="img" aria-label="A gladiator school"></canvas><p id="startSign"></p><div id="startStage"></div></div><div class="panel start-restore" id="startRestore" hidden></div><div class="panel start-panel" id="startPage" tabindex="-1"></div>';
+    box.innerHTML='<div class="scene start-scene"><canvas role="img" aria-label="A gladiator school"></canvas><p id="startSign"></p><div id="startStage"></div><button class="help" data-guide="" aria-label="Open the Guide">?</button></div><div class="panel start-restore" id="startRestore" hidden></div><div class="panel start-panel" id="startPage" tabindex="-1"></div>';
     const page=box.querySelector('#startPage'),stage=box.querySelector('#startStage'),scene=Home.scene(box.querySelector('canvas'),()=>levels(),()=>s&&!past?'day':'night',()=>{});
     const alarm=warning?'<p class="unmet" role="alert">'+esc(warning)+'</p>':'';
     const levels=()=>past||!picked?PLAIN:Starts.terms(picked).facilities;

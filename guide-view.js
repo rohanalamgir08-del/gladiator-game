@@ -1,0 +1,79 @@
+/* The Guide: short pages on how the game works, opened from the ? on every screen or from a word's box.
+   It lies over whatever is on screen, a match included. Numbers come from the rules where they can. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./terms.js'),require('./info-view.js'),require('./economy.js'),require('./morale.js'),require('./people.js'),require('./techniques.js'),require('./interest.js'),require('./career.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./rankings-view.js'),require('./contest.js'));
+  else root.GuideView=factory(root.Arena,root.Terms,root.InfoView,root.Economy,root.Morale,root.People,root.Techniques,root.Interest,root.Career,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.RankingsView,root.Contest,IconArt); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,Terms,Info,M,Mood,P,D,Interest,C,Belt,Tour,Cup,Map,Ranks,X,I){
+  'use strict';
+  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const icon=(k,size)=>I?I.html(k,size):'';
+  const and=list=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];
+  const list=items=>'<ul>'+items.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+  // Rows of {picture, name, text}: how most pages are laid out.
+  const rows=items=>'<div class="guide-rows">'+items.map(([k,name,text])=>'<div class="guide-row">'+(k?icon(k,36):'')+'<div><strong>'+name+'</strong><p>'+text+'</p></div></div>').join('')+'</div>';
+  const words=keys=>rows(keys.map(([k,shape])=>[shape,Terms.WORDS[k].name,Terms.WORDS[k].text]));
+  const helps=(entries)=>rows(entries.map(([k,x])=>[k,x.name,x.text+' <span class="muted">'+x.helps.join('. ')+'.</span>']));
+  const link=(id,text)=>'<button class="link" data-guide="'+id+'">'+text+'</button>';
+  const fold=(title,body)=>'<details class="fold"><summary>'+title+'</summary>'+body+'</details>';
+  const lines=x=>'<ul class="info-list">'+x.map(([good,text])=>'<li class="'+(good===null?'':good?'good':'bad')+'">'+esc(text)+'</li>').join('')+'</ul>';
+
+  const PAGES={
+    basics:['The basics','What you do each week','scroll',()=>
+      '<p>You run a school of gladiators. Find good people, teach them, and send them into the arena until yours is the greatest school in the empire.</p><h3>Every week</h3>'+
+      rows([['sword','Book a match','Under Matches, pick somebody who is ready and an opponent near their overall. A fair match teaches more than an easy one.'],['strength','Spend their XP','Under Fighters, a green number shows who can learn something new.'],['scroll','Look for new people','Under Recruit are the fighters without a school. Yours has room for '+C.RULES.rosterMax+'.'],['heal','Let them rest','A fighter needs one to three weeks after a match. Whoever fights '+P.WORK.most+' times in '+P.WORK.weeks+' weeks starts the next match a little worn.'],['cup','Press Next week','The whole world moves on with you: other schools fight, sign people and grow old too.']])+
+      '<p>A year has '+P.YEAR_WEEKS+' weeks. Contracts end with the year, so look at them before it is over.</p>'],
+    match:['How a match works','Condition, plans and the verdict','shield',()=>
+      '<p>A match lasts up to '+E.RULES.rounds+' rounds. You choose a plan, the fighters do the rest, and you may change the plan in every break.</p><h3>The three bars</h3>'+words([['condition','heal'],['stamina','endurance'],['momentum','speed']])+
+      '<h3>What fighters do</h3>'+words([['quick','footwork'],['heavy','power'],['defend','defense'],['regroup','conditioning']])+
+      '<p>Doing the same thing again and again makes it easier to read.</p><h3>Your plan</h3>'+rows(Object.values(E.PACES).map(p=>['',p.name,p.desc]))+
+      '<h3>How it ends</h3>'+rows([['fall','Knockout','They go down and do not get up in time.'],['control','Stopped by the umpire','Badly hurt and hit again and again without an answer.'],['tire','Could not continue','Condition reaches 0.'],['banner','Yielded','Somebody badly hurt gives up in the break.'],['palm','The editor’s verdict','If both last to the end, whoever hosts the games gives a palm branch to the winner.']])+
+      '<h3>What an editor rewards</h3><p>Every editor likes one thing most. You see which before the match.</p>'+rows(E.TASTES.map(t=>['',t.name,'Looks for '+t.rewards+'.']))+'<p>Nobody tells you the score. In the break your corner says whom the editor seems to favour.</p>'],
+    attributes:['Attributes','The body: power, speed and five more','strength',()=>
+      '<p>Seven numbers from 0 to 99 for what a body can do. They are half of the overall. They grow while a fighter is young and fade from about 31, speed first. Combat IQ does not fade.</p>'+helps(Object.entries(Terms.ATTRIBUTES))+
+      '<p>Every class lives on two of them. Those count double, cost less XP, and make somebody of that class fight better. '+link('classes','See the classes')+'</p>'],
+    classes:['The six classes','Who beats whom','dual',()=>
+      '<p>A class is a way to fight, with its own weapons. Each one is strong against two others and weak against two. Between equals, the stronger class wins about six times in ten.</p>'+
+      Object.entries(E.CLASSES).map(([k,c])=>'<section class="guide-class"><h3>'+icon(c.skills[0],30)+c.name+'</h3><p>'+c.equipment+'</p><p><span class="win">Beats</span> '+and(Object.keys(E.BEATS[k]).map(x=>E.CLASSES[x].name))+'<br><span class="loss">Loses to</span> '+and(Object.keys(E.BEATS).filter(x=>E.BEATS[x][k]).map(x=>E.CLASSES[x].name))+'<br><span class="muted">Lives on</span> '+and(c.lean.map(x=>E.ATTRS[x]))+'</p>'+fold('Everything about the '+c.name,lines(Info.about('class:'+k).lines)+'<h3>Builds</h3>'+rows(Object.values(E.BUILDS[k]).map(b=>['',b.name,b.desc])))+'</section>').join('')],
+    skills:['Skills and techniques','What XP buys','awareness',()=>
+      '<p>Matches bring XP. You spend it on attributes, skills and techniques. The higher a number already is, the more the next point costs.</p><h3>Skills</h3><p>Every fighter has five general skills and those of their weapons. A class trains only some of them.</p>'+helps(Object.entries(Terms.SKILLS))+
+      '<h3>Techniques</h3>'+rows([['sword','Class moves','The attacks and guards a fighter chooses from in a match.'],['lock','Techniques of a skill','Two open when the skill reaches '+D.PATH_SKILL+'. They work by themselves, some only in certain moments.'],['crown','Expert techniques','Open at '+D.DEEP_SKILL+', once one of the two is learned.']])+
+      '<p>Every technique has three stages. Not sure what to buy? Pick a goal under Training, or let the fighter train alone.</p>'],
+    numbers:['What the numbers mean','Overall, Elo, potential and more','control',s=>
+      '<p>Each number answers one question.</p>'+rows([['strength','Overall: how good are they now?',Terms.WORDS.overall.text],['palm','Potential: how good could they be?',Terms.WORDS.potential.text],['awareness','Stars: both at a glance',Terms.WORDS.stars.text],['speed','Elo: how well have they done?',Terms.WORDS.elo.text],['banner','Popularity: does the crowd like them?',Terms.WORDS.popularity.text],['cup','Circuit: where may they fight?',Terms.WORDS.circuit.text]])+
+      '<h3>More about Elo</h3>'+Ranks.rules()],
+    events:['Titles and events','Circuits, tournaments and the Cup','cup',s=>
+      '<p>Circuits decide how high a fighter may go. Championships, tournaments and the Schools Cup are the great prizes. You do not have to sign up: whoever has earned a place is told so.</p>'+
+      fold('Circuits: Local to Imperial',Map.rules(s))+fold('Championships',Belt.rules())+fold('Tournaments',Tour.rules())+fold('The Schools Cup',Cup.rules())],
+    money:['Money and contracts','Budget, treasury and signing people','scroll',()=>
+      words([['budget','scroll'],['spend','control'],['treasury','lock'],['wages','cup'],['reputation','crown'],['supporters','banner']])+
+      '<h3>Signing somebody</h3><p>A fighter without a school asks four things. Together they make their interest, from 0 to 100, and from '+Interest.RULES.signs+' they sign.</p>'+rows([['scroll','Money','Extra pay can win over somebody who is not sure.'],['crown','Reputation','The best want a school with a name.'],['sword','Playing time','Nobody wants to wait behind better fighters of their class. You can promise a match.'],['fall','Rivals','They think twice about joining somebody they hate.']])+
+      '<p>One of the four counts double for each fighter.</p><h3>Contracts</h3>'+list(['A contract lasts one to three years, and the wage stays the same for all of it.','In the last weeks of the year you can renew those that are ending.','A longer contract costs more to sign.','No school may pay more than '+M.RULES.wageLimit+' dn a week in all.'])+
+      '<h3>What the treasury can do</h3><p>Your budget comes out of the treasury once a year. What is left can go on two things, under School, then Treasury.</p>'+rows([['sword','Challenge another school','Three matches in one week at your arena. Both schools put up money, and whoever wins more matches takes most of it.'],['crown','Keep a star','When a rival tempts one of your best, pay a bonus once and keep the usual wage.']])+
+      '<h3>At the top</h3><p>The school that leads when a year begins is chased by the next '+X.CHASE.schools+'. They spend more, tempt its stars and call it out.</p>'],
+    morale:['Morale and traits','How they feel, and who they are','resilience',()=>
+      '<h3>Morale</h3><p>'+Terms.WORDS.morale.text+'</p>'+rows([['palm','What raises it','Winning, and above all winning a title. A promise you kept.'],['fall','What lowers it','Losing, waiting more than '+Mood.RULES.patience+' weeks for a match, and a promise you broke.']])+
+      '<h3>Traits</h3><p>Everybody has a few things that never change.</p>'+Object.keys(E.TRAITS).filter(k=>Info.TRAITS[k]).map(k=>fold(esc(E.TRAITS[k].name),lines(Info.about('trait:'+k).lines))).join('')+
+      '<h3>Hidden traits</h3><p>You learn these by scouting somebody or signing them.</p>'+rows(Object.values(P.HIDDEN).map(x=>['',x.name,x.desc]))]
+  };
+  const has=id=>Object.hasOwn(PAGES,id);
+  const index=()=>'<div class="guide-tiles">'+Object.entries(PAGES).map(([id,[title,about,shape]])=>'<button data-guide="'+id+'">'+icon(shape,36)+'<span><strong>'+title+'</strong><small>'+about+'</small></span></button>').join('')+'</div>';
+  const page=(s,id)=>has(id)?PAGES[id][3](s):index();
+
+  /* The box itself. save gives the career, or null before there is one; onOpen and onClose let a match wait. */
+  function start(document,{save,onOpen,onClose}){
+    const box=document.createElement('dialog');box.id='guide';box.className='guide';box.setAttribute('aria-labelledby','guideTitle');document.body.append(box);
+    function show(id){
+      const known=has(id);
+      box.innerHTML='<header class="guide-head">'+(known?'<button data-guide="" aria-label="All pages">←</button>':'')+'<h2 id="guideTitle" tabindex="-1">'+(known?PAGES[id][0]:'Guide')+'</h2><button data-guide-close aria-label="Close the Guide">×</button></header><div class="guide-page">'+page(save(),known?id:'')+'</div>';
+      if(!box.open){onOpen?.();box.showModal();}
+      box.querySelector('.guide-page').scrollTop=0;box.querySelector('#guideTitle').focus({preventScroll:true});
+    }
+    document.addEventListener('click',e=>{
+      const to=e.target.closest?.('[data-guide]');if(to)return show(to.dataset.guide);
+      if(e.target===box||e.target.closest?.('[data-guide-close]'))box.close();
+    });
+    box.addEventListener('close',()=>onClose?.());
+    return {show};
+  }
+  return {PAGES,index,page,start};
+});

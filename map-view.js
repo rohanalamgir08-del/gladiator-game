@@ -63,9 +63,10 @@
     const r=s.regions.find(r=>r.id===id),homes=[s.school,...Object.values(s.schools)].filter(h=>h.region===id),best=M.rankings(s,f=>f.region===id)[0];
     return {about:'<div class="region-head"><h2>'+esc(id)+'</h2><button data-region="">See all regions</button></div><p>'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p>',places:'<details class="places"><summary>Arenas and schools</summary><ul>'+Ring.arenas(s,id).reverse().map(a=>'<li>'+badge(a)+' <strong>'+place(s,a)+'</strong>'+(a.host?'<small>'+host(s,a)+'</small>':'')+'</li>').join('')+'</ul><p class="muted">'+plural(homes.length,'school')+'.'+(best?' Highest ranked from here: <button class="link" data-profile="'+esc(best.id)+'">'+esc(best.name)+'</button>.':'')+'</p></details>'};
   }
+  // How the circuits work, for the Guide. s is null before there is a career.
   function rules(s){
-    const roster=C.roster(s);
-    return '<details class="ladder"><summary>How the circuits work</summary><p>Every fighter climbs alone, by career wins and world ranking. Once qualified they keep the level for good, and may still enter lower events for smaller rewards. Rivals follow the same rules.</p>'+Ring.LEVELS.map((x,n)=>'<div class="rung"><p>'+badge({circuit:n})+' '+(x.wins?x.wins+' career wins, top '+x.top+' in the world and '+x.overall+' overall':'Open to everybody')+'</p><small>'+x.desc+' Opponents around '+x.standard+' overall. Prize ×'+x.prize+', crowd ×'+x.crowd+', XP ×'+x.xp+(x.fame?', popularity +'+x.fame:'')+'.</small><small>Yours: '+(roster.filter(f=>Ring.reached(f)===n).map(f=>esc(f.name.split(' ')[0])).join(', ')||'nobody yet')+'</small></div>').join('')+'<p class="muted">You can enter events in any region, with no cost to travel. These numbers are a first version and will be tuned.</p></details>';
+    const roster=s?C.roster(s):[];
+    return '<p>Every fighter climbs alone, by career wins and world ranking. Once qualified they keep the level for good, and may still enter lower events for smaller rewards. Rivals follow the same rules.</p>'+Ring.LEVELS.map((x,n)=>'<div class="rung"><p>'+badge({circuit:n})+' '+(x.wins?x.wins+' career wins, top '+x.top+' in the world and '+x.overall+' overall':'Open to everybody')+'</p><small>'+x.desc+' Opponents around '+x.standard+' overall. Prize ×'+x.prize+', crowd ×'+x.crowd+', XP ×'+x.xp+(x.fame?', popularity +'+x.fame:'')+'.</small>'+(s?'<small>Yours: '+(roster.filter(f=>Ring.reached(f)===n).map(f=>esc(f.name.split(' ')[0])).join(', ')||'nobody yet')+'</small>':'')+'</div>').join('')+'<p class="muted">You can enter events in any region, with no cost to travel.</p>';
   }
   function page(s,view){
     if(view.fighter&&!C.inSchool(s,view.fighter))view.fighter='';
@@ -77,7 +78,7 @@
     return Belt.offers(s)+(due.length?'<div class="due"><span>This week: <strong>'+name(s,due[0].fighterId)+'</strong> against <strong>'+name(s,due[0].opponentId)+'</strong>'+(due.length>1?' and '+(due.length-1)+' more':'')+'</span><button class="primary" data-play="'+due[0].id+'">Watch match</button></div>':'')+
       here.about+picker(s,view)+(f?'<p class="climb">'+levelBadge(f)+' '+esc(f.name)+'. '+next(s,f)+'</p>':'')+
       '<div class="events">'+(list.map(o=>row(s,view,o)).join('')||'<p class="muted">No events here'+(f?' for '+esc(f.name):'')+' in that time.</p>')+'</div>'+
-      (hidden?'<p class="muted">'+plural(hidden,'more event')+' you cannot enter now. Pick a region to see why.</p>':'')+here.places+rules(s);
+      (hidden?'<p class="muted">'+plural(hidden,'more event')+' you cannot enter now. Pick a region to see why.</p>':'')+here.places+'<button class="link" data-guide="events">How the circuits work</button>';
   }
   // Region names on the map, with how many events your fighters, or the chosen one, can enter there.
   const signs=(s,view)=>s.regions.map(r=>{
@@ -96,5 +97,5 @@
     }
     new ResizeObserver(draw).observe(box);return {draw};
   }
-  return {start,page,signs,map,badge,levelBadge,next,place};
+  return {rules,start,page,signs,map,badge,levelBadge,next,place};
 });

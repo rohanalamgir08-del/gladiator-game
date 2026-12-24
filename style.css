@@ -325,6 +325,16 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .fold>summary small{margin-left:auto;padding:0 12px;color:var(--gold);font:17px/1.2 var(--text)}.fold>summary h2 small{padding:0 0 0 8px;color:var(--muted);text-transform:none}
 .contract-heads{display:flex;justify-content:flex-end;gap:10px;margin:8px 0 0;padding:0 4px;color:var(--muted);font-size:16px}.contract-heads span{width:52px;text-align:center}#school .row-side{width:52px}
 
+/* The Guide */
+.help{flex:none;width:44px;min-height:44px;padding:0;color:var(--gold);font:24px/1 var(--title)}.hud .help{margin-left:auto}.hud .help~.primary{margin-left:0}
+.guide{width:min(720px,100%);max-width:none;height:min(860px,100%);max-height:none;padding:0;margin:auto;border:3px solid var(--strong);background:var(--panel);color:var(--ink)}.guide[open]{display:flex;flex-direction:column}.guide::backdrop{background:#000a}
+.guide-head{flex:none;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 16px;background:var(--paint);color:var(--on-paint)}.guide-head h2{flex:1;outline:none}.guide-head button{width:44px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font-size:28px;line-height:1}
+.guide-page{overflow:auto;overscroll-behavior:contain;padding:16px}.guide-page h3{margin:22px 0 8px}.guide-page p{margin:0 0 10px;max-width:64ch}.guide-page ul:not(.info-list){margin:0 0 10px;padding-left:20px}
+.guide-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}.guide-tiles button{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 12px;background:var(--inset);border-color:var(--edge);box-shadow:none}.guide-tiles strong,.guide-tiles small{display:block}.guide-tiles small{color:var(--muted)}
+.guide-row{display:flex;gap:12px;border-top:1px solid var(--edge);padding:9px 0}.guide-row .icon,.guide-class .icon{flex:none}.guide-row strong{color:var(--gold)}.guide-row p{margin:0}.guide-class{border-top:1px solid var(--edge);padding-bottom:6px}.guide-class h3{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
+.info-list{list-style:none;margin:6px 0;padding:0;display:grid;gap:5px}.info-list li{padding-left:18px;position:relative}.info-list li::before{content:'•';position:absolute;left:2px;color:var(--muted)}.info-list .good::before{content:'+';color:var(--green)}.info-list .bad::before{content:'−';color:var(--red)}
+.info-box .link{margin-top:6px}@media(max-width:760px){.guide{width:100%;height:100%;border:0}.hud{column-gap:7px}.hud .help{width:38px}.hud #yearLine{font-size:16px}.hud .primary{padding-inline:12px}}
+:is(.start-scene,.arena-scene){position:relative}:is(.start-scene,.arena-scene) .help{position:absolute;top:8px;right:8px;z-index:2}
 /* Treasury */
 #treasury>section+section{margin-top:26px}#treasury>section>h2{margin-bottom:10px;padding-bottom:5px;border-bottom:3px solid var(--paint)}.facilities .opportunity{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .outlook{width:100%}.outlook th{width:70%}.outlook td{text-align:right;white-space:nowrap}
