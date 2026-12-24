@@ -14,5 +14,7 @@ const event=async(page,id)=>{
 };
 module.exports.event=event;
 module.exports.enter=async(page,id,fighter)=>{await event(page,id);await page.locator('[data-book="'+id+'"][data-with="'+fighter+'"]').click();};
+// Goes through the steps that close a year, letting everybody leave whose contract ends.
+module.exports.closeYear=async page=>{while(await page.locator('#feastView').isVisible())await page.locator('[data-feast=next]').click();};
 // A new career at the School of the Ember, without going through the start screen.
 module.exports.begin=async(page,seed=1)=>{await page.evaluate(seed=>localStorage.setItem(Career.SAVE,JSON.stringify(Career.fresh(seed))),seed);await page.reload();};
