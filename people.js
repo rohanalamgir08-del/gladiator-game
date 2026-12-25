@@ -39,6 +39,7 @@
      potential    about the best overall to expect, which moves with the career; see potential.js. born is where it
                   began, sway what is moving it now, by reason, and turns its latest moves: [week, change, reason]
      streak       wins in a row now; bestStreak is the longest
+     confidence   how they feel about fighting, and turn, the turning point they are in; see spirit.js
      peak         highest overall reached
      xp           experience to spend on training
      goal         what the fighter is training towards: [kind, key], plus the stage wanted when
@@ -82,12 +83,12 @@
   function foldNumbers(f){for(const [k,order] of Object.entries(ORDER)){const keys=order(f);if(Object.keys(f[k]).length===keys.length&&keys.every(x=>Object.hasOwn(f[k],x)))f[k]=keys.map(x=>f[k][x]);}}
   const unfoldNumbers=(f,k)=>Array.isArray(f[k])?Object.fromEntries(ORDER[k](f).slice(0,f[k].length).map((x,i)=>[x,f[k][i]])):f[k];
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...unfoldNumbers(f,'attrs')};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
-    out.born??=out.potential;out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.marks=typeof out.marks==='string'?unfoldMarks(out.marks):out.marks.map(x=>[...x]);out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
+    out.born??=out.potential;out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.turn=out.turn&&[...out.turn];out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.marks=typeof out.marks==='string'?unfoldMarks(out.marks):out.marks.map(x=>[...x]);out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
     if(!f.ends){out.ends=noEnds();for(const [,,result,method] of out.recent)countEnd(out,result,method);}
     else out.ends=[...f.ends];
     out.met=Object.fromEntries(Object.entries(f.met||{}).map(([k,v])=>[k,[...v]]));
@@ -132,6 +133,7 @@
   // One week of natural change. The gifted grow faster, everybody at a pace of their own, and growth slows as a fighter nears potential. Returns {attribute: change}.
   function grow(f,rng){
     const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),build=E.buildOf(f),changes={};
+    if(rate<0&&f.turn?.[0]==='second'){f.peak=Math.max(f.peak,E.overall(f));return changes;} // A second wind keeps the years away.
     const speed=rate>0?rate*clamp(Math.sqrt(Math.max(0,room(f))/10),.25,2.2)*Can.pace(f):rate;
     for(let n=Math.floor(Math.abs(speed)*attributes/YEAR_WEEKS+rng());n>0;n--){
       if(rate>0){
@@ -194,7 +196,7 @@
   const rivalries=f=>Object.entries(f.met).filter(([id])=>grudge(f,id)).sort((a,b)=>meetings(f,b[0])-meetings(f,a[0]));
   function retire(f){
     if(f.elos.length>KEPT)f.elos=Array.from({length:KEPT},(x,i)=>f.elos[Math.round(i*(f.elos.length-1)/(KEPT-1))]);
-    f.status='retired';f.schoolId=null;f.contract=f.bid=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];f.sway=null;f.turns=[];
+    f.status='retired';f.schoolId=null;f.contract=f.bid=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];f.sway=f.confidence=f.turn=null;f.turns=[];
     f.recent.length=Math.min(LAST,f.recent.length);
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];

@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./potential.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper,root.Spirit,root.Potential);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper,Spirit,Can){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -147,7 +147,19 @@
     text:(s,d,f)=>'They shout for '+f.name+' at the gate, but cannot agree on what. Which name do you paint on the wall?',
     options:(s,d,f)=>d.names.map(k=>({label:first(f)+' '+Marks.NAMES[k].name,effect:'Because '+Marks.NAMES[k].why+'. Popularity +'+Marks.RULES.nick.popularity+'.',run(){W.named(s,f,k);return 'From today on, the crowd shouts for '+first(f)+' '+Marks.NAMES[k].name+'.';}}))
   };
-  const kindOf=kind=>kind==='vow'?VOW:kind==='name'?NAME:Object.hasOwn(KINDS,kind)?KINDS[kind]:null;
+  // One of the player's has fallen into a slump. It is asked at once, once for each slump, whatever else has been asked lately.
+  const {rest,risk,slump}=Spirit.RULES;
+  const SLUMP={
+    title:'A slump',
+    find(s){const f=own(s).find(f=>Spirit.inSlump(f)&&!f.turn[3]);return f?{fighterId:f.id}:null;},
+    text:(s,d,f)=>f.name+' has lost all confidence. In a slump they fight '+-E.TURNING.slump+' overall below their best and hardly improve. Left alone it passes in '+(f.turn[1]-s.week)+' weeks.',
+    options:(s,d,f)=>[
+      {label:'Send them away to rest',effect:'The slump ends today. They cannot fight for '+rest.weeks+' weeks, and come back a little unsure.',error:Mood.booked(s,f)?'Already has a match booked.':'',run(){Spirit.rest(f,s.week);return f.name+' is away until week '+f.readyWeek+', and out of the slump.';}},
+      {label:'Gamble on a big match',effect:'Their next match with somebody at least '+risk.gap+' overall stronger decides. A win ends the slump and makes them sure of themselves'+(Can.settled(f)?'':': potential '+signed(risk.won))+'. A loss makes it '+risk.longer+' weeks longer'+(Can.settled(f)?'':': potential '+signed(risk.lost))+'.',run(){Spirit.gamble(f);return f.name+' waits for a stronger opponent.';}},
+      {label:'Let them fight on',effect:'Any win ends it.'+(Can.settled(f)?'':' If it has to pass by itself, potential '+signed(slump.late)+'.'),run(){return f.name+' will fight through it.';}}
+    ]
+  };
+  const kindOf=kind=>kind==='slump'?SLUMP:kind==='vow'?VOW:kind==='name'?NAME:Object.hasOwn(KINDS,kind)?KINDS[kind]:null;
   const start=()=>({now:null,last:0,recent:[]});
   // The open dilemma ready to show, or null. One about somebody who has since left is dropped.
   function current(s,cal){
@@ -155,7 +167,7 @@
     const k=kindOf(d.kind),person=id=>Object.hasOwn(s.fighters,id||'')?s.fighters[id]:null,f=person(d.fighterId),g=person(d.otherId);
     const gone=d.fighterId&&!own(s).includes(f)||d.otherId&&(d.kind==='quarrel'?!own(s).includes(g):g?.status!=='active');
     const offer=d.offerId&&s.offers.find(o=>o.id===d.offerId);
-    if(!k||gone||d.kind==='vow'&&!Vow.open(f)||d.kind==='name'&&f.nick||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
+    if(!k||gone||d.kind==='slump'&&!Spirit.inSlump(f)||d.kind==='vow'&&!Vow.open(f)||d.kind==='name'&&f.nick||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
     return {kind:d.kind,title:k.title,text:k.text(s,d,f,g),people:[f,g].filter(Boolean).map(x=>x.id),options:k.options(s,d,f,g,cal)};
   }
   function answer(s,index,cal){
@@ -173,7 +185,9 @@
   // Perhaps brings a new dilemma at the start of a week.
   function pose(s,cal){
     const x=s.dilemmas;
-    if(x.now||s.week<RULES.first||x.last&&s.week-x.last<RULES.gap)return;
+    if(x.now)return;
+    const low=SLUMP.find(s);if(low){x.now={kind:'slump',week:s.week,...low};Spirit.asked(s.fighters[low.fighterId]);return;}
+    if(s.week<RULES.first||x.last&&s.week-x.last<RULES.gap)return;
     for(const [kind,k] of [['vow',VOW],['name',NAME]]){const found=k.find(s);if(found){Object.assign(x,{now:{kind,...found},last:s.week});return;}}
     if(W.random(s)>=RULES.chance)return;
     const kinds=Object.keys(KINDS).filter(k=>!x.recent.includes(k));
@@ -183,5 +197,5 @@
       Object.assign(x,{now:{kind,...found},last:s.week,recent:[kind,...x.recent].slice(0,RULES.unlike)});return;
     }
   }
-  return {RULES,UNFIT,KINDS,VOW,NAME,start,current,answer,lapse,pose};
+  return {RULES,UNFIT,KINDS,VOW,NAME,SLUMP,start,current,answer,lapse,pose};
 });

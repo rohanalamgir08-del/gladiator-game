@@ -96,7 +96,8 @@ function look(f){
    somebody else. Family share skin, hair, eyes and the shape of the face. The temper sets the brows and the mouth. */
 function features(f){
   const F=look(f),seed=seedOf(f.id),blood=f.kin?seedOf(f.kin.id):seed,pick=(list,n,from=seed)=>list[Math.floor(hash(from,n,17)*list.length)];
-  const {brow,smile}=Temper.TEMPERS[Temper.of(f)],age=f.age||20;
+  // A temper sets the brows and the mouth, and a turning point shows for as long as it lasts.
+  const own=Temper.TEMPERS[Temper.of(f)],[up,glad]={slump:[1.6,-1.6],break:[.3,1.2],second:[.3,1.2]}[f.turn?.[0]]||[0,0],brow=own.brow+up,smile=Math.max(-1.6,Math.min(1.7,own.smile+glad)),age=f.age||20;
   F.hair??=age>=GREY_FROM?'hair3':pick(['hair1','hair1','hair4','hair4','hair2','hair5'],8,blood);
   F.style??=pick(['bun','braids','crop','curls','curls','long','shaved','topknot'],9);
   if(F.style==='beard'){F.style='crop';F.chin='full';} // Beards once came with one kind of hair.
