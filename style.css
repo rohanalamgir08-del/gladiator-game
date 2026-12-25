@@ -461,3 +461,4 @@ button.mark:hover:not(:disabled){color:#9c2318}.mark:focus-visible{outline-color
 .records{list-style:none;margin:0;padding:0;display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.records li{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;align-content:start;border-top:1px solid var(--edge);padding-top:8px}.records span{color:var(--muted)}.records strong{font:26px/1 var(--title);color:var(--gold);grid-row:span 2;align-self:center}.records b{grid-column:1}.records b small{color:var(--muted)}.records>li>small{grid-column:1/-1;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.cloth{display:none}.falling .stones .pebble,.falling .count-result{animation:none}}
 .feast-farewell :is([data-last],[data-statue]){margin-top:8px}
+.fame-tiles strong{white-space:nowrap}.ballot .fame-tiles{column-gap:8px;grid-template-columns:auto auto auto}
