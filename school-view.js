@@ -1,8 +1,8 @@
 /* School screen, and the contract panel on a profile. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'),require('./interest.js'),require('./info-view.js'),require('./vow.js'),require('./supper.js'));
-  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView,root.Interest,root.InfoView,root.Vow,root.Supper,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV,Interest,Info,Vow,Supper,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'),require('./interest.js'),require('./info-view.js'),require('./vow.js'),require('./supper.js'),require('./keepsakes.js'),null,null);
+  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView,root.Interest,root.InfoView,root.Vow,root.Supper,root.Keepsakes,Art,KeepView); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV,Interest,Info,Vow,Supper,Keepsakes,A,Keep){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const coin=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' dn';
@@ -92,7 +92,7 @@
     let html='<h2>Contract</h2><p>'+contractLine(s,f)+'.</p>';
     if(own){
       const talks=f.retireWeek===null&&M.inTalks(s,f);
-      html+=talks?'<p>Renewal talks are open. Without a new deal they leave when the year ends.'+missed(s,f)+'</p>'+success(f)+(f.contract.forced?'<p>They came only for the money, and renew only with a morale of '+Interest.RULES.wonOver+' or more.</p>':'')+(Interest.envies(s,f)?'<p>They ask for more because '+esc(Interest.envies(s,f).name)+' is paid so well.</p>':'')+(Interest.bid(s,f)?interest(s,f,how):'')+written(s,f,how)+offers(s,f,how):f.retireWeek===null?'<p class="muted">Renewal talks open in week '+(P.YEAR_WEEKS-M.RULES.renewWeeks+1)+' of year '+f.contract.until+'.</p>':'';
+      html+=talks?'<p>Renewal talks are open. Without a new deal they leave when the year ends.'+missed(s,f)+'</p>'+(Keep?Keep.talk(s,f):'')+success(f)+(f.contract.forced?'<p>They came only for the money, and renew only with a morale of '+Interest.RULES.wonOver+' or more.</p>':'')+(Interest.envies(s,f)?'<p>They ask for more because '+esc(Interest.envies(s,f).name)+' is paid so well.</p>':'')+(Interest.bid(s,f)?interest(s,f,how):'')+written(s,f,how)+offers(s,f,how):f.retireWeek===null?'<p class="muted">Renewal talks open in week '+(P.YEAR_WEEKS-M.RULES.renewWeeks+1)+' of year '+f.contract.until+'.</p>':'';
     }else if(!f.schoolId){
       const n=House.suitors(s,f);if(f.retireWeek===null)html+=interest(s,f,how);
       html+='<p class="muted">'+(f.retireWeek!==null?'About to retire.':n.length?wanted(n)+'.':'No rival school can sign them at the moment.')+' Wages: '+M.wages(s,s.school.id)+' of '+M.RULES.wageLimit+' dn a week.</p>'+offers(s,f,how);
@@ -111,7 +111,7 @@
   }
   // What the player learns with the signature is new only for somebody nobody had scouted.
   function agreed(s,f,t,renewed,learned){
-    const text=Mood.says(s,f,false),hidden=(f.hiddenTraits||[]).map(k=>'<li><strong>'+P.HIDDEN[k].name+'</strong> '+P.HIDDEN[k].desc+'</li>').join('');
+    const memory=renewed&&Keepsakes.sum(s,f)>0?Keepsakes.speaks(s,f):null,text=memory?memory.says:Mood.says(s,f,false),hidden=(f.hiddenTraits||[]).map(k=>'<li><strong>'+P.HIDDEN[k].name+'</strong> '+P.HIDDEN[k].desc+'</li>').join('');
     return '<div class="signed"><p class="eyebrow">'+(renewed?'Contract renewed':'Contract signed')+'</p>'+big(f)+'<h2 tabindex="-1">'+esc(f.name)+(renewed?' stays':' joins your school')+'</h2><p>To the end of year '+t.until+', for '+coin(t.wage)+' a week.</p>'+(text?'<p class="signed-says">“'+esc(text)+'”</p>':'')+
       (learned?'<div class="signed-news"><p>You now know: can reach <strong>'+potential(s,f)+'</strong> overall'+(hidden?'':', and has no hidden trait')+'.</p>'+(hidden?'<ul>'+hidden+'</ul>':'')+'</div>':'')+'<div class="risk-acts"><button data-deal="page">See their page</button><button class="primary" data-deal="done">Done</button></div></div>';
   }

@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./keepsakes.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep){
   'use strict';
   const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
@@ -386,8 +386,8 @@
       const home=school(s,f.schoolId);
       if(isOwn(s,f)){
         const offer=Interest.bid(s,f),star=f.bid?.star;leave(s,f);
-        if(offer&&(star?!M.refusal(f,offer.home)&&makeRoom(s,offer.home,f,offer.wage):House.canSign(s,offer.home,f)&&M.wages(s,offer.home.id)+offer.wage<=House.limit(s,offer.home))){sign(s,f,offer.home,between(s,1,3),offer.wage);news(s,f.name+' leaves your school for '+offer.home.name+', which offered '+offer.wage+' dn a week.',[f.id],true);}
-        else news(s,f.name+'’s contract has ended, and they are now for hire.',[f.id],true);
+        if(offer&&(star?!M.refusal(f,offer.home)&&makeRoom(s,offer.home,f,offer.wage):House.canSign(s,offer.home,f)&&M.wages(s,offer.home.id)+offer.wage<=House.limit(s,offer.home))){sign(s,f,offer.home,between(s,1,3),offer.wage);news(s,f.name+' leaves your school for '+offer.home.name+', which offered '+offer.wage+' dn a week.'+Keep.farewell(s,f),[f.id],true);}
+        else news(s,f.name+'’s contract has ended, and they are now for hire.'+Keep.farewell(s,f),[f.id],true);
         continue;
       }
       const wage=M.wage(f),{chance,why}=isGreat(f)&&!f.hiddenTraits.includes('ambitious')&&makeRoom(s,home,f,wage)?{chance:1}:House.keeps(s,home,f);

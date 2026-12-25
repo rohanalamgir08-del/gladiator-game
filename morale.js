@@ -2,9 +2,9 @@
    which counts as neutral. Its effect on a fight is FORM in engine.js.
    Uses no randomness and no browser. Every number here is a first guess. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./temper.js'));
-  else root.Morale=factory(root.Arena,root.People,root.Temper);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Temper){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./temper.js'),require('./keepsakes.js'));
+  else root.Morale=factory(root.Arena,root.People,root.Temper,root.Keepsakes);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Temper,Keep){
   'use strict';
   const {clamp}=P,START=E.FORM.neutral;
   const RULES={
@@ -32,7 +32,9 @@
   const hidden=(f,t)=>f.hiddenTraits.includes(t);
   // What a change really comes to for this fighter.
   const effect=(f,amount)=>Math.round(amount*(E.has(f,'steady')?.7:1)*(amount<0&&hidden(f,'loyal')?.67:1));
-  function shift(s,f,reason,amount){
+  // about: somebody else it has to do with, for what they remember; see keepsakes.js.
+  function shift(s,f,reason,amount,about=null){
+    Keep.felt(s,f,reason,about);
     let change=effect(f,amount*Temper.feels(f,reason));
     if(reason==='bench')change=Math.max(change,Math.ceil(RULES.benchFloor-f.morale)); // However impatient, waiting never makes anybody bitter.
     if(!change||reason==='bench'&&change>0)return 0;

@@ -250,7 +250,7 @@ function figure(p,F,x,y,dir,P){
   else if(k==='Thraex')p.poly([[S[0],S[1]-9],[S[0]+5,S[1]-8],[S[0]+6,S[1]+8],[S[0],S[1]+9]],cl,{t:.65});
   else if(k==='Hoplomachus'){p.ell(S[0]+2,S[1],4.6,8.5,me,METAL);}
   else if(k==='Dimachaerus')blade(S,-.5,15,1.4,ir);
-  else{// net
+  else if(k!=='Home'){// net
 net(p,...S);
   }
   // Torso, kilt, near leg
@@ -276,7 +276,7 @@ net(p,...S);
   else if(k==='Retiarius'||k==='Hoplomachus'){const c=Math.cos(a*.6),s=Math.sin(a*.6);p.cap(H[0]-c*17,H[1]-s*17,H[0]+c*21,H[1]+s*21,1.15,1.15,RAMP.wood);
     if(k==='Retiarius')for(const o of[-3.6,0,3.6])p.cap(H[0]+c*20-s*o,H[1]+s*20+c*o,H[0]+c*28-s*o,H[1]+s*28+c*o,1.1,.7,ir,{amb:.6});else p.cap(H[0]+c*21,H[1]+s*21,H[0]+c*29,H[1]+s*29,2,.5,ir,{amb:.6});if(k==='Retiarius')p.cap(H[0]+c*20+s*4,H[1]+s*20-c*4,H[0]+c*20-s*4,H[1]+s*20+c*4,1.1,1.1,ir,{amb:.5});}
   else if(k==='Thraex'){const m=[H[0]+Math.cos(a)*9,H[1]+Math.sin(a)*9];blade(H,a,9,1.5,ir);blade(m,a-.7,9,1.5,ir);}
-  else blade(H,a,k==='Secutor'?14:16,1.7,ir);
+  else if(k!=='Home')blade(H,a,k==='Secutor'?14:16,1.7,ir); // At home nobody carries anything.
   limb(sh,P.ew,3.8,3.2,F.hair&&k!=='Dimachaerus'?sk:me,F.hair?{}:METAL);limb(P.ew,H,3.1,2.5,F.hair?sk:me,F.hair?{}:METAL);p.ell(H[0],H[1],2.3,2.3,sk);
   if(k==='Retiarius')p.poly([[sh[0]-6,sh[1]-9],[sh[0]+3,sh[1]-8],[sh[0]+4,sh[1]+3],[sh[0]-6,sh[1]+3]],me,{t:u=>u<sh[0]?.9:.55});
   p.ox=p.oy=0;p.flip=1;
