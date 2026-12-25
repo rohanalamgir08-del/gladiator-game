@@ -73,8 +73,8 @@ test('a career from before tournaments waits for the next draw, and saves keep b
 test('matches higher up the ladder have better opponents and teach more',()=>{
   const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,s=fresh(),level=[0,1,2,3].map(c=>mean(C.offers(s).filter(o=>o.circuit===c).map(o=>E.overall(s.fighters[o.opponentId]))));
   assert(level[0]+4<level[1]&&level[1]+3<level[2]&&level[2]<level[3],level.join(' '));
-  assert.deepEqual([0,1,2,3].map(circuit=>Ring.xp({circuit},'win')),[20,26,34,44]);assert.equal(Ring.xp({circuit:Ring.EXHIBITION},'win'),20);
-  s.fighters.cassian.circuit=2;const o=C.offers(s).find(o=>o.circuit===2),b=C.book(s,'cassian',o.id),xp=s.fighters.cassian.xp;s.week=o.week;s.fighters[o.opponentId].readyWeek=1;assert.equal(play(s,b,0).earned,34);assert.equal(s.fighters.cassian.xp,xp+34);
+  assert.deepEqual([0,1,2,3].map(circuit=>Ring.xp({circuit},'win')),[35,45,55,65]);assert.equal(Ring.xp({circuit:Ring.EXHIBITION},'win'),35);
+  s.fighters.cassian.circuit=2;const o=C.offers(s).find(o=>o.circuit===2),b=C.book(s,'cassian',o.id),xp=s.fighters.cassian.xp;s.week=o.week;s.fighters[o.opponentId].readyWeek=1;assert.equal(play(s,b,0).earned,55);assert.equal(s.fighters.cassian.xp,xp+55);
 });
 test('the tournament page always says where you stand and what to do next',()=>{
   const s=fresh(),seen=new Set(),view={},bad=/undefined|NaN|null|\[object/;

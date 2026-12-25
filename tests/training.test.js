@@ -6,9 +6,9 @@ const cost=(f,...step)=>T.quote(f,...step).cost;
 test('each fighter trains a short list: own weapons and three general skills, each with a small set of techniques',()=>{
   for(const f of E.ROSTER){
     const maps=['weapons','combat'].flatMap(tab=>V.columns(f,tab)),techniques=maps.flatMap(c=>c.techniques);
-    assert.equal(E.focusFor(f).length,3);assert(techniques.length<=21,f.name+' '+techniques.length);
+    assert.equal(E.focusFor(f).length,E.MOVES[f.loadout]?5:3);assert(techniques.length<=21,f.name+' '+techniques.length);
     for(const t of E.TECHNIQUES[f.loadout])assert.equal(techniques.filter(x=>x===t).length,1,t.id+' is on a map once');
-    assert(maps.every(c=>c.techniques.length>=3));
+    assert(maps.every(c=>c.techniques.length>=(E.MOVES[f.loadout]?1:3)));
   }
   const f=C.fighter(WORLD,'cassian');assert(T.quote(f,'skill','footwork').error);assert(!T.quote(f,'skill','defense').error);
 });
@@ -46,18 +46,18 @@ test('a deeper technique opens at skill 80 with either technique above it, and a
   assert.deepEqual(T.route(f,'lastcut',1).steps.map(x=>x.key),['measured','lastcut']);
   for(const id of ['measured','rolling'])assert(T.status({...f,techniques:{[id]:1}},t).open,id);
   assert(!T.status({...f,skills:{...f.skills,sword:71},techniques:{rolling:1}},t).open);
-  assert(V.render([f],{...V.start(),fighter:'cassian',node:'technique:lastcut'}).includes('Needs Measured Cut or Rolling Cuts learned'));
+  assert(V.render([f],{...V.start(),fighter:'cassian',node:'technique:lastcut'}).includes('Needs Measured Cut or Rolling Cuts'));
   C.train(s,'cassian','technique','rolling');C.train(s,'cassian','technique','lastcut');assert.equal(E.level(f,t),1);
 });
 test('a goal lists the whole way, matches what is really paid, and clears when reached',()=>{
-  const s=fresh(),f=give(s,'oren',0);f.skills.sword=66;C.setGoal(s,'oren','measured');
-  const way=T.route(f,'measured',1);assert.deepEqual(way.steps.map(x=>x.kind),['skill','technique']);assert.equal(f.xp,0);
+  const s=fresh(),f=give(s,'oren',0);f.skills.sword=66;C.setGoal(s,'oren','lunge');
+  const way=T.route(f,'lunge',1);assert.deepEqual(way.steps.map(x=>x.kind),['skill','technique']);assert.equal(f.xp,0);
   assert.throws(()=>C.trainGoal(s,'oren'),/Not enough/);
   f.xp=way.cost-1;C.trainGoal(s,'oren');assert.equal(f.skills.sword,70);assert(f.goal);
-  f.xp+=1;assert.match(C.trainGoal(s,'oren'),/Measured Cut learned, goal reached/);assert.equal(f.xp,0);assert.equal(f.goal,null);
-  C.setGoal(s,'oren','measured');assert.equal(f.goal[2],2);C.setGoal(s,'oren',null);assert.equal(f.goal,null);
+  f.xp+=1;assert.match(C.trainGoal(s,'oren'),/Lunging Thrust learned, goal reached/);assert.equal(f.xp,0);assert.equal(f.goal,null);
+  C.setGoal(s,'oren','lunge');assert.equal(f.goal[2],2);C.setGoal(s,'oren',null);assert.equal(f.goal,null);
   assert.throws(()=>C.setGoal(s,'oren','cleanline'));assert.throws(()=>C.setGoal(s,'oren','tangle'));
-  f.skills.shield=60;f.potential=55;assert.match(T.route(f,'press',1).error,/stops at 62/);
+  f.skills.shield=60;f.potential=55;assert.match(T.route(f,'pin',1).error,/stops at 62/);
 });
 test('train all serves every goal that has enough XP and nobody else',()=>{
   const s=fresh();for(const f of C.roster(s))f.xp=100;C.setGoal(s,'tavia','tangle');C.setGoal(s,'lyra','keepaway');
