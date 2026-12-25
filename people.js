@@ -76,11 +76,16 @@
   const LETTERS={scar:'s',patch:'p',ribbon:'r',streak:'w',torque:'t',tablet:'v',ink:'i',paint:'e',laurel:'l'},KIND_OF=Object.fromEntries(Object.entries(LETTERS).map(([k,l])=>[l,k]));
   const foldMarks=l=>l.map(([kind,week,id])=>LETTERS[kind]+(week===null?'':week.toString(36))+(id===null?'':'.'+id)).join(' ');
   const unfoldMarks=text=>text.split(' ').filter(Boolean).map(x=>{const [head,...id]=x.split('.'),week=parseInt(head.slice(1),36);return [KIND_OF[head[0]],Number.isNaN(week)?null:week,id.length?id.join('.'):null];});
+  /* The attributes and skills of the retired are saved as plain lists, in the order of E.ATTRS and E.treesFor:
+     nobody trains them any more. New ones must go at the end of those orders. */
+  const ORDER={attrs:()=>Object.keys(E.ATTRS),skills:f=>E.treesFor(f)};
+  function foldNumbers(f){for(const [k,order] of Object.entries(ORDER)){const keys=order(f);if(Object.keys(f[k]).length===keys.length&&keys.every(x=>Object.hasOwn(f[k],x)))f[k]=keys.map(x=>f[k][x]);}}
+  const unfoldNumbers=(f,k)=>Array.isArray(f[k])?Object.fromEntries(ORDER[k](f).slice(0,f[k].length).map((x,i)=>[x,f[k][i]])):f[k];
   function normalize(f){
     const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
-    out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
+    out.attrs={...unfoldNumbers(f,'attrs')};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
     out.born??=out.potential;out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.marks=typeof out.marks==='string'?unfoldMarks(out.marks):out.marks.map(x=>[...x]);out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
     if(!f.ends){out.ends=noEnds();for(const [,,result,method] of out.recent)countEnd(out,result,method);}
@@ -88,7 +93,8 @@
     out.met=Object.fromEntries(Object.entries(f.met||{}).map(([k,v])=>[k,[...v]]));
     // Fill disciplines the save does not know about, for new fighters and for ones added to the game later.
     const own=E.CLASSES[f.loadout].skills,base=(out.attrs.dexterity+out.attrs.iq)/2;
-    out.skills={...Object.fromEntries([...E.UNIVERSAL,...own].map(k=>[k,clamp(Math.round(base+(own.includes(k)?3:-3)),0,99)])),...f.skills};
+    out.skills={...Object.fromEntries([...E.UNIVERSAL,...own].map(k=>[k,clamp(Math.round(base+(own.includes(k)?3:-3)),0,99)])),...unfoldNumbers(f,'skills')};
+    T.learnMoves(out); // Careers from before there were real moves.
     out.peak=f.peak||E.overall(out);
     return out;
   }
@@ -193,5 +199,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {LETTERS,foldMarks,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {LETTERS,foldMarks,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

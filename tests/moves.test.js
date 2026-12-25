@@ -1,32 +1,35 @@
 // Real moves: what they do in a match, what they cost, old careers that learn them, and the signature.
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),T=require('../development'),D=require('../techniques'),C=require('../career'),Talk=require('../commentary'),View=require('../training-view');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
-const attrs=Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,74])),oren=E.ROSTER.find(f=>f.loadout==='secutor');
-const secutor=(id,techniques={},value=80)=>({...oren,id,name:id,attrs,traits:[],skills:Object.fromEntries(E.treesFor(oren).map(k=>[k,value])),techniques:{thrust:2,slash:2,...techniques}});
-const all=[...E.MOVES.secutor.base,...Object.values(E.MOVES.secutor.trees).flat()];
+const attrs=Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,74])),man=c=>E.ROSTER.find(f=>f.loadout===c),oren=man('secutor'),CLASSES=Object.keys(E.MOVES);
+const of=(c,id,techniques={},value=80)=>({...man(c),id,name:id,attrs,traits:[],skills:Object.fromEntries(E.treesFor(man(c)).map(k=>[k,value])),techniques:{[E.MOVES[c].base[0].id]:2,[E.MOVES[c].base[1].id]:2,...techniques}});
+const secutor=(...x)=>of('secutor',...x),movesOf=c=>[...E.MOVES[c].base,...Object.values(E.MOVES[c].trees).flat()],all=movesOf('secutor');
 const matches=(a,b,n)=>Array.from({length:n},(_,i)=>E.run(E.createMatch(a,b,rng((i+1)*97))));
-test('every move has words, a place on the board, and does something once mastered',()=>{
+for(const c of CLASSES)test(E.CLASSES[c].name+': every move has words, a place on the board, and does something once mastered',()=>{
+  const all=movesOf(c),foe=of('secutor','b',{overhead:2,thrust:1});
   for(const t of all){
-    assert(t.says&&t.does&&t.best&&E.STYLES[t.style],t.id);if(t.needs)assert(all.some(x=>x.id===t.needs));
+    assert(t.says&&t.does&&t.best&&E.STYLES[t.style].of===c,t.id);if(t.needs)assert(all.some(x=>x.id===t.needs));
     assert(t.cost?Talk.MOVES[t.id]:Talk.WORKED[t.id],t.id+' has no commentary');
     const pre={};for(let x=t;x.needs;){x=D.BY_ID[x.needs];pre[x.id]=3;}
     let tried=0,worked=0,said=0;
-    for(const m of matches(secutor('a',{...pre,[t.id]:3}),secutor('b',{overhead:2}),60)){
+    for(const m of matches(of(c,'a',{...pre,[t.id]:3}),foe,60)){
       const u=m.sides[0].stats.techniques[t.id];tried+=u?.attempts||0;worked+=u?.success||0;
       const n=Talk.create(m,rng(3));for(const e of m.events)for(const line of n.narrate(e)){assert(!/undefined|NaN|\{/.test(line.text+line.detail),t.id+': '+line.text+line.detail);if(line.star===t.name)said++;}
     }
     assert(worked>0&&worked<=tried,t.id+' '+worked+' of '+tried);assert(said>0,t.id+' is never announced');
   }
-  const html=['sword','guard'].map(branch=>View.render([{...secutor('a'),xp:0,age:25,potential:90,goal:null}],{fighter:'a',branch,node:null})).join('');
+  const html=['weapon','guard'].map(branch=>View.render([{...of(c,'a'),xp:0,age:25,potential:90,goal:null}],{fighter:'a',branch,node:null})).join('');
   for(const t of all)assert.equal(html.split('data-node="technique:'+t.id+'"').length,2,t.id);
-  for(const k of E.trainedBy(oren))assert.equal(html.split('data-node="skill:'+k+'"').length,2,k);
+  for(const k of E.trainedBy(man(c)))assert.equal(html.split('data-node="skill:'+k+'"').length,2,k);
 });
 test('no panel shows a percentage or a negative number',()=>{
-  const f={...secutor('a',{riposte:3,overhead:2,bash:1}),xp:500,age:25,potential:90,goal:null,uses:{riposte:[10,4]}};
-  for(const node of [...all.map(t=>'technique:'+t.id),...E.trainedBy(oren).map(k=>'skill:'+k),'attribute:power'])assert(!/%|[−-]\d/.test(View.render([f],{fighter:'a',branch:null,node,sign:()=>3}).split('up-panel')[1].replace(/<[^>]*>/g,'')),node);
+  for(const c of CLASSES){
+    const list=movesOf(c),f={...of(c,'a',Object.fromEntries(list.map((t,i)=>[t.id,i%4]))),xp:500,age:25,potential:90,goal:null,uses:Object.fromEntries(list.map(t=>[t.id,[10,4]]))};
+    for(const node of [...list.map(t=>'technique:'+t.id),...E.trainedBy(f).map(k=>'skill:'+k),'attribute:power'])assert(!/%|undefined|NaN|[−-]\d/.test(View.render([f],{fighter:'a',branch:null,node,sign:()=>3}).split('up-panel')[1].replace(/<[^>]*>/g,'')),node);
+  }
 });
 test('a mastered attack lands more often than a new one',()=>{
-  for(const t of all.filter(t=>t.cost))assert(E.lands(t,3)>E.lands(t,2)&&E.lands(t,2)>1.05,t.id);
+  for(const t of CLASSES.flatMap(movesOf).filter(t=>t.cost))assert(E.lands(t,3)>E.lands(t,2)&&E.lands(t,2)>1.05,t.id);
   const rate=n=>{let a=0,b=0;for(const m of matches(secutor('a',{thrust:n}),secutor('b'),250)){const u=m.sides[0].stats.techniques.thrust;a+=u.attempts;b+=u.success;}return b/a;};
   const by=rate(3)/rate(1);assert(by>1.15&&by<1.5,'by '+by.toFixed(2));
 });
@@ -52,6 +55,32 @@ test('a career from before real moves keeps what was learned, and gets the rest 
   assert.equal(E.techniqueName(f,'surge'),'Surge');assert.equal(E.techniqueName(f,'forge'),'Forge');
   const again=C.load({getItem:k=>k===C.SAVE?C.pack(t):null}).fighters.oren;assert.deepEqual(again.techniques,f.techniques);assert.equal(again.xp,f.xp);
   assert.deepEqual(t.fighters.cassian.techniques,s.fighters.cassian.techniques);
+});
+test('every old technique a class could know becomes one of its moves, and none is lost',()=>{
+  const names=Object.keys(D.FORMER).filter(id=>D.FORMER[id].tier!=='foundation');
+  for(const c of CLASSES)for(const [old,now] of Object.entries(D.BECAME[c])){assert(names.includes(old),old);assert(movesOf(c).some(t=>t.id===now),now);}
+  // Every one of them was open to some class, and the general ones to all six.
+  for(const id of names)assert(CLASSES.some(c=>D.BECAME[c][id]),id);
+  for(const id of ['circling','firstin','sidestep','answering','unbroken','planted','reserves','faststart','secondwind','opening','changeplan','pattern','closering','workedge','takedown'])for(const c of CLASSES)assert(D.BECAME[c][id],c+' '+id);
+  const f={...man('vanguard'),xp:0,techniques:{spark:3,tide:2,tangle:3,haulin:1,longmeasure:2}};assert(T.learnMoves(f));
+  assert.deepEqual(f.techniques,{jab:3,netcast:2,netlash:3,dragdown:1});assert.equal(f.xp,0);assert(!T.learnMoves(f));
+});
+test('a blow that should end it leaves somebody with a last stand on their feet, once',()=>{
+  let stood=0;
+  for(const m of matches(of('bulwark','a',{laststand:3},70),secutor('b',{overhead:3,bash:3,breaker:3},90),60)){
+    const n=m.events.flatMap(e=>e.beats).filter(b=>b.technique==='laststand').length;assert(n<=1);stood+=n;
+    for(const s of m.sides)assert(s.condition>=0&&s.condition<=100);
+  }
+  assert(stood>10,'stood '+stood);
+});
+test('a wound bleeds only as long as it is open, and each drop is told',()=>{
+  let drops=0;
+  for(const m of matches(of('thraex','a',{openvein:1}),secutor('b'),60))for(const e of m.events)for(const b of e.beats)if(b.says==='bleeds'){drops++;assert(b.amount>0&&b.amount<=2);assert.equal(b.fighter,0);}
+  assert(drops>30);
+});
+test('whoever knows no heavy attack swings wildly, and no longer once they learn one',()=>{
+  const count=f=>matches(f,secutor('b'),40).reduce((n,m)=>n+(m.sides[0].stats.techniques.swing?.attempts||0),0);
+  assert(count(of('hoplomachus','a'))>20);assert.equal(count(of('hoplomachus','a',{fullstretch:1})),0);assert.equal(E.techniqueName(man('hoplomachus'),'swing'),'Wild swing');
 });
 test('a mastered move that keeps working can carry a name, once',()=>{
   const s=C.fresh(),f=s.fighters.oren;Object.assign(f.techniques,{riposte:3});

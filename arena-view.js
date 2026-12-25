@@ -8,19 +8,32 @@ const ArenaView=(function(A){
      pose of the other, how far the other is pushed back]. After the last entry both return to guard. */
   const hit=(push,end=480)=>[[0,'guard',-4,'guard',0],[80,'hit',9,'hurt',push],[end]];
   const MOVES={
-    score:hit(6),followup:hit(8),snare:hit(3),
+    score:hit(6),
     heavy:[[0,'guard',-9,'guard',0],[150,'hit',12,'hurt',14],[900]],
     knockdown:[[0,'guard',-9,'guard',0],[150,'hit',12,'hurt',12],[330,'guard',2,'down',14],[1450,'guard',0,'rest',10],[1750]],
     miss:[[0,'hit',8,'dodge',9],[330]],
     block:[[0,'hit',8,'guard',2],[330]],
-    counter:[[0,'dodge',-5,'hit',-6],[130,'hit',10,'hurt',8],[600]],
     guard:[[0,'guard',-4,'guard',0],[330]],
-    defend:[[0,'guard',-6,'guard',0],[330]],
     rest:[[0,'rest',-13,'guard',0],[430]]
   };
-  // A real move has its own script, by its id; see WORKED in commentary.js for those with a colon.
+  // Every move has its own script, by its id; see WORKED in commentary.js for those with a colon.
   const TRICKS={
     thrust:hit(6,420),
+    lowcut:[[0,'guard',-3,'guard',0],[120,'low',12,'hurt',7],[520]],
+    highthrust:[[0,'up',-3,'guard',0],[130,'high',12,'hurt',8],[520]],
+    hamstring:[[0,'high',-6,'guard',0],[180,'low',15,'hurt',11],[660]],
+    leftright:[[0,'high',5,'hurt',4],[130,'hit',11,'hurt',8],[520]],
+    spinning:[[0,'high',-6,'guard',0],[130,'dodge',4,'guard',0],[260,'hit',15,'hurt',13],[740]],
+    netcast:[[0,'high',-5,'guard',0],[160,'up',8,'hurt',4],[540]],
+    dragdown:[[0,'up',10,'hurt',0],[200,'rest',-4,'hurt',-6],[660]],
+    spearcast:[[0,'high',-10,'guard',0],[260,'hit',4,'hurt',16],[840]],
+    'netcast:nets':[[0,'up',6,'hurt',-3],[260,'rest',2,'down',0],[800]],
+    stepsting:[[0,'dodge',-5,'hit',-6],[130,'hit',12,'hurt',9],[620]],
+    outofreach:[[0,'dodge',-9,'hit',-7],[480]],
+    keepdistance:[[0,'hit',12,'guard',12],[260,'guard',4,'guard',14],[620]],
+    laststand:[[0,'down',2,'guard',0],[340,'low',4,'guard',0],[560,'high',8,'hurt',6],[1000]],
+    rooted:[[0,'hurt',-4,'guard',0],[240,'low',2,'guard',0],[600]],
+    openvein:[[0,'low',9,'hurt',5],[520]],'openvein:bleeds':[[0,'guard',0,'rest',2],[420]],
     slash:[[0,'high',-3,'guard',0],[140,'hit',11,'hurt',8],[520]],
     feint:[[0,'high',2,'up',2],[220,'low',12,'hurt',7],[640]],
     lunge:[[0,'guard',-10,'guard',0],[160,'hit',17,'hurt',12],[620]],
@@ -40,6 +53,19 @@ const ArenaView=(function(A){
     'overhead:breaks':[[0,'hit',10,'up',8],[600]],'bash:breaks':[[0,'bash',10,'hurt',10],[600]],'feint:breaks':[[0,'low',8,'up',6],[600]],
     'check:pounces':[[0,'high',4,'down',12],[240,'low',12,'down',12],[760]]
   };
+  // Moves of other classes that look the same from the stands.
+  const LIKE={
+    thrust:['shortcut','jab','hookcut','spearthrust'],slash:['backhand','crosscut'],lunge:['longthrust','fullstretch'],overhead:['swing','cleave','harpoon','overtop','scissor'],
+    bash:['shove','netlash','smallshield','hiltpunch','roundpunch'],check:['ramming','shieldrush'],feint:['falsecast','falseangle','onelies','lowhigh'],
+    riposte:['shortanswer','quickreturn','otherhand','dagger'],perfect:['mirrorcut','betweenplates'],'perfect:floors':['mirrorcut:floors','betweenplates:floors'],
+    deflect:['towerwall','glance','roundwall','letitring'],pin:['shutdoor','catchblade','bladecatch'],deceptive:['emptynet','blindside'],
+    double:['thirdcut'],relentless:['tempest'],breaker:['wideopen','haulthem','salt','slowmarch','waitforit','behindpoint','gathering','bloodup','faststrike'],wind:['longbreath','freshlegs'],
+    'overhead:breaks':['cleave:breaks','harpoon:breaks','overtop:breaks','scissor:breaks','spearcast:breaks'],
+    'bash:breaks':['shove:breaks','netlash:breaks','smallshield:breaks','hiltpunch:breaks','roundpunch:breaks'],
+    'feint:breaks':['falsecast:breaks','falseangle:breaks','onelies:breaks','lowhigh:breaks'],
+    'check:pounces':['ramming:pounces','dragdown:pounces','hamstring:pounces','shieldrush:pounces'],stepsting:['slipcut','stepinside'],outofreach:['stepback'],keepdistance:['atbay']
+  };
+  for(const [id,others] of Object.entries(LIKE))for(const x of others)TRICKS[x]=TRICKS[id];
   function create(box){
     const canvas=box.querySelector('canvas'),pop=box.querySelector('.arena-pop');
     let fighters=[],hour='dusk',back=null,unit=2,timer=null,script=null,began=0,speed=1,final=null,apart=false,beat=0;

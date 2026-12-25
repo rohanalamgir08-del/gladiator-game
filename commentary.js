@@ -6,14 +6,9 @@
   else root.Commentary=factory(root.Arena);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E){
   'use strict';
-  // How each class technique looks. Attacks are noun phrases, defences verb phrases.
+  // How each attack looks, as noun phrases.
   const MOVES={
-    bronze:['a short cut from behind the shield','a patient, level cut','a neat cut over the shield rim'],
-    anchor:['a planted, full-weight swing','a heavy cut from a wide stance','a slow, crushing swing'],
-    spark:['a quick jab of the trident','a flicked trident thrust','a darting thrust'],
-    tide:['a net feint and a hard thrust','a sweeping net and trident rush','a whirling cast into a thrust'],
-    arc:['a hooked cut around the guard','a curling cut','a quick cut from the outside'],
-    prism:['a disguised cut from a false angle','a feint high and a hard cut low','a switch of angle and a deep cut'],
+    swing:['a wild swing','a big swing with everything behind it','a hard, clumsy blow'],
     thrust:['a quick thrust','a stab at the ribs','a short stab past the shield'],
     slash:['a hard slash','a wide cut','a cut across the body'],
     lunge:['a full-length lunge','a long, driving thrust'],
@@ -21,17 +16,37 @@
     feint:['a feint and a thrust','a false start and a stab','a thrust that began as a cut'],
     bash:['a shield bash','a shove with the shield rim','the flat of the shield'],
     check:['a body check','a full-weight charge behind the shield'],
-    echo:['a left-right pair of cuts','a double cut','a quick one-two with both blades'],
-    flare:['a spinning double swing','a wide, two-bladed flourish','a storm of cuts'],
-    orbit:['a circling spear thrust','a long, probing thrust','a thrust from the edge of range'],
-    crest:['a high, driving spear thrust','a lunging thrust over the shield','a full-stretch lunge']
-  };
-  const DEFENCES={
-    citadel:['closes up behind the tower shield','plants the great shield and waits'],
-    drift:['drifts back out of range','floats back behind the swinging net'],
-    veil:['hides the blade behind the small shield','keeps the small shield moving'],
-    mirror:['matches every step with crossed blades','sways back with both blades raised'],
-    haven:['tucks in behind the round shield','keeps the spear out and the shield close']
+    shortcut:['a short cut from behind the shield','a patient, level cut','a neat cut over the shield rim'],
+    shove:['a shove with the tower shield','the full weight of the great shield','a hard push with the shield'],
+    lowcut:['a low cut under the shield','a cut at the shins','a sweep at the legs'],
+    cleave:['a heavy cleave over the shield','a slow, crushing swing'],
+    ramming:['a full charge behind the tower shield','a shield ram'],
+    jab:['a quick jab of the trident','a flicked trident thrust','a darting jab'],
+    netcast:['a cast of the net','the wide, spinning net','a low throw of the net'],
+    netlash:['a lash of the weighted net','a whip of the net at the face'],
+    longthrust:['a long thrust of the trident','a full-length thrust'],
+    harpoon:['a huge, two-handed thrust','the trident like a harpoon'],
+    dragdown:['a net around the ankles','a hard pull on the net'],
+    falsecast:['a false cast and a stab','a swing of the net that hides a thrust','a thrust from behind the net'],
+    hookcut:['a hooked cut around the shield','a curling cut','a quick cut from the outside'],
+    backhand:['a backhand slash','a cut on the way back','a hard, curved slash'],
+    smallshield:['a punch with the small shield','the edge of the small shield'],
+    overtop:['a heavy cut over the top','a high, hooking blow behind the shield'],
+    hamstring:['a cut at the back of the leg','a low, hooking cut at the knee'],
+    falseangle:['a cut that changes its angle','a feint high and a cut low','a switch of the wrist and a deep cut'],
+    leftright:['a left-right pair of cuts','a quick one-two with both blades','a cut from each side'],
+    crosscut:['a cross cut','both blades in one hard cut','two blades crossing'],
+    hiltpunch:['a punch with the hilt','the butt of the blade'],
+    scissor:['a scissor cut from both sides','two blades closing like shears'],
+    spinning:['a spinning double swing','a full turn with both blades out'],
+    onelies:['a feint from one blade and a cut from the other','a cut nobody was looking at'],
+    spearthrust:['a long, probing thrust','a quick spear thrust','a thrust from the edge of range'],
+    highthrust:['a high thrust over the shield','a hard thrust at the face'],
+    roundpunch:['a punch with the round shield','the bronze rim of the shield'],
+    fullstretch:['a thrust at full stretch','a full-length lunge behind the spear'],
+    spearcast:['the spear itself, thrown with full force','a thrown spear'],
+    shieldrush:['a rush behind the round shield','a charge, shield first'],
+    lowhigh:['a feint low and a thrust high','a thrust that began at the feet']
   };
   const TALK={
     miss:['{A} tries {m}, but {B} is gone.','{A} throws {m} and finds only air.','{B} reads it early and steps clear of {m}.','{m} from {A} falls short.','{B} slips away from {m}.','{A} commits to {m}. {B} is no longer there.','Nothing there for {A}: {m}, well wide.','{B} leans out of reach as {A} tries {m}.'],
@@ -42,7 +57,6 @@
     rest:['{A} backs off to breathe.','{A} takes a moment to recover.','{A} gives ground and gathers strength.','{A} slows the pace and resets.','{A} circles out, breathing hard.'],
     forced:['{A} wants to attack, but the legs will not answer.','{A} starts forward, then stops. Nothing left for it.'],
     guard:['{A} stays behind a careful guard.','{A} waits and watches.','{A} holds position.','{A} keeps the guard high.','{A} gives nothing away.'],
-    defend:['{A} {m}.'],
     lull:['Neither will commit. The crowd grows restless.','They circle each other, both waiting.','A quiet spell as both gather themselves.','A pause in the action. Neither gives an opening.'],
     knockdown:['{B} goes down!','{B} is off the feet and on the sand!','Down goes {B}!'],
     late:['Less than a minute left!','The last minute of the match.'],
@@ -82,26 +96,9 @@
     pressure:'{A} struck the harder blows',knockdowns:'{A} put {B} on the sand',landed:'{A} kept finding the openings',blocks:'little got past the guard of {A}',
     initiative:'{A} was always first to move',attempts:'{A} never stopped attacking',none:'too close to call, so the crowd chose {A}'
   };
-  // What a discipline technique, or a trait, looks like when it comes into play.
-  const EDGES={
-    patient:'{A} has waited for this moment, and strikes.',
-    circling:'{A} circles away from the heavy attacks.',unbroken:'Tired as {A} is, the guard holds firm.',reserves:'{A} finds something in reserve.',faststart:'{A} starts at a furious pace.',
-    opening:'{A} pounces the moment {B} settles.',changeplan:'Behind, {A} changes the plan.',closering:'In front, {A} starts closing down the space.',
-    highrim:'{A} lifts the shield rim to soften the heavy blows.',press:'{A} leans on the shield and makes {B} carry the weight.',longmeasure:'{A} strikes first and uses every inch of reach.',keepaway:'{A} keeps {B} at full reach.',drivepoint:'{A} steps in first and drives the point home.',
-    haulin:'{B} is slowing, and {A} starts hauling in the net.',moving:'{A} puts the weight of the armor behind it.',
-    lastcut:'Last round, and {A} finds the sharpest cuts of the day.',turnshield:'{A} turns the block straight into an attack.',pattern:'{A} has seen that attack before and is ready for it.',
-    chase:'{B} swings at nothing, and {A} makes the chase a long one.',storm:'{A} is landing at will, and every cut comes harder.',drawcord:'{A} draws the cord tight and strikes at the tangled {B}.',bearthrough:'Even on the shield, the weight of {A} takes its toll.'
-  };
-  const TRIGGERS={
-    answering:['{A} answers straight off the block!','{A} blocks and strikes back at once!'],
-    sidestep:['{A} slips aside and strikes back!','{B} misses, and {A} makes it count!'],
-    crossed:['{A} traps the attack and answers with the other blade!','One blade stops it, and {A} replies with the other!'],
-    rolling:['{A} rolls straight into a second cut!','And another! {A} lets the blade flow on.'],
-    pairedrhythm:['The second blade follows from {A}!','{A} follows up with the other hand!'],
-    flurry:['{A} does not stop, and lands again!','The blades keep coming from {A}!'],
-    tangle:['{B} is caught in the net!','{A} leaves {B} tangled!']
-  };
-  /* What a real move looks like when it works. says picks a line when a move can do more than one thing. */
+  // What a trait looks like when it comes into play.
+  const EDGES={patient:'{A} has waited for this moment, and strikes.'};
+  /* What a move looks like when it works. says picks a line when a move can do more than one thing. */
   const WORKED={
     riposte:['{A} blocks and answers at once!','Straight back from {A}, before {B} can recover!','{B} is still leaning in when {A} strikes back!'],
     perfect:['A perfect counter! {A} turns the whole match around!','{A} was waiting for exactly that. A perfect counter!'],
@@ -117,7 +114,67 @@
     'overhead:breaks':['Blocked, but the guard of {B} is broken!'],
     'bash:breaks':['The guard of {B} is broken!'],
     'feint:breaks':['The shield of {B} is far out of place!'],
-    'check:pounces':['{A} strikes again while {B} is down!']
+    'check:pounces':['{A} strikes again while {B} is down!'],
+    'shove:breaks':['The great shield knocks the guard of {B} wide open!'],
+    'cleave:breaks':['Blocked, but the arm of {B} drops. The guard is broken!'],
+    'ramming:pounces':['{A} steps over {B} and strikes again!'],
+    wideopen:['The way is open, and {A} throws everything through it!'],
+    towerwall:['The great shield swallows a blow that should have landed!'],
+    shortanswer:['A blow on the shield, and a short, sharp answer from {A}!','{A} answers from behind the shield!'],
+    shutdoor:['{A} traps the arm behind the shield. {B} is stuck!','The door shuts, and the arm of {B} is on the wrong side!'],
+    laststand:['That should have been the end, but {A} is still standing!','{A} refuses to fall! The arena cannot believe it!'],
+    slowmarch:['{A} takes the blow, takes a step, and hits back hard.'],
+    rooted:['{A} should be on the sand, but stays standing!','{A} bends, and does not fall!'],
+    waitforit:['{A} has waited for exactly this moment.'],
+    letitring:['The armor of {A} rings like a bell, and holds.'],
+    'netcast:nets':['{B} is caught in the net!','The net closes around {B}!'],
+    'netlash:breaks':['The net pulls the guard of {B} down!'],
+    'harpoon:breaks':['Blocked, but the force of it breaks the guard of {B}!'],
+    'dragdown:pounces':['{A} stabs down at {B}, still tangled on the sand!'],
+    'falsecast:breaks':['{B} reaches for a net that never came. The guard is wide open!'],
+    haulthem:['{A} hauls in the catch and strikes!'],
+    outofreach:['{A} was never where {B} was aiming.'],
+    stepsting:['{A} steps aside and stings back!','{B} misses, and the trident is already there!'],
+    emptynet:['{B} flinches at nothing and freezes.'],
+    catchblade:['The blade is caught between the prongs. {B} cannot pull it free!','{A} catches the weapon with the trident and twists!'],
+    freshlegs:['{A} comes out for the round on fresh legs.'],
+    keepdistance:['{A} keeps {B} at the far end of the trident.','{B} cannot get near {A}.'],
+    'smallshield:breaks':['The guard of {B} is knocked aside!'],
+    'overtop:breaks':['Blocked, but the hook drags the guard of {B} down!'],
+    'hamstring:pounces':['{A} strikes again before {B} can get up!'],
+    'falseangle:breaks':['{B} is guarding the wrong side!'],
+    glance:['The small shield turns a heavy blow into nothing!'],
+    blindside:['{B} never saw it, and stands frozen.'],
+    openvein:['{B} is bleeding!','The curved blade has opened a wound. {B} is bleeding!'],
+    'openvein:bleeds':['The wound of {B} keeps bleeding.','{B} leaves red drops on the sand.','{B} is still losing blood.'],
+    salt:['{A} goes straight for the open wound!'],
+    quickreturn:['{A} blocks and cuts back at once!','Block, cut! {A} is quicker!'],
+    slipcut:['{A} slips aside and leaves a cut behind!','{B} misses, and the curved blade does not!'],
+    faststrike:['{A} wants the first blood, and goes hard from the start.'],
+    'hiltpunch:breaks':['The guard of {B} is beaten open!'],
+    'scissor:breaks':['Blocked, but two blades are too much for one guard. It is broken!'],
+    'onelies:breaks':['{B} followed the wrong blade. The guard is wide open!'],
+    gathering:['{A} hits harder with every cut!'],
+    thirdcut:['And a third cut from {A}!','{B} counts two, but {A} cuts a third time!'],
+    tempest:['{A} lets go! Blades from everywhere!','It is raining blades on {B}!'],
+    bladecatch:['{A} catches the weapon between both blades and twists. {B} is stuck!','Crossed blades close on the weapon of {B}!'],
+    otherhand:['One blade stops it, and {A} answers with the other!','{A} blocks left and cuts right!'],
+    mirrorcut:['{A} gives it back exactly as it came, only harder!','A mirror cut! {A} turns the whole match around!'],
+    'mirrorcut:floors':['{B} goes down from the answer!'],
+    stepinside:['{A} steps inside the swing and cuts!','{B} misses, and {A} is already too close!'],
+    bloodup:['{A} is hurt, and more dangerous than before.'],
+    'roundpunch:breaks':['The round shield knocks the guard of {B} open!'],
+    'spearcast:breaks':['The spear sticks in the guard of {B} and drags it down!'],
+    'shieldrush:pounces':['{A} runs {B} over and strikes again!'],
+    'lowhigh:breaks':['{B} is guarding the feet. Everything else is open!'],
+    roundwall:['A heavy blow slides off the round shield!'],
+    dagger:['{B} gets past the spear and meets the dagger!','A block, and the dagger is out! {A} strikes back!'],
+    betweenplates:['The dagger finds the gap! {A} turns the whole match around!','Right between the plates! What an answer from {A}!'],
+    'betweenplates:floors':['{B} goes down from the dagger!'],
+    atbay:['{A} holds {B} at the point of the spear.','{B} cannot get past the spear.'],
+    behindpoint:['{A} is first again, with full weight behind the point.'],
+    longbreath:['{A} breathes slowly in the break and looks fresh again.'],
+    stepback:['One step back from {A}, and {B} hits only air.']
   };
   // First names, unless both have the same one.
   function names(match){const full=match.sides.map(s=>s.fighter.name),first=full.map(n=>n.split(' ')[0]);return first[0]===first[1]?full:first;}
@@ -144,7 +201,7 @@
         .replace(/(^|[.!?] )([a-z])/g,(_,lead,ch)=>lead+ch.toUpperCase());
     }
     const say=(key,a,values)=>fill(pick(key,TALK[key]),a,values);
-    const named=(a,id)=>(E.technique(people[a],id)||E.TRAITS[id])?.name||'',signed=(a,id)=>people[a].signature?.move===id?people[a].signature.name:'';
+    const named=(a,id)=>E.TRAITS[id]?.name||E.techniqueName(people[a],id),signed=(a,id)=>people[a].signature?.move===id?people[a].signature.name:'';
     // A mastered move at work, or a signature, is announced by name.
     const announce=(line,a,id,top)=>{const own=signed(a,id);if(own)line.sign=own;else if(top)line.star=named(a,id);if(own||top)line.detail=line.detail.replace(named(a,id)+' · ','');return line;};
     const once=key=>!said.has(key)&&!!said.add(key);
@@ -163,10 +220,10 @@
         opening(event,add);
         before=before.map((x,i)=>({...x,stamina:x.stamina+event.gains[i]}));
       }
-      if(event.beats.length===2&&event.beats.every(b=>['rest','guard','defend'].includes(b.type)&&!b.forced))add(say('lull',0));
+      if(event.beats.length===2&&event.beats.every(b=>['rest','guard'].includes(b.type)&&!b.forced))add(say('lull',0));
       else for(const b of event.beats){
         const said=lines.length,a=b.fighter,name=b.technique?named(a,b.technique):'';
-        const move=MOVES[b.technique]?pick('move-'+b.technique,MOVES[b.technique]):'an attack';
+        const move=MOVES[b.technique]?pick('move-'+b.technique,MOVES[b.technique]):'';
         if(b.type==='miss')add(say('miss',a,{m:move}),'plain',name);
         else if(b.type==='block')add(say('block',a,{m:move}),'plain',name);
         else if(b.type==='score'){
@@ -176,19 +233,17 @@
         else if(b.type==='lost')add(say('lost',a));
         else if(b.type==='move'){
           const key=b.technique+(b.says?':'+b.says:''),loss=b.amount?{fighter:1-a,amount:b.amount}:null;
-          const line=add(fill(pick('worked-'+key,WORKED[key]),a),b.says==='floors'?'down':b.amount?'hurt':'edge',name+(loss?' · '+dmg(a,b.amount):b.gain?' · +'+b.gain+' condition':''),loss);
+          const line=add(fill(pick('worked-'+key,WORKED[key]),a),b.says==='floors'?'down':b.says==='bleeds'?'score':b.amount?'hurt':'edge',name+(loss?' · '+dmg(a,b.amount):b.gain?' · +'+b.gain+' condition':''),loss);
           announce(line,a,b.technique,b.top);
         }
         else if(b.type==='rest')add(say(b.forced?'forced':'rest',a),'plain','+'+b.gain+' stamina');
         else if(b.type==='guard')add(say('guard',a));
-        else if(b.type==='defend')add(say('defend',a,{m:DEFENCES[b.technique]?pick('move-'+b.technique,DEFENCES[b.technique]):'holds a guard'}),'plain',name);
         else if(b.type==='knockdown'){
           // Always follows the score that caused it.
           const hit=lines[lines.length-1],amount=hit.loss.amount+b.amount;
           lines[lines.length-1]={...hit,text:hit.text+' '+say('knockdown',a),tone:'down',detail:(hit.star||hit.sign?'':named(a,hit.move)+' · ')+dmg(a,amount),loss:{fighter:1-a,amount}};
         }
-        else if(b.type==='edge'){if(EDGES[b.technique])add(fill(EDGES[b.technique],a),'edge',name);}
-        else if(TRIGGERS[b.technique])add(fill(pick(b.technique,TRIGGERS[b.technique]),a),'edge',name+(b.amount?' · '+dmg(a,b.amount):''),b.amount?{fighter:1-a,amount:b.amount}:null);
+        else if(b.type==='edge')add(fill(EDGES[b.technique],a),'edge',name);
         if(b.type==='knockdown'||lines.length>said){const last=lines[lines.length-1];last.act={type:b.significant?'heavy':b.type,fighter:a,...(b.technique&&b.type!=='knockdown'?{move:b.says?b.technique+':'+b.says:b.technique}:{})};}
       }
       story(event,now,add);
@@ -216,7 +271,7 @@
     }
     // At most one line about the wider contest per exchange, most important first.
     function story(event,now,add){
-      for(const b of event.beats)if(b.type==='score'){streak=streak.who===b.fighter?{who:b.fighter,n:streak.n+1}:{who:b.fighter,n:1};}else if(b.type==='counter'&&streak.who!==b.fighter)streak={who:null,n:0};
+      for(const b of event.beats)if(b.type==='score'){streak=streak.who===b.fighter?{who:b.fighter,n:streak.n+1}:{who:b.fighter,n:1};}
       const gap=now[0].condition-now[1].condition,ahead=gap>=6?0:gap<=-6?1:null,previous=leader;
       if(ahead!==null){leader=ahead;low[1-ahead]=Math.max(low[1-ahead],Math.abs(gap));}
       if(match.done){
@@ -245,5 +300,5 @@
     }
     return {intro,narrate};
   }
-  return {create,reason,MOVES,DEFENCES,EDGES,TRIGGERS,WORKED};
+  return {create,reason,MOVES,EDGES,WORKED};
 });

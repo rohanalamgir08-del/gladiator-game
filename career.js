@@ -224,9 +224,7 @@
   }
   const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   function check(ok){if(!ok)throw Error('Career save is not recognized.');}
-  // Careers from before the Secutor had real moves learn them on the way in.
-  function load(storage){const s=read(storage);for(const f of everyone(s))T.learnMoves(f);return s;}
-  function read(storage){
+  function load(storage){
     const raw=storage.getItem(SAVE);
     if(raw){
       const s=JSON.parse(raw);
@@ -278,7 +276,7 @@
   function checkCareer(s,version){
     check(s?.version===version&&Number.isInteger(s.week)&&Number.isInteger(s.nextId)&&isObject(s.school)&&isObject(s.school.record)&&isObject(s.fighters)&&['offers','bookings','history'].every(k=>Array.isArray(s[k])));
     for(const [id,f] of Object.entries(s.fighters)){
-      check(isObject(f)&&f.id===id&&Object.hasOwn(E.CLASSES,f.loadout)&&isObject(f.attrs));
+      check(isObject(f)&&f.id===id&&Object.hasOwn(E.CLASSES,f.loadout)&&(isObject(f.attrs)||Array.isArray(f.attrs)));
       s.fighters[id]=normalize(f);
     }
     check([...s.offers.map(o=>o.opponentId),...s.bookings.flatMap(b=>[b.fighterId,b.opponentId])].every(id=>Object.hasOwn(s.fighters,id)));
@@ -287,7 +285,7 @@
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
   const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature'];
-  const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);return [id,x];}))});
+  const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active')P.foldNumbers(x);return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).
@@ -790,16 +788,15 @@
   /* ---- Moves: how often each has worked, and the one that carries a name ---- */
   // uses: {move: [tries, how many worked, how many had worked when it was mastered]}. Only for the player's fighters.
   function tallyMoves(f,used){
-    if(!E.MOVES[f.loadout])return;
     f.uses??={};
-    for(const [id,x] of Object.entries(used)){const u=f.uses[id]??=[0,0];u[0]+=x.attempts;u[1]+=x.success;}
+    for(const [id,x] of Object.entries(used))if(E.technique(f,id)){const u=f.uses[id]??=[0,0];u[0]+=x.attempts;u[1]+=x.success;}
   }
   // How many more times a mastered move has to work before it can be a signature: 0 is ready, null is not possible.
   function toSignature(f,id){
-    if(f.signature||!E.MOVES[f.loadout]||E.level(f,E.technique(f,id))<3)return null;
+    if(f.signature||E.level(f,E.technique(f,id))<3)return null;
     const [,worked=0,since=0]=f.uses?.[id]||[];return Math.max(0,RULES.signature-(worked-since));
   }
-  const readyToSign=f=>f.uses&&E.MOVES[f.loadout]?Object.keys(f.uses).find(id=>toSignature(f,id)===0)||null:null;
+  const readyToSign=f=>f.uses?Object.keys(f.uses).find(id=>toSignature(f,id)===0)||null:null;
   function nameMove(s,id,move,name){
     const f=trainee(s,id),text=String(name||'').trim().replace(/\s+/g,' ');
     if(toSignature(f,move)!==0)throw Error('This move cannot be the signature yet.');
@@ -850,7 +847,7 @@
   function setGoal(s,id,key){
     const f=trainee(s,id);
     if(key===null){f.goal=null;return '';}
-    const t=E.technique(f,key);if(!t||t.foundation||E.level(f,t)>=3)throw Error('Choose a technique this fighter can still improve.');
+    const t=E.technique(f,key);if(!t||E.level(f,t)>=3)throw Error('Choose a technique this fighter can still improve.');
     f.goal=['technique',key,E.level(f,t)+1];
     return f.auto?autoTrain(s,id):'';
   }
