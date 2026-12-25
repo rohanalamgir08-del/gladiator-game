@@ -67,6 +67,7 @@
      marks        what a career has left on them, and nick, what the crowd calls them; see marks.js
      vow          what they have sworn to do; see vow.js
      life         the moments worth remembering; see life.js
+     tale         what a story in the player's school made of them, a key of KINDS in renown.js, or null
      elos         Elo after each match, oldest first; thinned out once a fighter retires */
   // Kept apart from the match traits in engine.js: these shape a career, not a fight.
   const HIDDEN={
@@ -86,7 +87,7 @@
   function foldNumbers(f){for(const [k,order] of Object.entries(ORDER)){const keys=order(f);if(Object.keys(f[k]).length===keys.length&&keys.every(x=>Object.hasOwn(f[k],x)))f[k]=keys.map(x=>f[k][x]);}}
   const unfoldNumbers=(f,k)=>Array.isArray(f[k])?Object.fromEntries(ORDER[k](f).slice(0,f[k].length).map((x,i)=>[x,f[k][i]])):f[k];
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,high:null,signed:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,summons:null,climb:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,high:null,signed:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,tale:null,summons:null,climb:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...unfoldNumbers(f,'attrs')};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];

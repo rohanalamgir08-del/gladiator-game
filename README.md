@@ -220,6 +220,17 @@ All numbers are first guesses, checked in simulated careers. They sit at the top
 - **Dilemmas** come at most every 4 weeks, in practice about four a year, one at a time. Each answer states its effects. Moving on without an answer takes the last one, which never costs money. A fighter sent out before recovering starts at 80 condition and 85 stamina.
 - **Grudges** grow from repeat meetings: Rivals after two, Bitter rivals after three and Sworn enemies after five, the last two only if each has won. Crowd takings rise by 25% per level, and both fighters gain a little extra popularity. The calendar brings back old opponents of a similar standard more often; about one match in five is a grudge match. A grudge does not change how the two fight.
 
+### Gamble recruits (gamble.js)
+Now and then somebody far too good for the player's school knocks at the gate. One story at a time, at least 48 weeks apart, and with a weekly chance of 6% for the best school and 30% for the last, if somebody suitable and affordable exists. Both are real people of the world, at least as good as the player's best, up to 91 overall and 33 years old. The school they had throws them out. They cost three weeks of wages to sign.
+- **The secret**: accused of having sold a match they really lost, a title if there was one. A coin decides whether it is true, and the player is never told outright. Half pay for two years, or a quarter for one, on trial. They arrive in a slump. Then come the supper, a man with a ledger (read it, burn it, or let a rival read it) and a match to win it back, or silver to stay away. How the player treats them becomes trust, and trust becomes confidence before that match.
+- **The diva**: proud, boastful or fiery, at half pay. A demand every three weeks moves their morale one way and everybody else's the other, a little more or less by how they woke up. Easy matches cost 6 morale. Below 14 they walk out, and a teammate below 28 may say "them or me". After five demands they want the best of the school that threw them out.
+- Winning that match, or any title or tournament on the way, brings reputation (3 for the best school, 12 for the last), supporters (6 to 14) and up to two gifted newcomers on the market. Losing costs nothing more.
+
+`save.gamble` holds the one open story. `fighter.tale` is what it made of them.
+
+### Kinds of fame (renown.js)
+Hated, villain, beloved, feared, a mystery, entertainer, cult favorite, fading star, hometown hero. Read from popularity, temper and record, and stored only for gamble recruits. Each side of a match multiplies the player's crowd money by at most 1.2, and shouts their kind as they walk in.
+
 ## The road to the Colosseum (provisional)
 World places stretch with the world (`top` in circuits.js, `size` in economy.js). The table is for twenty schools; careers with 16 keep the top 80, 40 and 24 they began with.
 

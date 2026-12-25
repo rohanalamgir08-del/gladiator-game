@@ -38,7 +38,7 @@
     potential:{name:'Potential',text:'About the best overall this fighter can expect to reach. It moves with their results while they are young. A range means nobody has scouted them.',page:'numbers'},
     peak:{name:'Best overall',text:'The highest overall they have ever had.',page:'numbers'},
     elo:{name:'Elo',text:'How well a fighter has done, from results alone. Beating somebody strong is worth more. The highest ranked get the title matches.',page:'numbers'},
-    popularity:{name:'Popularity',text:'How much the crowd likes this fighter, from 0 to 100. Popular fighters bring in more money, and ask for more pay.',page:'numbers'},
+    popularity:{name:'Popularity',text:'How much the crowd likes this fighter, from 0 to 100. Popular fighters bring in more money, and ask for more pay. The word beside it says what they are known for.',page:'numbers'},
     circuit:{name:'Level',text:'Where a fighter stands on the road: the Pits, the provincial arenas, the grand arenas or the Colosseum. One qualifying match leads to the next, and too many defeats lead back.',page:'events'},
     xp:{name:'XP',text:'What a fighter has learned. Spend it on attributes, skills and techniques. Matches bring it.',page:'skills'},
     reputation:{name:'Reputation',text:'How well known your school is, from 0 to 100. Better fighters want to join a school with a name. Wins, titles and tournaments raise it. It is not Elo, which is about results alone.',page:'money'},
