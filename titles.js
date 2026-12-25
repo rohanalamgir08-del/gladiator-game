@@ -59,7 +59,7 @@
       f.retireWeek!==null&&f.retireWeek<=week?'Retires first':
       f===first?'':
       f.titleWait>0?'Needs '+f.titleWait+' more win'+(f.titleWait===1?'':'s')+' after a lost title match':
-      k===GRAND?(held(s,f.id).length||Ring.reached(f)>=3?'':'Has not reached the Imperial circuit'):Ring.reached(f)>=RULES.circuit?'':'Has not reached the Grand circuit'}));
+      k===GRAND?(held(s,f.id).length||Ring.reached(f)>=3?'':'Has not reached the Colosseum'):Ring.reached(f)>=RULES.circuit?'':'Has not reached the grand arenas'}));
   }
   const ready=(s,k,week)=>contenders(s,k,week).filter(c=>!c.error&&!inBout(s,c.id,k)&&s.fighters[c.id].readyWeek<=week);
   // Who would be named for the next match as things stand, and the week it happens. Null while a match is already set.
@@ -117,7 +117,7 @@
         if(fit>s.week){
           b.moved+=fit-s.week;b.week=fit;
           if(b.moved>RULES.delay){
-            const late=s.fighters[b.a].readyWeek>s.week?b.a:b.b;t.bout=null;
+            const late=s.fighters[b.a].readyWeek===fit?b.a:b.b;t.bout=null;
             if(late===t.holder){endReign(s,k,'refused');lines.push({text:s.fighters[late].name+' cannot defend in time, and the '+name(k)+' is vacant.',ids:[late]});}
           }else lines.push({text:'The match for the '+name(k)+' moves to week '+b.week+' because '+(s.fighters[b.a].readyWeek===fit?s.fighters[b.a]:s.fighters[b.b]).name+' is recovering.',ids:[b.a,b.b]});
         }

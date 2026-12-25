@@ -68,12 +68,12 @@ const ArenaView=(function(A){
   for(const [id,others] of Object.entries(LIKE))for(const x of others)TRICKS[x]=TRICKS[id];
   function create(box){
     const canvas=box.querySelector('canvas'),pop=box.querySelector('.arena-pop');
-    let fighters=[],hour='dusk',back=null,unit=2,timer=null,script=null,began=0,speed=1,final=null,apart=false,beat=0;
+    let fighters=[],hour='dusk',venue=2,back=null,unit=2,timer=null,script=null,began=0,speed=1,final=null,apart=false,beat=0;
     let body=[];const now=[{stamina:100,momentum:50},{stamina:100,momentum:50}];
     const width=()=>Math.ceil(box.clientWidth/unit);
     function backdrop(){
       if(!box.clientWidth)return;
-      unit=box.clientWidth<700?2:3;back=A.arenaBack(width(),HIGH,hour);
+      unit=box.clientWidth<700?2:3;back=Venues.inside(venue,width(),HIGH,hour);
       canvas.style.width=width()*unit+'px';box.style.height=HIGH*unit+'px';
     }
     // Where each fighter should be at this moment.
@@ -108,8 +108,8 @@ const ArenaView=(function(A){
     function run(on){clearInterval(timer);timer=null;if(on&&!calm.matches)timer=setInterval(()=>{if(!document.hidden)draw();},FRAME);draw();}
     function shake(name){box.classList.remove('jolt','slam');void box.offsetWidth;box.classList.add(name);}
     return {
-      // Both fighters on guard, before the first exchange.
-      start(pair,time){fighters=pair;hour=time;final=script=null;apart=false;body=[];back=null;pop.textContent='';pop.className='arena-pop';for(const n of now)Object.assign(n,{stamina:100,momentum:50});draw();},
+      // Both fighters on guard, before the first exchange. level: whose arena it is, 0 to 3; see venues.js.
+      start(pair,time,level=2){fighters=pair;hour=time;venue=level;final=script=null;apart=false;body=[];back=null;pop.textContent='';pop.className='arena-pop';for(const n of now)Object.assign(n,{stamina:100,momentum:50});draw();},
       run,redraw(){back=null;draw();},
       // act: {type, fighter} from commentary.js. loss: condition it cost.
       play(act,loss,pace,meters){

@@ -98,9 +98,9 @@
     imperial:{
       tempers:['eager','wary'],
       find:(s,f)=>Ring.reached(f)<3&&f.age<=30?{weight:2}:null,
-      says:oneOf('I will fight in the Imperial Arena, with the whole empire watching.','I have seen the Imperial Arena once, from the last row. I will see it from the sand.','Small rings now. The Imperial Arena before I am old.'),
-      short:()=>'reach the Imperial circuit',
-      near:(s,f)=>'On the '+Ring.LEVELS[Ring.reached(f)].name+' circuit now.',bar:(s,f)=>Ring.reached(f)/3,
+      says:oneOf('I will fight in the Colosseum, with the whole empire watching.','I have seen the Colosseum once, from the last row. I will see it from the sand.','Dirt pits now. The Colosseum before I am old.'),
+      short:()=>'reach the Colosseum',
+      near:(s,f)=>'In '+Ring.LEVELS[Ring.reached(f)].place+' now.',bar:(s,f)=>Ring.reached(f)/3,
       risk:()=>'they get fewer than '+RULES.active+' matches in a year',
       done:(s,f)=>Ring.reached(f)>=3,lost:()=>false,idle:(s,f,v,year)=>matchesIn(f,year)<RULES.active
     },

@@ -73,7 +73,7 @@
         return say('train','Matches bring XP. Spend it on something new.',[nav('fighters')]);
       }
     }
-    if(s.week===l.week)return say('week','Fighters rest one to three weeks after a match. When you are done, press Next week.',['#advance']);
+    if(s.week===l.week)return say('week','Fighters rest a week or two after a match in the Pits, and longer after bigger ones. When you are done, press Next week.',['#advance']);
     return say('end','That is a week. Look for new people under Recruit, and tap ? whenever you want to know more.',[nav('market')],{press:null,last:true});
   }
   // Next, on a message with nothing to press: the next of the three bars, or training left for later.

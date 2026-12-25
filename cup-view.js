@@ -137,7 +137,7 @@
   function bracket(s,c,shown){
     return '<div class="rounds" role="group" aria-label="Round">'+rounds.map((name,n)=>'<button data-cup-round="'+n+'" aria-pressed="'+(n===shown)+'">'+name+'</button>').join('')+'</div><div class="bracket">'+rounds.map((name,n)=>{
       const list=c.rounds[n]||Array(4>>n).fill(null);
-      return '<section class="'+(n===shown?'on':'')+'"><h4>'+name+'<small>Week '+K.roundWeek(c,n)+(n===2?' · The Imperial Arena':'')+'</small></h4><div class="slots">'+list.map((t,i)=>{
+      return '<section class="'+(n===shown?'on':'')+'"><h4>'+name+'<small>Week '+K.roundWeek(c,n)+(n===2?' · The Colosseum':'')+'</small></h4><div class="slots">'+list.map((t,i)=>{
         if(t)return '<div class="slot"><div class="tie-box"><ul class="pair'+(t.winner?' done':'')+'">'+side(s,t,t.a)+side(s,t,t.b)+'</ul>'+(t.winner&&t.teams[0]?'<details class="more"><summary>'+(t.level?'Level: the favourite goes through':'Match by match')+'</summary>'+bouts(s,t,n)+'</details>':'')+'</div></div>';
         const before=c.rounds[n-1],who=k=>{const x=before?.[k];return x?.winner?esc(school(s,x.winner).name):x?esc(school(s,x.a).name)+' or '+esc(school(s,x.b).name):n===2?'A semifinal winner':'A regional winner';};
         return '<div class="slot"><ul class="pair later"><li class="open"><span class="row-main">'+who(i*2)+'</span></li><li class="open"><span class="row-main">'+who(i*2+1)+'</span></li></ul></div>';

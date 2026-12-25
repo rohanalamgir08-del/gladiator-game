@@ -6,7 +6,7 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
@@ -66,7 +66,7 @@
     f.moves.push({week:s.week,type:'joined',schoolId:home.id});
   }
   // why is a key of PARTINGS in schools.js, when it was the school that decided.
-  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=null;f.moraleLog=[];}
+  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=f.summons=null;f.moraleLog=[];}
   /* ---- Vows: vow.js has the rules, and here is what they do to the player's school ---- */
   const cheer=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);};
   // Looks at the vow of one fighter and tells what became of it. Returns the answer of Vow.check.
@@ -227,15 +227,15 @@
   }
 
   /* ---- Matches ---- */
-  function recovery(side){
-    // Abstract sporting readiness: one to three weeks, not injury simulation.
-    const workload=(100-side.condition)*.65+(100-side.stamina)*.35-side.fighter.attrs.endurance*.20;
-    return workload>=55?3:workload>=25?2:1;
+  // Weeks until somebody can fight again: how the match went decides between the fewest and the most of its level. Not an injury simulation.
+  function recovery(side,event){
+    const [least,most]=Ring.rest(event),workload=(100-side.condition)*.65+(100-side.stamina)*.35-side.fighter.attrs.endurance*.20;
+    return least+Math.round((most-least)*clamp((workload-10)/45,0,1));
   }
   // Care and constitution can shorten a recovery, but it always takes at least a week.
-  function recoveryFor(s,f,side){
-    let weeks=recovery(side);
-    if(f.hiddenTraits.includes('hardy'))weeks=Math.min(2,weeks);
+  function recoveryFor(s,f,side,event){
+    let weeks=recovery(side,event);
+    if(f.hiddenTraits.includes('hardy'))weeks=Ring.rest(event)[0];
     if(weeks>1&&isOwn(s,f)&&random(s)<M.soonerChance(s))weeks--;
     return weeks;
   }
@@ -263,7 +263,7 @@
     people.forEach((f,i)=>{
       turn(s,f,Can.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week));
       moment(s,f,Spirit.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week));
-      P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]),[match.method,match.round]);
+      P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i],event),[match.method,match.round],Ring.level(event).known);
       if(results[i]==='win'&&f.titleWait)f.titleWait--;
       f.xp+=Ring.xp(event,results[i]);tally(s,f.schoolId,results[i]);
     });
@@ -271,7 +271,11 @@
     if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people,toppled(s,homes,match.winner)?RULES.toppled:1);
     const held=match.winner!==null&&['title','crown'].includes(event.circuit)&&Belt.KEYS.some(k=>s.titles[k].bout?.at.circuit===event.circuit&&s.titles[k].holder===people[1-match.winner].id&&[s.titles[k].bout.a,s.titles[k].bout.b].includes(people[match.winner].id));
     for(const text of House.met(s,...homes,match.winner,people,held))news(s,text,people.map(f=>f.id),homes.includes(s.school));
-    M.rate(...people,match.winner);Laurels.match(s,people,match.winner,ratings,event.circuit);Life.match(s,people,match,before,ratings,event.circuit);
+    M.rate(...people,match.winner);
+    // A hard fight in the Pits wears a fighter less than one before the emperor.
+    const load=Ring.level(event).load??1;if(load!==1)for(const f of people)f.recent[0][6]=load;
+    people.forEach((f,i)=>{if(results[i]==='loss'&&!event.qualifier&&Ring.slip(s,f)&&(isOwn(s,f)||isGreat(f)))news(s,f.name+' has lost too often and goes back to '+Ring.LEVELS[f.circuit].place+'.',[f.id],isOwn(s,f));});
+    Laurels.match(s,people,match.winner,ratings,event.circuit);Life.match(s,people,match,before,ratings,event.circuit);
     report(s,people,match.winner,before,ratings);
     return result;
   }
@@ -288,7 +292,7 @@
   }
   // Rivals fight each other. The player's fighters only fight when booked. Opponents with a booking
   // rest, and so do those in events so close that recovery from a match now could rule them out.
-  const LONGEST_RECOVERY=3;
+  const LONGEST_RECOVERY=3; // Before a tournament round or a Cup tie, which can be fought tired.
   // Share of matches won, held near a half until there are enough of them to mean something.
   const standing=f=>(f.record.win+3)/(f.record.win+f.record.loss+6);
   // A fighter as they enter the arena this week. tired: they have not recovered from their last match.
@@ -313,8 +317,10 @@
       const {a,b,at}=s.titles[k].bout,m=E.run(E.createMatch(ready(s,s.fighters[a]),ready(s,s.fighters[b]),roll(s),Ring.editor(at).taste));s.yearBouts++;
       settle(s,m,at);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
     }
-    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+LONGEST_RECOVERY),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)],[...Cup.resting(s,LONGEST_RECOVERY)]));
-    const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&f.readyWeek<=s.week&&random(s)<RULES.matchChance));
+    const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+Ring.longest(s.fighters[o.opponentId])),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)],[...Cup.resting(s,LONGEST_RECOVERY)]));
+    // Those who rest longer than that after a match of their level keep clear of a round or a tie for longer too.
+    const slow=new Set();for(const {rest:[,most]} of Ring.LEVELS)if(most>LONGEST_RECOVERY)for(const id of [...Tour.resting(s,most),...Cup.resting(s,most)])if(Ring.longest(s.fighters[id])>=most)slow.add(id);
+    const free=shuffle(s,actives(s).filter(f=>!isOwn(s,f)&&!held.has(f.id)&&!slow.has(f.id)&&f.readyWeek<=s.week&&random(s)<Ring.LEVELS[Ring.reached(f)].chance));
     /* Promoters do not look for a coin toss. They keep fighters of one generation together, build up those
        who win against those who have lost more, and only refuse a hopeless mismatch. Champions and
        contenders still meet their equals, in title matches and tournaments. */
@@ -324,7 +330,7 @@
       const a=free.pop();let best=-1,low=Infinity;
       free.forEach((b,i)=>{
         const gap=Math.abs(ratings.get(a.id)-ratings.get(b.id));
-        if(a.schoolId&&a.schoolId===b.schoolId||gap>pairing.most)return;
+        if(a.schoolId&&a.schoolId===b.schoolId||gap>pairing.most||Math.abs(Ring.reached(a)-Ring.reached(b))>1)return;
         const score=gap*pairing.rating+Math.min(12,Math.abs(a.age-b.age)*pairing.age)-Math.abs(standing(a)-standing(b))*pairing.record+(a.region===b.region?0:5)-(P.meetings(a,b.id)>=2?3:0)-House.pull(s,school(s,a.schoolId),school(s,b.schoolId))+(a.recent.slice(0,2).some(r=>r[1]===b.id)?12:0)+random(s)*pairing.luck;
         if(score<low){low=score;best=i;}
       });
@@ -533,7 +539,7 @@
       spend(s,f);
     }
     for(const f of actives(s))if(isGreat(f)&&!f.hailed){f.hailed=true;news(s,f.name+' has reached '+E.overall(f)+' overall, and is one of the greatest fighters alive.',[f.id],isOwn(s,f));}
-    for(const f of Ring.review(s))if(isOwn(s,f))news(s,f.name+' has qualified for the '+Ring.LEVELS[f.circuit].name+' circuit.',[f.id],true);
+    Ring.review(s);
     House.week(s);
     for(const f of actives(s)){vow(s,f);if(f.recent[0]?.[0]===s.week||s.week%6===0)mark(s,f);} // Matches leave marks; now and then a look at the rest.
     if(P.weekOfYear(s.week)===P.YEAR_WEEKS){

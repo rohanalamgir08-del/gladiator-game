@@ -41,9 +41,9 @@
     numbers:['What the numbers mean','Overall, Elo, potential and more','badge',s=>
       '<p>Each number answers one question.</p>'+rows([['badge','Overall: how good are they now?',Terms.WORDS.overall.text],['sprout','Potential: how good could they be?',Terms.WORDS.potential.text],['star','Stars: both at a glance',Terms.WORDS.stars.text],['ladder','Elo: how well have they done?',Terms.WORDS.elo.text],['crowd','Popularity: does the crowd like them?',Terms.WORDS.popularity.text],['arena','Circuit: where may they fight?',Terms.WORDS.circuit.text]])+
       '<h3>More about Elo</h3>'+Ranks.rules()],
-    events:['Titles and events','Circuits, tournaments and the Cup','cup',s=>
-      '<p>Circuits decide how high a fighter may go. Championships, tournaments and the Schools Cup are the great prizes. You do not have to sign up: whoever has earned a place is told so.</p>'+
-      fold('Circuits: Local to Imperial',Map.rules(s))+fold('Championships',Belt.rules())+fold('Tournaments',Tour.rules())+fold('The Schools Cup',Cup.rules())],
+    events:['Titles and events','The road, tournaments and the Cup','cup',s=>
+      '<p>Every fighter climbs the road from the Pits to the Colosseum. Championships, tournaments and the Schools Cup are the great prizes. You do not have to sign up: whoever has earned a place is told so.</p>'+
+      fold('The road: the Pits to the Colosseum',Map.rules(s))+fold('Championships',Belt.rules())+fold('Tournaments',Tour.rules())+fold('The Schools Cup',Cup.rules())],
     money:['Money and contracts','Budget, treasury and signing people','coins',()=>
       words([['budget','purse'],['spend','coins'],['treasury','chest'],['wages','scroll'],['reputation','crown'],['supporters','crowd']])+
       '<h3>Signing somebody</h3><p>A fighter without a school asks four things. Together they make their interest, from 0 to 100, and from '+Interest.RULES.signs+' they sign.</p>'+rows([['coins','Money','Extra pay can win over somebody who is not sure.'],['crown','Reputation','The best want a school with a name.'],['sword','Playing time','Nobody wants to wait behind better fighters of their class. You can promise a match.'],['dual','Rivals','They think twice about joining somebody they hate.']])+

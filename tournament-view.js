@@ -69,7 +69,7 @@
     }
     const line=inLine(s,at.places),soon=next-s.week,best=line[0];
     return box('The draw · week '+next+', '+inWeeks(soon),line.length?names(line.slice(0,3).map(x=>s.fighters[x.id].name))+(line.length>3?' and '+(line.length-3)+' more':'')+(line.length>1?' are':' is')+' in line for a place':'Win a place before the draw',
-      [line.length?'The eight best ranked fighters of each circuit get in. Keep winning to hold '+(line.length>1?'these places':'the place')+' or to be seeded higher.':'The eight best ranked fighters of each circuit get in, and none of yours are among them yet. Your fighters below shows who is closest.','The rounds follow in weeks '+T.RULES.weeks.map(w=>next-T.RULES.draw+w).join(', ').replace(/, ([^,]*)$/,' and $1')+'.'],
+      [line.length?'The eight best ranked fighters of each level get in. Keep winning to hold '+(line.length>1?'these places':'the place')+' or to be seeded higher.':'The eight best ranked fighters of each level get in, and none of yours are among them yet. Your fighters below shows who is closest.','The rounds follow in weeks '+T.RULES.weeks.map(w=>next-T.RULES.draw+w).join(', ').replace(/, ([^,]*)$/,' and $1')+'.'],
       [button('data-find=""','Find matches',true)],best?'<div class="plates one">'+plate(s,best.id)+'</div>':'');
   }
   // Who stands in the arena at the top, and how: {fighters, poses, sign}.
@@ -138,7 +138,7 @@
     }).join('')+'</div>';
   }
   const reward=key=>{const x=T.kind(key),title=T.prizeTitle(key);return x.purse+' dn'+(title?' and the next match for the '+B.name(title):'');};
-  const who=key=>T.isClass(key)?'The best '+E.CLASSES[key].name+' fighters who are not in the Imperial Tournament.':'The best ranked fighters on the '+Ring.LEVELS[T.kind(key).circuit].name+' circuit.';
+  const who=key=>T.isClass(key)?'The best '+E.CLASSES[key].name+' fighters who are not in the Imperial Tournament.':'The best ranked fighters in '+Ring.LEVELS[T.kind(key).circuit].place+'.';
   function board(s,at,view){
     const live=at.phase!=='ahead',list=live?s.tours.now:at.places,keys=live?T.keys(s.tours.now[0].year).filter(k=>list.some(t=>t.key===k)):list.map(x=>x.key);
     const mine=key=>{if(live){const t=list.find(t=>t.key===key);if(t.winner)return 'Won by '+last(s.fighters[t.winner]);const n=own(s,t).length;return n?n+' of yours in':t.field.some(id=>C.inSchool(s,id))?'Yours are out':'None of yours';}const n=inLine(s,list).filter(x=>x.key===key).length;return n?n+' of yours in line':'None of yours yet';};

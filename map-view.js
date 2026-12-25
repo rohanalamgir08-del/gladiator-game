@@ -14,12 +14,12 @@
   const badge=o=>'<span class="circuit c-'+(Ring.level(o).id||'show')+'">'+Ring.level(o).name+'</span>';
   const levelBadge=f=>badge({circuit:Ring.reached(f)});
   const place=(s,o)=>esc(o.venue)+(o.town&&!o.venue.includes(o.town)?', '+esc(o.town):'');
-  const host=(s,o)=>!o.host?'':o.host===s.school.id?'Held at your own school':'Hosted by '+esc(V.schoolName(s,o.host));
+  const host=(s,o)=>!o.host?'':o.host===s.school.id?'Held in your own town':'Hosted by '+esc(V.schoolName(s,o.host));
   const open=(s,o)=>C.roster(s).filter(f=>!C.eligibility(s,f.id,o));
 
   /* ---- A fighter's climb ---- */
   function next(s,f){
-    const n=Ring.reached(f)+1;if(n>=Ring.LEVELS.length)return 'Nothing is closed to them.';
+    const n=Ring.reached(f)+1;if(n>=Ring.LEVELS.length)return 'At the end of the road.';
     return 'For '+Ring.LEVELS[n].name+': '+Ring.needs(s,f,n,M.rank(s,f)).map(x=>'<span class="'+(x.ok?'met':'unmet')+'">'+(x.ok?'✓ ':'')+x.text.toLowerCase()+' ('+x.now+')</span>').join(', ')+'.';
   }
 
@@ -48,7 +48,7 @@
     const own=[...C.roster(s)].sort((a,b)=>(b.id===view.fighter)-(a.id===view.fighter)||P.grudge(b,f.id)-P.grudge(a,f.id)||E.overall(b)-E.overall(a)),errors=new Map(own.map(a=>[a.id,C.eligibility(s,a.id,o)]));
     const can=own.filter(a=>!errors.get(a.id)),cannot=own.filter(a=>errors.get(a.id));
     const line=a=>{const heat=P.grudge(a,f.id),near=C.tight(s,a.id,o);
-      return '<li>'+face(a)+'<span class="row-main"><button class="link" data-profile="'+esc(a.id)+'">'+esc(a.name)+'</button> '+levelBadge(a)+'<small>'+E.CLASSES[a.loadout].name+' · Age '+a.age+' · '+E.overall(a)+' overall</small>'+(heat?'<small class="heat">'+P.GRUDGES[heat]+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</small>':'')+(Ring.worth(o,f,a)<1?'<small class="easy">Easy win: pays '+Math.round(Ring.worth(o,f,a)*100)+'% of the usual</small>':'')+(near?'<small class="unmet">Also booked in week '+near.week+'. Recovery takes 1 to 3 weeks, so the later match may be missed.</small>':'')+'</span><button class="primary" data-book="'+o.id+'" data-with="'+esc(a.id)+'">Book</button></li>';};
+      return '<li>'+face(a)+'<span class="row-main"><button class="link" data-profile="'+esc(a.id)+'">'+esc(a.name)+'</button> '+levelBadge(a)+'<small>'+E.CLASSES[a.loadout].name+' · Age '+a.age+' · '+E.overall(a)+' overall</small>'+(heat?'<small class="heat">'+P.GRUDGES[heat]+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</small>':'')+(Ring.worth(o,f,a)<1?'<small class="easy">Easy win: pays '+Math.round(Ring.worth(o,f,a)*100)+'% of the usual</small>':'')+(near?'<small class="unmet">Also booked in week '+near.week+'. After the first they rest '+Ring.rest(near.week<o.week?near:o).join(' to ')+' weeks, so the later match may be missed.</small>':'')+'</span><button class="primary" data-book="'+o.id+'" data-with="'+esc(a.id)+'">Book</button></li>';};
     return '<div class="event-body">'+about+'<h4>Send a fighter</h4>'+(can.length?'<ul class="entrants">'+can.map(line).join('')+'</ul>':'<p class="unmet">None of your fighters can enter.</p>')+
       (cannot.length?'<details'+(can.length?'':' open')+'><summary>'+plural(cannot.length,'fighter')+' cannot enter</summary><ul class="entrants">'+cannot.map(a=>'<li>'+face(a)+'<span class="row-main"><button class="link" data-profile="'+esc(a.id)+'">'+esc(a.name)+'</button> '+levelBadge(a)+'<small class="unmet">'+esc(errors.get(a.id))+'</small></span></li>').join('')+'</ul></details>':'')+'</div>';
   }
@@ -63,10 +63,10 @@
     const r=s.regions.find(r=>r.id===id),homes=[s.school,...Object.values(s.schools)].filter(h=>h.region===id),best=M.rankings(s,f=>f.region===id)[0];
     return {about:'<div class="region-head"><h2>'+esc(id)+'</h2><button data-region="">See all regions</button></div><p>'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p>',places:'<details class="places"><summary>Arenas and schools</summary><ul>'+Ring.arenas(s,id).reverse().map(a=>'<li>'+badge(a)+' <strong>'+place(s,a)+'</strong>'+(a.host?'<small>'+host(s,a)+'</small>':'')+'</li>').join('')+'</ul><p class="muted">'+plural(homes.length,'school')+'.'+(best?' Highest ranked from here: <button class="link" data-profile="'+esc(best.id)+'">'+esc(best.name)+'</button>.':'')+'</p></details>'};
   }
-  // How the circuits work, for the Guide. s is null before there is a career.
+  // How the road works, for the Guide. s is null before there is a career.
   function rules(s){
     const roster=s?C.roster(s):[];
-    return '<p>Every fighter climbs alone, by career wins and world ranking. Once qualified they keep the level for good, and may still enter lower events for smaller rewards. Rivals follow the same rules.</p>'+Ring.LEVELS.map((x,n)=>'<div class="rung"><p>'+badge({circuit:n})+' '+(x.wins?x.wins+' career wins, top '+x.top+' in the world and '+x.overall+' overall':'Open to everybody')+'</p><small>'+x.desc+' Opponents around '+x.standard+' overall. Prize ×'+x.prize+', crowd ×'+x.crowd+', XP ×'+x.xp+(x.fame?', popularity +'+x.fame:'')+'.</small>'+(s?'<small>Yours: '+(roster.filter(f=>Ring.reached(f)===n).map(f=>esc(f.name.split(' ')[0])).join(', ')||'nobody yet')+'</small>':'')+'</div>').join('')+'<p class="muted">You can enter events in any region, with no cost to travel.</p>';
+    return '<p>Every fighter climbs alone, from the Pits to the Colosseum. Whoever meets the marks of the next level gets a summons, and has to win one qualifying match against somebody who already has a place there. After a defeat they can be called again '+Ring.RULES.again.lost+' weeks later.</p><p>'+Ring.RULES.slip.losses+' defeats in '+Ring.RULES.slip.of+' matches cost a level, unless the fighter is a champion or still as strong as most opponents there. Fighters may also enter events one level below their own, but no lower.</p><p>The Pits ask little of a body, so fighters are back soon. The higher the arena, the longer the rest, and the more each match pays and teaches.</p>'+Ring.LEVELS.map((x,n)=>'<div class="rung"><p>'+badge({circuit:n})+' '+(x.wins?x.wins+' career wins, top '+x.top+' in the world and '+x.overall+' overall':'Open to beginners')+'</p><small>'+x.desc+' Opponents around '+x.standard+' overall. Prize ×'+x.prize+', crowd ×'+x.crowd+', XP ×'+x.xp+', rest '+x.rest.join('–')+' weeks'+(x.fame?', popularity +'+x.fame:'')+'.</small>'+(s?'<small>Yours: '+(roster.filter(f=>Ring.reached(f)===n).map(f=>esc(f.name.split(' ')[0])).join(', ')||'nobody yet')+'</small>':'')+'</div>').join('')+'<p class="muted">You can enter events in any region, with no cost to travel.</p>';
   }
   function page(s,view){
     if(view.fighter&&!C.inSchool(s,view.fighter))view.fighter='';
@@ -78,7 +78,7 @@
     return Belt.offers(s)+(due.length?'<div class="due"><span>This week: <strong>'+name(s,due[0].fighterId)+'</strong> against <strong>'+name(s,due[0].opponentId)+'</strong>'+(due.length>1?' and '+(due.length-1)+' more':'')+'</span><button class="primary" data-play="'+due[0].id+'">Watch match</button></div>':'')+
       here.about+picker(s,view)+(f?'<p class="climb">'+levelBadge(f)+' '+esc(f.name)+'. '+next(s,f)+'</p>':'')+
       '<div class="events">'+(list.map(o=>row(s,view,o)).join('')||'<p class="muted">No events here'+(f?' for '+esc(f.name):'')+' in that time.</p>')+'</div>'+
-      (hidden?'<p class="muted">'+plural(hidden,'more event')+' you cannot enter now. Pick a region to see why.</p>':'')+here.places+'<button class="link" data-guide="events">How the circuits work</button>';
+      (hidden?'<p class="muted">'+plural(hidden,'more event')+' you cannot enter now. Pick a region to see why.</p>':'')+here.places+'<button class="link" data-guide="events">How the road works</button>';
   }
   // Region names on the map, with how many events your fighters, or the chosen one, can enter there.
   const signs=(s,view)=>s.regions.map(r=>{

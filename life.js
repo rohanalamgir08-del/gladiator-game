@@ -4,9 +4,9 @@
    save.feuds    every meeting of two who keep meeting, oldest first, by both ids in order, such as 'f-1|f-20':
                  [[week, 0 or 1 for who won or null, method, round, circuit]]. circuit is null where it was not known. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./titles.js'),require('./tournaments.js'),require('./vow.js'));
-  else root.Life=factory(root.Arena,root.People,root.Titles,root.Tournaments,root.Vow);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Belt,Tour,Vow){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./titles.js'),require('./tournaments.js'),require('./vow.js'),require('./circuits.js'));
+  else root.Life=factory(root.Arena,root.People,root.Titles,root.Tournaments,root.Vow,root.Circuits);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Belt,Tour,Vow,Ring){
   'use strict';
   // meets: meetings before a pair is followed, and lasting: how many it takes to be kept once both have retired. runs: wins in a row worth a line. broke: a run worth ending.
   // upset: how much stronger the beaten one was. kept: most lines for one fighter; the smallest upsets go first.
@@ -24,6 +24,7 @@
     back:()=>['Comes out of the slump.'],
     break:()=>['Has a breakthrough year.'],
     second:()=>['Finds a second wind.'],
+    rise:(id,n)=>['Wins the qualifying match, and a place in '+Ring.LEVELS[n].place+'.'],
     unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']
   };
   function add(f,week,kind,id,n){

@@ -25,10 +25,10 @@
      rounds are fought. need is the number of wins it takes, about: others move as well. */
   const NAMES={in:'In line',near:'Within reach',long:'Long shot',no:'Not this year',on:'Still in it',out:'Out'};
   const SOON=12; // Weeks before a draw from which it matters for choosing a match.
-  const USUAL=2; // Weeks between two matches. A fighter rests one to three.
+  const usually=f=>{const [least,most]=Ring.LEVELS[Ring.reached(f)].rest;return (least+most)/2;}; // Weeks between two matches.
   function line(s){const draw=T.nextDraw(s);return {draw,weeks:draw-s.week,places:T.places(s,P.yearOf(draw))};}
   function chance(s,f,at=line(s)){
-    const {draw,places}=at,from=Math.max(s.week,f.readyWeek),most=Math.max(0,draw-from),usual=Math.ceil(most/USUAL),base={most,usual,draw,weeks:at.weeks};
+    const {draw,places}=at,from=Math.max(s.week,f.readyWeek),most=Math.max(0,draw-from),usual=Math.ceil(most/usually(f)),base={most,usual,draw,weeks:at.weeks};
     const live=s.tours.now.find(t=>!t.winner&&t.field.includes(f.id));
     if(live)return {...base,state:T.alive(live,f.id)?'on':'out',key:live.key,need:0};
     const held=places.find(x=>x.ids.length===T.RULES.size&&x.ids.includes(f.id));
@@ -95,9 +95,9 @@
       if(gain>me.cut.rating&&!me.parts.length)add(110,'place','Win and you’re in','A win would put '+A+' ahead of '+last(me.cut)+', the last one in the '+T.name(me.key)+'.','climb');
     }
     const lv=Ring.reached(f)+1;
-    if(Ring.LEVELS[lv]){
+    if(Ring.LEVELS[lv]&&!f.summons&&(f.climb||0)<=s.week+1){
       const after={...f,record:{...f.record,win:f.record.win+1}},open=Ring.missing(s,after,lv,m.win||0),now=Ring.missing(s,f,lv,m.now);
-      if(now.length&&!open.length)add(108,'circuit','Opens the '+Ring.LEVELS[lv].name+' circuit','With this win '+A+' may enter '+Ring.LEVELS[lv].name+' matches.','climb');
+      if(now.length&&!open.length)add(108,'circuit','Earns a summons','With this win '+A+' would be called to a qualifying match for '+Ring.LEVELS[lv].place+'.','climb');
     }
     const goal=m.win&&GOALS.find(g=>m.win<=g&&(!m.now||m.now>g));
     if(goal)add(goal<=25?78:62,'top',goal===1?'For number 1':'Into the top '+goal,'A win would lift '+A+(m.now?' from #'+m.now:'')+' to about #'+m.win+' in the world.','climb');

@@ -15,7 +15,7 @@
      lean      attributes that run a little higher there
      towns     six with an established school, then towns for the great arenas and for a school of the player's */
   const REGIONS=[
-    {id:'Aurelia',desc:'The imperial capital and its prestigious old schools.',standing:1,ready:1,promise:0,lean:['power','iq'],arenas:{local:'{town} Court',provincial:'Laurel Grounds',grand:'Marble Crown',imperial:'Imperial Arena'},
+    {id:'Aurelia',desc:'The imperial capital and its prestigious old schools.',standing:1,ready:1,promise:0,lean:['power','iq'],arenas:{local:'{town} Court',provincial:'Laurel Grounds',grand:'Marble Crown',imperial:'Colosseum'},
       editors:{local:['Tullia Lentul','skill'],provincial:['Marcus Drusus','force'],grand:['Livia Castellan','courage'],imperial:['Quintus Severan','skill']},
       towns:list('Aurel Castra Portia Velium Marcella Ostara Lavinia Tiburna Cornelia Falerna'),
       first:list('Cassia Marcus Livia Titus Octavia Lucan Valeria Septim Aelius Junia Corvin Flavia Decimus Silvia Rufus Marcia Varro Tullia Galen Sabina Quintus Claudia Brutus Vesta'),
@@ -57,7 +57,7 @@
     school('redyard','The Red Yard','Vardania','Grauven',179,'secutor','quarry','The clay of the yard stains everything, and its fighters never wash it off before a match. The poorest school to have raised a grand champion, or so it claims.'),
     school('wolf','School of the Wolf','Vardania','Ulfgard',128,'dimachaerus','boar','Garrik Greywolf trained orphans of the border wars in his own barn. They are sent out in pairs, and come home in pairs.'),
     school('boar','School of the Boar','Vardania','Brannoc',142,'bulwark','wolf','It began as a hunting lodge, and still judges a newcomer by how they stand when something runs at them.'),
-    school('quarry','The White Quarry','Vardania','Stonmark',193,'thraex','redyard','Convicts cut the stone for the Imperial Arena here. The last block was never delivered: their school is built around it.'),
+    school('quarry','The White Quarry','Vardania','Stonmark',193,'thraex','redyard','Convicts cut the stone for the Colosseum here. The last block was never delivered: their school is built around it.'),
     school('frost','The Frost Circle','Vardania','Varhold',160,'hoplomachus','spear','Its fighters train outdoors through the winter, inside a ring of standing stones older than the empire. Visitors usually ask to leave early.'),
     school('spear','House of the Broken Spear','Vardania','Tarnwick',115,'hoplomachus','frost','Named for the spear with which its founder, Hilda Thane, won a match after it had snapped. Both halves hang over the door.'),
     school('marble','The Marble Court','Thessara','Thessa',102,'hoplomachus','serpent','A school of rhetoric that began to teach its students to defend their opinions. It still believes that the better argument wins.'),
@@ -72,10 +72,10 @@
     ['Before 90','Fights are held at funerals and harvests, on any flat ground. The winners are remembered and the rules are not.'],
     ['Year 96','Aelius Marcellan opens a school in Aurel and frees any fighter who wins ten matches. Within a generation every region has schools of its own.'],
     ['Year 131','The provinces agree on six classes, so that a bet in Sarat means the same as a bet in Varhold.'],
-    ['Year 158','The Imperial Arena opens in Aurelia. It takes twenty-two years and most of the white stone of Vardania to build.'],
+    ['Year 158','The Colosseum opens in Aurelia. It takes twenty-two years and most of the white stone of Vardania to build.'],
     ['Year 204','An editor is caught selling verdicts. Since then, whoever hosts the games has to give the reason aloud before the palm changes hands.'],
     ['Year 243','The Quiet Years: war on the frontier empties the arenas, and a third of the schools close for good.'],
-    ['Year 262','The four circuits are drawn up, so that a fighter from any village can climb to the capital by winning.'],
+    ['Year 262','The four levels of the arena are drawn up, so that a fighter from any village can climb to the capital by winning.'],
     ['Year 270','The arena clerks begin the Great Register. Every match from here on is written down.']
   ];
   /* Lives before the arena. ages are when they start, up are attributes that run higher, skills are

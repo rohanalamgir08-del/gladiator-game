@@ -1,10 +1,10 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Temper,Info,Page,Wall,Supper){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Temper,Info,Page,Wall,Supper,Road){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
-  const PLACES={training:'Training yard',medical:'Infirmary',arena:'Home arena',barracks:'Barracks',scouts:'Scouts’ tower',gate:'Main gate'};
+  const PLACES={training:'Training yard',medical:'Infirmary',road:'The road',barracks:'Barracks',scouts:'Scouts’ tower',gate:'Main gate'};
   const LISTED=5; // Most fighters shown in one building.
   const facility=k=>Object.hasOwn(M.FACILITIES,k);
   const face=f=>'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
@@ -34,12 +34,13 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
         (all.length>LISTED?goTo('marketView','See all '+all.length,'','willing'):'')+
         '<p class="muted">'+(s.school.reports>=1?plural(Math.floor(s.school.reports),'scouts’ report')+' to use. Open a fighter to spend one and learn exactly how good they can become.':'No scouts’ reports left. A new one arrives every '+M.RULES.reportEvery+' weeks.')+'</p>';
     },
+    road:s=>Road.page(s),
     gate:s=>{
       const list=signable(s).slice(0,LISTED);
       return '<h3>Fighters you can sign now</h3>'+(list.map(f=>person(s,f,E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+C.terms(s,f.id,1).wage+' dn a week')).join('')||'<p class="muted">Nobody will sign with your current budget and places.</p>')+goTo('marketView','See everyone for hire');
     }
   };
-  const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('mapView','See the events'):'');
+  const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='road'?goTo('calendarView','Choose a match'):'');
 
   // Free agents who would sign today, best first.
   const signable=s=>C.market(s).filter(f=>!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a));
@@ -76,16 +77,17 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   function week(s){
     const due=C.due(s);
     const now=Cup.waiting(s);
-    return Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
+    return Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
   }
   // Under the scene on a phone: one line, which opens the panel, and one large button.
   function strip(s){
     const [b]=C.due(s),name=id=>'<span data-name="'+esc(id)+'">'+esc(C.fighter(s,id).name.split(' ')[0])+'</span>';
-    return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
+    return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.called(s).length?'<b class="unmet">A summons</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
   }
   // What can be done in each building hangs on its sign: [number, word, class]. The words need a wide screen.
   function news(s,k){
     const roster=C.roster(s),low=roster.filter(f=>Mood.band(f).tone==='low').length,rest=roster.filter(f=>C.readyWeek(s,f.id)>s.week).length;
+    if(k==='road')return [C.called(s).length,'called','good'];
     if(k==='gate')return [signable(s).length,'to sign','good'];
     if(k==='scouts')return [Math.floor(s.school.reports),'to scout',''];
     if(k==='barracks')return low?[low,'unhappy','bad']:[rest,'resting','rest'];
@@ -118,4 +120,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,Temper,InfoView,FighterView,WallView,SupperView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,Temper,InfoView,FighterView,WallView,SupperView,RoadView);

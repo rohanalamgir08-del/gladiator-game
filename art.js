@@ -340,10 +340,14 @@ function ludus(W,H,t=0,lv={}){
   for(let y=hz;y<H;y++)for(let x=0;x<W;x++){const n=fbm(x*.05,y*.09,8);p.set(x,y,n>.62?C.sand2:n<.35?C.pale:hash(x,y,7)>.965?C.sand3:C.sand);}
   for(let x=0;x<W;x++){const g=2+Math.round(noise(x*.2,3,3)*4);for(let y=0;y<g;y++)p.set(x,hz+y,y>g-2?C.near2:C.near);}
   const spot=(k,x,y)=>spots[k]=[x/W,y/H];
-  const L=tall?{tower:[9,H*.36,26,48],arena:[W*.36,H*.345,W*.6,H*.21],yard:[W*.5,H*.52,W*.46,H*.098],bar:[5,H*.8,W*.45,52],inf:[W*.545,H*.8,W*.42,52]}
-    :{tower:[W*.045,H*.62,30,62],arena:[W*.655,H*.53,W*.3,H*.36],yard:[W*.47,H*.585,W*.155,H*.115],bar:[W*.03,H*.93,W*.25,62],inf:[W*.71,H*.93,W*.255,62]};
-  // A better arena stands taller.
-  L.arena[3]*=.7+.07*(lv.arena||1);amphitheatre(p,...L.arena);spot('arena',L.arena[0]+L.arena[2]*(tall?.7:.5),L.arena[1]); // On a phone the sign stands clear of the two in the yard.
+  const L=tall?{tower:[9,H*.36,26,48],road:[W*.36,H*.345,W*.6,H*.21],yard:[W*.5,H*.52,W*.46,H*.098],bar:[5,H*.8,W*.45,52],inf:[W*.545,H*.8,W*.42,52]}
+    :{tower:[W*.045,H*.62,30,62],road:[W*.655,H*.53,W*.3,H*.36],yard:[W*.47,H*.585,W*.155,H*.115],bar:[W*.03,H*.93,W*.25,62],inf:[W*.71,H*.93,W*.255,62]};
+  // The road climbs a hill behind the school, and the Colosseum stands at its end.
+  {const [x,y,w,h]=L.road,cx=x+w/2,top=u=>y-h*.62*Math.cos(clamp(u,-1,1)*Math.PI/2)**1.2;
+    for(let X=Math.max(0,Math.round(x-w*.12));X<Math.min(W,x+w*1.12);X++){const u=(X-cx)/(w*.62),t=Math.round(top(u)+noise(X*.2,2,6)*2);for(let j=t;j<=y;j++)p.set(X,j,j<t+2?C.near2:hash(X,j,13)>.88?C.near2:C.near);}
+    for(let i=0;i<=500;i++){const q=i/500,X=cx+Math.sin(q*Math.PI*2.5)*w*.3*(1-q*.75),Y=lerp(y+2,y-h*.6,q),r=lerp(4,1.5,q);for(let a=-r*1.5;a<=r*1.5;a++)for(let b=-r*.45;b<=r*.45;b++)p.set(Math.round(X+a),Math.round(Y+b),hash(Math.round(X+a),Math.round(Y),5)>.8?C.sand3:C.sand2);}
+    for(const [u,k] of [[-.8,18],[-.62,15],[.66,15],[.84,19]])cypress(p,Math.round(cx+u*w*.55),Math.round(top(u*.9)+6),k);
+    amphitheatre(p,cx-w*.27,y-h*.55,w*.54,h*.46);spot('road',tall?x+w*.7:cx,y);} // On a phone the sign stands clear of the two in the yard.
   tower(p,...L.tower);spot('scouts',L.tower[0]+L.tower[2]/2,L.tower[1]);
   for(const [x,h] of tall?[[W*.3,26],[W*.335,20],[W-5,24]]:[[W*.15,34],[W*.175,26],[W*.55,24],[W*.965,32],[W*.4,22]])cypress(p,Math.round(x),Math.round(tall?H*.35:H*.52),h);
   // Training yard
@@ -412,14 +416,14 @@ function darken(p,time,o){
 // The school at a time of day: 'day', 'dusk' or 'night'.
 function school(W,H,t,levels,time){
   const scene=ludus(W,H,t,levels);if(time==='day')return scene;
-  const at=k=>[scene.spots[k][0]*W,scene.spots[k][1]*H],tall=isTall(W,H),[yx,yb]=at('training'),[gx]=at('gate'),[sx,ay]=at('arena'),ax=tall?W*.66:sx,[bx,by]=at('barracks'),[ix,iy]=at('medical'),[tx,ty]=at('scouts');
+  const at=k=>[scene.spots[k][0]*W,scene.spots[k][1]*H],tall=isTall(W,H),[yx,yb]=at('training'),[gx]=at('gate'),[sx,ay]=at('road'),ax=tall?W*.66:sx,[bx,by]=at('barracks'),[ix,iy]=at('medical'),[tx,ty]=at('scouts');
   const rx=tall?W*.46:W*.155,ry=tall?H*.098:H*.115,cy=yb-ry,flare=t%2?1:.94,fires=[[yx-rx*.9,cy-ry*.75],[yx+rx*.9,cy-ry*.75],[yx-rx*.55,yb+1],[yx+rx*.55,yb+1]].map(a=>a.map(Math.round));
-  darken(scene.p,time,{flicker:t,horizon:Math.round(tall?H*.19:H*.34),windows:[[ax-W*.32,ay-H*.4,W*.64,H*.4],[ix-W*.22,iy-60,W*.44,60]],fires,
+  darken(scene.p,time,{flicker:t,horizon:Math.round(tall?H*.19:H*.34),windows:[[ax-W*.32,ay-H*.45,W*.64,H*.45],[ix-W*.22,iy-60,W*.44,60]],fires,
     lights:[...fires.map(f=>[f[0],f[1]+4,46*flare,.8]),[yx,cy,rx*1.1,.75],[gx,H-14,52*flare,1],[bx,by-6,44,.8],[ix,iy-6,44,.8],[ax,ay+2,tall?46:70,.7],[tx,ty,24,.7]]});
   if(time==='night'){const mx=Math.round(W*(tall?.5:.36)),my=Math.round(H*(tall?.055:.1));for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++)if(i*i+j*j<38)scene.p.set(mx+i,my+j,(i-3)**2+(j+2)**2<24?[42,34,66]:[250,236,196]);}
   return scene;
 }
-// The home arena, empty. Drawn once for each size and time of day.
+// A grand arena, empty. Drawn once for each size and time of day.
 function arenaBack(W,H,time){
   const p=stage(W,H),wall=H*.56,n=Math.max(2,Math.round(W/75)),fires=Array.from({length:n},(_,i)=>[Math.round((i+.5)*W/n),Math.round(wall-14)]);
   if(time!=='day')darken(p,time,{fires,lights:[...fires.map(f=>[f[0],f[1],34,.75]),[W/2,H*.86,Math.max(W*.42,90),1.15]]});
