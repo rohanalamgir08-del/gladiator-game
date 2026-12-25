@@ -21,6 +21,6 @@ const MenuView=(function(A,E){
   // A page inside the menu, with the way back. body is HTML.
   const page=(title,body)=>'<div class="panel menu-page"><div class="menu-head"><button data-menu-back>← Menu</button><h1>'+title+'</h1></div>'+body+'</div>';
   // choices: {setting: [label, [[value, name], ...], now]}.
-  const settings=choices=>page('Settings',Object.entries(choices).map(([key,[label,list,now]])=>'<h3>'+label+'</h3><div class="choices" role="group" aria-label="'+label+'">'+list.map(([v,name])=>'<button data-setting="'+key+'" data-value="'+v+'" aria-pressed="'+(String(v)===String(now))+'">'+name+'</button>').join('')+'</div>').join('')+'<p class="muted">You can also change both during a match.</p>');
+  const settings=choices=>page('Settings',Object.entries(choices).map(([key,[label,list,now]])=>'<h3>'+label+'</h3><div class="choices" role="group" aria-label="'+label+'">'+list.map(([v,name])=>'<button data-setting="'+key+'" data-value="'+v+'" aria-pressed="'+(String(v)===String(now))+'">'+name+'</button>').join('')+'</div>').join('')+'<p class="muted">You can also change speed and commentary during a match.</p>');
   return {mount,page,settings};
 })(Art,Arena);

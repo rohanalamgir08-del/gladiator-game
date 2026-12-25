@@ -92,5 +92,15 @@
     }
     draw();
   }
-  return {mount,history,shape,mood,balance};
+  /* Whether this break is one the player should not miss: {key, text}, or null. big: there is more at stake than in an
+     ordinary match. For those who only want to be asked when it matters. */
+  function calls(match,big){
+    const [a,b]=match.sides,name=a.fighter.name.split(' ')[0],hit=match.rounds.at(-1).stats[1].knockdowns;
+    if(hit)return {key:'down',text:name+' was knocked down.'};
+    if(a.condition<=45&&a.condition<b.condition)return {key:'hurt',text:name+' is getting hurt.'};
+    if(a.stamina+E.breakGain(a)<45)return {key:'tired',text:name+' is running out of breath.'};
+    if(match.round===E.RULES.rounds-1&&E.favour(match)<=0)return {key:'close',text:'The last round decides, and the editor is not on your side yet.'};
+    return big?{key:'big',text:'A lot is at stake.'}:null;
+  }
+  return {mount,history,shape,mood,balance,calls};
 });

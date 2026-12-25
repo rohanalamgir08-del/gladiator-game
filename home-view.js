@@ -77,12 +77,12 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   function week(s){
     const due=C.due(s);
     const now=Cup.waiting(s);
-    return Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>'+(due.length>1?goTo('calendarView',plural(due.length-1,'more match').replace('matchs','matches')+' this week'):''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
+    return Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+(s.lesson?.step?'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>':goTo('calendarView','Open the fight card','primary'))+(due.length>1?'<p class="muted">And '+plural(due.length-1,'more match').replace('matchs','matches')+' this week.</p>':''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
   }
   // Under the scene on a phone: one line, which opens the panel, and one large button.
   function strip(s){
     const [b]=C.due(s),name=id=>'<span data-name="'+esc(id)+'">'+esc(C.fighter(s,id).name.split(' ')[0])+'</span>';
-    return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.called(s).length?'<b class="unmet">A summons</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
+    return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.called(s).length?'<b class="unmet">A summons</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b&&s.lesson?.step?'<button class="primary" data-match="'+b.id+'">Fight</button>':b?goTo('calendarView','Fight card','primary'):Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
   }
   // What can be done in each building hangs on its sign: [number, word, class]. The words need a wide screen.
   function news(s,k){
