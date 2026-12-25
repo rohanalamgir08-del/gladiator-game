@@ -33,7 +33,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await fits('in the plan');await tired.scrollIntoViewIfNeeded();await shot('advanced');
  await page.locator('[data-go]').click();assert(await page.locator('#corner').isHidden());
  // The feed can hide quiet lines, and playback choices last.
- await page.locator('[data-feed-mode=all]').click();await page.clock.runFor(9000);const quiet=page.locator('#feed .say.plain').first();assert(await quiet.isVisible());await fits('in the live feed');await shot('feed');
+ await page.locator('#feedToggle').click();await page.locator('[data-feed-mode=all]').click();await page.clock.runFor(9000);const quiet=page.locator('#feed .say.plain').first();assert(await quiet.isVisible());await fits('in the live feed');await shot('feed');
  await page.locator('[data-feed-mode=highlights]').click();assert(await quiet.isHidden());await page.locator('[data-feed-mode=play]').click();await page.locator('#speed').click();
  assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-match-view')),'{"speed":2,"feed":"play"}');
  // Play up to the first break. Pausing on the way must not skip or repeat it.
@@ -43,18 +43,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    if(await page.locator('#corner').isVisible()){
      breaks++;const title=await page.locator('#corner h2').textContent();assert(title.endsWith('round '+breaks),title);
      assert.equal(await page.locator('[data-pace=pressing]').getAttribute('aria-pressed'),'true');
-     if(breaks===1){await fits('in the corner');await page.locator('#corner').evaluate(e=>e.scrollIntoView());await shot('corner');await page.locator('[data-pace=guarded]').click();await page.locator('[data-pace=pressing]').click();}
+     if(breaks===1){await fits('in the corner');await page.locator('#corner').evaluate(e=>e.scrollIntoView());await shot('corner');}
+     if(breaks===2)await page.locator('[data-pace=allout]').click();
      await page.locator('[data-go]').click();
    }else if(i%9===4&&await page.locator('#pause').isEnabled()){await page.locator('#pause').click();await page.clock.runFor(5000);assert(await page.locator('#corner').isHidden());await page.locator('#pause').click();}
  }
  await page.locator('#result').waitFor({state:'visible'});rounds=await page.locator('.rounds thead th').count()-2;
  assert(breaks>0);assert.equal(breaks,rounds-1);
  assert(await page.locator('.moments li').count()>0);
- const report=await page.locator('#result').textContent();assert(report.includes('Your plan: Pressing with your own orders in round'));assert(report.includes('kept to the plan in'));
+ const report=await page.locator('#result').textContent();assert(report.includes('Pressing with your own orders'));assert(report.includes('kept to the plan in'));
  await fits('in the report');await page.locator('#result').evaluate(e=>e.scrollIntoView());await shot('report');
  await page.locator('#back').click();
  const saved=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bronze-banner-career')).map(k=>JSON.parse(localStorage.getItem(k))).at(-1).fighters.cassian.battlePlan);
  assert.equal(saved.pace,'pressing');assert.equal(saved.custom.tired.regroup,80);
+ // The next match starts at own judgement, and the plan from the last time is one tap away: the one from before the match, not from a break.
+ for(let i=0;i<12&&!await page.locator('.fight-card [data-play]:not([disabled])').count();i++){
+   const next=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).find(o=>o.week===s.week&&!Career.eligibility(s,'cassian',o))?.id;});
+   if(next){await openView.enter(page,next,'cassian');await openView(page,'calendarView');break;}
+   await page.locator('#advance').click();await openView(page,'calendarView');
+ }
+ await page.locator('#calendar [data-play]:not([disabled])').first().click();
+ assert.equal(await page.locator('[data-pace][aria-pressed=true]').getAttribute('data-pace'),'own');await page.locator('[data-last-plan]').click();
+ assert.equal(await page.locator('[data-pace][aria-pressed=true]').getAttribute('data-pace'),'pressing');assert.equal(await page.locator('[data-last-plan]').count(),0);
  assert.deepEqual(errors,[]);
  // On a wide screen the corner and the match so far share a column. Neither may cover the other's buttons.
  for(const [width,height] of [[1280,720],[900,700]])for(const leave of ['[data-go]','#skip']){

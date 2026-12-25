@@ -30,7 +30,7 @@
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
   const KINDS={carried:'Kept from last year',allotment:'The year’s purse',prizes:'Prize money',choices:'Choices you made',wages:'Wages',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
-  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',bonus:'Bonuses for your stars',stakes:'Challenges'}; // Challenges are gone, but older accounts may name them.;
+  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',bonus:'Bonuses for your stars',statues:'Statues',stakes:'Challenges'}; // Challenges are gone, but older accounts may name them.;
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){
     s.school[Object.hasOwn(TREASURY,kind)?'treasury':'money']+=amount;

@@ -85,3 +85,7 @@ test('every training screen shows real prices and escapes names',()=>{
     }
   }
 });
+test('every technique square shows its price, and an attribute at its limit says why',()=>{
+  const s=C.fresh(1),f=C.roster(s)[0],show=x=>V.render(C.roster(s).map(r=>s.fighters[r.id]||r),{...V.start(),fighter:f.id,...x});
+  f.xp=0;assert.match(show({}),/class="up-cost[^"]*">[\d,]+ XP</);assert(!/undefined|NaN/.test(show({})));
+});

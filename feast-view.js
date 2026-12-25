@@ -1,12 +1,13 @@
-/* The end of a year, one step at a time: how it went, the laurels, farewells, contracts and the year ahead.
+/* The end of a year, one step at a time: how it went, the laurels, farewells, the vote for the Hall of Fame,
+   contracts and the year ahead.
    laurels.js names the winners and career.js keeps the year open in between. Builds HTML only; game.js wires the
    buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./interest.js'),require('./laurels.js'),require('./career.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),null,null);
-  else root.FeastView=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Interest,root.Laurels,root.Career,root.WorldView,root.SchoolView,root.HistoryView,IconArt,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,K,House,Interest,L,C,V,S,HV,I,Art){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./interest.js'),require('./laurels.js'),require('./career.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./fame-view.js'),null,null);
+  else root.FeastView=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Interest,root.Laurels,root.Career,root.WorldView,root.SchoolView,root.HistoryView,root.FameView,IconArt,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,K,House,Interest,L,C,V,S,HV,FV,I,Art){
   'use strict';
-  const STEPS={year:'Your year',laurels:'The laurels',farewell:'Farewell',contracts:'Contracts',market:'Free agency',ahead:'The new year'};
+  const STEPS={year:'Your year',laurels:'The laurels',farewell:'Farewell',vote:'The Hall of Fame',contracts:'Contracts',market:'Free agency',ahead:'The new year'};
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s'),coin=S.coin;
   const icon=(k,size)=>I?I.html(k,size):'';
@@ -16,7 +17,7 @@
   const tile=(label,value,note='')=>'<div><span>'+label+'</span><strong>'+value+'</strong>'+(note?'<small>'+note+'</small>':'')+'</div>';
   const season=(s,f)=>{const x=L.line(f,P.yearOf(s.week));return x?x.slice(1,4):[0,0,0];};
   // The steps of this year. Nobody leaves and no contract ends in some years, so those steps come only when needed.
-  const steps=s=>['year','laurels',...(s.term.farewells.length?['farewell']:[]),...(s.feast.talks?['contracts']:[]),'market','ahead'];
+  const steps=s=>['year','laurels',...(s.term.farewells.length?['farewell']:[]),...(s.fame?.ballot?['vote']:[]),...(s.feast.talks?['contracts']:[]),'market','ahead'];
 
   /* ---- Your year ---- */
   // Everybody who fought for the school until the year ended.
@@ -67,14 +68,14 @@
     for(const m of f.moves){if(m.type==='joined'){from=m.schoolId===s.school.id?m.week:null;}else if(from!==null){weeks+=m.week-from;from=null;}}
     return Math.max(1,Math.round(weeks/P.YEAR_WEEKS));
   }
-  function farewell(s){
+  function farewell(s,view){
     return '<p>The wooden sword is given to a gladiator who has earned their freedom.</p>'+s.term.farewells.map(id=>{
       const f=s.fighters[id],r=f.record,rival=P.rivalries(f)[0],reigns=B.reigns(s,x=>x.id===id),cups=T.wins(s,x=>x.id===id),count=L.won(s,id).length;
       const deeds=[...new Set(reigns.map(x=>x.key))].map(k=>{const n=reigns.filter(x=>x.key===k).length;return ['crown',B.champion(k)+(n>1?', '+n+' times':'')];}).concat(cups.length?[['cup',plural(cups.length,'tournament')+' won']]:[],count?[['palm',plural(count,'laurel')]]:[]);
       return '<article class="feast-farewell"><div class="feast-freed">'+face(f,'big')+icon('rudis',60)+'</div><div><h3>'+link(s,id)+'</h3><p class="muted">'+E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+plural(served(s,f),'year')+' at your school</p>'+
         '<div class="profile-stats">'+tile('Record',total([r.win,r.loss,r.draw]))+tile('Peak overall',f.peak)+tile('Longest run',plural(f.bestStreak,'win'))+'</div>'+
         (deeds.length?'<ul class="feast-list">'+deeds.map(([k,text])=>'<li>'+icon(k,28)+'<span>'+text+'</span></li>').join('')+'</ul>':'')+
-        (rival?'<p>Greatest rival: '+link(s,rival[0])+', '+total(rival[1])+' against them.</p>':'')+'</div></article>';
+        (rival?'<p>Greatest rival: '+link(s,rival[0])+', '+total(rival[1])+' against them.</p>':'')+FV.lastMatch(s,f,view.picking)+'</div></article>';
     }).join('');
   }
 
@@ -103,7 +104,7 @@
 
   /* ---- The year ahead ---- */
   // gone: ids of those who left as the year turned.
-  function ahead(s,gone=[]){
+  function ahead(s,{gone=[]}={}){
     const from=s.week-1,n=C.roster(s).length,{RULES:R}=B,leader=s.chase&&House.find(s,s.chase.leader),chasers=House.chasers(s),classes=B.KEYS.length-1;
     const dates=[[K.RULES.naming,'banner','The Schools Cup names its eight schools'],[R.first,'crown','Class champions defend, one each week'],[T.RULES.draw,'cup','Tournament places are given out'],[R.second,'crown','Class champions defend again'],[R.grandWeek,'crown','The Imperial Grand Championship']].sort((a,b)=>a[0]-b[0]);
     return '<div class="profile-stats">'+tile('Your budget',coin(s.school.money))+tile('Free to spend',coin(M.spare(s)),'after wages')+tile('Fighters',n+' of '+C.RULES.rosterMax)+'</div>'+
@@ -112,13 +113,14 @@
       '<h3>Dates to know</h3><ul class="feast-list">'+dates.map(([w,k,text])=>'<li>'+icon(k,36)+'<span><strong>Week '+(from+w)+(w===R.first||w===R.second?'–'+(from+w+classes-1):'')+'</strong><small>'+text+'</small></span></li>').join('')+'</ul>';
   }
 
-  /* view: {step, steps, gone}. The whole page, with the way on at its foot. */
+  /* view: {step, steps, gone, picking: whose last match is being arranged, fresh: stones just dropped}. The whole page, with the way on at its foot. */
   function page(s,view){
     const at=view.step,i=view.steps.indexOf(at),next=view.steps[i+1],leaving=s.feast?C.talks(s).length:0,turning=next==='market',over=P.yearOf(s.week)-(s.feast?0:1);
-    const go=at==='ahead'?'Begin year '+(over+1):at==='market'?s.fair.round<C.FAIR.rounds?'End round '+s.fair.round:'End free agency':turning&&leaving?'Let '+leaving+' leave and go on':'Next: '+STEPS[next];
+    const cast=at==='vote'&&!s.fame.ballot.white,go=cast?'Drop the stones':at==='ahead'?'Begin year '+(over+1):at==='market'?s.fair.round<C.FAIR.rounds?'End round '+s.fair.round:'End free agency':turning&&leaving?'Let '+leaving+' leave and go on':'Next: '+STEPS[next];
+    const body={year,laurels,farewell,vote:()=>FV.vote(s,view.fresh),contracts,market,ahead}[at](s,view);
     return '<header class="feast-head"><p class="eyebrow">The end of year '+over+'</p><h2 tabindex="-1">'+(at==='ahead'?'Year '+(over+1):STEPS[at])+'</h2><ol class="feast-steps" aria-label="Step '+(i+1)+' of '+view.steps.length+'">'+view.steps.map((k,j)=>'<li class="'+(j<i?'done':j===i?'now':'')+'"></li>').join('')+'</ol></header>'+
-      '<div class="feast-body">'+{year,laurels,farewell,contracts,market,ahead}[at](s,view.gone)+'</div>'+
-      '<footer class="feast-foot">'+(i&&s.feast?'<button data-feast="back">Back</button>':'')+'<button class="primary" data-feast="next">'+go+'</button>'+(at!=='ahead'&&!(turning&&leaving)?'<button class="feast-skip" data-feast="skip">Skip to the new year</button>':'')+'</footer>';
+      '<div class="feast-body">'+body+'</div>'+
+      '<footer class="feast-foot">'+(i&&s.feast?'<button data-feast="back">Back</button>':'')+'<button class="'+(at==='farewell'&&/data-last|data-foe/.test(body)?'':'primary')+'" data-feast="next">'+go+'</button>'+(at!=='ahead'&&!(turning&&leaving)?'<button class="feast-skip" data-feast="skip">Skip to the new year</button>':'')+'</footer>';
   }
   return {STEPS,steps,page,served};
 });

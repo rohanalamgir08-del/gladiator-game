@@ -7,7 +7,7 @@
   const PAGE=30;
   const TABS={news:'News',schools:'Schools',fighters:'Fighters',past:'History'};
   const SORTS={overall:['Overall',f=>E.overall(f)],season:['Wins this year',(f,year)=>thisYear(f,year)[1]],wins:['Career wins',f=>f.record.win],popularity:['Popularity',f=>f.popularity],young:['Youngest',f=>-f.age]};
-  const start=()=>({tab:'news',school:null,region:'',loadout:'',sort:'overall',past:'ages',shown:PAGE,allNews:false});
+  const start=()=>({tab:'news',school:null,region:'',loadout:'',sort:'overall',past:'fame',name:null,shown:PAGE,allNews:false});
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const thisYear=(f,year)=>{const x=f.seasons[f.seasons.length-1];return x&&x[0]===year?x:[year,0,0,0,0];};
   const when=week=>'Year '+P.yearOf(week)+', week '+P.weekOfYear(week);

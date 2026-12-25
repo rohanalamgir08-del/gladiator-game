@@ -508,6 +508,6 @@ function portraitURL(f,scale=1){
   if(!portraits.has(key))portraits.set(key,portrait(F,scale).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
-// kit: the drawing tools, for map-art.js.
-return {portraitURL,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken}};
+// kit: the drawing tools, for map-art.js and stone-art.js.
+return {portraitURL,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();

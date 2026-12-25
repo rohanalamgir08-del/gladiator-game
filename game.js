@@ -1,7 +1,7 @@
 /* Browser interface; Career owns the persistent rules and Arena owns simulation. */
 (function(){
 'use strict';
-const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Feast=FeastView,$=id=>document.getElementById(id);
+const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Feast=FeastView,Stones=FameView,$=id=>document.getElementById(id);
 let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedSkip=false,view='homeView';
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
@@ -37,7 +37,7 @@ function persist(){
 let noticeTimer=null;
 // At the school and in training the message floats over the page and then fades.
 function notice(message=''){
-  const box=$('notice'),floats=['trainingView','homeView','marketView','feastView'].includes(view);clearTimeout(noticeTimer);
+  const box=$('notice'),floats=['trainingView','homeView','marketView','feastView','courtView'].includes(view);clearTimeout(noticeTimer);
   box.textContent=message;box.classList.toggle('floating',floats);
   if(message&&floats)noticeTimer=setTimeout(()=>{box.textContent='';},5000);
 }
@@ -66,7 +66,7 @@ function top(a,extra='',peek=false){
 const traits=a=>Info.temper(a)+' '+Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
-const VIEWS=['homeView','wallView','tableView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','careersView','marketView','ranksView','worldView'];
+const VIEWS=['homeView','wallView','tableView','courtView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','careersView','marketView','ranksView','worldView'];
 const PARTS={
   school:['School','homeView',['....#....','...###...','..#####..','.#######.','#########','.#.#.#.#.','.#.#.#.#.','.#.#.#.#.','#########']],
   fighters:['Fighters','rosterView',['..##.##..','.#######.','.#######.','#########','.#..#..#.','.#..#..#.','.###.###.','..##.##..','...#.#...']],
@@ -75,7 +75,7 @@ const PARTS={
   ranks:['Rankings','ranksView',['....#....','...###...','..#####..','....#....','...###...','######...','######.##','#########','#########']],
   world:['World','worldView',['..#####..','.#..#..#.','#...#...#','#########','#...#...#','#########','#...#...#','.#..#..#.','..#####..']]
 };
-const PART_OF={homeView:'school',wallView:'school',tableView:'school',feastView:'school',schoolView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
+const PART_OF={homeView:'school',wallView:'school',tableView:'school',courtView:'school',feastView:'school',schoolView:'school',careersView:'school',rosterView:'fighters',trainingView:'fighters',profileView:'fighters',eventsView:'matches',mapView:'matches',calendarView:'matches',titlesView:'matches',toursView:'matches',cupView:'matches',marketView:'market',ranksView:'ranks',worldView:'world'};
 const icon=rows=>'<svg viewBox="0 0 9 9" aria-hidden="true">'+rows.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
 $('gamenav').innerHTML=Object.entries(PARTS).map(([k,[name,first,shape]])=>'<button data-view="'+first+'" data-part="'+k+'">'+icon(shape)+'<span>'+name+'</span></button>').join('');
 // Saved careers are rarely needed, so on a phone their tab is only a picture.
@@ -85,7 +85,7 @@ const onFighter=()=>view==='profileView'||view==='trainingView'&&!!training.figh
 function show(name){
   // While a year is being closed there is only the ceremony, and the fighters it names.
   const closing=!!(save.feast||save.fair||newYear);document.body.classList.toggle('at-feast',closing);
-  if(closing&&!['profileView','trainingView'].includes(name))name='feastView';
+  if(closing&&!['profileView','trainingView','courtView'].includes(name))name='feastView';
   view=name;const part=PART_OF[view];
   for(const id of VIEWS)$(id).hidden=id!==view;
   document.body.classList.toggle('at-home',view==='homeView');document.body.classList.toggle('on-fighter',onFighter());document.body.classList.toggle('on-upgrades',onFighter()&&view==='trainingView');
@@ -94,7 +94,7 @@ function show(name){
   pages.forEach(b=>{b.hidden=b.dataset.in!==part;b.setAttribute('aria-pressed',b.dataset.view===(['titlesView','toursView','cupView'].includes(view)?'eventsView':view));});
   $('subnav').hidden=onFighter()||pages.every(b=>b.hidden);
   renderFighterHead();scene.run(view==='homeView');
-  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='wallView')renderWall();if(view==='tableView')renderTable();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
+  if(view==='feastView')renderFeast();if(view==='mapView')land.draw();if(view==='wallView')renderWall();if(view==='tableView')renderTable();if(view==='courtView')renderCourt();if(view==='toursView')drawTours();if(view==='cupView')drawCup();if(view==='ranksView')renderRankings();if(view==='worldView')renderWorld();if(view==='schoolView')renderSchool();if(view==='careersView')renderCareers();if(view==='marketView')renderMarket();
 }
 function visit(name){if(name==='trainingView')return openTraining(null);show(name);window.scrollTo(0,0);}
 function leaveFor(){if(!onFighter()){cameFrom=view;cameAt={y:scrollY,pick:$('picker').open?picking:null};}}
@@ -152,6 +152,23 @@ function renderTable(){
   box.querySelectorAll('[data-peace]').forEach(b=>b.onclick=()=>action(()=>{const [x,y]=C.makePeace(save,b.dataset.peace);return x.name+' and '+y.name+' drink from one cup. The quarrel is over.';}));
 }
 let tableWidth=0;addEventListener('resize',()=>{if(view==='tableView'&&innerWidth!==tableWidth){tableWidth=innerWidth;renderTable();}});
+/* ---- The courtyard with its statues ---- */
+let court=Stones.start();
+function renderCourt(reach=true){
+  const box=$('courtView'),before=box.querySelector('.yard-scroll')?.scrollLeft||0;
+  box.innerHTML=(save.feast||save.fair||newYear?'<button data-leave>← The end of the year</button>':'')+Stones.courtyard(save,court);Stones.draw(box,save,court);court.cloth=false;
+  const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+  // Shows the page again with a change, and the focus where it was.
+  const set=(change,focus)=>{Object.assign(court,change);renderCourt();box.querySelector(focus)?.focus({preventScroll:true});},make=(key,value)=>set({making:{...court.making,[key]:value}},'[data-'+key+'="'+value+'"]');
+  if(!court.making){const sc=box.querySelector('.yard-scroll');if(reach)sc.scrollLeft=before;Stones.look(box,court.open,reach&&before>0);}
+  on('[data-leave]',()=>visit('feastView'));on('[data-profile]',b=>openProfile(b.dataset.profile));
+  on('[data-spot]',b=>set({open:Number(b.dataset.spot)},'[data-spot="'+b.dataset.spot+'"]'));
+  on('[data-all-makers]',()=>set({all:true},'[data-make]'));
+  on('[data-make]',b=>{set({making:Stones.begin(save,b.dataset.make)},'.making-name');window.scrollTo(0,0);});
+  on('[data-unmake]',()=>set({making:null},'[data-make]'));
+  on('[data-stone]',b=>make('stone',b.dataset.stone));on('[data-pose]',b=>make('pose',b.dataset.pose));on('[data-line]',b=>make('line',Number(b.dataset.line)));
+  on('[data-raise]',()=>action(()=>{const {id}=court.making;C.raiseStatue(save,court.making);court={...Stones.start(),open:save.fame.statues.length-1,cloth:true};window.scrollTo(0,0);return f(id).name+' stands in your courtyard.';}));
+}
 function showMeetings(a,b){
   const box=$('meetings');box.innerHTML=WallView.meetings(save,a,b);
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(x=>x.onclick=()=>{box.close();fn(x);});
@@ -161,7 +178,7 @@ function showMeetings(a,b){
 function renderFighterHead(){
   $('fighterHead').hidden=!onFighter();if(!onFighter()){$('fighterStrip').replaceChildren();return;}
   const a=f(selected),own=C.inSchool(save,selected);
-  $('fighterBack').textContent='← '+({homeView:'School',wallView:'Wall',tableView:'Table',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Money',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
+  $('fighterBack').textContent='← '+({homeView:'School',wallView:'Wall',tableView:'Table',courtView:'Courtyard',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Money',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
   $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+' · <span class="nowrap">Age '+a.age+'</span></small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'');
@@ -182,12 +199,13 @@ function stepFighter(by){
 }
 /* ---- The end of a year: feast-view.js has the steps ---- */
 let newYear=null; // {steps, gone} while the last step is read.
+let ceremony={picking:null,fresh:false}; // Whose last match is being arranged, and whether the stones have only just been dropped.
 // Free agents are shown on their own page, or inside the ceremony while a year begins.
 const gate=()=>$('fair')||$('market');
 function renderFeast(){
   const box=$('feastView'),{fair}=save,steps=newYear?.steps||fair?.steps||Feast.steps(save),step=newYear?'ahead':fair?'market':steps[save.feast.step]||'year';
   box.classList.toggle('wide',step==='market');
-  box.innerHTML=Feast.page(save,{step,steps,gone:newYear?.gone});
+  box.innerHTML=Feast.page(save,{step,steps,gone:newYear?.gone,...ceremony});ceremony.fresh=false;
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   const turn=()=>{window.scrollTo(0,0);box.querySelector('h2').focus({preventScroll:true});};
   if(step==='market')renderMarket();
@@ -197,12 +215,22 @@ function renderFeast(){
   on('[data-profile]',b=>openProfile(b.dataset.profile));
   on('[data-renew]',b=>signOn(b.dataset.renew,Number(b.dataset.years)));
   on('[data-bargain-with]',b=>{openProfile(b.dataset.bargainWith);$('membership').scrollIntoView();window.scrollBy(0,-80);});
+  on('[data-last]',b=>{ceremony.picking=b.dataset.last;renderFeast();box.querySelector('[data-foe]').focus({preventScroll:true});});
+  on('[data-foe]',b=>{
+    const a=f(ceremony.picking),card=b.closest('.feast-farewell');ceremony.picking=null;
+    try{C.lastMatch(save,a.id,b.dataset.foe);persist();}catch(err){return notice(err.message);}
+    // The result stands and is saved before it is shown.
+    box.querySelector('.feast-foot').hidden=true;Stones.play(card,save,a,()=>{renderHall();window.scrollTo(0,0);});card.scrollIntoView({block:'start'});
+  });
+  on('[data-statue]',b=>{court={...Stones.start(),making:Stones.begin(save,b.dataset.statue)};visit('courtView');});
+  on('[data-stone-for]',b=>{save.fame.ballot.mine[b.dataset.stoneFor]=b.dataset.white==='true';persist();renderFeast();[...box.querySelectorAll('[data-stone-for]')].find(x=>x.dataset.stoneFor===b.dataset.stoneFor&&x.dataset.white===b.dataset.white).focus({preventScroll:true});});
   on('[data-feast]',b=>{
     if(newYear){newYear=null;home={place:null,open:true};view='homeView';action(()=>{});window.scrollTo(0,0);return;}
     action(()=>{
       const to=b.dataset.feast;
       if(save.fair)round(to==='skip');
       else if(to==='back')save.feast.step--;
+      else if(to==='next'&&step==='vote'&&!save.fame.ballot.white){C.voteStones(save);ceremony.fresh=true;}
       else if(to==='next'&&steps[save.feast.step+1]!=='market')save.feast.step++;
       // One warning before contracts run out; the button there goes ahead.
       else if(to==='skip'&&!warnedSkip&&C.talks(save).length){warnedSkip=true;save.feast.step=steps.indexOf('contracts');return 'These contracts end now. Renew them here, or let them leave.';}
@@ -322,6 +350,7 @@ function renderWorld(){
   on('[data-world-tab]',b=>set({tab:b.dataset.worldTab,school:null},'[data-world-tab='+b.dataset.worldTab+']'));
   on('[data-school]',b=>{set({tab:'schools',school:b.dataset.school||null},'[data-school]');window.scrollTo(0,0);});
   on('[data-past]',b=>set({past:b.dataset.past},'[data-past='+b.dataset.past+']'));
+  on('[data-name]',b=>set({name:b.dataset.name},'[data-name="'+b.dataset.name+'"]'));
   on('[data-all-news]',()=>set({allNews:!worldView.allNews},'[data-all-news]'));
   on('[data-more]',()=>set({shown:worldView.shown+V.PAGE},'[data-more]'));
   box.querySelectorAll('[data-filter]').forEach(x=>x.onchange=()=>set({[x.dataset.filter]:x.value,shown:V.PAGE},'[data-filter='+x.dataset.filter+']'));
@@ -523,7 +552,7 @@ function enter(s){
   s.uid??=newUid();s.build=BUILD;s.backup??={from:s.week,file:null};
   save=s;selected=(C.roster(save)[0]||Object.values(save.fighters)[0]).id;
   mapView=R.start(save);fights=Fights.start();worldView=V.start();ranksView=Ranks.start();marketView=Scouts.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
-  home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedSkip=false;newYear=null;match=null;view=s.feast||s.fair?'feastView':'homeView';$('signs').dataset.levels='';
+  court=Stones.start();ceremony={picking:null,fresh:false};home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedSkip=false;newYear=null;match=null;view=s.feast||s.fair?'feastView':'homeView';$('signs').dataset.levels='';
   $('start').replaceChildren();$('careers').replaceChildren();screen('hall');renderHall();persist();notice();window.scrollTo(0,0);
 }
 const newUid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);

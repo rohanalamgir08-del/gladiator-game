@@ -52,3 +52,10 @@ test('every page renders with names escaped',()=>{
   const s=fresh();C.roster(s)[0].name='<b>&';M.schoolRankings(s)[0].name='<b>&';
   for(const v of [{},{tab:'schools'},{tab:'yours'},{list:'gone'},{tab:'gone'}]){const html=R.render(s,view(v));assert(html.length>300);assert(!/<b>&|undefined|NaN/.test(html),JSON.stringify(v));}
 });
+test('schools can be ordered by Elo or by reputation, and each row names its place in the other list',()=>{
+  const s=fresh(),order=html=>[...html.matchAll(/data-rank-school="([^"]+)"/g)].map(m=>m[1]);
+  const elo=R.render(s,view({tab:'schools'})),known=R.render(s,view({tab:'schools',by:'reputation'}));
+  assert.deepEqual(order(elo),M.schoolRankings(s).map(h=>h.id));
+  assert.equal(order(known).length,order(elo).length);assert.equal(order(known)[0],M.schoolRankings(s).sort((a,b)=>b.reputation-a.reputation)[0].id);
+  assert.match(elo,/#\d+ in reputation/);assert.match(known,/#\d+ in Elo/);
+});
