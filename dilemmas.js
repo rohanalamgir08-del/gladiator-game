@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./potential.js'),require('./gamble.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper,root.Spirit,root.Potential,root.Gamble);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper,Spirit,Can,Gamble){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./potential.js'),require('./gamble.js'),require('./keepsakes.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper,root.Spirit,root.Potential,root.Gamble,root.Keepsakes);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper,Spirit,Can,Gamble,Keep){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -154,7 +154,7 @@
     find(s){const f=own(s).find(f=>Spirit.inSlump(f)&&!f.turn[3]);return f?{fighterId:f.id}:null;},
     text:(s,d,f)=>f.name+' has lost all confidence. In a slump they fight '+-E.TURNING.slump+' overall below their best and hardly improve. Left alone it passes in '+(f.turn[1]-s.week)+' weeks.',
     options:(s,d,f)=>[
-      {label:'Send them away to rest',effect:'The slump ends today. They cannot fight for '+rest.weeks+' weeks, and come back a little unsure.',error:Mood.booked(s,f)?'Already has a match booked.':'',run(){Spirit.rest(f,s.week);return f.name+' is away until week '+f.readyWeek+', and out of the slump.';}},
+      {label:'Send them away to rest',effect:'The slump ends today. They cannot fight for '+rest.weeks+' weeks, and come back a little unsure.',error:Mood.booked(s,f)?'Already has a match booked.':'',run(){Spirit.rest(f,s.week);Keep.keep(s,f,'rest');return f.name+' is away until week '+f.readyWeek+', and out of the slump.';}},
       {label:'Gamble on a big match',effect:'Their next match with somebody at least '+risk.gap+' overall stronger decides. A win ends the slump and makes them sure of themselves'+(Can.settled(f)?'':': potential '+signed(risk.won))+'. A loss makes it '+risk.longer+' weeks longer'+(Can.settled(f)?'':': potential '+signed(risk.lost))+'.',run(){Spirit.gamble(f);return f.name+' waits for a stronger opponent.';}},
       {label:'Let them fight on',effect:'Any win ends it.'+(Can.settled(f)?'':' If it has to pass by itself, potential '+signed(slump.late)+'.'),run(){return f.name+' will fight through it.';}}
     ]
@@ -175,7 +175,11 @@
     const d=current(s,cal),option=d?.options[index];
     if(!option)throw Error('There is nothing to decide.');
     if(option.error)throw Error(option.error);
-    s.dilemmas.now=null;return option.run();
+    // Whoever will remember it says so at once.
+    const had=new Map(own(s).map(f=>[f,f.keeps.length?f.keeps[f.keeps.length-1]:null]));
+    s.dilemmas.now=null;const text=option.run();
+    const told=[...had].filter(([f,last])=>f.keeps.length&&f.keeps[f.keeps.length-1]!==last).map(([f])=>first(f)+' will remember this.');
+    return text+(told.length?' '+told.join(' '):'');
   }
   // The week ends without an answer: the last option is taken. Returns a line of news, or ''.
   function lapse(s,cal){

@@ -3,9 +3,9 @@
    career.js turns this into contracts, and world.js makes and settles the rival offers.
    Works on a save; uses no randomness of its own (rng is passed in) and no browser. All numbers are provisional. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./schools.js'));
-  else root.Interest=factory(root.Arena,root.People,root.Economy,root.Schools);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,House){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./schools.js'),require('./keepsakes.js'));
+  else root.Interest=factory(root.Arena,root.People,root.Economy,root.Schools,root.Keepsakes);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,House,Keep){
   'use strict';
   const {clamp}=P;
   const RULES={
@@ -25,7 +25,7 @@
     // after number 1 are keener (chased). They offer this much extra, and clear out a roster for a star.
     star:{overall:78,first:.5,talks:.08,chased:1.6,extra:[.2,.6]}
   };
-  const REASONS={money:'Money',reputation:'Reputation',play:'Playing time',rivals:'Rivals'};
+  const REASONS={keeps:'What they remember',money:'Money',reputation:'Reputation',play:'Playing time',rivals:'Rivals'};
   const MATTERS={money:.3,reputation:.25,play:.3,rivals:.15};
   // What a fighter cares most about. It follows from their id, so it never changes and needs no space in the save.
   function cares(f){
@@ -63,6 +63,8 @@
     const most=cares(f),offer=home===s.school?bid(s,f):null,mates=Object.values(s.fighters).filter(x=>x.status==='active'&&x.schoolId===home.id&&x!==f&&x.id!==f.id);
     const beyond=offer?(offer.wage-wage)/wage:0,pay=[(extra-beyond)*RULES.money,offer?offer.home.name+' offers '+offer.wage+' dn a week':extra>0?'More than the usual wage':'The usual wage'];
     const parts={money:pay,reputation:reputation(f,home),play:play(f,mates,promise),rivals:rivals(s,f,home,mates)};
+    // Whoever has lived in the player's school remembers how it was.
+    if(home===s.school&&f.keeps.length)parts.keeps=[Keep.draw(s,f),Keep.speaks(s,f).because.slice(0,-1)];
     const reasons=Object.entries(parts).map(([key,[n,text]])=>({key,name:REASONS[key],n:Math.round(n*(key===most?RULES.double:1)),text,most:key===most}));
     const base=clamp(RULES.starts+reasons.reduce((a,r)=>a+(r.key==='money'?0:r.n),0),0,100);
     return {total:clamp(base+reasons[0].n,0,100),base,reasons,most};
@@ -82,7 +84,7 @@
   function advice(s,f,home,x=of(s,f,home)){
     if(x.total>=RULES.signs)return '';
     const worst=x.reasons.filter(r=>r.n<0).sort((a,b)=>a.n-b.n)[0];
-    return {money:'Pay more than the rival school.',reputation:'Win matches to raise your reputation. They hope for '+M.wanted(f)+'.',play:'Promise a match, or make room among fighters of their level.',rivals:'Only somebody leaving, or time, would help.'}[worst?.key]||'';
+    return {money:'Pay more than the rival school.',reputation:'Win matches to raise your reputation. They hope for '+M.wanted(f)+'.',play:'Promise a match, or make room among fighters of their level.',rivals:'Only somebody leaving, or time, would help.',keeps:'They remember how it was here. More pay can still win them over.'}[worst?.key]||'';
   }
   // Teammates who mind when somebody no better earns more because of extra pay.
   const envious=(s,f,wage)=>M.own(s).filter(x=>x.id!==f.id&&x.contract&&x.retireWeek===null&&E.overall(x)>=E.overall(f)-RULES.envy.near&&x.contract.wage<wage*RULES.envy.share);

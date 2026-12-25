@@ -3,9 +3,9 @@
    laurels.js names the winners and career.js keeps the year open in between. Builds HTML only; game.js wires the
    buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./interest.js'),require('./laurels.js'),require('./career.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./fame-view.js'),null,null);
-  else root.FeastView=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Interest,root.Laurels,root.Career,root.WorldView,root.SchoolView,root.HistoryView,root.FameView,IconArt,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,K,House,Interest,L,C,V,S,HV,FV,I,Art){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./interest.js'),require('./laurels.js'),require('./career.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./fame-view.js'),null,null,null);
+  else root.FeastView=factory(root.Arena,root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Interest,root.Laurels,root.Career,root.WorldView,root.SchoolView,root.HistoryView,root.FameView,IconArt,Art,KeepView); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,T,K,House,Interest,L,C,V,S,HV,FV,I,Art,Keep){
   'use strict';
   const STEPS={year:'Your year',laurels:'The laurels',farewell:'Farewell',vote:'The Hall of Fame',contracts:'Contracts',market:'Free agency',ahead:'The new year'};
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -86,7 +86,7 @@
     return head+(list.length?'<p>'+plural(list.length,'contract')+' ending. Whoever has no new one leaves your school.</p>':'<p class="win">Every contract is settled.</p>')+list.map(f=>{
       const offer=Interest.bid(s,f),terms=[1,2,3].map(n=>C.terms(s,f.id,n)),shared=terms.every(t=>t.error===terms[0].error)?terms[0].error:'';
       return '<article class="feast-deal"><div class="feast-who">'+face(f)+'<div>'+link(s,f.id)+'<small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+total(season(s,f))+' this year</small><small>Paid '+f.contract.wage+' dn a week now</small></div><strong class="rating">'+E.overall(f)+'<span class="sr-only"> overall</span></strong></div>'+
-        (offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+coin(offer.wage)+' a week.</p>':'')+
+        (offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+coin(offer.wage)+' a week.</p>':'')+(Keep?Keep.talk(s,f):'')+
         (shared?'<p class="unmet">'+esc(shared)+'</p>':'<div class="feast-terms">'+terms.map(t=>'<button data-renew="'+esc(f.id)+'" data-years="'+t.years+'" '+(t.error?'disabled title="'+esc(t.error)+'"':'')+'><strong>'+plural(t.years,'year')+'</strong><span>Wage '+t.wage+' dn</span><span>'+(t.fee?'Fee '+coin(t.fee):'No fee')+'</span>'+(t.over.next?'<span class="gift">Over the limit: '+coin(t.over.next)+' a week from the treasury</span>':'')+'</button>').join('')+'</div>'+[...new Set(terms.filter(t=>t.error).map(t=>t.error))].map(x=>'<p class="unmet">'+esc(x)+'</p>').join(''))+
         (offer||shared?'<button data-bargain-with="'+esc(f.id)+'">See their contract</button>':'')+'</article>';
     }).join('');

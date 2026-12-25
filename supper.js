@@ -149,7 +149,7 @@
      they leave behind. */
   function parted(s,f,how='left'){
     const x=table(s),near=friends(s,f).map(t=>t.f);
-    for(const g of near)Mood.shift(s,g,how==='retired'?'friendFreed':'friendLeft',how==='retired'?RULES.freed:RULES.left);
+    for(const g of near)Mood.shift(s,g,how==='retired'?'friendFreed':'friendLeft',how==='retired'?RULES.freed:RULES.left,f);
     for(const t of feuds(s,f))Mood.shift(s,t.f,'rid',RULES.rid);
     x.ties=x.ties.filter(t=>t[0]!==f.id&&t[1]!==f.id);
     x.gone=[[f.id,s.week,how,near.map(g=>g.id)],...x.gone.filter(g=>g[0]!==f.id)].slice(0,RULES.seats);
