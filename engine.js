@@ -10,7 +10,13 @@
   const FALL=[8,10]; // Condition lost in a knockdown: at least the first number, up to both together.
   /* Morale nudges accuracy, by at most this much. Fighters without morale (every rival) are neutral. */
   const FORM={neutral:60,range:40,accuracy:.02};
-  const formOf=f=>Number.isFinite(f.morale)?clamp((f.morale-FORM.neutral)/FORM.range,-1,1)*FORM.accuracy:0;
+  const CONFIDENCE={neutral:50,range:50,accuracy:.04}; // The same for confidence, which everybody has; see spirit.js.
+  const moraleForm=f=>Number.isFinite(f.morale)?clamp((f.morale-FORM.neutral)/FORM.range,-1,1)*FORM.accuracy:0;
+  const nerveForm=f=>Number.isFinite(f.confidence)?clamp((f.confidence-CONFIDENCE.neutral)/CONFIDENCE.range,-1,1)*CONFIDENCE.accuracy:0;
+  const formOf=f=>moraleForm(f)+nerveForm(f);
+  // What a turning point adds to overall while it lasts. Attributes in a match move by twice as much, because they are half of overall.
+  const TURNING={slump:-3,second:3};
+  const turnBy=f=>f.turn&&TURNING[f.turn[0]]||0;
   // Guarding makes a knockdown less likely; swinging hard leaves a fighter open to one.
   const EXPOSED={quick:0,heavy:.02,defend:-.045,regroup:0};
   // A clean hit is significant when it costs this much condition, or this share of what was left,
@@ -188,8 +194,9 @@
     for(const t of ALL[f.loadout]){const l=level(f,t);n+=l*RATING.move;if(t.cost){if(l>best){next=best;best=l;}else if(l>next)next=l;}}
     return n+(best+next)*(RATING.attack-RATING.move);
   }
-  // Overall before rounding.
-  const rating=f=>clamp((body(f)+craft(f))/2,0,99);
+  // Overall before rounding, and the same without what a turning point adds or takes for now.
+  const settled=f=>clamp((body(f)+craft(f))/2,0,99);
+  const rating=f=>clamp(settled(f)+turnBy(f),0,99);
   const overall=f=>Math.round(rating(f));
   const focusFor=f=>[...FOCUS[f.loadout],...UNIVERSAL.filter(k=>!FOCUS[f.loadout].includes(k))];
   const trainedBy=f=>[...CLASSES[f.loadout].skills,...focusFor(f)];
@@ -230,7 +237,7 @@
     // saved, winded and stood: how often Deflection, Second Wind and Last Stand, or their like, have come to the rescue.
     // told: helping moves the match has already mentioned.
     fx:effects(f),lost:false,broken:false,open:false,sure:false,bleed:null,saved:false,winded:0,stood:false,told:new Set(),
-        snared:false,blocked:false,waited:false,fighter:{...f,attrs:{...f.attrs},techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:f.start?.stamina??100,condition:f.start?.condition??100,form:formOf(f),momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
+        snared:false,blocked:false,waited:false,fighter:{...f,turn:null,attrs:Object.fromEntries(attributes.map(k=>[k,clamp(f.attrs[k]+turnBy(f)*2,0,99)])),techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:f.start?.stamina??100,condition:f.start?.condition??100,form:formOf(f),morale:moraleForm(f),nerve:nerveForm(f),turned:f.turn?.[0]||null,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
   // taste: what the editor of these games rewards, an id in TASTES.
   function createMatch(a,b,rng=Math.random,taste='skill'){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
@@ -577,7 +584,8 @@
     for(const s of m.sides)if(s.stats.planned){const c=s.stats.choices;lines.push(s.fighter.name+' kept to the plan in '+s.stats.followed+' of '+s.stats.planned+' exchanges. Choices over the whole match: '+c.quick+' quick attacks, '+c.heavy+' heavy attacks, '+c.defend+' defending, '+c.regroup+' regrouping.');}
     for(const s of m.sides){
       if(s.fighter.start)lines.push(s.fighter.name+' had not fully recovered, and began with '+s.fighter.start.condition+' condition and '+s.fighter.start.stamina+' stamina.');
-      if(Math.abs(s.form)>=.01)lines.push((s.form>0?'High':'Low')+' morale made '+s.fighter.name+'’s attacks slightly '+(s.form>0?'more':'less')+' accurate.');
+      for(const [k,n] of [['morale',s.morale],['confidence',s.nerve]])if(Math.abs(n)>=.01)lines.push((n>0?'High ':'Low ')+k+' made '+s.fighter.name+'’s attacks slightly '+(n>0?'more':'less')+' accurate.');
+      if(TURNING[s.turned])lines.push(s.fighter.name+(s.turned==='slump'?' was in a slump, and fought '+-TURNING.slump+' overall below their best.':' had a second wind, and fought '+TURNING.second+' overall above their best.'));
     }
     if(m.winner!==null&&lostFirst(m.winner))lines.push(name(m.winner)+' came back after losing the first round.');
     if(a.stats.knockdowns||b.stats.knockdowns)for(const s of m.sides)if(s.stats.knockdowns)lines.push(s.fighter.name+' scored '+s.stats.knockdowns+' knockdown'+(s.stats.knockdowns>1?'s':'')+'.');
@@ -598,5 +606,5 @@
   const ending=h=>!h.method?h.reason:!isEarly(h.method)?METHODS[h.method]:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {MOVES:D.MOVES,STYLES:D.STYLES,FORM,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,TASTES,METHODS,isEarly,totals,lead,leaning,favour,verdict,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,formOf,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,techniqueName,lands,treeOf,styleOf,knownTechniques,ROSTER,OPPONENTS,RATING,average,body,craft,rating,overall,STARS,starRating,createMatch,step,run,factors};
+  return {MOVES:D.MOVES,STYLES:D.STYLES,FORM,CONFIDENCE,TURNING,turnBy,settled,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,TASTES,METHODS,isEarly,totals,lead,leaning,favour,verdict,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,formOf,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,techniqueName,lands,treeOf,styleOf,knownTechniques,ROSTER,OPPONENTS,RATING,average,body,craft,rating,overall,STARS,starRating,createMatch,step,run,factors};
 });

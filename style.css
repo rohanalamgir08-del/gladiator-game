@@ -503,3 +503,9 @@ button.mark:hover:not(:disabled){color:#9c2318}.mark:focus-visible{outline-color
 @media(max-width:365px){.mv{margin:0 2px;font-size:15px;letter-spacing:-.4px}.mv small{font-size:14px}}
 .up-panel .up-close{flex:none;width:40px;min-height:36px;margin:-4px 0 0;padding:0}.up-panel.hint{color:var(--muted);text-align:center}.up-title h3{flex:1}
 .over-limit{border-left:4px solid var(--gold);padding:2px 12px;margin:8px 0}.over-limit p{margin:6px 0}.meter.over i{background:var(--gold)}
+
+/* Confidence, and the turning points at its ends. */
+.spirit h2 *{text-transform:inherit;word-spacing:inherit}
+.nerve-now{display:flex;justify-content:space-between;gap:10px;margin:0 0 6px}.nerve-now .good,.turn.good strong{color:var(--green,#8fd495)}.nerve-now .low,.turn.low strong{color:var(--red)}
+.nerve{position:relative;height:20px;margin-bottom:10px;background:#0b0509;border:2px solid var(--edge)}.nerve b{display:block;height:100%;background:var(--gold)}.nerve i{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;border:1px solid #0b0509}.nerve .low{background:var(--red)}.nerve .high{background:#8fd495}
+.turn{margin:10px 0;padding:10px 12px;background:var(--inset,#2a1823);border:2px solid var(--edge)}.turn p{margin:4px 0 0}.turn:has(>.portrait){display:flex;gap:12px;align-items:center}

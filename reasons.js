@@ -1,9 +1,9 @@
 /* Reasons to pick an opponent, and how close a fighter is to a place in a tournament. Only reads a save: every
    reason is a fact the game already keeps, and none changes a match. Uses no randomness and no browser. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./world.js'),require('./career.js'));
-  else root.Reasons=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Titles,root.Tournaments,root.World,root.Career);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,Belt,T,W,C){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./world.js'),require('./career.js'),require('./spirit.js'));
+  else root.Reasons=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Titles,root.Tournaments,root.World,root.Career,root.Spirit);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,Belt,T,W,C,Spirit){
   'use strict';
   const first=f=>f.name.split(' ')[0],last=f=>f.name.split(' ').at(-1),plural=(n,w)=>n+' '+w+(n===1?'':'s');
 
@@ -116,6 +116,7 @@
     if(x.age<=22&&place&&place<=60)add(54,'rising','Rising star',B+' is only '+x.age+' and already #'+place+' in the world.','fame');
     const lost=run(x);
     if(x.streak>=4)add(60+Math.min(20,x.streak*2),'form','Won '+x.streak+' in a row',B+' has won the last '+word(x.streak)+' matches. End it.','fame');
+    else if(x.turn)add(x.turn[0]==='slump'?68:61,'turn',Spirit.TURNS[x.turn[0]].name,B+(x.turn[0]==='slump'?' fights '+-E.TURNING.slump+' overall below their best for now.':x.turn[0]==='second'?' fights '+E.TURNING.second+' overall above their best this year.':' is improving fast this year.'),x.turn[0]==='slump'?'':'fame');
     else if(lost>=4)add(30,'slump','Lost '+lost+' in a row',B+' has lost the last '+word(lost)+' matches.','');
     if(offer.town&&x.from===offer.town)add(35,'home','Hometown favourite',B+' grew up in '+offer.town+'. The crowd will be on their side.','');
     if(x.age-f.age>=10)add(28,'veteran','Old hand',B+' is '+x.age+', '+(x.age-f.age)+' years older than '+A+'.','');

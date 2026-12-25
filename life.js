@@ -20,6 +20,10 @@
     broken:(id,n)=>[{id},' ends a run of '+n+' straight wins.'],
     upset:(id,n)=>['Beats ',{id},', who was '+n+' overall stronger.'],
     fall:(id)=>['Is stopped for the first time, by ',{id},'.'],
+    slump:()=>['Loses all confidence, and falls into a slump.'],
+    back:()=>['Comes out of the slump.'],
+    break:()=>['Has a breakthrough year.'],
+    second:()=>['Finds a second wind.'],
     unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']
   };
   function add(f,week,kind,id,n){

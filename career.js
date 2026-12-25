@@ -284,7 +284,7 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature'];
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature'];
   const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active')P.foldNumbers(x);return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
@@ -739,7 +739,7 @@
   function complete(s,id,match){
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
-    const own=entry(s,b.fighterId),heat=grudge(s,b),seats=crowdHeat(s,b),mood=s.school.fans,foe=entry(s,b.opponentId).schoolId,met=[...own.met[b.opponentId]||[0,0,0]],sworn=own.vow,tooStrong=!b.title&&!b.tour&&!b.cup&&!b.challenge&&E.overall(entry(s,b.opponentId))-E.overall(own)>=Vow.RULES.stronger;
+    const own=entry(s,b.fighterId),heat=grudge(s,b),seats=crowdHeat(s,b),mood=s.school.fans,foe=entry(s,b.opponentId).schoolId,met=[...own.met[b.opponentId]||[0,0,0]],sworn=own.vow,turn=own.turn?.[0]||null,tooStrong=!b.title&&!b.tour&&!b.cup&&!b.challenge&&E.overall(entry(s,b.opponentId))-E.overall(own)>=Vow.RULES.stronger;
     const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},could=own.potential,result=match.winner===null?'draw':match.winner===0?'win':'loss',pay=Ring.prize(b,rival,result,own),outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
     // The prize is the one shown on the calendar, from before the result moved the rankings.
     const income=M.matchIncome(s,own,before,outcome,seats,pay,Ring.level(b).crowd*Ring.worth(b,rival,own));
@@ -769,7 +769,8 @@
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
-    return {outcome,earned,row,income,heat,seats,grew,moved:own.potential-could,promoted,title,tour,cup,marks,vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    const turned=own.turn?.[0]||null;
+    return {turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,moved:own.potential-could,promoted,title,tour,cup,marks,vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   function titleResult(s,b,match){
     const winner=match.winner===null?null:match.sides[match.winner].fighter.id===s.titles[b.title].bout.a?'a':'b',r=Belt.decide(s,b.title,winner);

@@ -8,7 +8,7 @@ test('results that beat expectations raise potential, and the others lower it',(
   const up=young(),down=young();
   for(let w=1;w<=12;w++){fight(up,w%3?'win':'loss',8,w*3);fight(down,w%3?'loss':'win',-8,w*3);}
   assert(up.potential>80);assert(down.potential<80);assert.equal(up.born,80);
-  assert(['upset','streak'].includes(up.turns[0][2]));assert(['beaten','slump'].includes(down.turns[0][2]));
+  assert.equal(up.turns[0][2],'upset');assert.equal(down.turns[0][2],'beaten');
   const calm=young();for(let w=1;w<=12;w++)fight(calm,'win',-25,w*3);assert.equal(calm.potential,80); // Easy wins prove nothing.
 });
 test('potential stays within its limits, above what is proven, and settles with age',()=>{

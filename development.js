@@ -70,7 +70,7 @@
   /* ---- Prices ---- */
   /* Overall that attributes can still add. They stop a little short of potential; skills and techniques make up
      the difference, and years of learning them can carry a fighter a little past it. */
-  const room=f=>f.potential-RULES.bodyMargin-E.rating(f);
+  const room=f=>f.potential-RULES.bodyMargin-E.settled(f);
   const skillCap=f=>Math.min(E.RULES.trainingCap,f.potential+RULES.skillMargin);
   const price=(base,change)=>Math.max(2,Math.round(base*(1+change/100)));
   const mastered=f=>Object.values(f.techniques).filter(n=>n===3).length;

@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit){
   'use strict';
   const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,matchChance:.27,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
@@ -244,6 +244,15 @@
   function turn(s,f,by){
     if(by&&isOwn(s,f))news(s,f.name+'’s potential '+(by>0?'rises':'falls')+' to '+f.potential+': '+Can.REASONS[f.turns[0][2]].toLowerCase()+'.',[f.id],true);
   }
+  // Writes down a turning point, see spirit.js: what it does to potential, the story of the career, and the news.
+  const MOMENTS={slump:'has lost all confidence and is in a slump',back:'is out of the slump',break:'has a breakthrough: a year of fast growth begins',second:'finds a second wind: one more great year',gamble:'gambled and lost. The slump goes on'};
+  function moment(s,f,x){
+    if(!x)return;
+    const by=Can.move(f,s.week,x.potential,x.why);f.peak=Math.max(f.peak,E.overall(f));
+    if(x.kind!=='gamble')Life.add(f,s.week,x.kind,null);
+    if(isOwn(s,f))news(s,f.name+' '+MOMENTS[x.kind]+(by?'. Potential '+(by>0?'rises':'falls')+' to '+f.potential:'')+'.',[f.id],true);
+    else if(isGreat(f)&&x.kind!=='gamble'&&x.kind!=='back')news(s,f.name+' '+MOMENTS[x.kind]+'.',[f.id]);
+  }
   // Write a finished match into both careers and both schools. Used for every match in the world.
   // Rivals have no named events, so a match of theirs counts as the level both have reached.
   function settle(s,match,event){
@@ -253,6 +262,7 @@
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
       turn(s,f,Can.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week));
+      moment(s,f,Spirit.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week));
       P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i]),[match.method,match.round]);
       if(results[i]==='win'&&f.titleWait)f.titleWait--;
       f.xp+=Ring.xp(event,results[i]);tally(s,f.schoolId,results[i]);
@@ -329,7 +339,9 @@
   function retire(s,f){
     const own=isOwn(s,f);if(own)missed(s,f,'retired');
     const vowed=Vow.retire(s,f);if(own&&vowed)news(s,f.name+(vowed==='kept'?' has kept a vow to the end: to ':' retires with a vow still open: to ')+Vow.short(s,f)+'.',[f.id],true);
-    f.moves.push({week:s.week,type:'retired',schoolId:f.schoolId});P.retire(f);Life.forget(s,f);
+    f.moves.push({week:s.week,type:'retired',schoolId:f.schoolId});P.retire(f);
+    if(!own)f.life=f.life.filter(x=>x[1]!=='slump'&&x[1]!=='back'); // Saves keep every retired fighter, so only the good years stay for the others.
+    Life.forget(s,f);
     if(own||(P.bouts(f)>=30&&f.record.win>=f.record.loss*1.5))news(s,f.name+' retires at '+f.age+' with a record of '+total(f.record)+'.',[f.id],own);
   }
   function birthdays(s){
@@ -508,6 +520,7 @@
     for(const f of actives(s)){
       M.fadeIdle(s,f);
       turn(s,f,Can.week(f,s.week,isOwn(s,f)?Mood.band(f).tone:''));
+      moment(s,f,Spirit.week(f,s.week));
       const change=P.grow(f,roll(s));
       if(isOwn(s,f)){
         if(random(s)<M.gain(s,'training')){f.xp+=RULES.coaching;change.xp=RULES.coaching;}
