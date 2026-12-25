@@ -22,9 +22,9 @@ test('coming events are in order and name title offers, tournaments, the Cup, co
   for(const f of C.roster(s))f.contract.until=f.id==='lyra'?P.yearOf(14):P.yearOf(14)+3;
   s.titles.bulwark.bout={week:17,a:s.titles.bulwark.holder||C.rivals(s)[0].id,b:'cassian',vacant:false,answer:'asked',moved:0,at:B.place(s,'bulwark',17)};
   const list=V.ahead(s),html=V.page(s);assert(!bad.test(html));
-  assert.deepEqual(list.map(x=>x.week),list.map(x=>x.week).sort((a,b)=>a-b));
+  const by=list.map(x=>x.due??x.week);assert.deepEqual(by,[...by].sort((a,b)=>a-b));
   const of=title=>list.find(x=>x.title.startsWith(title));
-  assert.equal(of('Title match offered').week,17);assert.equal(of('1 contract ending').week,25);assert.equal(of('Last matches').week,24);
+  assert.equal(of('Title match offered').week,17);assert.equal(list[0].due,14);assert.match(list[0].text,/Answer this week. The match is in 3 weeks/);assert.match(html,/Your answer<\/dt><dd>This week[^]*In 3 weeks/);assert.equal(of('1 contract ending').week,25);assert.equal(of('Last matches').week,24);
   assert.equal(of('Tournament places').week,T.nextDraw(s));
   assert(V.short(s).match(/class="coming-row"/g).length<=3);
 });

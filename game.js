@@ -123,7 +123,7 @@ let tableWidth=0;addEventListener('resize',()=>{if(view==='tableView'&&innerWidt
 function showMeetings(a,b){
   const box=$('meetings');box.innerHTML=WallView.meetings(save,a,b);
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(x=>x.onclick=()=>{box.close();fn(x);});
-  on('.panel-close',()=>{});on('[data-profile]',x=>openProfile(x.dataset.profile));on('[data-match]',x=>startMatch(x.dataset.match,false));
+  on('.panel-close',()=>{});on('[data-profile]',x=>openProfile(x.dataset.profile));on('[data-match]',x=>goFight(x.dataset.match,false));
   box.onclick=e=>{if(e.target===box)box.close();};box.showModal();
 }
 function renderFighterHead(){
@@ -197,7 +197,7 @@ function renderHome(){
   on('[data-week]',()=>lookInto({place:null,open:true}));
   on('[data-profile]',b=>openProfile(b.dataset.profile));
   on('[data-to]',b=>{notice();if(b.dataset.group)marketView={...Scouts.start(),group:b.dataset.group};visit(b.dataset.to);});
-  on('[data-match]',b=>startMatch(b.dataset.match,false));
+  on('[data-match]',b=>goFight(b.dataset.match,false));
   on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
   wireTitles(box);
   on('[data-decide]',b=>{action(()=>C.decide(save,Number(b.dataset.decide)));$('homePanel').focus({preventScroll:true});});
@@ -305,11 +305,11 @@ function grudgeLine(id,rivalId,heat,seats=heat){
 function wireMatches(box){
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   on('[data-profile]',b=>openProfile(b.dataset.profile));
-  on('[data-book]',b=>action(()=>{const x=C.book(save,b.dataset.with,b.dataset.book);return f(x.fighterId).name+' will fight '+f(x.opponentId).name+' in week '+x.week+'.';}));
+  on('[data-book]',b=>askFirst(b.dataset.with,C.offers(save).find(o=>o.id===b.dataset.book)?.week,()=>action(()=>{const x=C.book(save,b.dataset.with,b.dataset.book);return f(x.fighterId).name+' will fight '+f(x.opponentId).name+' in week '+x.week+'.';})));
   on('[data-cancel]',b=>action(()=>{const text=C.cancel(save,b.dataset.cancel);return text||'Booking cancelled.';}));
   wireTitles(box);
-  on('[data-play]',b=>startMatch(b.dataset.play,false));
-  on('[data-sim]',b=>startMatch(b.dataset.sim,true));
+  on('[data-play]',b=>goFight(b.dataset.play,false));
+  on('[data-sim]',b=>goFight(b.dataset.sim,true));
   on('[data-to]',b=>{notice();visit(b.dataset.to);});
   return on;
 }
@@ -761,8 +761,25 @@ function startMatch(id,instant,fair=false){
   enterArena((at.cup?Cup.label(at):at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue);
   if(instant)skip();else beforeMatch();
 }
+/* Before a match that could cost something bigger, ask. then() goes on. Whoever has said yes is not asked again about
+   the same match week for the same reasons, and nobody is while the tutorial leads the way to a first match. */
+const agreed=new WeakMap();
+function askFirst(id,week,then){
+  const who=save.fighters[id],html=Fights.risk(save,id,week),reasons=week+C.atStake(save,id,week).map(x=>x.kind+x.key+x.week).join();
+  if(!html||save.lesson?.step||agreed.get(who)===reasons)return then();
+  const box=$('risk');box.innerHTML=html;box.onclick=e=>{if(e.target===box)box.close();};
+  box.querySelector('[data-risk=no]').onclick=()=>box.close();
+  box.querySelector('[data-risk=yes]').onclick=()=>{box.close();agreed.set(who,reasons);then();};
+  box.showModal();
+}
+// Starts a booked match. The big ones are what the others are asked about.
+function goFight(id,instant){
+  const b=save.bookings.find(b=>b.id===id),go=()=>startMatch(id,instant);
+  if(!b||b.title||b.tour||b.cup)go();else askFirst(b.fighterId,b.week,go);
+}
+const fightNow=id=>askFirst(id,save.week,()=>seekFight(id));
 // Fight Now: finds a fair match for one fighter, shows the search, and goes on to the match. Nothing is stored until it begins.
-function fightNow(id){
+function seekFight(id){
   let b;try{b=C.bookFairest(save,id);}catch(err){notice(err.message);return;}
   found=true;notice();screen('search');
   const near=C.rivals(save).filter(x=>x.id!==b.opponentId).sort((x,y)=>Math.abs(E.overall(x)-E.overall(f(id)))-Math.abs(E.overall(y)-E.overall(f(id)))).slice(0,12);
@@ -810,9 +827,10 @@ function told(outcome){
   const why={knockout:won?'Knocked them down, and they did not get up.':'Was knocked down and did not get up.',umpire:won?'The umpire stopped it to protect the opponent.':'The umpire stopped it to protect your fighter.',spent:won?'The opponent had nothing left to give.':'Had nothing left to give.',yield:won?'The opponent was worn down and yielded.':'Was worn down and yielded.'}[match.method]; // A verdict has its own words, from the editor.
   return '<div class="told"><h3>Why</h3><p>Landed '+mine+' clean hit'+(mine===1?'':'s')+' and took '+theirs+'.</p>'+(why?'<p>'+why+'</p>':'')+'</div>';
 }
-function rewards(earned,income,rest){
+// seats: the level of bad blood that drew a bigger crowd. Prizes are paid into the budget and crowds into the treasury.
+function rewards(earned,income,rest,seats){
   const tile=(n,what)=>'<div><strong>'+n+'</strong><span>'+what+'</span></div>';
-  return '<div class="takings">'+tile('+'+earned,'XP')+tile('+'+S.coin(income.prize+income.crowd+(income.patron||0)),'earned')+tile(rest>0?rest+' week'+(rest===1?'':'s'):'None','of rest')+'</div>';
+  return '<div class="takings">'+tile('+'+earned,'XP')+tile('+'+S.coin(income.prize+income.crowd+(income.patron||0)),'earned')+tile(rest>0?rest+' week'+(rest===1?'':'s'):'None','of rest')+'</div><p class="pay">'+[['Prize',income.prize,'budget'],['Crowd'+(seats?' (+'+Math.round(seats*M.GRUDGE_CROWD*100)+'% for bad blood)':''),income.crowd,'treasury'],['Patron',income.patron,'budget']].filter(x=>x[1]).map(([what,n,to])=>'<span>'+what+' <strong>'+S.coin(n)+'</strong> to your '+to+'</span>').join('')+'</p>';
 }
 const fold=(key,title,body)=>body?'<details class="fold" data-fold="'+key+'"><summary>'+title+'</summary>'+body+'</details>':'';
 const FACTS=[['Clean hits','landed'],['Heavy blows','significant'],['Attempts','attempts'],['Blocks','blocks'],['Breathers','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
@@ -825,10 +843,10 @@ const endPoses=()=>match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(ma
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
-  const {outcome,earned,income,trained,heat,grew,moved,promoted,title:honour,tour,cup,vow,marks}=C.complete(save,bookingId,match);persist();
+  const {outcome,earned,income,trained,seats,grew,moved,promoted,title:honour,tour,cup,vow,marks}=C.complete(save,bookingId,match);persist();
   arenaView.finish(endPoses(),H.fightTime(save,true));
   const [a,b]=match.sides;
-  $('result').innerHTML=headline()+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+Page.marked(save,f(a.fighter.id),marks)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers','<p>Prize '+S.coin(income.prize)+' · crowd '+S.coin(income.crowd)+(heat?' (grudge match, +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%)':'')+(income.patron?' · patron '+S.coin(income.patron):'')+'</p>'+numbers(match.sides))+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
+  $('result').innerHTML=headline()+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week,seats)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+Page.marked(save,f(a.fighter.id),marks)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
   wireFolds($('result'));$('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();if(b.dataset.view==='homeView')home={place:null,open:false};visit(b.dataset.view);if(view==='homeView')renderHome();});
