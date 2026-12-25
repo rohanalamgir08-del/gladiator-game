@@ -503,7 +503,7 @@ function renderMembership(a,own){
   on('keepFighter',()=>{releasing=false;renderProfile();$('askRelease').focus();});
   on('confirmRelease',()=>{releasing=false;action(()=>C.release(save,a.id));});
   box.querySelectorAll('[data-sign]').forEach(b=>b.onclick=()=>signOn(a.id,Number(b.dataset.sign),bargain));
-  box.querySelectorAll('[data-bargain]').forEach(x=>x.onchange=()=>{const key=x.dataset.bargain;bargain={...bargain,[key]:x.checked};if(key==='bonus')bargain.extra=false;renderProfile();box.querySelector('[data-bargain='+key+']')?.focus({preventScroll:true});});
+  box.querySelectorAll('[data-bargain]').forEach(x=>x.onchange=()=>{const key=x.dataset.bargain;bargain={...bargain,[key]:x.checked};renderProfile();box.querySelector('[data-bargain='+key+']')?.focus({preventScroll:true});});
   box.querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>scout(a.id));
 }
 /* ---- The main menu ----

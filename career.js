@@ -326,21 +326,18 @@
      match within a few weeks}. Adds to the terms of economy.js: interest, need (the extra pay it takes)
      and forced. A fighter of the player's own only thinks twice when a rival makes an offer. */
   // vow: their vow goes into the contract of one of the player's own, for a lower wage; see hurtVow in world.js.
-  function terms(s,id,years,{extra=false,promise=false,bonus=false,vow=false}={}){
+  function terms(s,id,years,{extra=false,promise=false,vow=false}={}){
     const f=entry(s,id),own=inSchool(s,id),envy=(own&&Interest.envies(s,f)?Interest.RULES.envy.pay:1)*(own?Vow.wage(s,f,vow)*Supper.wage(s,f):1),plain=M.terms(s,f,years,{envy});
     const options={wage:plain.usual,promise:promise&&!own},asked=!own||!!Interest.bid(s,f),interest=asked?Interest.of(s,f,s.school,options):null,need=asked?Interest.price(s,f,s.school,options):{extra:0,forced:false,error:''};
-    // One of the player's own can be kept with a bonus from the treasury in place of a higher wage.
-    const gift=bonus&&own?Interest.bonus(plain.usual,need.extra,years):0,short=gift>s.school.treasury?'The treasury holds '+s.school.treasury.toLocaleString('en-US')+' dn.':'';
-    const t=extra&&!gift&&need.extra?M.terms(s,f,years,{envy,extra:need.extra}):plain;
-    const doubt=need.error||need.extra&&!extra&&!gift?'Interest '+interest.total+' of '+Interest.RULES.signs+'. '+(need.error||interest.reasons.reduce((a,b)=>b.n<a.n?b:a).text+'.'):'';
+    const t=extra&&need.extra?M.terms(s,f,years,{envy,extra:need.extra}):plain;
+    const doubt=need.error||need.extra&&!extra?'Interest '+interest.total+' of '+Interest.RULES.signs+'. '+(need.error||interest.reasons.reduce((a,b)=>b.n<a.n?b:a).text+'.'):'';
     const cold=own&&f.contract.forced&&f.morale<Interest.RULES.wonOver?'Came only for the money. Will not renew until their morale is '+Interest.RULES.wonOver+'.':'';
-    return {...t,interest,need,bonus:gift,error:own?t.error||cold||doubt||short:joinError(s,id)||doubt||t.error};
+    return {...t,interest,need,error:own?t.error||cold||doubt:joinError(s,id)||doubt||t.error};
   }
   function sign(s,id,years,how={}){
     if(!Object.hasOwn({1:1,2:1,3:1},years))throw Error('Choose one, two or three years.');
-    const t=terms(s,id,years,how),f=entry(s,id),own=inSchool(s,id),extra=how.extra&&!t.bonus?t.need.extra:0,forced=!own&&!!extra&&t.need.forced;if(t.error)throw Error(t.error);
+    const t=terms(s,id,years,how),f=entry(s,id),own=inSchool(s,id),extra=how.extra?t.need.extra:0,forced=!own&&!!extra&&t.need.forced;if(t.error)throw Error(t.error);
     if(t.fee)M.pay(s,'fees',-t.fee);
-    if(t.bonus){M.pay(s,'bonus',-t.bonus);W.news(s,f.name+' stays, with a bonus of '+t.bonus.toLocaleString('en-US')+' dn from the treasury.',[f.id],true);}
     if(!own)join(s,id);
     f.contract={wage:t.wage,until:t.until,...(extra?{extra}:{}),...(forced?{forced}:{}),...(own&&how.vow&&Vow.open(f)?{vow:true}:{})};f.bid=null;
     if(forced)Mood.shift(s,f,'forced',Interest.RULES.morale-Mood.START);
@@ -705,6 +702,9 @@
   function closeWeek(s){
     const home=s.school,wages=M.wages(s,home.id),fought=s.history[0]?.week===s.week;
     M.pay(s,'patrons',M.patronage(s));
+    const first=!s.school.over?.paid,short=M.payOver(s);
+    if(s.school.over?.paid&&first)W.news(s,'Your school pays more than the wage limit. This year it costs '+M.overRate(s)+' dn a week for each dn over, from the treasury.',[],true);
+    if(short)W.news(s,'The treasury could not pay the whole fee for going over the wage limit. '+short.toLocaleString('en-US')+' dn came out of your budget.',[],true);
     if(wages)M.pay(s,'wages',-wages);
     // Strong feelings cool with time, and a school that does not compete is forgotten.
     home.fans=clamp(home.fans+((50+House.warmth(home))/2-home.fans)*.02-(fought?0:1.5),5,100);

@@ -23,8 +23,7 @@
     bid:{overall:70,extra:.3,talks:.08,name:10}, // Whom rivals make open offers to, their most extra pay, and the weekly chance of one for the player's own.
     // Stars of the player's own: from this overall, or with a title. A rival asks many of them as soon as talks open (first), and some later (talks). Schools
     // after number 1 are keener (chased). They offer this much extra, and clear out a roster for a star.
-    star:{overall:78,first:.5,talks:.08,chased:1.6,extra:[.2,.6]},
-    bonus:{rate:3.5,least:500,most:6000} // What keeping one costs the treasury, for each dn of extra wages it replaces.
+    star:{overall:78,first:.5,talks:.08,chased:1.6,extra:[.2,.6]}
   };
   const REASONS={money:'Money',reputation:'Reputation',play:'Playing time',rivals:'Rivals'};
   const MATTERS={money:.3,reputation:.25,play:.3,rivals:.15};
@@ -99,9 +98,7 @@
   const isStar=(s,f)=>E.overall(f)>=RULES.star.overall||Object.values(s.titles||{}).some(t=>t.holder===f.id);
   // Bigger, and from a school that will make room for them.
   function starOffer(h,f,week,rng){const [low,high]=RULES.star.extra;f.bid={schoolId:h.id,wage:Math.round(M.wage(f)*(1+low+rng()*(high-low))),week,star:true};}
-  // The bonus that takes the place of this much extra pay for some years: paid once, and the wage stays as it was.
-  const bonus=(wage,extra,years)=>extra?clamp(Math.round(wage*extra*years*P.YEAR_WEEKS*RULES.bonus.rate/50)*50,RULES.bonus.least,RULES.bonus.most):0;
   // Rivals that could sign one of the player's own, and that the fighter would really go to. Keenest first.
   const tempters=(s,f,star=false)=>Object.values(s.schools).filter(h=>(star?!M.refusal(f,h):House.canSign(s,h,f))&&of(s,f,h).total>=RULES.signs).sort((a,b)=>House.chasing(s,b)-House.chasing(s,a)||House.score(s,b,f)-House.score(s,a,f));
-  return {RULES,REASONS,cares,bid,of,price,advice,envious,envies,offer,isStar,starOffer,bonus,tempters};
+  return {RULES,REASONS,cares,bid,of,price,advice,envious,envies,offer,isStar,starOffer,tempters};
 });

@@ -45,7 +45,7 @@
   function offers(s,f,how){
     const own=C.inSchool(s,f.id),verb=own?'Renew':'Sign',all=[1,2,3].map(n=>C.terms(s,f.id,n,how)),errors=all.map(t=>t.error);
     const shared=errors[0]&&errors.every(e=>e===errors[0])?errors[0]:'';
-    return '<div class="terms">'+all.map(t=>'<div class="term"><strong>'+plural(t.years,'year')+'</strong><span>'+coin(t.wage)+' a week</span><span>'+(t.fee?coin(t.fee)+' to sign':'No signing fee')+'</span>'+(t.bonus?'<span class="gift">'+coin(t.bonus)+' bonus</span>':'')+'<small>To the end of year '+t.until+'</small>'+(t.error&&!shared?'<small class="unmet">'+esc(t.error)+'</small>':'')+'<button data-sign="'+t.years+'" '+(t.error?'disabled':'')+' aria-label="'+verb+' for '+plural(t.years,'year')+'">'+verb+'</button></div>').join('')+'</div>'+(shared?'<p class="unmet">'+esc(shared)+'</p>':'');
+    return '<div class="terms">'+all.map(t=>'<div class="term"><strong>'+plural(t.years,'year')+'</strong><span>'+coin(t.wage)+' a week</span><span>'+(t.fee?coin(t.fee)+' to sign':'No signing fee')+'</span>'+(t.over.fee||t.over.next?'<span class="gift">Over the limit</span>':'')+'<small>To the end of year '+t.until+'</small>'+(t.error&&!shared?'<small class="unmet">'+esc(t.error)+'</small>':'')+'<button data-sign="'+t.years+'" '+(t.error?'disabled':'')+' aria-label="'+verb+' for '+plural(t.years,'year')+'">'+verb+'</button></div>').join('')+'</div>'+(shared?'<p class="unmet">'+esc(shared)+'</p>':'');
   }
   function scouting(s,f){
     if(f.status==='retired')return '';
@@ -65,14 +65,14 @@
     if(need.error)return html+'<p class="unmet">'+esc(need.error)+'</p>';
     if(!need.extra)return html;
     const paid=C.terms(s,f.id,1,{...how,extra:true}),jealous=Interest.envious(s,f,paid.wage),left=Math.max(M.wages(s,s.school.id)-(own?f.contract.wage:0)+paid.wage,0);
-    if(own){
-      const gift=C.terms(s,f.id,1,{bonus:true}).bonus;
-      html+='<label class="choice"><input type="checkbox" data-bargain="bonus"'+(how.bonus?' checked':'')+'> Pay a bonus from the treasury, from '+coin(gift)+', and keep the wage at '+coin(paid.usual)+'.</label>';
-      if(how.bonus)return html+'<p class="muted">The treasury holds '+coin(s.school.treasury)+'. The bonus is paid once, when they sign.</p>';
-    }
     html+='<label class="choice"><input type="checkbox" data-bargain="extra"'+(how.extra?' checked':'')+'> Pay '+coin(paid.wage)+' a week instead of '+coin(paid.usual)+' to win them over.</label>';
-    if(how.extra)html+='<div class="cost"><h4>What it costs you</h4><ul><li>Your wages rise to '+left+' of '+M.RULES.wageLimit+' dn a week until the contract ends.</li><li>'+(jealous.length?esc(jealous.map(j=>j.name).join(', '))+' earn'+(jealous.length===1?'s':'')+' less while being about as good or better. They lose morale and ask for more when they renew.':'No teammate has a reason to be jealous today. Anyone of '+(near-Interest.RULES.envy.near)+' overall or better who earns less will ask for more when they renew.')+'</li>'+(need.forced&&!own?'<li>They arrive unhappy, and will not renew until their morale is '+Interest.RULES.wonOver+'.</li>':'')+'<li>Letting them go early costs half of the wages left on the contract.</li></ul></div>';
+    if(how.extra)html+='<div class="cost"><h4>What it costs you</h4><ul><li>Your wages rise to '+left+' dn a week until the contract ends. The limit is '+M.RULES.wageLimit+'.</li><li>'+(jealous.length?esc(jealous.map(j=>j.name).join(', '))+' earn'+(jealous.length===1?'s':'')+' less while being about as good or better. They lose morale and ask for more when they renew.':'No teammate has a reason to be jealous today. Anyone of '+(near-Interest.RULES.envy.near)+' overall or better who earns less will ask for more when they renew.')+'</li>'+(need.forced&&!own?'<li>They arrive unhappy, and will not renew until their morale is '+Interest.RULES.wonOver+'.</li>':'')+'<li>Letting them go early costs half of the wages left on the contract.</li></ul></div>';
     return html;
+  }
+  // What going over the wage limit costs with a plan from Economy.overPlan. Empty for a school within the limit.
+  function overLine(plan){
+    const {fee,next,rate,nextRate}=plan;if(!fee&&!next)return '';
+    return [...(fee?[coin(fee)+' a week this year ('+rate+' for each dn over)']:[]),...(next?[coin(next)+' a week next year ('+nextRate+' for each dn over)']:[])].join(', then ');
   }
   // Why somebody costs more than others as good.
   function success(f){
@@ -106,8 +106,8 @@
   function deal(s,f,years,how={}){
     const own=C.inSchool(s,f.id),t=C.terms(s,f.id,years,how),first=esc(f.name.split(' ')[0]),wages=M.wages(s,s.school.id)-(own?f.contract.wage:0)+t.wage,row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
     return '<header><h2>'+(own?'Renew this contract?':'Sign '+esc(f.name)+'?')+'</h2></header><div class="picker-body"><div class="deal-who">'+big(f)+'<div><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+'</small><small><b>'+E.overall(f)+'</b> overall</small></div></div><dl class="deal-terms">'+
-      row('Length',plural(years,'year')+', to the end of year '+t.until)+row('Wage',coin(t.wage)+' a week'+(own&&t.wage!==f.contract.wage?' <small>now '+coin(f.contract.wage)+'</small>':''))+row(own?'To renew':'To sign',t.fee?coin(t.fee)+' from your budget':'Free')+(t.bonus?row('Bonus',coin(t.bonus)+' from the treasury'):'')+(how.promise&&!own?row('Promise','A match within '+Mood.RULES.promiseWeeks+' weeks'):'')+(how.vow&&own?row('Vow','Written into the contract'):'')+
-      row('All your wages',wages+' of '+M.RULES.wageLimit+' dn a week')+(own?'':row('Your fighters',C.roster(s).length+1+' of '+C.RULES.rosterMax))+'</dl>'+(t.error?'<p class="unmet">'+esc(t.error)+'</p>':'')+'<div class="risk-acts"><button data-deal="no">Not yet</button><button class="primary" data-deal="yes"'+(t.error?' disabled':'')+'>'+(own?'Renew':'Sign '+first)+'</button></div></div>';
+      row('Length',plural(years,'year')+', to the end of year '+t.until)+row('Wage',coin(t.wage)+' a week'+(own&&t.wage!==f.contract.wage?' <small>now '+coin(f.contract.wage)+'</small>':''))+row(own?'To renew':'To sign',t.fee?coin(t.fee)+' from your budget':'Free')+(how.promise&&!own?row('Promise','A match within '+Mood.RULES.promiseWeeks+' weeks'):'')+(how.vow&&own?row('Vow','Written into the contract'):'')+
+      row('All your wages',coin(wages)+' a week. The limit is '+M.RULES.wageLimit)+(overLine(t.over)?row('Fee for going over',overLine(t.over)+', from the treasury'):'')+(own?'':row('Your fighters',C.roster(s).length+1+' of '+C.RULES.rosterMax))+'</dl>'+(t.error?'<p class="unmet">'+esc(t.error)+'</p>':'')+'<div class="risk-acts"><button data-deal="no">Not yet</button><button class="primary" data-deal="yes"'+(t.error?' disabled':'')+'>'+(own?'Renew':'Sign '+first)+'</button></div></div>';
   }
   // What the player learns with the signature is new only for somebody nobody had scouted.
   function agreed(s,f,t,renewed,learned){
@@ -140,10 +140,10 @@
   }
   const fold=(key,title,body,note='')=>'<details class="fold" data-fold="school-'+key+'"'+(key==='facilities'?' data-wide':'')+'><summary>'+title+(note?' <small>'+note+'</small>':'')+'</summary>'+body+'</details>';
   // What the treasury will hold when the year ends, and the budget that comes out of it.
-  function ahead(s){const patrons=M.patronage(s)*M.weeksLeft(s),then=s.school.treasury+patrons;return {patrons,then,next:M.nextBudget({...s,school:{...s.school,treasury:then}})};}
+  function ahead(s){const patrons=M.patronage(s)*M.weeksLeft(s),fee=M.overFee(s)*M.weeksLeft(s),then=Math.max(0,s.school.treasury+patrons-fee);return {patrons,fee,then,next:M.nextBudget({...s,school:{...s.school,treasury:then}})};}
   function outlook(s){
-    const {patrons,then,next}=ahead(s),row=(title,n,kind='')=>'<tr'+kind+'><th scope="row">'+title+'</th><td>'+n+'</td></tr>';
-    return '<table class="result-table outlook"><tbody>'+row('In the treasury now',coin(s.school.treasury))+row('Patrons to the end of the year','+'+coin(patrons))+row('By the end of the year',coin(then))+row('Next year’s budget',coin(next),' class="total"')+'</tbody></table><p class="muted">Crowd takings from your matches come on top of this. '+(next>=M.budgetMost(s)?'That budget is the most a school of your reputation allows.':'The most your reputation allows as a budget is '+coin(M.budgetMost(s))+'.')+'</p>';
+    const {patrons,fee,then,next}=ahead(s),row=(title,n,kind='')=>'<tr'+kind+'><th scope="row">'+title+'</th><td>'+n+'</td></tr>';
+    return '<table class="result-table outlook"><tbody>'+row('In the treasury now',coin(s.school.treasury))+row('Patrons to the end of the year','+'+coin(patrons))+(fee?row('Fee for going over the wage limit','−'+coin(fee)):'')+row('By the end of the year',coin(then))+row('Next year’s budget',coin(next),' class="total"')+'</tbody></table><p class="muted">Crowd takings from your matches come on top of this. '+(next>=M.budgetMost(s)?'That budget is the most a school of your reputation allows.':'The most your reputation allows as a budget is '+coin(M.budgetMost(s))+'.')+'</p>';
   }
   // How strong the best of a school are.
   const BEST=3;
@@ -160,22 +160,31 @@
   // Shown only in a year when a star's contract ends.
   function keep(s){
     const list=ending(s),open=P.YEAR_WEEKS-M.RULES.renewWeeks+1;if(!list.length)return '';
-    return '<h3>Keep your stars</h3><p>When a star’s contract is ending, rivals often offer much more. Match the wage, or pay a bonus from the treasury once and keep the wage as it is.</p><div class="keep">'+list.map(f=>{
-      const o=Interest.bid(s,f),t=o&&C.terms(s,f.id,1,{bonus:true});
-      return '<button class="world-row" data-star="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+(o?esc(o.home.name)+' offers '+coin(o.wage)+' a week':M.inTalks(s,f)?'No offer from a rival yet':'Talks open in week '+open)+'</small>'+(t?.error?'<small class="unmet">'+esc(t.error)+'</small>':'')+'</span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>overall</small></span><span class="row-side"><strong>'+(t?.bonus?t.bonus.toLocaleString('en-US'):o&&!t.error?'✓':'–')+'</strong><small>'+(t?.bonus?'dn bonus':o&&!t.error?'would stay':'no bonus')+'</small></span></button>';}).join('')+'</div>';
+    return '<h3>Keep your stars</h3><p>When a star’s contract is ending, rivals often offer much more. You can match the wage. If that takes you over the wage limit, you pay a fee from the treasury for as long as you are over.</p><div class="keep">'+list.map(f=>{
+      const o=Interest.bid(s,f),t=o&&C.terms(s,f.id,1,{extra:true});
+      return '<button class="world-row" data-star="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+(o?esc(o.home.name)+' offers '+coin(o.wage)+' a week':M.inTalks(s,f)?'No offer from a rival yet':'Talks open in week '+open)+'</small>'+(t?.error?'<small class="unmet">'+esc(t.error)+'</small>':'')+'</span><span class="row-side"><strong>'+E.overall(f)+'</strong><small>overall</small></span><span class="row-side"><strong>'+(t&&!t.error?t.wage+' dn':'–')+'</strong><small>'+(t&&!t.error?'a week to stay':o?'cannot match':'')+'</small></span></button>';}).join('')+'</div>';
   }
+  // Wages against the limit, what being over costs, and how long the treasury can carry it.
+  function limits(s,wages){
+    const {fee}=M.overPlan(s),most=M.RULES.wageLimit;
+    if(!fee)return '<p class="muted">Wages '+wages+' of '+most+' dn a week</p>';
+    const weeks=Math.floor(Math.max(0,s.school.treasury)/fee);
+    return '<div class="over-limit"><p><strong>'+(wages-most)+' dn over the wage limit.</strong> This costs <strong>'+coin(fee)+' a week</strong> from the treasury, which can pay for '+(weeks>P.YEAR_WEEKS*2?'more than two years':plural(weeks,'week'))+'.</p><p class="muted">Next year each dn over costs '+M.overRate(s,(s.school.over?.years||0)+1)+' instead of '+M.overRate(s)+'.</p></div>';
+  }
+  // The rule itself, for whoever wants to know.
+  const limitRule=s=>'<p class="muted">The wage limit is '+M.RULES.wageLimit+' dn a week. You may go up to '+M.RULES.over.most+' over, for a fee from the treasury. It starts at '+M.RULES.over.first+' dn a week for each dn over and rises by '+M.RULES.over.step+' every year in a row. A whole year within the limit resets it. If the treasury runs out, your budget pays.</p>';
   function school(s){
     const ready=Object.keys(M.FACILITIES).filter(k=>!M.upgradeError(s,k)).length;
     const home=s.school,wages=M.wages(s,home.id),left=M.weeksLeft(s),spare=M.spare(s);
     const people=C.roster(s).sort((a,b)=>(a.contract.until-b.contract.until)||b.contract.wage-a.contract.wage);
     return '<div class="profile-stats"><div><span>'+Info.term('budget','Your budget')+'</span><strong>'+coin(home.money)+'</strong></div><div><span>'+Info.term('spend','Free to spend')+'</span><strong>'+coin(spare)+'</strong></div><div><span>'+Info.term('treasury')+'</span><strong>'+coin(home.treasury)+'</strong></div><div><span>Next year’s budget</span><strong>'+coin(ahead(s).next)+'</strong></div></div>'+(home.money<0?'<p class="unmet">You are in debt. Past '+coin(M.RULES.debtLimit)+', a patron clears it and your best-paid fighter leaves.</p>':'')+keep(s)+
-      '<h3>Contracts</h3><p class="muted">Wages '+wages+' of at most '+M.RULES.wageLimit+' dn a week</p><div class="meter" role="progressbar" aria-label="Wage limit used" aria-valuenow="'+wages+'" aria-valuemin="0" aria-valuemax="'+M.RULES.wageLimit+'"><i style="width:'+Math.min(100,wages/M.RULES.wageLimit*100)+'%"></i></div>'+
+      '<h3>Contracts</h3>'+limits(s,wages)+'<div class="meter'+(wages>M.RULES.wageLimit?' over':'')+'" role="progressbar" aria-label="Wage limit used" aria-valuenow="'+Math.min(wages,M.RULES.wageLimit)+'" aria-valuemin="0" aria-valuemax="'+M.RULES.wageLimit+'"><i style="width:'+Math.min(100,wages/M.RULES.wageLimit*100)+'%"></i></div>'+
       '<p class="contract-heads" aria-hidden="true"><span>Overall</span><span>A week</span><span>Ends</span></p>'+people.map(f=>'<button class="world-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+(f.retireWeek!==null?' · Final season':M.inTalks(s,f)?' · <b class="unmet">Renewal talks open</b>':'')+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong><small class="sr-only">overall</small></span><span class="row-side"><strong>'+f.contract.wage+' dn</strong><small class="sr-only">a week</small></span><span class="row-side"><strong>'+f.contract.until+'</strong><small class="sr-only">ends</small></span></button>').join('')+
-      '<div class="folds">'+fold('money','How the money works','<p>Your budget pays wages, signings and upgrades. '+coin(wages*left)+' of it is set aside for '+plural(left,'more week')+' of wages. Prize money adds to it.</p><p class="muted">Crowds and patrons fill the treasury instead, and the school gives you a new budget from it every year. You also keep a quarter of what you do not spend, and the rest returns to the treasury.</p>'+outlook(s))+fold('facilities','Facilities','<p class="muted">Your budget pays for an upgrade. Levels 4 and 5 also need a respected school.</p><div class="facilities">'+Object.entries(M.FACILITIES).map(([k,x])=>{
+      '<div class="folds">'+fold('money','How the money works','<p>Your budget pays wages, signings and upgrades. '+coin(wages*left)+' of it is set aside for '+plural(left,'more week')+' of wages. Prize money adds to it.</p><p class="muted">Crowds and patrons fill the treasury instead, and the school gives you a new budget from it every year. You also keep a quarter of what you do not spend, and the rest returns to the treasury.</p>'+limitRule(s)+outlook(s))+fold('facilities','Facilities','<p class="muted">Your budget pays for an upgrade. Levels 4 and 5 also need a respected school.</p><div class="facilities">'+Object.entries(M.FACILITIES).map(([k,x])=>{
         const n=M.level(s,k),top=n>=M.MAX_LEVEL,error=M.upgradeError(s,k);
         return '<article class="opportunity"><strong>'+x.name+'</strong> <span class="muted">Level '+n+' of '+M.MAX_LEVEL+'</span><div class="tree-mastery" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=n?'filled':'')+'"></i>').join('')+'</div><p>'+x.effect(n)+'</p>'+(top?'<p class="muted">Fully upgraded.</p>':'<p class="muted">Next: '+x.effect(n+1)+'</p><button data-upgrade="'+k+'" '+(error?'disabled':'')+'>Upgrade · '+coin(M.COSTS[n+1])+'</button>'+(error&&M.spare(s)>=M.COSTS[n+1]?'<p class="unmet">'+error+'</p>':''))+'</article>';
       }).join('')+'</div>',ready?plural(ready,'upgrade')+' to buy':'')+fold('accounts','Accounts',ledger(s))+fold('chase','After number 1 in reputation',chase(s),s.chase&&House.hunted(s)?'they are after you':'')+
       fold('about','About your school',HV.crest(s,home)+'<div class="profile-stats"><div><span>'+Info.term('reputation')+'</span><strong>'+Math.round(home.reputation)+' · #'+M.schoolRank(s,home)+' of '+(Object.keys(s.schools).length+1)+'</strong></div><div><span>'+Info.term('supporters')+'</span><strong>'+mood(home.fans)+' · '+Math.round(home.fans)+'</strong></div><div><span>All-time record</span><strong>'+total(home.record)+'</strong></div></div>'+aim(s)+supporters(s),'#'+M.schoolRank(s,home)+' in reputation')+'</div>';
   }
-  return {deal,agreed,aim,morale,moralePanel,stars,potential,contract,contractLine,school,tempted,coin,mood};
+  return {overLine,deal,agreed,aim,morale,moralePanel,stars,potential,contract,contractLine,school,tempted,coin,mood};
 });
