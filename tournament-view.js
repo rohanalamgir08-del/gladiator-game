@@ -1,9 +1,9 @@
 /* Tournaments: the page that shows where you stand, what to do next and every bracket, the note at the school while your fighters are in one,
    and tournament wins on profiles. Builds HTML only; game.js wires the buttons. tournaments.js has the rules. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./career.js'),require('./world-view.js'),require('./title-view.js'),require('./economy.js'),require('./cup.js'));
-  else root.TournamentView=factory(root.Arena,root.People,root.Circuits,root.Titles,root.Tournaments,root.Career,root.WorldView,root.TitleView,root.Economy,root.SchoolsCup,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,B,T,C,V,TV,M,K,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./career.js'),require('./world-view.js'),require('./title-view.js'),require('./economy.js'),require('./cup.js'),require('./reasons.js'));
+  else root.TournamentView=factory(root.Arena,root.People,root.Circuits,root.Titles,root.Tournaments,root.Career,root.WorldView,root.TitleView,root.Economy,root.SchoolsCup,root.Reasons,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,B,T,C,V,TV,M,K,R,A){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const link=(s,id)=>'<button class="link" data-profile="'+esc(id)+'">'+esc(s.fighters[id].name)+'</button>';
@@ -89,33 +89,35 @@
   }
 
   /* ---- Your fighters: who is in, and what the others still need ---- */
-  // How a fighter without a place could get one: {text, far}, far is for sorting.
-  function chase(s,f,places){
-    if(f.retireWeek!==null)return {text:'Retires at the end of year '+P.lastYear(f),far:1e4};
-    const at=Ring.reached(f),place=M.rank(s,f);
-    if(!at)return {text:'First the Provincial circuit: '+Ring.needs(s,f,1,place).filter(x=>!x.ok).map(x=>x.text.toLowerCase()+' ('+x.now+')').join(', '),far:1000+Math.max(0,Ring.LEVELS[1].wins-f.record.win)};
-    if(!place)return {text:'Needs '+M.RANKED_BOUTS+' matches, one of them in the last year, to be ranked',far:900};
-    const key=Object.keys(T.KINDS).find(k=>T.KINDS[k].circuit===at),x=places.find(x=>x.key===key),least=x.ids.length===T.RULES.size&&s.fighters[x.ids.at(-1)];
-    if(!least)return {text:'Waiting for enough fighters in the '+T.name(key),far:800};
-    const gap=place-M.rank(s,least);
-    return {text:'#'+place+' in the world. Pass '+esc(least.name)+' at #'+(place-gap)+' for the '+T.name(key),far:gap};
+  const nameOf=key=>T.name(key),winsOf=n=>n===1?'1 win':n+' wins',badge=me=>'<b class="state s-'+me.state+'">'+R.NAMES[me.state]+'</b>';
+  // Where a fighter stands for a tournament, in one short line. me comes from chance in reasons.js.
+  function status(me){
+    if(me.state==='in')return 'Seed '+me.seed+' today. Draw '+inWeeks(me.weeks);
+    if(me.state==='on')return 'Rounds under way';if(me.state==='out')return 'Beaten this year';if(!me.key)return esc(me.why);
+    const away='About '+winsOf(me.need)+(me.ovr?' and '+me.ovr+' overall':'')+' away';
+    return me.state==='near'?away+'. Draw '+inWeeks(me.weeks):!me.most?away+', and no time left':away+'. Time for '+(me.usual===me.most?me.usual:'about '+me.usual+(me.state==='long'?', '+me.most+' at most':''));
+  }
+  /* The world ranking with only your fighters on it, and a rope where the places of each tournament end. */
+  function ladder(s){
+    const at=R.line(s),people=C.roster(s).map(f=>({f,me:R.chance(s,f,at),n:M.rank(s,f)}));
+    const list=people.map(({f,me,n})=>[n||Infinity,'<li class="rung s-'+me.state+'"><span class="n">'+(n?'#'+n:'–')+'</span>'+face(f)+'<span class="row-main">'+link(s,f.id)+' '+badge(me)+'<small>'+(me.key?short(me.key)+'. ':'')+status(me)+'.</small>'+(me.state==='in'?'<button class="link" data-tour="'+me.key+'" aria-label="See the '+T.name(me.key)+'">See the field</button>':'<button class="link" data-find="'+esc(f.id)+'" aria-label="Find matches for '+esc(f.name)+'">Find a match</button>')+'</span></li>']);
+    // The class tournament is only for one class, so its rope is there only when somebody of yours is after it.
+    for(const {key,ids} of at.places)if(ids.length===T.RULES.size&&(!T.isClass(key)||people.some(x=>x.me.key===key))){const n=M.rank(s,s.fighters[ids.at(-1)]);list.push([n+.5,'<li class="rope"><span>'+short(key)+' places end at #'+n+'</span></li>']);}
+    return '<ol class="rungs">'+list.sort((a,b)=>a[0]===b[0]?0:a[0]-b[0]).map(x=>x[1]).join('')+'</ol>';
   }
   function people(s,at){
     const row=(f,text,kind,extra='')=>'<li class="'+kind+'">'+face(f)+'<span class="row-main">'+link(s,f.id)+'<small>'+text+'</small></span>'+extra+'</li>',rows=[],rest=[];
-    for(const f of C.roster(s)){
-      const t=at.phase==='ahead'?null:s.tours.now.find(t=>t.field.includes(f.id));
-      if(t){
-        const b=[...t.rounds].reverse().flatMap((list,i)=>list.filter(b=>[b.a,b.b].includes(f.id)).map(b=>({b,n:t.rounds.length-1-i})))[0],foe=b.b.a===f.id?b.b.b:b.b.a,key=' data-tour="'+t.key+'"';
-        const text=t.winner===f.id?'Won the '+T.name(t.key):b.b.winner&&b.b.winner!==f.id?'Out in the '+round(b.n)+', '+T.name(t.key):b.b.winner?'Through to the '+round(b.n+1)+', week '+T.roundWeek(t,b.n+1):T.ROUNDS[b.n]+' in week '+T.roundWeek(t,b.n)+' against '+esc(s.fighters[foe].name);
-        const alive=t.winner===f.id||T.alive(t,f.id);
-        rows.push([alive?0:1,row(f,text,alive?'in':'out','<button'+key+' aria-label="See the '+T.name(t.key)+'">Bracket</button>')]);
-      }else if(at.phase==='on')rest.push(f);
-      else{const x=inLine(s,at.places).find(x=>x.id===f.id);
-        if(x)rows.push([x.seed/100,row(f,'In line for the '+T.name(x.key)+', seed '+x.seed,'in','<button data-tour="'+x.key+'" aria-label="See the '+T.name(x.key)+'">Field</button>')]);
-        else{const c=chase(s,f,at.places);rows.push([10+c.far,row(f,c.text,'near','<button data-find="'+esc(f.id)+'" aria-label="Find matches for '+esc(f.name)+'">Matches</button>')]);}}
+    if(at.phase!=='ahead')for(const f of C.roster(s)){
+      const t=s.tours.now.find(t=>t.field.includes(f.id));if(!t){rest.push(f);continue;}
+      const b=[...t.rounds].reverse().flatMap((list,i)=>list.filter(b=>[b.a,b.b].includes(f.id)).map(b=>({b,n:t.rounds.length-1-i})))[0],foe=b.b.a===f.id?b.b.b:b.b.a,key=' data-tour="'+t.key+'"';
+      const text=t.winner===f.id?'Won the '+T.name(t.key):b.b.winner&&b.b.winner!==f.id?'Out in the '+round(b.n)+', '+T.name(t.key):b.b.winner?'Through to the '+round(b.n+1)+', week '+T.roundWeek(t,b.n+1):T.ROUNDS[b.n]+' in week '+T.roundWeek(t,b.n)+' against '+esc(s.fighters[foe].name);
+      const alive=t.winner===f.id||T.alive(t,f.id);
+      rows.push([alive?0:1,row(f,text,alive?'in':'out','<button'+key+' aria-label="See the '+T.name(t.key)+'">Bracket</button>')]);
     }
-    rows.sort((a,b)=>a[0]-b[0]);const top=rows.filter((x,i)=>x[0]<10||i<4),more=rows.slice(top.length);
-    return '<h3>'+(at.phase==='ahead'?'Your fighters':at.phase==='on'?'Your fighters this year':'Your fighters, this year and next')+'</h3>'+(top.length?'<ul class="entries">'+top.map(x=>x[1]).join('')+'</ul>':'')+(more.length?'<details class="more"><summary>'+plural(more.length,'more fighter')+' without a place</summary><ul class="entries">'+more.map(x=>x[1]).join('')+'</ul></details>':'')+(rest.length?'<p class="muted">Without a place this year: '+rest.map(f=>link(s,f.id)).join(', ')+'. They can fight elsewhere.</p>':'');
+    rows.sort((a,b)=>a[0]-b[0]);
+    const year=rows.length?'<ul class="entries">'+rows.map(x=>x[1]).join('')+'</ul>':'';
+    if(at.phase==='on')return '<h3>Your fighters this year</h3>'+year+(rest.length?'<p class="muted">Without a place this year: '+rest.map(f=>link(s,f.id)).join(', ')+'. They can fight elsewhere.</p>':'');
+    return (year?'<h3>Your fighters this year</h3>'+year:'')+'<h3>'+(at.phase==='over'?'The way to next year':'Your fighters')+'</h3>'+ladder(s);
   }
 
   /* ---- The board: one tournament at a time ---- */
@@ -148,7 +150,7 @@
     return '<h3>The brackets</h3>'+tabs+'<article class="board t-'+tone(key)+'">'+head+(w?'<div class="crowned">'+face(w)+'<p><strong>'+link(s,w.id)+' won</strong>'+(C.inSchool(s,w.id)?'for your school':'for '+esc(V.schoolName(s,w.schoolId)))+'</p></div>':'')+bracket(s,t,shown)+own(s,t).filter(()=>!t.winner).map(id=>'<button data-withdraw="'+esc(id)+'">Withdraw '+esc(s.fighters[id].name)+'</button>').join('')+'</article>';
   }
   // How it works, for the Guide.
-  const rules=()=>'<p>Four tournaments run every year, with eight fighters each: Provincial, Grand, Imperial, and one for a class that changes every year. Places go by world ranking in week '+T.RULES.draw+' of the year, and rounds are in weeks '+weeksText+'. A fighter can be in one tournament, and a school can have several fighters in each.</p><p>Fighters from one school are kept in opposite halves where possible. A draw sends the higher seed through. A fighter who has not recovered starts tired, with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.</p><p>You may withdraw a fighter. Before the first round somebody else takes the place; after that the opponent goes through.</p>';
+  const rules=()=>'<p>Four tournaments run every year, with eight fighters each: Provincial, Grand, Imperial, and one for a class that changes every year. Places go by world ranking in week '+T.RULES.draw+' of the year, and rounds are in weeks '+weeksText+'. A fighter can be in one tournament, and a school can have several fighters in each.</p><p>Fighters from one school are kept in opposite halves where possible. A draw sends the higher seed through. A fighter who has not recovered starts tired, with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.</p><p>On the way there, each fighter is <strong>In line</strong> if they would get a place today, <strong>Within reach</strong> if the wins they need usually fit before the draw, a <strong>Long shot</strong> if they would have to fight and win almost every week, or <strong>Not this year</strong>. The number of wins is an estimate, because the others move too.</p><p>You may withdraw a fighter. Before the first round somebody else takes the place; after that the opponent goes through.</p>';
   function page(s,view={}){
     const at=standing(s);at.places=at.phase==='on'?[]:T.places(s,P.yearOf(at.next));
     const past=s.tours.past.filter(x=>at.phase==='ahead'||x[0]!==s.tours.now[0].year);
@@ -171,5 +173,5 @@
     const w=s.fighters[r.winner],title=T.prizeTitle(b.tour);
     return '<p class="promoted"><strong>'+(r.won?T.name(b.tour)+' won':T.ROUNDS[b.round]+' decided')+'</strong> '+esc(w.name)+(r.won?' wins the tournament'+(purse?' and a purse of '+purse+' dn':'')+(title&&s.titles[title].shot===w.id?', and earns the next match for the '+B.name(title):'')+'.':' goes through to the '+T.ROUNDS[b.round+1].toLowerCase()+(r.how==='draw'?' as the higher seed':'')+'.')+'</p>';
   }
-  return {rules,page,stage,label,tired,career,school,result};
+  return {rules,page,stage,nameOf,badge,status,label,tired,career,school,result};
 });
