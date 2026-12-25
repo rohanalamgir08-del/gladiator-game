@@ -53,12 +53,46 @@ function star(treasury){
   const s=fresh(treasury);s.week=P.YEAR_WEEKS-M.RULES.renewWeeks+1;const f=C.roster(s)[0];shape(f,82);f.contract.until=P.yearOf(s.week);f.contract.wage=12;f.morale=60;
   const h=Object.values(s.schools)[0];f.bid={schoolId:h.id,wage:Math.round(M.wage(f)*1.5),week:s.week,star:true};return {s,f};
 }
-test('a star can be kept with one payment from the treasury, at the usual wage',()=>{
-  const {s,f}=star(6000);assert(Interest.isStar(s,f));const plain=C.terms(s,f.id,2),t=C.terms(s,f.id,2,{bonus:true});
-  assert(plain.need.extra>0,'the rival pays much more');assert(plain.error);assert.equal(t.error,'');assert.equal(t.wage,plain.usual??plain.wage);assert(t.bonus>=Interest.RULES.bonus.least&&t.bonus<=Interest.RULES.bonus.most);
-  assert(C.terms(s,f.id,3,{bonus:true}).bonus>=t.bonus);
-  const poor=structuredClone(s);poor.school.treasury=10;assert.match(C.terms(poor,f.id,2,{bonus:true}).error,/treasury/);
-  C.sign(s,f.id,2,{bonus:true});assert.equal(s.school.treasury,6000-t.bonus);assert.equal(f.contract.wage,t.wage);assert.equal(f.bid,null);assert(!f.contract.extra);
+test('a star is kept by matching the offer, and the old bonus is gone',()=>{
+  const {s,f}=star(6000);assert(Interest.isStar(s,f));const plain=C.terms(s,f.id,2),t=C.terms(s,f.id,2,{extra:true});
+  assert(plain.need.extra>0,'the rival pays much more');assert(plain.error);assert(C.terms(s,f.id,2,{bonus:true}).error);assert.equal(t.error,'');assert(t.wage>t.usual);
+  C.sign(s,f.id,2,{extra:true});assert.equal(s.school.treasury,6000);assert.equal(f.contract.wage,t.wage);assert.equal(f.bid,null);
+});
+
+/* ---- Over the wage limit ---- */
+// A school that pays this much a week, all under contract for years.
+function paying(total,treasury=20000){
+  const s=fresh(treasury),list=C.roster(s);s.school.money=9000;s.school.reputation=60;for(const f of list)f.contract={wage:1,until:P.yearOf(s.week)+9};list[0].contract.wage+=total-list.length;return s;
+}
+const agent=s=>{const f=C.market(s).find(f=>!C.terms(s,f.id,1).error);assert(f);return f;},{over,wageLimit}=M.RULES;
+test('each dn over the limit costs a fee from the treasury every week, and nothing within it',()=>{
+  let s=paying(wageLimit);assert.equal(M.overFee(s),0);C.advance(s);assert.equal(s.books.lastWeek.over,undefined);assert.equal(s.school.over,undefined);
+  s=paying(wageLimit+10);const patrons=M.patronage(s),money=s.school.money;C.advance(s);
+  assert.equal(s.books.lastWeek.over,-10*over.first);assert.equal(s.school.treasury,20000+patrons-10*over.first);assert.equal(s.school.money,money-wageLimit-10);assert(s.news.some(x=>x.own&&/more than the wage limit/.test(x.text)));
+});
+test('the fee rises every year in a row, and a whole year within the limit resets it',()=>{
+  const s=paying(wageLimit+5);C.advance(s);M.newYear(s);assert.equal(M.overRate(s),over.first+over.step);
+  M.payOver(s);M.newYear(s);assert.equal(M.overRate(s),over.first+2*over.step);
+  M.newYear(s);assert.equal(M.overRate(s),over.first);assert.equal(s.school.over,undefined);
+});
+test('a contract over the limit needs the fee in the treasury, and has a ceiling whatever it holds',()=>{
+  const s=paying(wageLimit-1),f=agent(s),t=C.terms(s,f.id,1);assert(t.over.fee>0,'goes over');assert.equal(t.over.need,t.over.fee*M.weeksLeft(s));
+  s.school.treasury=t.over.need-1;assert.match(C.terms(s,f.id,1).error,/Over the wage limit/);s.school.treasury=t.over.need;assert.equal(C.terms(s,f.id,1).error,'');
+  const full=paying(wageLimit+over.most,1e6);assert.match(C.terms(full,f.id,1).error,/is the most/);
+});
+test('in renewal season next year counts too, after the budget has been set aside',()=>{
+  const s=paying(wageLimit+10);s.week=P.YEAR_WEEKS;const x=M.overPlan(s);assert(x.planning);
+  assert.equal(x.next,10*(over.first+over.step));assert.equal(x.need,x.fee*M.weeksLeft(s)+x.next*P.YEAR_WEEKS);assert.equal(x.have,20000-M.nextBudget(s));
+  C.roster(s)[0].contract.until=P.yearOf(s.week);assert.equal(M.overPlan(s).next,0,'whoever leaves does not count');
+});
+test('when the treasury runs out the budget pays the fee, and the accounts still add up',()=>{
+  const s=paying(wageLimit+20,0),money=s.school.money,spare=M.spare(s),fee=20*over.first,patrons=M.patronage(s);
+  assert.equal(spare,money-(wageLimit+20+fee)*M.weeksLeft(s));C.advance(s);assert.equal(s.school.treasury,0);assert.equal(s.books.lastWeek.over,-patrons);assert.equal(s.books.lastWeek.overdue,-(fee-patrons));
+  assert.equal(s.school.money,money-wageLimit-20-(fee-patrons));assert(s.news.some(x=>x.own&&/came out of your budget/.test(x.text)));
+});
+test('the Money page says what being over the limit costs, and saves keep it',()=>{
+  const s=paying(wageLimit+10);assert.match(V.school(s),/10 dn over the wage limit/);assert.doesNotMatch(V.school(paying(wageLimit)),/over-limit/);C.advance(s);
+  const store=storage();C.persist(s,store);assert.deepEqual(C.load(store).school.over,{years:0,paid:true});assert(!/undefined|NaN/.test(V.school(s)));
 });
 
 test('the Money page shows the chase and the stars whose contracts are ending',()=>{

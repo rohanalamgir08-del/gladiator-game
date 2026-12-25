@@ -1,4 +1,4 @@
-// Optional browser smoke of the treasury on the Money page: a star kept with a bonus, an old save, phone and desktop sizes.
+// Optional browser smoke of the treasury on the Money page: a star kept over the wage limit, an old save, phone and desktop sizes.
 const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=require('path'),assert=require('node:assert/strict'),open=require('./open-view.cjs');
 (async()=>{
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.setDefaultTimeout(6000);p.on('pageerror',e=>errors.push(e.message));
@@ -12,14 +12,15 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=requi
   await start('s.contest={duel:{week:s.week+2,id:Object.keys(s.schools)[0],stake:1000,theirs:false},call:null,last:s.week,met:{},held:[]};');
   await open(p,'schoolView');assert.match(await p.locator('#school').innerText(),/17,000 dn/);let s;
   // A star with an offer from a rival.
-  await start('const f=Career.roster(s)[0];s.week+=People.YEAR_WEEKS-People.weekOfYear(s.week)-2;f.contract.until=People.yearOf(s.week);for(const k in f.attrs)f.attrs[k]=88;f.skills=Object.fromEntries(Arena.treesFor(f).map(k=>[k,88]));f.bid={schoolId:Object.keys(s.schools)[0],wage:Math.round(Economy.wage(f)*1.5),week:s.week,star:true};');
+  await start('const [f,g,...rest]=Career.roster(s);for(const x of rest)x.contract={wage:1,until:9};s.week+=People.YEAR_WEEKS-People.weekOfYear(s.week)-2;f.contract.until=People.yearOf(s.week);for(const k in f.attrs)f.attrs[k]=88;f.skills=Object.fromEntries(Arena.treesFor(f).map(k=>[k,88]));f.bid={schoolId:Object.keys(s.schools)[0],wage:Math.round(Economy.wage(f)*1.5),week:s.week,star:true};g.contract={wage:Math.max(2,135-rest.length-f.bid.wage),until:9};');
   await open(p,'homeView');await p.locator('[data-week]').first().click();await p.locator('.tasks [data-to=schoolView]').click();const row=p.locator('[data-star]').first();await row.click();
   assert.match(await p.locator('#fighterBack').innerText(),/Money/);const deal=p.locator('#membership details');assert(await deal.evaluate(d=>d.open),'the contract is open');
-  await deal.locator('[data-bargain=bonus]').check();const id=await p.locator('#membership').getAttribute('data-fighter');assert.match(await deal.innerText(),/dn bonus/);
-  await deal.locator('[data-sign]:not([disabled])').first().click();await p.locator('[data-deal=yes]').click();await p.locator('[data-deal=done]').click();s=await saved();assert(s.school.treasury<16000);assert(!s.fighters[id].bid);
+  assert.equal(await p.locator('[data-bargain=bonus]').count(),0);await deal.locator('[data-bargain=extra]').check();const id=await p.locator('#membership').getAttribute('data-fighter');assert.match(await deal.innerText(),/Over the limit/);
+  await deal.locator('[data-sign]:not([disabled])').first().click();assert.match(await p.locator('.deal-terms').innerText(),/Fee for going over/i);await p.locator('[data-deal=yes]').click();await p.locator('[data-deal=done]').click();s=await saved();assert(!s.fighters[id].bid);
+  await open(p,'schoolView');assert.match(await p.locator('.over-limit').innerText(),/over the wage limit/);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
   for(const [width,height] of [[360,740],[1280,800]]){
     await p.setViewportSize({width,height});
     for(const v of ['homeView','schoolView']){await open(p,v);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0,v+' at '+width);}
   }
-  await b.close();assert.deepEqual(errors,[]);console.log('Browser treasury passed: old saves, bonus for a star, sizes.');
+  await b.close();assert.deepEqual(errors,[]);console.log('Browser treasury passed: old saves, a star over the wage limit, sizes.');
 })().catch(e=>{console.error(e);process.exit(1);});

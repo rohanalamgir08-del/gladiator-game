@@ -22,7 +22,7 @@
   // Why nobody is affordable: the first thing in the way.
   function broke(s){
     const wages=M.wages(s,s.school.id),n=C.roster(s).length;
-    return n>=C.RULES.rosterMax?'Your school is full. Release somebody to make a place.':wages>M.RULES.wageLimit*.9?'You pay '+wages+' dn a week in wages, and no school may pay more than '+M.RULES.wageLimit+'. Release somebody, or wait for a contract to end.':'Nobody fits your budget right now. Prize money adds to it, and a new budget comes every year.';
+    return n>=C.RULES.rosterMax?'Your school is full. Release somebody to make a place.':wages>M.RULES.wageLimit*.9?'You pay '+wages+' dn a week in wages, and the limit is '+M.RULES.wageLimit+'. Going over it takes savings in the treasury. Release somebody, or wait for a contract to end.':'Nobody fits your budget right now. Prize money adds to it, and a new budget comes every year.';
   }
   const top=(s,f)=>M.potential(s,f).reduce((a,b)=>a+b)/2;
   const SORTS={overall:['Best now',(s,f)=>E.overall(f)],potential:['Best later',top],price:['Lowest price',(s,f,d)=>-d.t.fee],wage:['Lowest wage',(s,f,d)=>-d.t.wage],young:['Youngest',(s,f)=>-f.age]};

@@ -502,3 +502,4 @@ button.mark:hover:not(:disabled){color:#9c2318}.mark:focus-visible{outline-color
 @media(max-width:480px){.mv{margin:0 3px;font-size:16px}.mv small{font-size:15px}}
 @media(max-width:365px){.mv{margin:0 2px;font-size:15px;letter-spacing:-.4px}.mv small{font-size:14px}}
 .up-panel .up-close{flex:none;width:40px;min-height:36px;margin:-4px 0 0;padding:0}.up-panel.hint{color:var(--muted);text-align:center}.up-title h3{flex:1}
+.over-limit{border-left:4px solid var(--gold);padding:2px 12px;margin:8px 0}.over-limit p{margin:6px 0}.meter.over i{background:var(--gold)}

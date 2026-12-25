@@ -30,7 +30,7 @@ test('the free agents who want to join are those interested enough at the usual 
   C.sign(Object.assign(s,{school:{...s.school,money:9000}}),beginner,1);assert(!ids().includes(beginner));
 });
 test('the wage limit, an empty purse and a full school each block a signing',()=>{
-  const s=fresh(),id=agent(s,68,{age:21});s.fighters.cassian.contract.wage=110;assert.throws(()=>C.sign(s,id,1),/wage limit/);
+  const s=fresh(),id=agent(s,68,{age:21});s.fighters.cassian.contract.wage=95;s.school.treasury=0;assert.throws(()=>C.sign(s,id,1),/wage limit/);
   const t=fresh(),other=agent(t,68,{age:21});t.school.money=100;assert.throws(()=>C.sign(t,other,1),/Not enough budget/);assert.equal(t.school.money,100);
   // Wages to the end of the year are set aside first.
   t.school.money=M.wages(t,'ember')*24+C.terms(t,other,1).fee;assert.match(C.terms(t,other,1).error,/wages/);t.school.money+=C.terms(t,other,1).wage*24;assert.equal(C.terms(t,other,1).error,'');
