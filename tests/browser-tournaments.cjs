@@ -33,7 +33,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
   await openView(page,'calendarView');const now=page.locator('#calendar [data-sim]').first();
   if(await now.count()){
    if(!reports){assert.match(await text('#calendar .fight-card'),/Tournament[^]*Quarterfinal of the[^]*Withdraw/);await shot('u-booked');}
-   await now.click();assert.match(await text('#result .promoted'),/decided|won/);assert.match(await page.locator('#matchPlace').textContent(),/FINAL|QUARTERFINAL/);if(!reports++)await shot('u-result','#result');await page.locator('#back').click();assert(await page.locator('#toursView').isVisible());
+   await now.click();
+   // A class title can fall due in the last weeks of the season as well.
+   if(!/FINAL/.test(await page.locator('#matchPlace').textContent())){assert.match(await text('#result .promoted'),/title|[Cc]hampion/);await page.locator('#back').click();continue;}
+   assert.match(await text('#result .promoted'),/decided|won/);if(!reports++)await shot('u-result','#result');await page.locator('#back').click();assert(await page.locator('#toursView').isVisible());
   }else await page.locator('#advance').click();
  }
  assert(reports>=2,'matches '+reports);const s=await save();assert(s.tours.now.every(t=>t.winner));await openView(page,'toursView');assert.match(await text('#toursView .tour-lead'),/all four are decided/);assert.equal(await page.locator('#toursView .cups small',{hasText:'Won by'}).count(),4);assert.equal(await page.locator('#toursView .crowned').count(),1);await shot('u-done');

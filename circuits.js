@@ -118,9 +118,9 @@
   // Arenas belong to the save: the Pits are in the towns of its schools, great arenas in the towns left over.
   function arenas(s,region){
     const data=D.REGIONS.find(r=>r.id===region),hosts=[...(s.school.region===region?[s.school]:[]),...Object.values(s.schools||{}).filter(h=>h.region===region)];
-    const free=data.towns.filter(t=>!hosts.some(h=>h.town===t)),town=i=>free[i]||data.towns[i];
+    const free=data.towns.filter(t=>!hosts.some(h=>h.town===t)),town=i=>free[i]||data.towns[i],home=h=>h.town||town(2); // An old school without a town takes the first one left after the great arenas.
     return [
-      ...hosts.map(h=>({circuit:0,venue:data.arenas.local.replace('{town}',h.town||data.towns[0]),town:h.town||data.towns[0],host:h.id})),
+      ...hosts.map(h=>({circuit:0,venue:data.arenas.local.replace('{town}',home(h)),town:home(h),host:h.id})),
       {circuit:1,venue:data.arenas.provincial,town:town(0),host:null},{circuit:2,venue:data.arenas.grand,town:town(1),host:null},
       ...(data.arenas.imperial?[{circuit:3,venue:data.arenas.imperial,town:'',host:null}]:[])
     ];

@@ -201,7 +201,7 @@
   function retire(f){
     if(f.elos.length>KEPT)f.elos=Array.from({length:KEPT},(x,i)=>f.elos[Math.round(i*(f.elos.length-1)/(KEPT-1))]);
     f.status='retired';f.schoolId=null;f.contract=f.bid=null;f.plan=f.goal=null;f.morale=f.promise=null;f.moraleLog=[];f.sway=f.confidence=f.turn=f.summons=f.climb=null;f.turns=[];
-    f.recent.length=Math.min(LAST,f.recent.length);
+    f.recent.length=Math.min(LAST,f.recent.length);for(const r of f.recent)if(r.length>6)r.length=6; // Nobody rests from these any more.
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
