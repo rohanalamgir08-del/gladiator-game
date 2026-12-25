@@ -77,3 +77,17 @@ test('Kinds of fame follow from a career',()=>{
   for(const k of R.TALES)assert.ok(R.KINDS[k]);
   for(const x of Object.values(R.KINDS))assert.ok(x.name&&x.text&&x.shouts.length&&x.seats>=1&&x.seats<=1.2);
 });
+test('The first knock of a career can come in any week of its time, and does not wait for luck after it',()=>{
+  const weeks=new Set(),[from,to]=G.RULES.first,base=fresh();
+  for(let i=1;i<=40;i++){
+    const s=structuredClone(base);s.seed=i*7919;s.gamble=G.start();
+    for(s.week=1;!s.gamble.now&&s.week<60;s.week++)G.week(s,cal());
+    assert.ok(s.gamble.now,'seed '+i);assert.ok(s.gamble.now.since>=from,'not in week '+s.gamble.now.since);weeks.add(s.gamble.now.since);
+  }
+  assert.ok(weeks.size>=8,'spread over '+weeks.size+' weeks');assert.ok(Math.min(...weeks)<to/2&&Math.max(...weeks)>to/2);
+});
+test('A school with nobody above it still gets its first story, but not a second one that way',()=>{
+  const s=fresh(),best=Math.max(...C.roster(s).map(E.overall));
+  const none={...cal(),playing:(s,id)=>E.overall(s.fighters[id])>best};
+  for(const count of [0,1]){const w=structuredClone(s);w.gamble={...G.start(),count};for(let i=0;i<40&&!w.gamble.now;i++){w.week=31+i%12;w.seed=i*7919;G.week(w,none);}assert.equal(!!w.gamble.now,!count);}
+});
