@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./keepsakes.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./keepsakes.js'),require('./follow.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes,root.Follow);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep,Follow){
   'use strict';
   const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
@@ -67,10 +67,10 @@
   function sign(s,f,home,years,wage=M.wage(f)){
     for(const text of House.signed(s,home,f))news(s,text,[f.id],isOwn(s,f)||home===s.school);
     f.schoolId=home.id;f.freeSince=f.bid=null;f.morale=isOwn(s,f)?Mood.START:null;f.contract={wage,until:P.yearOf(s.week)+years-1};
-    f.moves.push({week:s.week,type:'joined',schoolId:home.id});if(isOwn(s,f))arrived(f);
+    f.moves.push({week:s.week,type:'joined',schoolId:home.id});if(isOwn(s,f)){arrived(f);Follow.drop(s,f.id);}
   }
   // why is a key of PARTINGS in schools.js, when it was the school that decided.
-  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=f.summons=null;f.moraleLog=[];}
+  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);Follow.add(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=f.summons=null;f.moraleLog=[];}
   /* ---- Vows: vow.js has the rules, and here is what they do to the player's school ---- */
   const cheer=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);};
   // Looks at the vow of one fighter and tells what became of it. Returns the answer of Vow.check.

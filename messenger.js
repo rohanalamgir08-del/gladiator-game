@@ -3,9 +3,9 @@
    about(s,b) reads what is worth knowing before the match is written down; tell and urgent then need no career.
    Changes nothing in it. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./temper.js'),require('./cup.js'),require('./titles.js'));
-  else root.Messenger=factory(root.Arena,root.People,root.Temper,root.SchoolsCup,root.Titles);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Temper,Cup,Titles){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./temper.js'),require('./cup.js'),require('./titles.js'),require('./follow.js'));
+  else root.Messenger=factory(root.Arena,root.People,root.Temper,root.SchoolsCup,root.Titles,root.Follow);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Temper,Cup,Titles,Follow){
   'use strict';
   const NTH=['','first','second','third'],COUNT=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven'];
   const GAP=2,BIG=5; // Weeks from one word to the next, so that it stays something special. From weight BIG on it comes anyway.
@@ -42,6 +42,7 @@
     [x=>x.qualifier,['That was the match that opens the next gate, and {A} walked through it.','{A} is going up, and made me promise to tell you that first.'],['The next gate stays shut for now. {A} stood in front of it for a while.','{A} was one match away from the bigger arenas, and still is.']],
     [x=>x.cup,['That one was for the whole school, and {A} knows it.','{A} says the others should have an easier time of it now.'],['{A} asked me to say sorry to the rest of the team.','{A} did not mind for themselves. It was the others they talked about.']],
     [x=>x.tour,['There is one name fewer in the tournament, and it is not {A}’s.','{A} asked who is left in the tournament, and smiled at the answer.'],['The tournament is over for {A}. They folded the draw and put it away.','{A} had already looked up who would have been next.']],
+    [x=>x.once,['{B} looked for your face in the stands, and then asked me how everybody at your school is.','{B} used to train beside your people. {A} walked out with them afterwards.','I nearly wished {B} luck out of habit. It was good that {A} did not.'],['{B} was yours once. Today that was hard to watch.','{B} asked me to tell you who won. I said that you would hear it anyway.','Half the stands knew that {B} used to be yours. The other half know it now.']],
     [x=>x.first,['It was a first match, and {A} described the last exchange to anybody who would listen.','{A} has fought once and won once, and told the innkeeper both numbers.','That was {A}’s first match. They asked me twice whether it counted.'],['{A} asked whether everybody loses the first one. I said that most do.','It was a first match. {A} wanted to know if you would send them out again.']],
     [x=>x.maiden,['It was the first win for {A}, who did not know what to do with their hands.','{A} had never won before. They kept the palm in their lap all the way to the inn.'],[]],
     [x=>x.slide>=RUN.slide,['{n} losses in a row, and now this. {A} sat down on the sand and laughed.','{A} had lost {n} in a row. I have never seen anybody hold a palm so tightly.'],['That makes {n+} in a row. {A} went straight to their room.','{A} has now lost {n+} in a row, and asked me not to dress it up.','It is {n+} losses in a row now. {A} thanked me for coming, which was worse than if they had shouted.']],
@@ -71,7 +72,7 @@
   function about(s,b){
     const f=s.fighters[b.fighterId],x=s.fighters[b.opponentId],run=kind=>{const n=f.recent.findIndex(r=>r[2]!==kind);return n<0?f.recent.length:n;},met=f.recent.find(r=>r[1]===x.id),held=Titles.held(s,f.id).length;
     return {chance:Cup.chance(s,f,x),big:!!(b.title||b.tour||b.cup||b.qualifier),title:!!b.title,qualifier:!!b.qualifier,cup:!!b.cup,tour:!!b.tour,
-      first:!P.bouts(f),maiden:P.bouts(f)>2&&!f.record.win,slide:run('loss'),streak:run('win'),grudge:P.grudge(f,x.id),owed:met?.[2]==='loss',
+      first:!P.bouts(f),maiden:P.bouts(f)>2&&!f.record.win,slide:run('loss'),streak:run('win'),grudge:P.grudge(f,x.id),once:Follow.former(s,x),owed:met?.[2]==='loss',
       old:!held&&Titles.KEYS.some(k=>s.titles[k].reigns.some(r=>r[0]===f.id)),ending:f.retireWeek!==null,sour:f.morale!==null&&f.morale<45,temper:Temper.of(f)};
   }
   const first=f=>f.name.split(' ')[0],count=n=>COUNT[n]||'more than '+COUNT.at(-1);
@@ -113,10 +114,10 @@
     if(match.done)return null;
     const [a,b]=match.sides,A=first(a.fighter),B=first(b.fighter),fell=b.stats.knockdowns>0,floored=a.stats.knockdowns>0,lead=match.round>1?a.condition-b.condition:0,low=x.chance<.42;
     // Why this one matters more than others, said before the news. What a big match is stands under it anyway.
-    const why=x.big?'':x.grudge>1?'It is '+B+' again. ':x.first?'It is '+A+'’s first match. ':x.slide>=RUN.slide?A+' has lost '+count(x.slide)+' in a row. ':x.streak>=RUN.streak?A+' has won '+count(x.streak)+' in a row. ':x.old?'The old champion is out there. ':x.ending?A+' does not have many of these left. ':null;
+    const why=x.big?'':x.once?B+' used to be yours. ':x.grudge>1?'It is '+B+' again. ':x.first?'It is '+A+'’s first match. ':x.slide>=RUN.slide?A+' has lost '+count(x.slide)+' in a row. ':x.streak>=RUN.streak?A+' has won '+count(x.streak)+' in a row. ':x.old?'The old champion is out there. ':x.ending?A+' does not have many of these left. ':null;
     const news=fell&&floored?'Both of them have been on the sand, and both are up again.':fell?A+' went down, got up again, and is still in it.':floored?A+' has just put '+B+' on the sand. '+B+' is getting up.':low&&lead>=15?'Nobody gave '+A+' a chance, and '+A+' is winning.':x.chance>.6&&lead<=-15?'This was supposed to be easy. '+B+' is winning.':'';
     if(!news)return null;
-    if(why!==null)return {weight:x.big?BIG:x.grudge>1?4:3,text:why+news};
+    if(why!==null)return {weight:x.big?BIG:x.once||x.grudge>1?4:3,text:why+news};
     if(fell&&floored)return {weight:2,text:news};
     if(low&&(floored||lead>=15))return {weight:2,text:floored?'Nobody gave '+A+' a chance. '+B+' is on the sand.':news};
     if(!fell&&!floored)return {weight:2,text:news}; // The favourite is losing.
