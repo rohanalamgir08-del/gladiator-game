@@ -11,7 +11,7 @@
     wageLimit:120,        // Most any school may pay per week, the player's and rivals' alike...
     // ...but the player's may go this much over, for a fee from the treasury: for each dn over the limit it is
     // first dn a week, and step more for every year in a row.
-    over:{most:40,first:3,step:1},
+    over:{most:40,first:4,step:2},
     firstBudget:1900,     // The first year's budget, and the least and most any later year brings.
     budgetFloor:1400,
     budgetShare:.85,      // Part of the treasury handed over each year, up to the most.
