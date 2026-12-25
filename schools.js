@@ -74,8 +74,8 @@
     const list=[s.school,...Object.values(s.schools)].sort((a,b)=>b.reputation-a.reputation),leader=list[0],ids=list.slice(1).filter(h=>h!==s.school).slice(0,CHASE.schools).map(h=>h.id);
     const was=s.chase?.leader;s.chase={year:P.yearOf(s.week),leader:leader.id,ids};
     const names=ids.map(id=>s.schools[id].name),all=names.slice(0,-1).join(', ')+' and '+names[names.length-1];
-    if(leader===s.school)return [(was===leader.id?'You are still number 1. ':'You are number 1. ')+all+' are coming after you: they will spend, and make offers to your best fighters.'];
-    return was===leader.id?[]:[leader.name+' is number 1 now. '+all+' are after it.'];
+    if(leader===s.school)return [(was===leader.id?'You are still number 1 in reputation. ':'You are number 1 in reputation. ')+all+' are coming after you: they will spend, and make offers to your best fighters.'];
+    return was===leader.id?[]:[leader.name+' is number 1 in reputation now. '+all+' are after it.'];
   }
   const hunted=s=>s.chase?.leader===s.school.id;
   const chasers=s=>(s.chase?.ids||[]).map(id=>s.schools[id]).filter(Boolean);

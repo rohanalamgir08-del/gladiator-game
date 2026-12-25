@@ -37,12 +37,12 @@ function career(){
   await page.locator('[data-feast=back]').click();
   // Skipping stops once at contracts that would run out.
   await page.locator('[data-feast=skip]').click();assert.equal(await title(),'Contracts');assert.match(await page.locator('#notice').textContent(),/Renew them here/);await fits();await shot('4-contracts');
-  const renew=page.locator('[data-renew]:not([disabled])').first(),id=await renew.getAttribute('data-renew'),talks=await page.locator('.feast-deal').count();await renew.click();
+  const renew=page.locator('[data-renew]:not([disabled])').first(),id=await renew.getAttribute('data-renew'),talks=await page.locator('.feast-deal').count();await renew.click();await page.locator('[data-deal=yes]').click();await page.locator('[data-deal=done]').click();
   assert.equal(await page.locator('.feast-deal').count(),talks-1);assert.match(await page.locator('[data-feast=next]').textContent(),/Let \d leave/);assert.equal((await save()).week,week);
   // Three rounds of free agency: rivals sign between them, and so can the player.
   await next();assert.equal(await title(),'Free agency');assert.match(await page.locator('.feast-body').textContent(),/Round 1 of 3/);await fits();await shot('5-market');
   const stands=await page.locator('.scout-stand').count(),roster=async()=>{const s=await save();return Object.values(s.fighters).filter(f=>f.schoolId===s.school.id).length;},had=await roster();
-  if(stands){await page.locator('[data-sign-now],[data-talk]').first().waitFor();if(await page.locator('[data-sign-now]').count()){await page.locator('[data-sign-now]').click();assert.equal(await roster(),had+1);}}
+  if(stands){await page.locator('[data-sign-now],[data-talk]').first().waitFor();if(await page.locator('[data-sign-now]').count()){await page.locator('[data-sign-now]').click();await page.locator('[data-deal=yes]').click();await page.locator('[data-deal=done]').click();assert.equal(await roster(),had+1);}}
   await page.reload();assert.equal(await title(),'Free agency');await next();assert.match(await page.locator('.feast-body').textContent(),/Round 2 of 3/);await fits();await shot('5-round-2');
   await page.locator('[data-feast=skip]').click();assert.match(await title(),/^Year \d+$/);assert.equal((await save()).week,week+1);await fits();await shot('6-ahead');
   const after=await save();assert.equal(after.fighters[id].schoolId,after.school.id);assert(!after.feast&&!after.fair);assert(after.years.at(-1).laurels.gladiator);

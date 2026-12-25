@@ -8,7 +8,7 @@
   'use strict';
   const {plural}=H,U=2; // Screen dots for one drawn dot.
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const face=(f,cls='')=>'<span class="portrait '+cls+'"'+(Art?' style="background-image:url('+Art.portraitURL(f)+')"':'')+' aria-hidden="true"></span>';
+  const face=(f,cls='')=>'<span class="portrait '+cls+'" data-who="'+esc(f.id)+'"'+(Art?' style="background-image:url('+Art.portraitURL(f)+')"':'')+' aria-hidden="true"></span>';
   const emblem=h=>Emblem?Emblem.html(h):'';
   const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
   const last=f=>esc(f.name.split(' ').at(-1)),coin=n=>n.toLocaleString('en-US')+' dn';

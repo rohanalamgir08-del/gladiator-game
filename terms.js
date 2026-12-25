@@ -41,7 +41,7 @@
     popularity:{name:'Popularity',text:'How much the crowd likes this fighter, from 0 to 100. Popular fighters bring in more money, and ask for more pay.',page:'numbers'},
     circuit:{name:'Circuit',text:'The highest level of event a fighter may enter: Local, Provincial, Grand or Imperial. Once reached, they keep it for good.',page:'events'},
     xp:{name:'XP',text:'What a fighter has learned. Spend it on attributes, skills and techniques. Matches bring it.',page:'skills'},
-    reputation:{name:'Reputation',text:'How well known your school is, from 0 to 100. Better fighters want to join a school with a name. Wins, titles and tournaments raise it.',page:'money'},
+    reputation:{name:'Reputation',text:'How well known your school is, from 0 to 100. Better fighters want to join a school with a name. Wins, titles and tournaments raise it. It is not Elo, which is about results alone.',page:'money'},
     supporters:{name:'Supporters',text:'The mood of the people who follow your school. Happy supporters bring in more money at every match.',page:'money'},
     budget:{name:'Budget',text:'The money you may use this year. It pays wages, signings and upgrades. Prize money adds to it.',page:'money'},
     spend:{name:'To spend',text:'Your budget, without the wages you still owe this year.',page:'money'},

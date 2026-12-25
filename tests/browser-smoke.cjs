@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'worldView');await page.locator('[data-world-tab=fighters]').click();
  assert.equal(await page.locator('[data-world-tab=fighters]').getAttribute('aria-pressed'),'true');for(;await page.locator('#world [data-more]').count();)await page.locator('#world [data-more]').click();
  await page.locator('#world [data-profile=tavia]').click();assert((await page.locator('#career').textContent()).includes('Leaves School of the Ember'));
- await page.locator('[data-sign="1"]').click();assert.match(await page.locator('#notice').textContent(),/Tavia Soren joins your school/);assert(await page.locator('#fighterTabs').isVisible());
+ await page.locator('[data-sign="1"]').click();await page.locator('[data-deal=yes]').click();await page.locator('[data-deal=done]').click();assert.match(await page.locator('#notice').textContent(),/Tavia Soren joins your school/);assert(await page.locator('#fighterTabs').isVisible());
  await openView(page,'rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),8);
  for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});

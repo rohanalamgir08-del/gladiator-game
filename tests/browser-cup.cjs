@@ -18,10 +18,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert(await page.locator('#advance').isDisabled());assert.match(await text('#homeInfo .tour-note'),/Schools Cup this week/);await shot('k-note');await page.locator('#homeInfo .tour-note [data-to=cupView]').click();
  await page.locator('[data-cup-jump]').click();assert.equal(await page.locator('.places .pick').count(),5);assert.equal(await page.locator('.places .cue').count(),5);await fits('cupView');
  // Swap two places, then bring in a reserve.
- const names=()=>page.locator('.places .pick strong').allTextContents(),was=await names();
+ const names=()=>page.locator('.places .pick .link').allTextContents(),was=await names();
  await page.locator('[data-slot="0"]').click();await shot('k-team','#cupTeam');await page.locator('[data-slot="2"]').click();assert.deepEqual(await names(),[was[2],was[1],was[0],was[3],was[4]]);
- const reserve=page.locator('[data-reserve]').first();assert(await reserve.isDisabled());await page.locator('[data-slot="4"]').click();const name=await reserve.locator('strong').textContent();await shot('k-reserves','.reserves');await reserve.click();assert.equal((await names())[4],name);
+ const reserve=page.locator('[data-reserve]').first();assert.equal(await reserve.count(),0);await page.locator('[data-slot="4"]').click();const name=await page.locator('.reserves li .link').first().textContent();await shot('k-reserves','.reserves');await reserve.click();assert.equal((await names())[4],name);
  await page.locator('[data-cup-reset]').click();assert.deepEqual(await names(),was);
+ // A name opens the fighter, and the places are as they were afterwards, also after a look at another part of the game.
+ await page.locator('[data-slot="0"]').click();await page.locator('[data-slot="1"]').click();const changed=await names();assert.notDeepEqual(changed,was);
+ await page.locator('.places .pick .link').first().click();assert(await page.locator('#peek').isVisible());await page.locator('#peek [data-full]').click();assert.equal(await page.locator('#fighterCard .fighter-name').textContent(),changed[0]);await page.locator('#fighterBack').click();assert.deepEqual(await names(),changed);
+ await page.locator('[data-part=school]').click();await page.locator('[data-part=matches]').click();assert(await page.locator('#cupView').isVisible());assert.deepEqual(await names(),changed);await page.locator('[data-cup-reset]').click();
  await page.locator('[data-cup-send]').click();assert.match(await text('#schoolsCup .tour-lead'),/match 1 of 5[^]*Level at 0–0/);await shot('k-named');
  // One match is watched from its plan, one simulated, and the rest at once.
  await page.locator('.tour-lead [data-play]').click();assert.match(await text('#matchPlace'),/REGIONAL FINAL OF THE SCHOOLS CUP, MATCH 1/);await page.locator('[data-back]').click();assert(await page.locator('#cupView').isVisible());

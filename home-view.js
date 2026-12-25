@@ -7,7 +7,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   const PLACES={training:'Training yard',medical:'Infirmary',arena:'Home arena',barracks:'Barracks',scouts:'Scouts’ tower',gate:'Main gate'};
   const LISTED=5; // Most fighters shown in one building.
   const facility=k=>Object.hasOwn(M.FACILITIES,k);
-  const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
+  const face=f=>'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
   const person=(s,f,note)=>'<button class="world-row" data-profile="'+esc(f.id)+'">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+note+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong></span></button>';
   const goTo=(view,label,cls='',group='')=>'<button class="'+cls+'" data-to="'+view+'"'+(group?' data-group="'+group+'"':'')+'>'+label+'</button>';
 
@@ -24,19 +24,19 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     return '<p>Nobody wants to join you yet.</p><h3>Closest to saying yes</h3>'+person(s,near.f,'Interest '+near.x.total+' of '+Interest.RULES.signs)+'<p class="muted">'+esc(Interest.advice(s,near.f,s.school,near.x))+' New fighters also arrive through the year.</p>';
   }
   const INSIDE={
-    barracks:s=>'<p class="muted">'+C.places(s)+'</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join('')+goTo('tableView','See the table'),
+    barracks:s=>'<p class="muted">'+C.places(s)+'</p>'+C.roster(s).map(x=>C.fighter(s,x.id)).sort((a,b)=>E.overall(b)-E.overall(a)).map(f=>person(s,f,E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+(C.readyWeek(s,f.id)>s.week?'Recovering to week '+C.readyWeek(s,f.id):'Ready')+' '+S.morale(f))).join('')+goTo('tableView','See the table'),
     scouts:s=>{
       const all=C.willing(s).map(f=>({f,block:C.terms(s,f.id,1).error})).sort((a,b)=>!!a.block-!!b.block||byPotential(s,a.f,b.f)),list=all.slice(0,LISTED);
       if(!list.length)return nobody(s)+goTo('marketView','See everyone for hire');
       const shared=list.every(x=>x.block&&x.block===list[0].block)?list[0].block:''; // One reason for everybody is said once.
       return '<p>'+(all.length===1?'1 fighter for hire wants':all.length+' fighters for hire want')+' to join you.'+(all.some(x=>x.block)&&!shared?' You can sign '+all.filter(x=>!x.block).length+' of them now.':'')+'</p>'+(shared?'<p class="unmet">'+esc(shared)+'</p>':'')+
-        list.map(({f,block})=>person(s,f,E.CLASSES[f.loadout].name+' · '+f.age+' · '+M.wage(f)+' dn a week</small><small>'+(M.known(s,f)?'Can reach ':'Could reach ')+S.potential(s,f)+(block&&!shared?'</small><small class="unmet">'+esc(block):''))).join('')+
+        list.map(({f,block})=>person(s,f,E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+M.wage(f)+' dn a week</small><small>'+(M.known(s,f)?'Can reach ':'Could reach ')+S.potential(s,f)+(block&&!shared?'</small><small class="unmet">'+esc(block):''))).join('')+
         (all.length>LISTED?goTo('marketView','See all '+all.length,'','willing'):'')+
         '<p class="muted">'+(s.school.reports>=1?plural(Math.floor(s.school.reports),'scouts’ report')+' to use. Open a fighter to spend one and learn exactly how good they can become.':'No scouts’ reports left. A new one arrives every '+M.RULES.reportEvery+' weeks.')+'</p>';
     },
     gate:s=>{
       const list=signable(s).slice(0,LISTED);
-      return '<h3>Fighters you can sign now</h3>'+(list.map(f=>person(s,f,E.CLASSES[f.loadout].name+' · '+f.age+' · '+C.terms(s,f.id,1).wage+' dn a week')).join('')||'<p class="muted">Nobody will sign with your current budget and places.</p>')+goTo('marketView','See everyone for hire');
+      return '<h3>Fighters you can sign now</h3>'+(list.map(f=>person(s,f,E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+C.terms(s,f.id,1).wage+' dn a week')).join('')||'<p class="muted">Nobody will sign with your current budget and places.</p>')+goTo('marketView','See everyone for hire');
     }
   };
   const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='arena'?goTo('mapView','See the events'):'');
@@ -46,7 +46,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
 
   /* ---- This week ---- */
   function bout(s,b){
-    const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small></div>';};
+    const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small><small>Age '+f.age+'</small></div>';};
     return '<div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>';
   }
   // The choice of the week, if there is one. Every answer says what it does.
@@ -80,7 +80,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   }
   // Under the scene on a phone: one line, which opens the panel, and one large button.
   function strip(s){
-    const [b]=C.due(s),name=id=>esc(C.fighter(s,id).name.split(' ')[0]);
+    const [b]=C.due(s),name=id=>'<span data-name="'+esc(id)+'">'+esc(C.fighter(s,id).name.split(' ')[0])+'</span>';
     return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?'<button class="primary" data-match="'+b.id+'">Fight</button>':Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
   }
   // What can be done in each building hangs on its sign: [number, word, class]. The words need a wide screen.

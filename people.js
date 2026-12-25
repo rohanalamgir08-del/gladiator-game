@@ -44,7 +44,7 @@
      goal         what the fighter is training towards: [kind, key], plus the stage wanted when
                   the player chose it. plan lists the disciplines a trainer would work on.
      auto         true when one of the player's fighters spends XP without being asked
-     battlePlan   the last fight plan the player gave, reused for the next match; see PACES in engine.js
+     battlePlan   the plan the player last sent this fighter in with. Offered again, never used by itself; see PACES in engine.js
      contract     {wage per week, until: last year it covers}, or null when unattached. extra is the part of the
                   wage above the usual one, and forced marks somebody whom only money brought to the player
      hiddenTraits traits from HIDDEN, seen only once scouted

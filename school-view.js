@@ -1,8 +1,8 @@
 /* School screen, and the contract panel on a profile. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./career.js'),require('./morale.js'),require('./starts.js'),require('./schools.js'),require('./history-view.js'),require('./interest.js'),require('./info-view.js'),require('./vow.js'),require('./supper.js'));
-  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView,root.Interest,root.InfoView,root.Vow,root.Supper);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV,Interest,Info,Vow,Supper){
+  else root.SchoolView=factory(root.Arena,root.People,root.Economy,root.Career,root.Morale,root.Starts,root.Schools,root.HistoryView,root.Interest,root.InfoView,root.Vow,root.Supper,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,C,Mood,Starts,House,HV,Interest,Info,Vow,Supper,A){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const coin=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US')+' dn';
@@ -100,6 +100,22 @@
     return html+(own?'':scouting(s,f));
   }
 
+  /* ---- Before and after a signature ----
+     deal asks once more, with everything it costs; agreed is the moment itself. how is what was added, as in Career.terms. */
+  const big=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  function deal(s,f,years,how={}){
+    const own=C.inSchool(s,f.id),t=C.terms(s,f.id,years,how),first=esc(f.name.split(' ')[0]),wages=M.wages(s,s.school.id)-(own?f.contract.wage:0)+t.wage,row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+    return '<header><h2>'+(own?'Renew this contract?':'Sign '+esc(f.name)+'?')+'</h2></header><div class="picker-body"><div class="deal-who">'+big(f)+'<div><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+'</small><small><b>'+E.overall(f)+'</b> overall</small></div></div><dl class="deal-terms">'+
+      row('Length',plural(years,'year')+', to the end of year '+t.until)+row('Wage',coin(t.wage)+' a week'+(own&&t.wage!==f.contract.wage?' <small>now '+coin(f.contract.wage)+'</small>':''))+row(own?'To renew':'To sign',t.fee?coin(t.fee)+' from your budget':'Free')+(t.bonus?row('Bonus',coin(t.bonus)+' from the treasury'):'')+(how.promise&&!own?row('Promise','A match within '+Mood.RULES.promiseWeeks+' weeks'):'')+(how.vow&&own?row('Vow','Written into the contract'):'')+
+      row('All your wages',wages+' of '+M.RULES.wageLimit+' dn a week')+(own?'':row('Your fighters',C.roster(s).length+1+' of '+C.RULES.rosterMax))+'</dl>'+(t.error?'<p class="unmet">'+esc(t.error)+'</p>':'')+'<div class="risk-acts"><button data-deal="no">Not yet</button><button class="primary" data-deal="yes"'+(t.error?' disabled':'')+'>'+(own?'Renew':'Sign '+first)+'</button></div></div>';
+  }
+  // What the player learns with the signature is new only for somebody nobody had scouted.
+  function agreed(s,f,t,renewed,learned){
+    const text=Mood.says(s,f,false),hidden=(f.hiddenTraits||[]).map(k=>'<li><strong>'+P.HIDDEN[k].name+'</strong> '+P.HIDDEN[k].desc+'</li>').join('');
+    return '<div class="signed"><p class="eyebrow">'+(renewed?'Contract renewed':'Contract signed')+'</p>'+big(f)+'<h2 tabindex="-1">'+esc(f.name)+(renewed?' stays':' joins your school')+'</h2><p>To the end of year '+t.until+', for '+coin(t.wage)+' a week.</p>'+(text?'<p class="signed-says">“'+esc(text)+'”</p>':'')+
+      (learned?'<div class="signed-news"><p>You now know: can reach <strong>'+potential(s,f)+'</strong> overall'+(hidden?'':', and has no hidden trait')+'.</p>'+(hidden?'<ul>'+hidden+'</ul>':'')+'</div>':'')+'<div class="risk-acts"><button data-deal="page">See their page</button><button class="primary" data-deal="done">Done</button></div></div>';
+  }
+
   const total=r=>r.win+'–'+r.loss+(r.draw?'–'+r.draw:'');
 
   /* ---- School ---- */
@@ -136,7 +152,7 @@
   function chase(s){
     if(!s.chase)return '<p class="muted">Nobody has picked a target yet. The chase starts next week.</p>';
     const mine=House.hunted(s),row=(h,text)=>'<li><strong>'+esc(h.name)+'</strong><small>Reputation '+Math.round(h.reputation)+' · best three '+strength(s,h.id)+' overall'+(text?' · '+text:'')+'</small></li>';
-    return '<p>'+(mine?'You began this year as number 1, so three schools are coming for you. Losing to one of them costs twice the reputation.':'<strong>'+esc(House.find(s,s.chase.leader)?.name||'Another school')+'</strong> began this year as number 1, and three schools are after it.')+'</p><ul class="facts chasers">'+House.chasers(s).map(h=>row(h,House.heat(s,h,s.school)?House.HEAT[House.heat(s,h,s.school)].toLowerCase():'')).join('')+'</ul>';
+    return '<p>'+(mine?'You began this year as number 1 in reputation, so three schools are coming for you. Losing to one of them costs twice the reputation.':'<strong>'+esc(House.find(s,s.chase.leader)?.name||'Another school')+'</strong> began this year as number 1 in reputation, and three schools are after it.')+' <span class="muted">Rankings has another list, by Elo, for who wins the most.</span></p><ul class="facts chasers">'+House.chasers(s).map(h=>row(h,House.heat(s,h,s.school)?House.HEAT[House.heat(s,h,s.school)].toLowerCase():'')).join('')+'</ul>';
   }
   // Stars whose contracts end this year, and those among them with an offer their school has not answered.
   const ending=s=>C.roster(s).filter(f=>f.retireWeek===null&&f.contract.until===P.yearOf(s.week)&&Interest.isStar(s,f));
@@ -154,12 +170,12 @@
     const people=C.roster(s).sort((a,b)=>(a.contract.until-b.contract.until)||b.contract.wage-a.contract.wage);
     return '<div class="profile-stats"><div><span>'+Info.term('budget','Your budget')+'</span><strong>'+coin(home.money)+'</strong></div><div><span>'+Info.term('spend','Free to spend')+'</span><strong>'+coin(spare)+'</strong></div><div><span>'+Info.term('treasury')+'</span><strong>'+coin(home.treasury)+'</strong></div><div><span>Next year’s budget</span><strong>'+coin(ahead(s).next)+'</strong></div></div>'+(home.money<0?'<p class="unmet">You are in debt. Past '+coin(M.RULES.debtLimit)+', a patron clears it and your best-paid fighter leaves.</p>':'')+keep(s)+
       '<h3>Contracts</h3><p class="muted">Wages '+wages+' of at most '+M.RULES.wageLimit+' dn a week</p><div class="meter" role="progressbar" aria-label="Wage limit used" aria-valuenow="'+wages+'" aria-valuemin="0" aria-valuemax="'+M.RULES.wageLimit+'"><i style="width:'+Math.min(100,wages/M.RULES.wageLimit*100)+'%"></i></div>'+
-      '<p class="contract-heads" aria-hidden="true"><span>Overall</span><span>A week</span><span>Ends</span></p>'+people.map(f=>'<button class="world-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+(f.retireWeek!==null?' · Final season':M.inTalks(s,f)?' · <b class="unmet">Renewal talks open</b>':'')+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong><small class="sr-only">overall</small></span><span class="row-side"><strong>'+f.contract.wage+' dn</strong><small class="sr-only">a week</small></span><span class="row-side"><strong>'+f.contract.until+'</strong><small class="sr-only">ends</small></span></button>').join('')+
+      '<p class="contract-heads" aria-hidden="true"><span>Overall</span><span>A week</span><span>Ends</span></p>'+people.map(f=>'<button class="world-row" data-profile="'+esc(f.id)+'"><span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+(f.retireWeek!==null?' · Final season':M.inTalks(s,f)?' · <b class="unmet">Renewal talks open</b>':'')+'</small></span><span class="row-side"><strong>'+E.overall(f)+'</strong><small class="sr-only">overall</small></span><span class="row-side"><strong>'+f.contract.wage+' dn</strong><small class="sr-only">a week</small></span><span class="row-side"><strong>'+f.contract.until+'</strong><small class="sr-only">ends</small></span></button>').join('')+
       '<div class="folds">'+fold('money','How the money works','<p>Your budget pays wages, signings and upgrades. '+coin(wages*left)+' of it is set aside for '+plural(left,'more week')+' of wages. Prize money adds to it.</p><p class="muted">Crowds and patrons fill the treasury instead, and the school gives you a new budget from it every year. You also keep a quarter of what you do not spend, and the rest returns to the treasury.</p>'+outlook(s))+fold('facilities','Facilities','<p class="muted">Your budget pays for an upgrade. Levels 4 and 5 also need a respected school.</p><div class="facilities">'+Object.entries(M.FACILITIES).map(([k,x])=>{
         const n=M.level(s,k),top=n>=M.MAX_LEVEL,error=M.upgradeError(s,k);
         return '<article class="opportunity"><strong>'+x.name+'</strong> <span class="muted">Level '+n+' of '+M.MAX_LEVEL+'</span><div class="tree-mastery" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=n?'filled':'')+'"></i>').join('')+'</div><p>'+x.effect(n)+'</p>'+(top?'<p class="muted">Fully upgraded.</p>':'<p class="muted">Next: '+x.effect(n+1)+'</p><button data-upgrade="'+k+'" '+(error?'disabled':'')+'>Upgrade · '+coin(M.COSTS[n+1])+'</button>'+(error&&M.spare(s)>=M.COSTS[n+1]?'<p class="unmet">'+error+'</p>':''))+'</article>';
-      }).join('')+'</div>',ready?plural(ready,'upgrade')+' to buy':'')+fold('accounts','Accounts',ledger(s))+fold('chase','After number 1',chase(s),s.chase&&House.hunted(s)?'they are after you':'')+
-      fold('about','About your school',HV.crest(s,home)+'<div class="profile-stats"><div><span>'+Info.term('reputation')+'</span><strong>'+Math.round(home.reputation)+' · #'+M.schoolRank(s,home)+' of '+(Object.keys(s.schools).length+1)+'</strong></div><div><span>'+Info.term('supporters')+'</span><strong>'+mood(home.fans)+' · '+Math.round(home.fans)+'</strong></div><div><span>All-time record</span><strong>'+total(home.record)+'</strong></div></div>'+aim(s)+supporters(s),'#'+M.schoolRank(s,home)+' in the empire')+'</div>';
+      }).join('')+'</div>',ready?plural(ready,'upgrade')+' to buy':'')+fold('accounts','Accounts',ledger(s))+fold('chase','After number 1 in reputation',chase(s),s.chase&&House.hunted(s)?'they are after you':'')+
+      fold('about','About your school',HV.crest(s,home)+'<div class="profile-stats"><div><span>'+Info.term('reputation')+'</span><strong>'+Math.round(home.reputation)+' · #'+M.schoolRank(s,home)+' of '+(Object.keys(s.schools).length+1)+'</strong></div><div><span>'+Info.term('supporters')+'</span><strong>'+mood(home.fans)+' · '+Math.round(home.fans)+'</strong></div><div><span>All-time record</span><strong>'+total(home.record)+'</strong></div></div>'+aim(s)+supporters(s),'#'+M.schoolRank(s,home)+' in reputation')+'</div>';
   }
-  return {aim,morale,moralePanel,stars,potential,contract,contractLine,school,tempted,coin,mood};
+  return {deal,agreed,aim,morale,moralePanel,stars,potential,contract,contractLine,school,tempted,coin,mood};
 });

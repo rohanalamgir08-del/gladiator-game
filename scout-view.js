@@ -8,7 +8,7 @@
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
   const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   const YOUNG=21,STEP=46,HIGH=88; // Oldest in Young; drawing units between two fighters in line, and the height of the line.
 
   /* ---- What stands between the player and this fighter ----
@@ -87,7 +87,7 @@
     if(!chosen)return tabs+'<p class="scout-empty">'+(view.loadout?'No '+E.CLASSES[view.loadout].name+' in this list.':TABS[view.group][2]||broke(s))+'</p>'+(view.group==='affordable'&&view.years>1?'<p class="scout-empty">These are prices for '+plural(view.years,'year')+'. <button data-years="1">Look at 1 year</button></p>':'')+filters;
     return tabs+'<div class="scout-stage"><div class="scout-line" tabindex="-1"><div class="scout-track"><canvas aria-hidden="true"></canvas>'+list.map(({f,d})=>'<button class="scout-stand" data-stand="'+esc(f.id)+'" aria-pressed="'+(f===chosen.f)+'" aria-label="'+esc(f.name)+', overall '+E.overall(f)+', '+TAGS[d.how]+'"><span class="'+d.how+'"><b>'+E.overall(f)+'</b>'+esc(f.name.split(' ')[0])+'</span></button>').join('')+'</div></div><button class="scout-step" data-step-line="-1" aria-label="Previous fighter">‹</button><button class="scout-step next" data-step-line="1" aria-label="Next fighter">›</button></div>'+
       '<div class="scout-split">'+card(s,chosen.f,view)+'<details class="scout-all fold" data-fold="compare"><summary>Compare all '+list.length+'</summary><p class="muted">Prices for a contract of '+plural(view.years,'year')+'</p>'+filters+'<p class="scout-heads" aria-hidden="true"><span>To sign</span><span>A week</span><span>Overall</span></p>'+
-      list.map(({f,d})=>'<button class="scout-row" data-pick-row="'+esc(f.id)+'" aria-pressed="'+(f===chosen.f)+'">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+f.age+'</small>'+status(s,f,d)+'</span><span>'+(d.t.fee||'Free')+'</span><span>'+d.t.wage+'</span><b>'+E.overall(f)+'</b></button>').join('')+'</details></div>';
+      list.map(({f,d})=>'<button class="scout-row" data-pick-row="'+esc(f.id)+'" aria-pressed="'+(f===chosen.f)+'">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+'</small>'+status(s,f,d)+'</span><span>'+(d.t.fee||'Free')+'</span><span>'+d.t.wage+'</span><b>'+E.overall(f)+'</b></button>').join('')+'</details></div>';
   }
 
   /* ---- The line at the gate, drawn. One fighter every STEP units; the chosen one raises their weapon. ---- */

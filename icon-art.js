@@ -31,6 +31,17 @@ scroll:['............','.bbbbbbbbb..','.oaaaaaaaab.','..aaaaaaaa..','..acccccaa.
 heal:['............','....rrrr....','....rrrr....','....rrrr....','.rrrrrrrrrr.','.raarrrrrrr.','.rrrrrrrrrr.','.rrrrrrrrrr.','....rrrr....','....rrrr....','....rrrr....','............'],
 palm:['.......nn...','..nn..n.nnn.','.nnnnnn...nn','.n..nnnnnn..','...nnnn.nnn.','..nnnnnn..n.','..n.nnnnnn..','....nnn..nn.','...lnn......','..ll........','.ll.........','ll..........'],
 rudis:['..........bl','.........bol','........bol.','.......bol..','......bol...','.....bol....','.l..bol.....','..lbol......','..oll.......','.lool.......','ll..l.......','l...........'],
+body:['....bbbb....','....bbbb....','.....bb.....','..bbbbbbbb..','.bbbbbbbbbb.','.bb.bbbb.bb.','.bb.cbbc.bb.','.bb.bccb.bb.','....bbbb....','...rrrrrr...','...rr..rr...','...bb..bb...'],
+badge:['...gggggg...','..gaaaaaag..','.gaaaaaaaag.','gaarrarrraag','gararararaag','gaarrarraaag','gaaararrraag','gaarraaaraag','.gaaaarraag.','..gaaaaaag..','..rggggggr..','..rr....rr..'],
+sprout:['............','.nnn........','.nnnn...nnn.','..nnnn.nnnn.','...nnn.nnn..','.....nnn....','.....nn.....','.....nn.....','.....nn.....','...lllll....','..lllllll...','.ooooooooo..'],
+star:['.....gg.....','.....gg.....','....gggg....','....gagg....','gggggaggggggg'.slice(0,12),'.ggaaggggg..','..gggggggo..','...ggggoo...','..gggggggo..','..ggg..ggo..','.ggo....ogg.','.o........o.'],
+ladder:['.......g....','......ggg...','.....ggggg..','.......g....','.......g....','........rrr.','........rrr.','....rrr.rrr.','....rrr.rrr.','rrr.rrr.rrr.','rrr.rrr.rrr.','dddddddddddd'],
+crowd:['.b........b.','.b..bbb...b.','.b..bbb...b.','.b...b....b.','.rrrrrrrrrr.','....rrr.....','.bb.rrr..bb.','.bb.rrr..bb.','wwwwrrrnnnn.','wwwwwrnnnnn.','wwwwwdnnnnn.','wwwwwdnnnnn.'],
+arena:['............','.r...r....r.','.bbbbbbbbbb.','bbbbbbbbbbbb','bkbbkbbkbbkb','bkbbkbbkbbkb','cccccccccccc','bbbbbbbbbbbb','bkkbbkkbbkkb','bkkbbkkbbkkb','bkkbbkkbbkkb','cccccccccccc'],
+purse:['....l..l....','.....ll.....','....gggg....','....llll....','...llllll...','..lloolllll.','.lloollllll.','.llolllllll.','.llllllllll.','.lllllllllc.','..llllllcc..','............'],
+coins:['............','......gggg..','.....gagggo.','.....gggggo.','.ggggogggo..','gagggooooo..','gggggogagggo','.oooo.gggggo','.gggggoooo..','gaggggo.....','gggggoo.....','.ooooo......'],
+chest:['............','..llllllll..','.llllllllll.','lolllllllloo','gggggggggggg','lllllkklllll','lllllggLllll'.replace('L','l'),'gggggggggggg','lollllllllol','lollllllllol','oooooooooooo','............'],
+sun:['.....g......','.g...g...g..','..g.....g...','....ggg.....','...ggggg....','gg.gaggg.gg.','...ggggg....','rrrrrrrrrrrr','.dddddddddd.','............','..rrrrrrrr..','............'],
 lock:['...bbbbbb...','..bb....bb..','..bb....bb..','..bb....bb..','.gggggggggg.','.gggggggggg.','.ggggkkgggg.','.ggggkkgggg.','.gggggkgggg.','.gggggkgggg.','.oooooooooo.','............']
 };
 const memo={};

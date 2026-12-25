@@ -19,7 +19,7 @@
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
   const STAGE_VERB=['','Learn','Practice','Master'];
   const icon=(k,size,cls)=>I?I.html(k,size,cls):'';
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
 
   /* ---- What there is to upgrade ---- */
   const list=(f,skill)=>[...E.TECHNIQUES[f.loadout].filter(t=>t.skill===skill),...E.DISCIPLINE_TREES[skill].filter(t=>t.path)];
@@ -53,20 +53,23 @@
   }
 
   /* ---- One tree at a time ---- */
+  // What the next step costs, on its square. Greyed while it is locked, green when there is enough XP.
+  const tag=(f,kind,key,locked)=>{const n=T.cost(f,kind,key);return n===null?'<span class="up-cost done">Mastered</span>':locked==='full'?'<span class="up-cost">At limit</span>':'<span class="up-cost'+(locked?'':n<=f.xp?' can':' short')+'">'+xp(n)+'</span>';};
+  const full=(f,kind,key)=>T.quote(f,kind,key).error?'full':'';
   function spot(f,t,x,y,on){
     const s=T.status(f,t),locked=!s.open&&s.level<3;
-    return '<button class="up-node'+(s.level?' known':'')+(affordable(f,'technique',t.id)?' ready':'')+(locked?' locked':'')+'" style="left:'+x+'%;top:'+y+'px" data-node="technique:'+t.id+'" aria-pressed="'+on+'"><span class="up-disc">'+icon(picture(t),36)+(locked?icon('lock',16,'up-lock'):'')+'</span>'+(isGoal(f,t)?'<em>Goal</em>':'')+'<span>'+esc(t.name)+'</span>'+pips(s.level)+'<span class="sr-only">'+(locked?'Locked':E.LEVELS[s.level])+'</span></button>';
+    return '<button class="up-node'+(s.level?' known':'')+(affordable(f,'technique',t.id)?' ready':'')+(locked?' locked':'')+'" style="left:'+x+'%;top:'+y+'px" data-node="technique:'+t.id+'" aria-pressed="'+on+'"><span class="up-disc">'+icon(picture(t),36)+(locked?icon('lock',16,'up-lock'):'')+tag(f,'technique',t.id,locked)+'</span>'+(isGoal(f,t)?'<em>Goal</em>':'')+'<span>'+esc(t.name)+'</span>'+pips(s.level)+'<span class="sr-only">'+(locked?'Locked':E.LEVELS[s.level])+'</span></button>';
   }
   function board(f,{branch,node}){
     const on=n=>n===node;
-    if(branch==='body')return '<div class="up-body">'+Object.keys(E.ATTRS).map(k=>'<button class="up-node'+(affordable(f,'attribute',k)?' ready':'')+'" data-node="attribute:'+k+'" aria-pressed="'+on('attribute:'+k)+'"><span class="up-disc">'+icon(k,36)+'</span><span>'+label(f,k)+'</span><b>'+f.attrs[k]+'</b></button>').join('')+'</div>';
+    if(branch==='body')return '<div class="up-body">'+Object.keys(E.ATTRS).map(k=>'<button class="up-node'+(affordable(f,'attribute',k)?' ready':'')+(full(f,'attribute',k)?' locked':'')+'" data-node="attribute:'+k+'" aria-pressed="'+on('attribute:'+k)+'"><span class="up-disc">'+icon(k,36)+(full(f,'attribute',k)?icon('lock',16,'up-lock'):'')+tag(f,'attribute',k,full(f,'attribute',k))+'</span><span>'+label(f,k)+'</span><b>'+f.attrs[k]+'</b></button>').join('')+'</div>';
     const all=list(f,branch),deep=all.find(t=>t.deep),row=all.filter(t=>!t.deep),xs=row.length===3?[17,50,83]:[28,72],known=t=>E.level(f,t)>0;
     const above=deep.after.map(id=>row.findIndex(t=>t.id===id)),middle=above.reduce((a,i)=>a+xs[i],0)/above.length;
     // Lines in a 100 wide box that stretches with the page.
     const line=(x,y,x2,y2,lit)=>'<path'+(lit?' class="on"':'')+' d="M'+x+' '+y+'V'+(y+11)+'H'+x2+'V'+y2+'"/>';
-    return '<div class="up-tree"><svg viewBox="0 0 100 318" preserveAspectRatio="none" aria-hidden="true">'+row.map((t,i)=>line(50,70,xs[i],96,known(t))).join('')+above.map(i=>line(xs[i],191,middle,216,known(deep))).join('')+'</svg>'+
-      '<button class="up-node up-root known" data-node="skill:'+branch+'" aria-pressed="'+on('skill:'+branch)+'"><span class="up-disc">'+icon(branch,42)+'</span><span>'+label(f,branch)+'<b>'+E.proficiency(f,branch)+'</b></span></button>'+
-      row.map((t,i)=>spot(f,t,xs[i],94,on('technique:'+t.id))).join('')+spot(f,deep,middle,214,on('technique:'+deep.id))+'</div>';
+    return '<div class="up-tree"><svg viewBox="0 0 100 366" preserveAspectRatio="none" aria-hidden="true">'+row.map((t,i)=>line(50,70,xs[i],96,known(t))).join('')+above.map(i=>line(xs[i],213,middle,244,known(deep))).join('')+'</svg>'+
+      '<button class="up-node up-root known" data-node="skill:'+branch+'" aria-pressed="'+on('skill:'+branch)+'"><span class="up-disc">'+icon(branch,42)+'</span><span>'+label(f,branch)+'<b>'+E.proficiency(f,branch)+'</b>'+tag(f,'skill',branch,full(f,'skill',branch))+'</span></button>'+
+      row.map((t,i)=>spot(f,t,xs[i],94,on('technique:'+t.id))).join('')+spot(f,deep,middle,240,on('technique:'+deep.id))+'</div>';
   }
   function buyButton(f,node,verb){
     const q=T.quote(f,...node.split(':'));
@@ -75,7 +78,7 @@
   function panel(f,node){
     const x=describe(f,node),off=-T.percent(f,x.kind,x.key),q=T.quote(f,x.kind,x.key),cheaper=off>0?'<span class="discount">'+off+'% cheaper for '+esc(f.name.split(' ')[0])+'</span>':'';
     const box=(more,side=cheaper)=>'<section class="up-panel" aria-label="Details"><div class="up-title"><h3>'+esc(x.name)+'</h3>'+side+'</div><p>'+esc(x.text)+'</p>'+more+'</section>';
-    if(x.kind!=='technique')return box(q.error?'<p class="muted">'+esc(q.error)+'</p>':buyButton(f,node,x.verb));
+    if(x.kind!=='technique')return box(q.error?'<p class="up-why">'+esc(q.error)+'</p>':buyButton(f,node,x.verb));
     const t=E.technique(f,x.key),s=T.status(f,t);
     if(s.level===3)return box('<p class="met">Mastered.</p>','');
     if(s.closed)return box('<p class="need">Closed: '+esc(E.technique(f,t.excludes).name)+' was chosen.</p>','');
@@ -85,7 +88,7 @@
   }
   function tree(f,view){
     const at=settle(f,view);
-    return '<div class="up-medals" role="group" aria-label="What to upgrade"><button data-branch="body" aria-pressed="'+(at.branch==='body')+'">'+icon('strength',32)+'<b>Body</b></button>'+branches(f).map(k=>'<button data-branch="'+k+'" aria-pressed="'+(k===at.branch)+'" aria-label="'+label(f,k)+' '+E.proficiency(f,k)+'">'+icon(k,32)+'<b>'+E.proficiency(f,k)+'</b></button>').join('')+'</div><div class="up-split"><div class="up-board">'+board(f,at)+'</div>'+panel(f,at.node)+'</div>';
+    return '<div class="up-medals" role="group" aria-label="What to upgrade"><button data-branch="body" aria-pressed="'+(at.branch==='body')+'">'+icon('body',32)+'<span>Body</span><b>'+Math.round(E.body(f))+'</b></button>'+branches(f).map(k=>'<button data-branch="'+k+'" aria-pressed="'+(k===at.branch)+'" '+'>'+icon(k,32)+'<span>'+label(f,k)+'</span><b>'+E.proficiency(f,k)+'</b></button>').join('')+'</div><div class="up-split"><div class="up-board">'+board(f,at)+'</div>'+panel(f,at.node)+'</div>';
   }
 
   /* ---- Goals ---- */
@@ -108,7 +111,7 @@
     const able=list.filter(f=>!f.auto&&goalStatus(f).can).length;
     return '<div class="section-head"><h2>Training</h2><span>Win: 20 XP · Draw or loss: 10 XP</span></div><button class="primary" data-train-all'+(able?'':' disabled')+'><span>Train all goals</span><span>'+able+' ready</span></button><div class="training-list">'+list.map(f=>{
       const g=goalStatus(f),n=ready(f);
-      return '<div class="training-row"><button class="training-open" data-open="'+esc(f.id)+'">'+face(f)+'<span class="training-words"><span class="training-name"><strong>'+esc(f.name)+'</strong><b>'+xp(f.xp)+'</b></span><small>'+PLAIN[f.loadout]+' · '+E.overall(f)+' overall'+(n&&!f.auto?' · <i>'+plural(n,'upgrade')+' ready</i>':'')+'</small><span class="training-goal">'+(T.chosenGoal(f)?'Goal: ':'')+esc(g.title)+(f.auto&&T.chosenGoal(f)?' · auto':'')+'</span>'+(g.detail?'<small>'+esc(g.detail)+'</small>':'')+'</span></button>'+(T.chosenGoal(f)&&!f.auto?'<button data-train-goal="'+esc(f.id)+'" aria-label="Train '+esc(f.name)+' towards the goal"'+(g.can?'':' disabled')+'>Train</button>':'')+'</div>';
+      return '<div class="training-row"><button class="training-open" data-open="'+esc(f.id)+'">'+face(f)+'<span class="training-words"><span class="training-name"><strong>'+esc(f.name)+'</strong><b>'+xp(f.xp)+'</b></span><small>'+PLAIN[f.loadout]+' · Age '+f.age+' · '+E.overall(f)+' overall'+(n&&!f.auto?' · <i>'+plural(n,'upgrade')+' ready</i>':'')+'</small><span class="training-goal">'+(T.chosenGoal(f)?'Goal: ':'')+esc(g.title)+(f.auto&&T.chosenGoal(f)?' · auto':'')+'</span>'+(g.detail?'<small>'+esc(g.detail)+'</small>':'')+'</span></button>'+(T.chosenGoal(f)&&!f.auto?'<button data-train-goal="'+esc(f.id)+'" aria-label="Train '+esc(f.name)+' towards the goal"'+(g.can?'':' disabled')+'>Train</button>':'')+'</div>';
     }).join('')+'</div>';
   }
   // The one tab for upgrades at the top of a fighter's page, with how many techniques are ready.

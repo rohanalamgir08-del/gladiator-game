@@ -10,14 +10,14 @@
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
   const inWeeks=n=>n<=0?'this week':n===1?'next week':'in '+n+' weeks';
   const {RULES,REWARDS,ROUNDS}=K,TEAM=RULES.team;
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   const emblem=(h,size)=>Em?Em.html(h,size):'';
   const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
   const school=(s,id)=>House.find(s,id),mine=(s,id)=>id===s.school.id;
   const schoolLink=(s,id)=>'<button class="link" data-cup-school="'+esc(id)+'">'+esc(school(s,id).name)+'</button>';
   const button=(attr,label,main)=>'<button '+attr+(main?' class="primary"':'')+'>'+label+'</button>';
   const round=n=>ROUNDS[n].toLowerCase(),rounds=['Regional finals','Semifinals','Final'];
-  const about=(s,f)=>'<b>'+E.overall(f)+'</b> '+E.CLASSES[f.loadout].name+(K.tired(s,f)?' · <span class="unmet">tired</span>':'');
+  const about=(s,f)=>'<b>'+E.overall(f)+'</b> '+E.CLASSES[f.loadout].name+' · <span class="nowrap">Age '+f.age+'</span>'+(K.tired(s,f)?' · <span class="unmet">tired</span>':'');
   const PURSE={region:REWARDS.region.purse,finalist:REWARDS.region.purse+REWARDS.finalist.purse,winner:REWARDS.region.purse+REWARDS.winner.purse};
 
   // The page's own state: the team being put together, the place picked up, and what is folded out.
@@ -100,13 +100,16 @@
     const x=C.cupTie(s),t=x?.tie,me=t&&K.side(s,t);if(!t||t.teams[me])return '';
     const list=ready(s,view),their=t.teams[1-me],they=school(s,K.foe(s,t)),is=id=>id?s.fighters[id]:null,picked=view.slot;
     const foeCell=n=>{const o=their&&is(their[n]);return their?o?'<div class="foe">'+face(o)+'<span class="row-main">'+link(o)+'<small>'+about(s,o)+'</small></span></div>':'<div class="foe empty">Nobody</div>':'<div class="foe empty">Named after yours</div>';};
-    const own=(f,attr,extra='')=>'<button class="pick'+extra+'" '+attr+'>'+(f?face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+about(s,f)+'</small></span>':'<span class="row-main"><strong>Empty place</strong><small>Tap to fill it</small></span>')+'</button>';
-    const places=list.map((id,n)=>{const f=is(id);return '<li class="'+(picked===n?'picked':'')+'"><b class="seed">'+(n+1)+'</b><div class="pairing">'+own(f,'data-slot="'+n+'" aria-pressed="'+(picked===n)+'"')+foeCell(n)+'</div>'+(their?cueLine(s,f,is(their[n])):'')+'</li>';}).join('');
+    const own=f=>'<div class="pick">'+(f?face(f)+'<span class="row-main">'+link(f)+'<small>'+about(s,f)+'</small></span>':'<span class="row-main">Empty place</span>')+'</div>',held=picked===null?null:is(list[picked]),short=f=>esc(f.name.split(' ')[0]);
+    // The button beside a place or a reserve: it picks somebody up, and then says who goes where.
+    const move=(attr,text,label,on='')=>'<button class="move" '+attr+on+' aria-label="'+label+'">'+text+'</button>';
+    const placeMove=(f,n)=>{const at='data-slot="'+n+'" aria-pressed="'+(picked===n)+'"',no='match '+(n+1);return picked===n?move(at,'Cancel','Leave '+no+' as it is'):picked===null?move(at,f?'Move':'Fill',f?'Move '+esc(f.name)+' from '+no:'Fill '+no):move(at,held&&f?'Swap':'Move here',(held?'Move '+esc(held.name):'Fill match '+(picked+1)+' from')+' '+no);};
+    const places=list.map((id,n)=>{const f=is(id);return '<li class="'+(picked===n?'picked':'')+'"><b class="seed">'+(n+1)+'</b><div class="pairing">'+own(f)+foeCell(n)+'</div><div class="place-foot">'+(their?cueLine(s,f,is(their[n])):'<span></span>')+placeMove(f,n)+'</div></li>';}).join('');
     const can=K.available(s,s.school.id),bench=can.filter(f=>!list.includes(f.id)),out=C.roster(s).filter(f=>K.barred(s,f)),against=picked!==null&&their?is(their[picked]):null;
     const empty=list.filter(id=>!id).length;
     const theirs=their?'':'<details class="more"><summary>Who '+esc(they.name)+' could send</summary><ul class="entries">'+K.available(s,they.id).slice(0,8).map(o=>'<li>'+face(o)+'<span class="row-main">'+link(o)+'<small>'+about(s,o)+'</small></span></li>').join('')+'</ul></details>';
-    return '<section id="cupTeam" class="cup-team" tabindex="-1" aria-label="Your team"><h3>Your team</h3><p>'+(picked===null?'The five strongest are filled in. Tap one of your fighters to move them.':'Now tap another place to swap, or a reserve to bring them in for match '+(picked+1)+'.')+'</p><ol class="places">'+places+'</ol>'+
-      '<h4>Reserves</h4>'+(bench.length?'<ul class="reserves">'+bench.map(f=>'<li>'+own(f,'data-reserve="'+esc(f.id)+'"'+(picked===null?' disabled':''))+(against?cueLine(s,f,against):'')+'</li>').join('')+'</ul>':'<p class="muted">Nobody else can fight this week.</p>')+
+    return '<section id="cupTeam" class="cup-team" tabindex="-1" aria-label="Your team"><h3>Your team</h3><p>'+(picked===null?'The five strongest are filled in. Press Move to change the order. Tap a name to see the fighter.':held?'Where should '+short(held)+' go? Pick another match to swap, or a reserve to take the place in match '+(picked+1)+'.':'Who fights match '+(picked+1)+'? Pick a reserve or somebody from another match.')+'</p><ol class="places">'+places+'</ol>'+
+      '<h4>Reserves</h4>'+(bench.length?'<ul class="reserves">'+bench.map(f=>'<li>'+own(f)+'<div class="place-foot">'+(against?cueLine(s,f,against):'<span></span>')+(picked===null?'':move('data-reserve="'+esc(f.id)+'"','Bring in','Bring in '+esc(f.name)+' for match '+(picked+1)))+'</div>'+'</li>').join('')+'</ul>':'<p class="muted">Nobody else can fight this week.</p>')+
       (out.length?'<details class="more"><summary>'+plural(out.length,'fighter')+' cannot be picked</summary><ul class="entries">'+out.map(f=>'<li>'+face(f)+'<span class="row-main">'+link(f)+'<small>'+esc(K.barred(s,f))+'</small></span></li>').join('')+'</ul></details>':'')+theirs+
       (list.some(id=>id&&K.tired(s,is(id)))?'<p class="unmet">A tired fighter starts with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.</p>':'')+(empty?'<p class="unmet">'+plural(empty,'empty place')+': '+(empty===1?'that match is':'those matches are')+' lost.</p>':'')+
       '<div class="booking-actions">'+button('data-cup-send',can.length?'Send this team':'Give up the tie',true)+button('data-cup-reset','Start over')+'</div></section>';
@@ -117,7 +120,7 @@
     if(!t.teams[0]||!t.teams[1])return '';
     const sides=flip?[1,0]:[0,1];
     return '<ol class="places tie">'+Array.from({length:TEAM},(_,n)=>{
-      const b=t.bouts[n],cell=i=>{const id=t.teams[i][n],f=id&&s.fighters[id],won=b&&b.winner===i;return '<div class="foe'+(b&&!won?' lost':'')+(won?' won':'')+'">'+(f?face(f)+'<span class="row-main">'+link(f)+'<small>'+E.CLASSES[f.loadout].name+(won?' · <b>won</b>':'')+'</small></span>':'Nobody')+'</div>';};
+      const b=t.bouts[n],cell=i=>{const id=t.teams[i][n],f=id&&s.fighters[id],won=b&&b.winner===i;return '<div class="foe'+(b&&!won?' lost':'')+(won?' won':'')+'">'+(f?face(f)+'<span class="row-main">'+link(f)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+(won?' · <b>won</b>':'')+'</small></span>':'Nobody')+'</div>';};
       return '<li><b class="seed">'+(n+1)+'</b><div class="pairing">'+sides.map(cell).join('')+'</div>'+(b?b.winner===null?'<small class="cue even">'+(b.how==='empty'?'Nobody on either side':'A draw')+'</small>':b.how==='empty'?'<small class="cue even">No match</small>':'':t.winner?'<small class="cue even">Not needed</small>':'')+'</li>';
     }).join('')+'</ol>';
   }

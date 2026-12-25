@@ -7,8 +7,9 @@
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   const first=f=>esc(f.name.split(' ')[0]);
+  const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
   const start=()=>({week:null,climb:false}); // week null is the current one.
   // The chance of winning in words, from the same estimate rival schools use to pick a team.
   const ODDS=[[.7,'Should win',''],[.56,'Favourite',''],[.44,'Even match','even'],[.28,'Risky','risk'],[0,'Long shot','risk']];
@@ -25,6 +26,7 @@
   // Reasons to pick an opponent, from reasons.js: a few words each, and the sentences behind a tap.
   const chip=r=>'<span class="why'+(r.tone?' t-'+r.tone:'')+'">'+esc(r.tag)+'</span>';
   const why=(s,b)=>{const [r]=R.reasons(s,s.fighters[b.fighterId],b);return r?'<p class="card-why">'+chip(r)+'</p>':'';};
+  const REST=3; // The longest rest after a match, in weeks.
   const TAGS=2; // Shown on an opponent; the rest open with a tap.
   const tags=list=>list.length?'<details class="whys"><summary>'+list.slice(0,TAGS).map(chip).join('')+(list.length>TAGS?'<span class="muted">+'+(list.length-TAGS)+'</span>':'')+'</summary>'+list.map(r=>'<p>'+esc(r.text)+'</p>').join('')+'</details>':'';
   // How close they are to a tournament, once a draw is near, and what nearly every match on the list would bring.
@@ -35,23 +37,31 @@
   /* ---- One booked match ---- */
   function card(s,b){
     const sides=[b.fighterId,b.opponentId].map(id=>C.fighter(s,id)),now=b.week===s.week,waiting=b.status==='booked',heat=waiting?C.grudge(s,b):0,tired=waiting&&Tour.tired(s,b);
-    const side=f=>'<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>'+(Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'')+'<small>'+T.PLAIN[f.loadout]+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
+    const side=f=>'<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>'+(Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'')+'<small>'+T.PLAIN[f.loadout]+'<br>Age '+f.age+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
     const result='<p class="stake">'+(b.status==='completed'?'<strong class="'+b.outcome+'">'+{win:'Won',loss:'Lost',draw:'Drew'}[b.outcome]+'</strong>':'Missed, still recovering. No loss is recorded.')+'</p>';
     return '<article class="fight-card"><p class="where"><span>'+Ring.level(b).name+(b.title||b.tour||b.cup?'':' · '+esc(b.venue))+'</span><span>'+esc(b.region)+'</span></p>'+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+'<div class="bout">'+side(sides[0])+'<span>VS</span>'+side(sides[1])+'</div>'+
       (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1],'win',sides[0])+' dn</span></div>'+why(s,b)+Info.editor(Ring.editor(b))+easy(b,...sides)+(heat?heatLine(heat):'')+(waiting?vowLine(s,...sides):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':worn(sides[0],b.week)?'<p class="unmet">'+worn(sides[0],b.week)+'</p>':'')+
         '<div class="booking-actions">'+(now?'<button class="primary" data-play="'+b.id+'">Fight</button><button data-sim="'+b.id+'">Quick result</button>':'')+(b.cup?'<button data-to="cupView">See the tie</button>':'<button data-cancel="'+b.id+'">'+(b.title||b.tour?'Withdraw':'Cancel')+'</button>')+'</div>'+(b.title?'<p><small>Withdrawing: '+Belt.refusal(s,b.title)+'</small></p>':''):result)+'</article>';
   }
 
+  // Why somebody cannot be sent out in a week, and when they can be again.
+  const BUSY={'Fighter retires before then.':'Retires before then.','Contract ends before then.':'The contract ends before then.','Has a title match that week.':'Has a title match that week.','In a tournament that week.':'Has a tournament match that week.','In your team for the Schools Cup this week.':'In your team for the Schools Cup this week.','The matches of this year are over.':'The matches of this year are over.'};
+  function absent(s,f,week){
+    const ready=C.readyWeek(s,f.id),away=n=>n===s.week+1?'next week':n===s.week?'this week':'in week '+n,last=f.recent[0];
+    if(ready>week)return 'Resting'+(last&&ready-last[0]<=REST&&s.fighters[last[1]]?' after the match with '+esc(s.fighters[last[1]].name):'')+'. Can fight again '+away(ready)+'.';
+    const all=C.offers(s).filter(o=>o.week===week),errors=all.filter(o=>!o.booking).map(o=>C.eligibility(s,f.id,o)),mine=errors.find(e=>BUSY[e]);if(mine)return BUSY[mine];
+    const next=firstWeek(s,f.id),low=errors.find(e=>/ events need /.test(e));
+    return (!errors.length?'Every match of that week is taken':errors.every(e=>/ events need /.test(e))?'The matches left that week are on a higher circuit. '+low.replace(/\.$/,''):'Nobody they could meet is free that week')+'.'+(next?' Next chance: '+away(next)+'.':'');
+  }
   /* ---- The page ---- */
   function page(s,view){
     if(!view.week||view.week<s.week)view.week=s.week;
     const w=view.week,on=s.bookings.filter(b=>b.week===w),busy=new Set(on.flatMap(b=>[b.fighterId,b.opponentId])),rest=C.roster(s).filter(f=>!busy.has(f.id)).sort((a,b)=>E.overall(b)-E.overall(a)),free=rest.filter(f=>choices(s,f.id,w).length),out=rest.filter(f=>!free.includes(f));
     const weeks=Array.from({length:C.RULES.horizon},(_,i)=>s.week+i).map((k,i)=>{const n=s.bookings.filter(b=>b.week===k).length;return '<button data-fight-week="'+k+'" aria-pressed="'+(k===w)+'">'+(i===0?'This week':i===1?'Next week':'Week '+k)+'<small'+(n?' class="met"':'')+'>'+(n?plural(n,'match').replace('matchs','matches'):'Free')+'</small></button>';}).join('');
-    const back=f=>{const r=C.readyWeek(s,f.id)-s.week;return C.readyWeek(s,f.id)>w?'Back '+(r===1?'next week':'in '+r+' weeks'):'No match open';};
-    return Belt.offers(s)+'<div class="fight-weeks" role="group" aria-label="Week">'+weeks+'</div><div class="fight-cards">'+on.map(b=>card(s,b)).join('')+'</div>'+
-      (free.length?'<h3 class="free-title">Ready to fight</h3>'+(w===s.week?'<p class="muted">Fight now finds a fair opponent. Choose lets you pick one.</p>':'')+free.map(f=>'<div class="free-row">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+T.PLAIN[f.loadout]+'</small></span><b class="ovr">'+E.overall(f)+'</b><span class="free-acts"><button data-pick="'+esc(f.id)+'" aria-label="Find a match for '+esc(f.name)+'">'+(w===s.week?'Choose':'Find a match')+'</button>'+(w===s.week?'<button class="primary" data-quick="'+esc(f.id)+'" aria-label="Fight now: a fair match for '+esc(f.name)+'">Fight now</button>':'')+'</span></div>').join(''):'')+
-      (out.length?'<h3 class="free-title">Not available</h3><div class="resting">'+out.map(f=>'<div>'+face(f)+first(f)+'<small>'+back(f)+'</small></div>').join('')+'</div>':'')+
-      '<details class="ladder" data-keep="climb"'+(view.climb?' open':'')+'><summary>What each fighter needs for bigger matches</summary>'+[...C.roster(s)].sort((a,b)=>Ring.reached(b)-Ring.reached(a)||E.overall(b)-E.overall(a)).map(f=>'<div class="climber"><div><p><strong>'+esc(f.name)+'</strong> '+Map.levelBadge(f)+'</p><small>'+Map.next(s,f)+'</small></div><button data-find="'+esc(f.id)+'" aria-label="Find a match for '+esc(f.name)+'">Find a match</button></div>').join('')+'</details>';
+    return Belt.offers(s)+(Cup.waiting(s)?Cup.note(s):'')+'<div class="fight-weeks" role="group" aria-label="Week">'+weeks+'</div><div class="fight-cards">'+on.map(b=>card(s,b)).join('')+'</div>'+
+      (free.length?'<h3 class="free-title">Ready to fight</h3>'+(w===s.week?'<p class="muted">Fight now finds a fair opponent. Choose lets you pick one.</p>':'')+free.map(f=>'<div class="free-row">'+face(f)+'<span class="row-main">'+link(f)+'<small>'+T.PLAIN[f.loadout]+' · <span class="nowrap">Age '+f.age+'</span></small></span><b class="ovr">'+E.overall(f)+'</b><span class="free-acts"><button data-pick="'+esc(f.id)+'" aria-label="Find a match for '+esc(f.name)+'">'+(w===s.week?'Choose':'Find a match')+'</button>'+(w===s.week?'<button class="primary" data-quick="'+esc(f.id)+'" aria-label="Fight now: a fair match for '+esc(f.name)+'">Fight now</button>':'')+'</span></div>').join(''):'')+
+      (out.length?'<h3 class="free-title">Not available</h3><div class="resting">'+out.map(f=>'<div>'+face(f)+'<span class="row-main">'+link(f)+'<small>Age '+f.age+'</small><small class="reason">'+absent(s,f,w)+'</small></span><b class="ovr">'+E.overall(f)+'</b></div>').join('')+'</div>':'')+
+      '<details class="ladder" data-keep="climb"'+(view.climb?' open':'')+'><summary>What each fighter needs for bigger matches</summary>'+[...C.roster(s)].sort((a,b)=>Ring.reached(b)-Ring.reached(a)||E.overall(b)-E.overall(a)).map(f=>'<div class="climber"><div><p>'+link(f)+' '+Map.levelBadge(f)+'</p><small>'+Map.next(s,f)+'</small></div><button data-find="'+esc(f.id)+'" aria-label="Find a match for '+esc(f.name)+'">Find a match</button></div>').join('')+'</details>';
   }
 
   // What a match may cost this fighter: a later one that comes too soon, and a tired start.
@@ -81,9 +91,9 @@
     const f=s.fighters[id],open=choices(s,id,week),b=R.board(s,f,open),odd=new globalThis.Map(open.map(o=>[o,K.chance(s,f,s.fighters[o.opponentId])])),says=new globalThis.Map(open.map((o,i)=>[o,b.lists[i]])),score=o=>says.get(o)[0]?.score||0;
     const list=[...open].sort((x,y)=>score(y)-score(x)||odd.get(y)-odd.get(x)),easiest=[...open].sort((x,y)=>odd.get(y)-odd.get(x))[0];
     const style=x=>E.BEATS[f.loadout][x.loadout]?'. Your style beats theirs':E.BEATS[x.loadout][f.loadout]?'. Their style beats yours':'';
-    return '<header>'+face(f)+'<h2>Who should '+first(f)+' fight?</h2><button class="panel-close" aria-label="Close">×</button></header><div class="picker-body">'+warnings(s,id,list[0],week)+goal(b)+list.map(o=>{
+    return '<header>'+face(f)+'<h2>Who should '+first(f)+' fight?<small>'+E.overall(f)+' overall · Age '+f.age+'</small></h2><button class="panel-close" aria-label="Close">×</button></header><div class="picker-body">'+warnings(s,id,list[0],week)+goal(b)+list.map(o=>{
       const x=s.fighters[o.opponentId],heat=P.grudge(f,x.id),feud=C.feud(s,x.id);
-      return '<div class="versus-foe'+(o===easiest?' easiest':'')+'">'+face(x)+'<div><button class="link" data-profile="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong></button> <b class="ovr">'+E.overall(x)+'</b><small>'+T.PLAIN[x.loadout]+style(x)+'</small></div><button class="primary" data-book="'+o.id+'" data-with="'+esc(id)+'">Pick</button><div class="foe-more"><div class="stake">'+odds(s,f,x)+'<span>Prize '+Ring.prize(o,x,'win',f)+' dn</span>'+Map.badge(o)+'</div>'+easy(o,f,x)+vowLine(s,f,x)+(heat?heatLine(heat):feud?'<p class="heat">'+C.HEAT[feud]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+tags(says.get(o))+'</div></div>';
+      return '<div class="versus-foe'+(o===easiest?' easiest':'')+'">'+face(x)+'<div><button class="link" data-profile="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong></button> <b class="ovr">'+E.overall(x)+'</b><small>'+T.PLAIN[x.loadout]+' · <span class="nowrap">Age '+x.age+'</span>'+style(x)+'</small></div><button class="primary" data-book="'+o.id+'" data-with="'+esc(id)+'">Pick</button><div class="foe-more"><div class="stake">'+odds(s,f,x)+'<span>Prize '+Ring.prize(o,x,'win',f)+' dn</span>'+Map.badge(o)+'</div>'+easy(o,f,x)+vowLine(s,f,x)+(heat?heatLine(heat):feud?'<p class="heat">'+C.HEAT[feud]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+tags(says.get(o))+'</div></div>';
     }).join('')+'</div>';
   }
   return {start,page,picker,risk,found,choices,firstWeek};

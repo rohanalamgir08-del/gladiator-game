@@ -9,7 +9,7 @@
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
   const WREATH=['..#...#..','.##...##.','##.....##','#..###..#','##.###.##','#..###..#','##.....##','.##.#.##.','...###...'];
   const wreath='<svg class="wreath" viewBox="0 0 9 9" aria-hidden="true">'+WREATH.map((r,y)=>[...r].map((c,x)=>c==='#'?'<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03"/>':'').join('')).join('')+'</svg>';
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   const link=(s,id)=>'<button class="link" data-profile="'+esc(id)+'">'+esc(s.fighters[id].name)+'</button>';
   const when=week=>'year '+P.yearOf(week)+', week '+P.weekOfYear(week);
   const record=r=>r.win+'–'+r.loss+(r.draw?'–'+r.draw:'');
@@ -20,7 +20,7 @@
   const away=(s,week)=>{const n=week-s.week;return n<1?'This week':n===1?'Next week':'In '+n+' weeks';};
   function offer(s,k){
     const t=s.titles[k],b=t.bout,mine=B.refuser(s,k),other=b.a===mine?b.b:b.a,defending=mine===t.holder,x=Ring.level(b.at),both=B.isOwn(s,b.a)&&B.isOwn(s,b.b);
-    const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+' · '+record(f.record)+'</small></div>';};
+    const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+' · Age '+f.age+' · '+record(f.record)+'</small></div>';};
     return '<section class="title-offer" aria-label="Title match"><p class="belt">'+wreath+B.name(k)+'</p><h2>'+(both?'Your own two fighters for the title':b.vacant?'A chance at a vacant title':defending?'A title to defend':'A title shot')+'</h2><div class="bout">'+side(mine)+'<span>against</span>'+side(other)+'</div><dl class="deadlines"><div><dt>Your answer</dt><dd>This week</dd></div><div><dt>The match</dt><dd>'+away(s,b.week)+'<small>Week '+P.weekOfYear(b.week)+' of the year</small></dd></div></dl><p>At '+esc(b.at.venue)+', '+esc(b.at.region)+'. '+(b.vacant?'The winner becomes champion.':'A draw keeps the champion.')+' Prize and crowd are ×'+x.prize+' and ×'+x.crowd+' of the usual.</p>'+
       '<button class="primary" data-title-yes="'+k+'">Accept</button><button data-title-no="'+k+'">'+(defending?t.refused?'Give up the title':'Put it off':'Turn it down')+'</button><small>'+B.refusal(s,k)+' If you go to next week without answering, that means yes.</small></section>';
   }
@@ -35,7 +35,7 @@
   function title(s,k,view){
     const t=s.titles[k],h=t.holder&&C.fighter(s,t.holder),mine=h&&C.inSchool(s,h.id);
     const list=B.contenders(s,k),past=t.reigns;
-    return '<article class="title'+(k===B.GRAND?' grand':'')+(mine?' mine':'')+'"><h3>'+wreath+B.name(k)+'</h3>'+(h?'<div class="holder">'+face(h)+'<div>'+link(s,h.id)+'<small>'+E.CLASSES[h.loadout].name+' · '+E.overall(h)+' · '+record(h.record)+'<br>'+(mine?'Your school':esc(V.schoolName(s,h.schoolId)))+'<br>Champion since '+when(t.since)+' · '+plural(t.defenses,'defense')+'</small></div></div>':'<p class="vacant">Vacant. The top two challengers will fight for it.</p>')+next(s,k)+
+    return '<article class="title'+(k===B.GRAND?' grand':'')+(mine?' mine':'')+'"><h3>'+wreath+B.name(k)+'</h3>'+(h?'<div class="holder">'+face(h)+'<div>'+link(s,h.id)+'<small>'+E.CLASSES[h.loadout].name+' · '+E.overall(h)+' · Age '+h.age+' · '+record(h.record)+'<br>'+(mine?'Your school':esc(V.schoolName(s,h.schoolId)))+'<br>Champion since '+when(t.since)+' · '+plural(t.defenses,'defense')+'</small></div></div>':'<p class="vacant">Vacant. The top two challengers will fight for it.</p>')+next(s,k)+
       '<details'+(view.open==='c-'+k?' open':'')+' data-keep="c-'+k+'"><summary>Challengers</summary>'+(list.length?'<ol class="contenders">'+list.map(c=>'<li'+(C.inSchool(s,c.id)?' class="mine"':'')+'>'+link(s,c.id)+' <span class="muted">#'+c.place+' in the world</span><small class="'+(c.error?'unmet':'met')+'">'+(c.error||(c.shot?'Won a tournament, so is next in line':'Can challenge'))+'</small></li>').join('')+'</ol>':'<p class="muted">Nobody is ranked high enough yet.</p>')+'</details>'+
       '<details'+(view.open==='h-'+k?' open':'')+' data-keep="h-'+k+'"><summary>Past champions ('+past.length+')</summary>'+(past.length?'<ul class="reigns">'+past.map(([id,school,from,to,n,how])=>'<li>'+link(s,id)+' <span class="muted">'+esc(V.schoolName(s,school))+'</span><small>'+when(from)+' to '+when(to)+' · '+plural(n,'defense')+' · '+B.ENDS[how]+'</small></li>').join('')+'</ul>':'<p class="muted">No past champions. History starts here.</p>')+'</details></article>';
   }

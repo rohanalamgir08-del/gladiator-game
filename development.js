@@ -85,9 +85,9 @@
     if(kind==='skill'&&Object.hasOwn(f.skills,key)&&!E.trainedBy(f).includes(key))return {error:'This class does not train that skill.'};
     if(kind==='attribute'&&Object.hasOwn(f.attrs,key)){
       if(f.attrs[key]>=E.RULES.trainingCap)return {error:'Already at the maximum.'};
-      if(room(f)<=0)return {error:'The body is as good as this fighter’s potential allows. Skills and techniques can still raise overall.'};
+      if(room(f)<=0)return {error:'Fully grown. A body grows only as far as potential ('+Math.round(f.potential)+') allows, so no attribute can be trained now. It opens again if potential rises or age wears the body down. Skills and techniques can still raise overall.',grown:true};
     }else if(kind==='skill'&&Object.hasOwn(f.skills,key)){
-      if(f.skills[key]>=skillCap(f))return {error:'This skill has reached its limit, set by potential.'};
+      if(f.skills[key]>=skillCap(f))return {error:'At its limit. With a potential of '+Math.round(f.potential)+', a skill stops at '+Math.floor(skillCap(f))+'. It opens again if potential rises.'};
     }else{
       const t=kind==='technique'&&E.technique(f,key);
       if(!t||t.foundation)return {error:'Training unavailable.'};

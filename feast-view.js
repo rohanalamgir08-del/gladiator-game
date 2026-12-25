@@ -11,7 +11,7 @@
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s'),coin=S.coin;
   const icon=(k,size)=>I?I.html(k,size):'';
-  const face=(f,cls='')=>'<span class="portrait '+cls+'"'+(Art?' style="background-image:url('+Art.portraitURL(f)+')"':'')+' aria-hidden="true"></span>';
+  const face=(f,cls='')=>'<span class="portrait '+cls+'" data-who="'+esc(f.id)+'"'+(Art?' style="background-image:url('+Art.portraitURL(f)+')"':'')+' aria-hidden="true"></span>';
   const link=(s,id)=>'<button class="link" data-profile="'+esc(id)+'">'+esc(s.fighters[id].name)+'</button>';
   const total=x=>x[0]+'–'+x[1]+(x[2]?'–'+x[2]:'');
   const tile=(label,value,note='')=>'<div><span>'+label+'</span><strong>'+value+'</strong>'+(note?'<small>'+note+'</small>':'')+'</div>';
@@ -36,7 +36,7 @@
     const home=s.school,{win,loss,draw}=home.season,was=s.term.rank,rank=M.schoolRank(s,home),{earned,spent}=money(s),best=s.term.best;
     const star=team(s).filter(f=>L.line(f,P.yearOf(s.week))).sort((a,b)=>L.score(s,b.id,P.yearOf(s.week))-L.score(s,a.id,P.yearOf(s.week)))[0],won=honours(s);
     const row=([k,title,who])=>'<li>'+icon(k,36)+'<span><strong>'+title+'</strong><small>'+who+'</small></span></li>';
-    return '<div class="feast-rank">'+HV.emblem(home,'mid')+'<div><p class="muted">'+esc(home.name)+'</p><strong>'+(was&&was!==rank?'#'+was+' <span aria-label="to">→</span> ':'')+'<b class="'+(was&&rank<was?'win':was&&rank>was?'loss':'')+'">#'+rank+'</b></strong><small>among '+(Object.keys(s.schools).length+1)+' schools</small></div></div>'+
+    return '<div class="feast-rank">'+HV.emblem(home,'mid')+'<div><p class="muted">'+esc(home.name)+'</p><strong>'+(was&&was!==rank?'#'+was+' <span aria-label="to">→</span> ':'')+'<b class="'+(was&&rank<was?'win':was&&rank>was?'loss':'')+'">#'+rank+'</b></strong><small>in reputation, among '+(Object.keys(s.schools).length+1)+' schools</small></div></div>'+
       '<div class="profile-stats">'+tile('Matches',total([win,loss,draw]),'won and lost'+(draw?', drawn':''))+tile('Earned',coin(earned))+tile('Spent',coin(spent))+'</div>'+
       '<ul class="feast-list">'+won.map(row).join('')+(won.length?'':row(['crown','No titles this year','There is always the next one']))+
       (star?row(['palm','Best season',link(s,star.id)+' · '+total(season(s,star))]):'')+
@@ -72,7 +72,7 @@
     return '<p>The wooden sword is given to a gladiator who has earned their freedom.</p>'+s.term.farewells.map(id=>{
       const f=s.fighters[id],r=f.record,rival=P.rivalries(f)[0],reigns=B.reigns(s,x=>x.id===id),cups=T.wins(s,x=>x.id===id),count=L.won(s,id).length;
       const deeds=[...new Set(reigns.map(x=>x.key))].map(k=>{const n=reigns.filter(x=>x.key===k).length;return ['crown',B.champion(k)+(n>1?', '+n+' times':'')];}).concat(cups.length?[['cup',plural(cups.length,'tournament')+' won']]:[],count?[['palm',plural(count,'laurel')]]:[]);
-      return '<article class="feast-farewell"><div class="feast-freed">'+face(f,'big')+icon('rudis',60)+'</div><div><h3>'+link(s,id)+'</h3><p class="muted">'+E.CLASSES[f.loadout].name+' · '+f.age+' · '+plural(served(s,f),'year')+' at your school</p>'+
+      return '<article class="feast-farewell"><div class="feast-freed">'+face(f,'big')+icon('rudis',60)+'</div><div><h3>'+link(s,id)+'</h3><p class="muted">'+E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+plural(served(s,f),'year')+' at your school</p>'+
         '<div class="profile-stats">'+tile('Record',total([r.win,r.loss,r.draw]))+tile('Peak overall',f.peak)+tile('Longest run',plural(f.bestStreak,'win'))+'</div>'+
         (deeds.length?'<ul class="feast-list">'+deeds.map(([k,text])=>'<li>'+icon(k,28)+'<span>'+text+'</span></li>').join('')+'</ul>':'')+
         (rival?'<p>Greatest rival: '+link(s,rival[0])+', '+total(rival[1])+' against them.</p>':'')+FV.lastMatch(s,f,view.picking)+'</div></article>';
@@ -87,7 +87,7 @@
     const head='<div class="profile-stats">'+tile('Wages next year',kept+' of '+M.RULES.wageLimit,'dn a week')+tile('Your budget now',coin(M.spare(s)),'pays the fees')+tile('Budget next year','about '+coin(M.nextBudget(s)))+'</div>';
     return head+(list.length?'<p>'+plural(list.length,'contract')+' ending. Whoever has no new one leaves your school.</p>':'<p class="win">Every contract is settled.</p>')+list.map(f=>{
       const offer=Interest.bid(s,f),terms=[1,2,3].map(n=>C.terms(s,f.id,n)),shared=terms.every(t=>t.error===terms[0].error)?terms[0].error:'';
-      return '<article class="feast-deal"><div class="feast-who">'+face(f)+'<div>'+link(s,f.id)+'<small>'+E.CLASSES[f.loadout].name+' · '+f.age+' · '+total(season(s,f))+' this year</small><small>Paid '+f.contract.wage+' dn a week now</small></div><strong class="rating">'+E.overall(f)+'<span class="sr-only"> overall</span></strong></div>'+
+      return '<article class="feast-deal"><div class="feast-who">'+face(f)+'<div>'+link(s,f.id)+'<small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+total(season(s,f))+' this year</small><small>Paid '+f.contract.wage+' dn a week now</small></div><strong class="rating">'+E.overall(f)+'<span class="sr-only"> overall</span></strong></div>'+
         (offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+coin(offer.wage)+' a week.</p>':'')+
         (shared?'<p class="unmet">'+esc(shared)+'</p>':'<div class="feast-terms">'+terms.map(t=>'<button data-renew="'+esc(f.id)+'" data-years="'+t.years+'" '+(t.error?'disabled title="'+esc(t.error)+'"':'')+'><strong>'+plural(t.years,'year')+'</strong><span>Wage '+t.wage+' dn</span><span>'+(t.fee?'Fee '+coin(t.fee):'No fee')+'</span></button>').join('')+'</div>'+[...new Set(terms.filter(t=>t.error).map(t=>t.error))].map(x=>'<p class="unmet">'+esc(x)+'</p>').join(''))+
         (offer||shared?'<button data-bargain-with="'+esc(f.id)+'">See their contract</button>':'')+'</article>';
@@ -109,7 +109,7 @@
     const dates=[[K.RULES.naming,'banner','The Schools Cup names its eight schools'],[R.first,'crown','Class champions defend, one each week'],[T.RULES.draw,'cup','Tournament places are given out'],[R.second,'crown','Class champions defend again'],[R.grandWeek,'crown','The Imperial Grand Championship']].sort((a,b)=>a[0]-b[0]);
     return '<div class="profile-stats">'+tile('Your budget',coin(s.school.money))+tile('Free to spend',coin(M.spare(s)),'after wages')+tile('Fighters',n+' of '+C.RULES.rosterMax)+'</div>'+
       (gone.length?'<p>Left your school: '+gone.map(id=>link(s,id)).join(' · ')+'</p>':'')+
-      (leader?'<p>'+(leader===s.school?'<strong class="win">Your school is number 1.</strong> After you this year: '+chasers.map(h=>esc(h.name)).join(', ')+'.':'<strong>'+esc(leader.name)+'</strong> is number 1.'+(chasers.length?' Schools after them: '+chasers.map(h=>esc(h.name)).join(', ')+'.':''))+'</p>':'')+
+      (leader?'<p>'+(leader===s.school?'<strong class="win">Your school is number 1 in reputation.</strong> After you this year: '+chasers.map(h=>esc(h.name)).join(', ')+'.':'<strong>'+esc(leader.name)+'</strong> is number 1 in reputation.'+(chasers.length?' Schools after them: '+chasers.map(h=>esc(h.name)).join(', ')+'.':''))+'</p>':'')+
       '<h3>Dates to know</h3><ul class="feast-list">'+dates.map(([w,k,text])=>'<li>'+icon(k,36)+'<span><strong>Week '+(from+w)+(w===R.first||w===R.second?'–'+(from+w+classes-1):'')+'</strong><small>'+text+'</small></span></li>').join('')+'</ul>';
   }
 

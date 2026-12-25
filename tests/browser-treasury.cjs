@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=requi
   await open(p,'homeView');await p.locator('[data-week]').first().click();await p.locator('.tasks [data-to=schoolView]').click();const row=p.locator('[data-star]').first();await row.click();
   assert.match(await p.locator('#fighterBack').innerText(),/Money/);const deal=p.locator('#membership details');assert(await deal.evaluate(d=>d.open),'the contract is open');
   await deal.locator('[data-bargain=bonus]').check();const id=await p.locator('#membership').getAttribute('data-fighter');assert.match(await deal.innerText(),/dn bonus/);
-  await deal.locator('[data-sign]:not([disabled])').first().click();s=await saved();assert(s.school.treasury<16000);assert(!s.fighters[id].bid);
+  await deal.locator('[data-sign]:not([disabled])').first().click();await p.locator('[data-deal=yes]').click();await p.locator('[data-deal=done]').click();s=await saved();assert(s.school.treasury<16000);assert(!s.fighters[id].bid);
   for(const [width,height] of [[360,740],[1280,800]]){
     await p.setViewportSize({width,height});
     for(const v of ['homeView','schoolView']){await open(p,v);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0,v+' at '+width);}
