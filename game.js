@@ -684,7 +684,7 @@ function openTraining(id){
 function renderTraining(){
   const list=C.roster(save).map(x=>f(x.id)),box=$('trainingView');
   if(!list.some(x=>x.id===training.fighter))training.fighter=null;
-  box.innerHTML=T.render(list,training);
+  box.innerHTML=T.render(list,{...training,sign:key=>C.toSignature(f(training.fighter),key)});
   // Redraw after a change of view, keeping keyboard focus on the control that was used.
   const set=(change,focus)=>{Object.assign(training,change);renderTraining();box.querySelector(focus)?.focus({preventScroll:true});};
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
@@ -692,9 +692,10 @@ function renderTraining(){
   const reveal=()=>{const node=box.querySelector('.up-board [aria-pressed=true]'),panel=box.querySelector('.up-panel');if(node&&panel&&innerWidth<900){const hidden=node.getBoundingClientRect().bottom+12-panel.getBoundingClientRect().top;if(hidden>0)window.scrollBy(0,hidden);}};
   const act=(fn,focus)=>{action(fn);box.querySelector(focus)?.focus({preventScroll:true});};
   on('[data-open]',b=>{notice();openTraining(b.dataset.open||null);});
-  on('[data-node]',b=>{const node=b.dataset.node;set({node},'[data-node="'+node+'"]');reveal();});
+  on('[data-node]',b=>{const node=b.dataset.node||null;if(!node)training.branch=box.querySelector('[data-branch][aria-pressed=true]').dataset.branch;set({node},'[data-node="'+node+'"]');reveal();});
   on('[data-branch]',b=>set({branch:b.dataset.branch,node:null},'[data-branch='+b.dataset.branch+']'));
-  on('[data-train]',b=>act(()=>C.train(save,training.fighter,...b.dataset.train.split(':')),'[data-train="'+b.dataset.train+'"]'));
+  on('[data-train]',b=>act(()=>{let text='';for(let i=Number(b.dataset.times)||1;i;i--)text=C.train(save,training.fighter,...b.dataset.train.split(':'))||text;return text;},'[data-train="'+b.dataset.train+'"]'+(b.dataset.times?'[data-times]':'')));
+  box.querySelectorAll('[data-sign]').forEach(x=>x.onsubmit=e=>{e.preventDefault();act(()=>C.nameMove(save,training.fighter,x.dataset.sign,x.querySelector('input').value),'[data-node][aria-pressed=true]');});
   on('[data-goal]',b=>act(()=>C.setGoal(save,training.fighter,b.dataset.goal||null),'[data-goal]'));
   on('[data-train-goal]',b=>act(()=>C.trainGoal(save,b.dataset.trainGoal),'[data-train-goal="'+b.dataset.trainGoal+'"]'));
   on('[data-train-all]',()=>act(()=>C.trainAll(save),'[data-train-all]'));
@@ -739,10 +740,12 @@ function showViewing(){
   $('feedSwitch').querySelectorAll('[data-feed-mode]').forEach(b=>b.onclick=()=>{setViewing({feed:b.dataset.feedMode});$('feedSwitch').querySelector('[aria-pressed=true]').focus();$('feed').scrollTop=$('feed').scrollHeight;});
 }
 const viewing=loadViewing();
-const visible=line=>FEEDS[viewing.feed][1].includes(line.tone);
-function feedLine({text,detail,tone},stamp=''){
+// A signature, or a mastered move that did something special, is always worth showing.
+const visible=line=>FEEDS[viewing.feed][1].includes(line.tone)||!!line.sign||!!line.star&&line.tone==='edge';
+function feedLine({text,detail,tone,star,sign},stamp=''){
   const p=document.createElement('p');p.className='say '+tone;
   if(stamp){const time=document.createElement('span');time.className='stamp';time.textContent=stamp;p.append(time,' ');}
+  if(star||sign){const b=document.createElement('b');b.className=sign?'sig':'star';b.textContent=sign||'★ Mastered '+star;p.append(b,' ');}
   tellApart(p,text);
   if(detail){const small=document.createElement('small');small.textContent=detail;p.append(' ',small);}
   return p;
@@ -788,7 +791,7 @@ function tick(){
   }
   const card=queue.shift();showCard(card);
   // Cards the viewer has switched off take almost no time.
-  hold=visible(card.line)?HOLD[card.line.tone]:60;schedule();
+  hold=visible(card.line)?Math.max(HOLD[card.line.tone],card.line.star||card.line.sign?1100:0):60;schedule();
 }
 function schedule(){clearTimeout(timer);if(!paused&&!inCorner)timer=setTimeout(tick,hold/viewing.speed);}
 function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hidden=false;$('pause').disabled=$('speed').disabled=false;}
@@ -900,6 +903,11 @@ function roundTable(){
     facts.map(([label,k])=>row(label,rounds.map(r=>cell(r.stats.map(x=>x[k]))),cell(match.sides.map(s=>s.stats[k])))).join('')+'</tbody></table>'+
     '<p>Your plan: '+PlanView.history(rounds.map(r=>r.plans[0]))+'.</p>';
 }
+// A mastered move that has worked often enough may carry a name.
+function signReady(x){
+  const id=C.readyToSign(x);
+  return id?'<p class="win">★ '+esc(x.name)+'’s '+E.techniqueName(x,id)+' can become a signature. Give it a name under Upgrades.</p>':'';
+}
 // How it ended, told in a sentence from the player's side.
 function told(outcome){
   const won=outcome==='win',[mine,theirs]=match.sides.map(s=>s.stats.landed);
@@ -925,7 +933,7 @@ function finishMatch(){
   const {outcome,earned,income,trained,seats,grew,moved,promoted,title:honour,tour,cup,vow,marks}=C.complete(save,bookingId,match);persist();
   arenaView.finish(endPoses(),H.fightTime(save,true));
   const [a,b]=match.sides;
-  $('result').innerHTML=headline(outcome,outcome==='win'&&(honour?.champion===a.fighter.id||!!tour?.won||!!cup?.over&&cup.won&&cup.round===2))+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week,seats)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+Page.marked(save,f(a.fighter.id),marks)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
+  $('result').innerHTML=headline(outcome,outcome==='win'&&(honour?.champion===a.fighter.id||!!tour?.won||!!cup?.over&&cup.won&&cup.round===2))+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week,seats)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+signReady(f(a.fighter.id))+Page.marked(save,f(a.fighter.id),marks)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
   wireFolds($('result'));$('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();

@@ -201,6 +201,14 @@
 
   /* ---- Abilities ---- */
   const level=(name,n,extra='')=>'<div><span>'+name+'</span> <span class="meter" aria-hidden="true"><i style="width:'+n+'%"></i></span> <strong>'+n+extra+'</strong></div>';
+  // For a class with real moves: the way of fighting, what is mastered, and how often each move has worked.
+  function moves(f){
+    if(!E.MOVES[f.loadout])return '';
+    const style=E.styleOf(f),own=E.knownTechniques(f),best=own.filter(t=>E.level(f,t)===3),used=own.filter(t=>f.uses?.[t.id]?.[0]).sort((a,b)=>f.uses[b.id][1]-f.uses[a.id][1]);
+    return section('Moves',(style?'<p><b class="win">'+E.STYLES[style].name+'.</b> '+E.STYLES[style].desc+'</p>':'')+(f.signature?'<p>Signature: <b class="sig">'+esc(f.signature.name)+'</b> <small class="muted">'+E.techniqueName(f,f.signature.move)+'</small></p>':'')+
+      (best.length?'<ul class="mastered">'+best.map(t=>'<li>★ '+t.name+'</li>').join('')+'</ul>':'<p class="muted">Nothing mastered yet.</p>')+
+      (used.length?'<details class="unfold"><summary>How often they work</summary><table class="result-table"><thead><tr><th scope="col">Move</th><th scope="col">Tried</th><th scope="col">Worked</th></tr></thead><tbody>'+used.map(t=>'<tr><th scope="row">'+t.name+'</th><td>'+f.uses[t.id][0]+'</td><td>'+f.uses[t.id][1]+'</td></tr>').join('')+'</tbody></table></details>':''));
+  }
   function abilities(f){
     const more=k=>{const n=E.proficiency(f,k)-f.skills[k];return n>0?' <small>+'+n+'</small>':'';};
     const known=E.knownTechniques(f);
@@ -216,6 +224,6 @@
     const list=Laurels.won(s,f.id).reverse();
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
-  const career=(s,f)=>life(s,f)+marks(s,f)+growth(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
+  const career=(s,f)=>life(s,f)+marks(s,f)+growth(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
   return {nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });

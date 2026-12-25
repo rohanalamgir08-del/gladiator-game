@@ -20,18 +20,18 @@
      fame        extra popularity for the winner; a loser or a draw gets half, rounded down */
   const LEVELS=[
     {id:'local',name:'Local',wins:0,top:0,overall:0,prize:.7,crowd:.5,fame:0,standard:60,xp:1,desc:'Small rings run by the schools. Open to everybody.'},
-    {id:'provincial',name:'Provincial',wins:5,top:80,overall:62,prize:1,crowd:.7,fame:1,standard:69,xp:1.3,desc:'The main arena of a region, against proven fighters.'},
-    {id:'grand',name:'Grand',wins:13,top:40,overall:70,prize:1.4,crowd:1,fame:2,standard:76,xp:1.7,desc:'The great arenas, where whole regions come to watch.'},
-    {id:'imperial',name:'Imperial',wins:23,top:24,overall:76,prize:2.2,crowd:1.6,fame:3,standard:83,xp:2.2,desc:'The Imperial Arena in Aurelia. Only the best in the world.'}
+    {id:'provincial',name:'Provincial',wins:5,top:80,overall:62,prize:1,crowd:.7,fame:1,standard:69,xp:1.29,desc:'The main arena of a region, against proven fighters.'},
+    {id:'grand',name:'Grand',wins:13,top:40,overall:70,prize:1.4,crowd:1,fame:2,standard:76,xp:1.57,desc:'The great arenas, where whole regions come to watch.'},
+    {id:'imperial',name:'Imperial',wins:23,top:24,overall:76,prize:2.2,crowd:1.6,fame:3,standard:83,xp:1.86,desc:'The Imperial Arena in Aurelia. Only the best in the world.'}
   ];
   const EXHIBITION='exhibition',SHOW={name:'Exhibition',prize:1,crowd:1,fame:0,xp:1,desc:'Arranged before the circuits began. Anybody may enter.'};
   // Title and tournament matches come from titles.js and tournaments.js and have no entry rules here.
-  const TITLES={title:{id:'title',name:'Title',prize:3,crowd:2.2,fame:5,xp:2.2,desc:'A championship match.'},crown:{id:'title',name:'Grand title',prize:5,crowd:3.5,fame:8,xp:2.2,desc:'The Imperial Grand Championship.'},
-    'cup-provincial':{id:'cup',name:'Tournament',prize:1.3,crowd:1,fame:2,xp:1.5,desc:'The Provincial Tournament.'},
-    'cup-grand':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.9,desc:'The Grand Tournament.'},
-    'cup-imperial':{id:'cup',name:'Tournament',prize:2.8,crowd:2,fame:4,xp:2.4,desc:'The Imperial Tournament.'},
-    'cup-class':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.9,desc:'A tournament for one class.'},
-    schools:{id:'schools',name:'Schools Cup',prize:1.5,crowd:1.6,fame:2,xp:1.6,desc:'A tie between two schools.'}};
+  const TITLES={title:{id:'title',name:'Title',prize:3,crowd:2.2,fame:5,xp:1.86,desc:'A championship match.'},crown:{id:'title',name:'Grand title',prize:5,crowd:3.5,fame:8,xp:1.86,desc:'The Imperial Grand Championship.'},
+    'cup-provincial':{id:'cup',name:'Tournament',prize:1.3,crowd:1,fame:2,xp:1.43,desc:'The Provincial Tournament.'},
+    'cup-grand':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.71,desc:'The Grand Tournament.'},
+    'cup-imperial':{id:'cup',name:'Tournament',prize:2.8,crowd:2,fame:4,xp:1.94,desc:'The Imperial Tournament.'},
+    'cup-class':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.71,desc:'A tournament for one class.'},
+    schools:{id:'schools',name:'Schools Cup',prize:1.5,crowd:1.6,fame:2,xp:1.5,desc:'A tie between two schools.'}};
   const level=o=>LEVELS[o.circuit]||TITLES[o.circuit]||SHOW;
   const reached=f=>f.circuit??0;
 
