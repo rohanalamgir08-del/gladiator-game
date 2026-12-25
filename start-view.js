@@ -3,7 +3,7 @@
 const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const {plural}=H,BEST=5,PLAIN={training:1,medical:1,arena:1};
+  const {plural}=H,BEST=5,PLAIN={training:1,medical:1};
   // The tile that is not a school of this world yet: its name and what it is like.
   const OWN=['Your own school','Choose its name, town and emblem. A few unknown fighters, little money, and everything to prove.'];
   // What a career there is like, by stars.

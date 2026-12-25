@@ -39,7 +39,7 @@
     peak:{name:'Best overall',text:'The highest overall they have ever had.',page:'numbers'},
     elo:{name:'Elo',text:'How well a fighter has done, from results alone. Beating somebody strong is worth more. The highest ranked get the title matches.',page:'numbers'},
     popularity:{name:'Popularity',text:'How much the crowd likes this fighter, from 0 to 100. Popular fighters bring in more money, and ask for more pay.',page:'numbers'},
-    circuit:{name:'Circuit',text:'The highest level of event a fighter may enter: Local, Provincial, Grand or Imperial. Once reached, they keep it for good.',page:'events'},
+    circuit:{name:'Level',text:'Where a fighter stands on the road: the Pits, the provincial arenas, the grand arenas or the Colosseum. One qualifying match leads to the next, and too many defeats lead back.',page:'events'},
     xp:{name:'XP',text:'What a fighter has learned. Spend it on attributes, skills and techniques. Matches bring it.',page:'skills'},
     reputation:{name:'Reputation',text:'How well known your school is, from 0 to 100. Better fighters want to join a school with a name. Wins, titles and tournaments raise it. It is not Elo, which is about results alone.',page:'money'},
     supporters:{name:'Supporters',text:'The mood of the people who follow your school. Happy supporters bring in more money at every match.',page:'money'},

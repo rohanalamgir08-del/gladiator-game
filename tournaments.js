@@ -31,7 +31,8 @@
   };
   const isClass=key=>Object.hasOwn(E.CLASSES,key);
   const kind=key=>KINDS[isClass(key)?'class':key];
-  const name=key=>(isClass(key)?E.CLASSES[key].name:Ring.LEVELS[kind(key).circuit].name)+' Tournament';
+  const NAMES={provincial:'Provincial',grand:'Grand',imperial:'Imperial'};
+  const name=key=>(isClass(key)?E.CLASSES[key].name:NAMES[key])+' Tournament';
   // Best first: a fighter who qualifies for two takes the earlier one.
   const keys=year=>['imperial',CLASSES[P.mod(year,CLASSES.length)],'grand','provincial'];
   const start=()=>({now:[],past:[]});

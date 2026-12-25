@@ -387,6 +387,8 @@ function wireMatches(box){
 }
 function wireTitles(box){
   box.querySelectorAll('[data-title-yes]').forEach(b=>b.onclick=()=>action(()=>{const x=C.acceptTitle(save,b.dataset.titleYes);return f(x.fighterId).name+' will fight for the title in week '+x.week+'.';}));
+  box.querySelectorAll('[data-summons-yes]').forEach(b=>b.onclick=()=>action(()=>{const x=C.answerSummons(save,b.dataset.summonsYes);return f(x.fighterId).name+' will fight '+f(x.opponentId).name+' at '+(x.circuit===3?'the ':'')+x.venue+' in week '+x.week+'.';}));
+  box.querySelectorAll('[data-summons-no]').forEach(b=>b.onclick=()=>action(()=>C.putOffSummons(save,b.dataset.summonsNo)));
   box.querySelectorAll('[data-title-no]').forEach(b=>b.onclick=()=>action(()=>C.refuseTitle(save,b.dataset.titleNo)));
 }
 let titleView={open:null};
@@ -844,7 +846,7 @@ function startMatch(id,instant,fair=false){
   try{match=E.createMatch(...C.matchup(save,id),Math.random,Ring.editor(save.bookings.find(b=>b.id===id)).taste);}catch(err){notice(err.message);return;}
   // Every match begins with the fighter's own judgement. The plan of last time is only offered.
   bookingId=id;found=fair;const at=booking();
-  enterArena((at.cup?Cup.label(at):at.tour?Tour.label(at):Ring.level(at).name)+' · '+at.venue);
+  enterArena((at.qualifier?'Qualifying match · ':'')+(at.cup||at.tour?Ring.where(at,at.cup?Cup.label(at):Tour.label(at)):Ring.where(at)));
   if(instant)skip();else beforeMatch();
 }
 /* Before a match that could cost something bigger, ask. then() goes on. Whoever has said yes is not asked again about
@@ -861,7 +863,7 @@ function askFirst(id,week,then){
 // Starts a booked match. The big ones are what the others are asked about.
 function goFight(id,instant){
   const b=save.bookings.find(b=>b.id===id),go=()=>startMatch(id,instant);
-  if(!b||b.title||b.tour||b.cup)go();else askFirst(b.fighterId,b.week,go);
+  if(!b||b.title||b.tour||b.cup||b.qualifier)go();else askFirst(b.fighterId,b.week,go);
 }
 const fightNow=id=>askFirst(id,save.week,()=>seekFight(id));
 // Fight Now: finds a fair match for one fighter, shows the search, and goes on to the match. Nothing is stored until it begins.
@@ -878,7 +880,7 @@ function enterArena(place){
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   $('matchPlace').textContent=place.toUpperCase();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));countHidden();toNewest();renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
+  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));countHidden();toNewest();renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false),Ring.stage(booking()));
   window.scrollTo(0,0);
 }
 function skip(){
@@ -934,10 +936,10 @@ const endPoses=()=>match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(ma
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
   renderMeters();$('turnCount').textContent='FINISHED';$('arena').classList.remove('live');countHidden();toNewest();
-  const {turned,outcome,earned,income,trained,seats,grew,moved,promoted,title:honour,tour,cup,vow,marks}=C.complete(save,bookingId,match);persist();
+  const {turned,outcome,earned,income,trained,seats,grew,moved,promoted,fell,title:honour,tour,cup,vow,marks}=C.complete(save,bookingId,match);persist();
   arenaView.finish(endPoses(),H.fightTime(save,true));
   const [a,b]=match.sides;
-  $('result').innerHTML=headline(outcome,outcome==='win'&&(honour?.champion===a.fighter.id||!!tour?.won||!!cup?.over&&cup.won&&cup.round===2))+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week,seats)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+Page.turned(save,f(a.fighter.id),turned)+signReady(f(a.fighter.id))+Page.marked(save,f(a.fighter.id),marks)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+(promoted!==null?'<p class="promoted"><strong>'+Ring.LEVELS[promoted].name+' circuit reached</strong> '+esc(a.fighter.name)+' may now enter '+Ring.LEVELS[promoted].name+' events, anywhere on the map.</p>':'')+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
+  $('result').innerHTML=headline(outcome,outcome==='win'&&(honour?.champion===a.fighter.id||!!tour?.won||!!cup?.over&&cup.won&&cup.round===2))+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week,seats)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+Page.turned(save,f(a.fighter.id),turned)+signReady(f(a.fighter.id))+Page.marked(save,f(a.fighter.id),marks)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+RoadView.result(f(a.fighter.id),{promoted,fell},save.bookings.find(x=>x.id===bookingId))+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div><button id="back" class="primary">'+(fromCup()?'Return to the tie':fromTour()?'Return to the tournament':'Return to schedule')+'</button>';
   wireFolds($('result'));$('result').hidden=false;$('back').onclick=leaveArena;$('result').focus();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{notice();

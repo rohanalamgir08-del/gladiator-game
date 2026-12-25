@@ -4,7 +4,8 @@ const share=f=>f.record.win/(f.record.win+f.record.loss),middle=l=>l.sort((a,b)=
 test('records fit the rating: strong fighters win most of their matches, weak ones lose most',()=>{
   const at=(low,high)=>middle(rivals.filter(f=>P.bouts(f)>=10&&E.overall(f)>=low&&E.overall(f)<high).map(share));
   const [weak,middling,strong,best]=[at(50,62),at(65,74),at(80,85),at(85,100)];
-  assert(weak<.45,'50–61: '+weak);assert(middling>.42&&middling<.6,'65–73: '+middling);assert(strong>.56,'80–84: '+strong);assert(best>.6,'85+: '+best);assert(weak<middling&&middling<strong);
+  // Levels lift the middle: they meet beginners in the Pits, and only the best meet each other all the time.
+  assert(weak<.45,'50–61: '+weak);assert(middling>.42&&middling<.66,'65–73: '+middling);assert(strong>.56,'80–84: '+strong);assert(best>.6,'85+: '+best);assert(weak<middling&&middling<strong);
 });
 test('ages differ: some have many fighters at 90, some hardly any, and nothing sets the number',()=>{
   const counts=[];

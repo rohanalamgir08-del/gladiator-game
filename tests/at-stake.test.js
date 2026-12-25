@@ -8,8 +8,8 @@ test('a title match is named, with what a match before it could cost',()=>{
   const s=quiet(fresh());shot(s,s.week+3);let [x]=C.atStake(s,'cassian');assert.equal(x.kind,'title');assert.equal(x.late,0);
   let page=F.risk(s,'cassian');assert.match(page,/Fights for the Murmillo Championship in 3 weeks/);assert.match(page,/still time to rest/);assert(!bad.test(page));
   s.fighters.cassian.recent=[1,1,1].map(n=>[n,'x','win']);assert.match(F.risk(s,'cassian'),/worn/);
-  shot(s,s.week+1);assert.match(F.risk(s,'cassian'),/next week[^]*moves back by up to 2 weeks/);
-  shot(s,s.week+1,{moved:3});assert.match(F.risk(s,'cassian'),/the chance is gone/);
+  shot(s,s.week+1);assert.match(F.risk(s,'cassian'),/next week[^]*moves back by up to 1 week/);
+  shot(s,s.week+1,{moved:4});assert.match(F.risk(s,'cassian'),/the chance is gone/);
   s.titles.bulwark.holder='cassian';assert.match(F.risk(s,'cassian'),/Defends the[^]*lose the title/);
   assert.deepEqual(C.atStake(s,'tavia'),[]);assert.deepEqual(C.atStake(s,'cassian',s.week+1),[],'a match after it risks nothing');
 });
@@ -33,7 +33,7 @@ test('next in line for a title is asked about when the naming is near',()=>{
 test('a tournament round or a Cup tie within the longest rest is asked about',()=>{
   const s=quiet(fresh()),ids=['cassian',...C.rivals(s).slice(0,7).map(f=>f.id)],key=T.keys(300)[0],w=T.RULES.weeks[0];
   s.tours.now=[{key,year:300,field:ids,seeds:{},rounds:[[{a:ids[0],b:ids[1],winner:null}]],winner:null}];
-  s.week=T.roundWeek(s.tours.now[0],0)-2;assert.equal(C.atStake(s,'cassian')[0]?.kind,'tour',w);assert.match(F.risk(s,'cassian'),/in 2 weeks[^]*start it tired/);
+  s.fighters.cassian.circuit=1;s.week=T.roundWeek(s.tours.now[0],0)-2;assert.equal(C.atStake(s,'cassian')[0]?.kind,'tour',w);assert.match(F.risk(s,'cassian'),/in 2 weeks[^]*start it tired/);
   s.week-=1;assert.deepEqual(C.atStake(s,'cassian'),[]);
 });
 test('the five strongest are asked about the week before a Cup tie',()=>{

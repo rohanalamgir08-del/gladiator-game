@@ -58,10 +58,10 @@ test('hidden traits show themselves at renewal',()=>{
   const s=fresh(),wage=trait=>{s.fighters.maro.hiddenTraits=trait?[trait]:[];return C.terms(s,'maro',1).wage;};toWeek(s,13);s.school.money=3000;shape(s.fighters.maro,75);
   assert(wage('loyal')<wage(null));assert(wage('ambitious')>wage(null));wage('restless');assert.match(C.terms(s,'maro',2).error,/one year/);assert.equal(C.terms(s,'maro',1).error,'');
 });
-test('matches pay a prize and crowd money; happier supporters and a better arena pay more',()=>{
+test('matches pay a prize and crowd money; happier supporters pay more',()=>{
   const s=fresh(),money=s.school.money,treasury=s.school.treasury,b=C.book(s,'cassian','1-0'),shown=Ring.prize(b,s.fighters[b.opponentId],'win',s.fighters.cassian),{income}=play(s,b.id,0);
   assert.equal(income.prize,shown);assert(income.crowd>0);assert.equal(s.school.money,money+income.prize);assert.equal(s.school.treasury,treasury+income.crowd);assert(s.school.fans>50);
-  const pair=[s.fighters.cassian,s.fighters.tavia],was=M.crowd(s,...pair);s.school.fans=95;const happy=M.crowd(s,...pair);assert(happy>was);s.school.facilities.arena=5;assert(M.crowd(s,...pair)>happy);
+  const pair=[s.fighters.cassian,s.fighters.tavia],was=M.crowd(s,...pair);s.school.fans=95;const happy=M.crowd(s,...pair);assert(happy>was);
 });
 const sum=(page,kinds)=>Object.keys(kinds).reduce((a,k)=>a+(page[k]||0),0);
 test('wages come from the budget, patrons fill the treasury, and the accounts add up',()=>{
@@ -81,16 +81,16 @@ test('facilities cost money, stop at level five and take effect',()=>{
   assert(M.soonerChance(s)>=.5);assert.throws(()=>C.upgradeFacility(s,'moat'),/Unknown/);
 });
 test('the top levels of a building take a respected school',()=>{
-  const s=fresh();s.school.money=20000;s.school.reputation=30;while(M.level(s,'arena')<3)C.upgradeFacility(s,'arena');
-  assert.throws(()=>C.upgradeFacility(s,'arena'),/reputation of 45/);s.school.reputation=50;C.upgradeFacility(s,'arena');
-  assert.match(M.upgradeError(s,'arena'),/reputation of 55/);s.school.reputation=60;C.upgradeFacility(s,'arena');assert.equal(M.upgradeError(s,'arena'),'Fully upgraded.');
+  const s=fresh();s.school.money=20000;s.school.reputation=30;while(M.level(s,'training')<3)C.upgradeFacility(s,'training');
+  assert.throws(()=>C.upgradeFacility(s,'training'),/reputation of 45/);s.school.reputation=50;C.upgradeFacility(s,'training');
+  assert.match(M.upgradeError(s,'training'),/reputation of 55/);s.school.reputation=60;C.upgradeFacility(s,'training');assert.equal(M.upgradeError(s,'training'),'Fully upgraded.');
 });
 test('rankings reward results and strong opposition; reputation follows',()=>{
   const s=fresh(),[a,b]=[s.fighters.cassian,C.rivals(s)[0]],gain=rating=>{a.rating=1500;b.rating=rating;M.rate(a,b,0);return a.rating-1500;};
   assert(gain(2200)>gain(1500)&&gain(1500)>gain(800)&&gain(800)>=0);
   const list=M.rankings(s);assert(list.length>60);assert(list.every((f,i)=>!i||f.rating<=list[i-1].rating));
   const few=M.rankings(s,f=>f.loadout==='thraex');assert(few.length&&few.every(f=>f.loadout==='thraex'));assert.equal(M.rank(s,few[1],f=>f.loadout==='thraex'),2);
-  const idle=structuredClone(list[0]);idle.recent[0][0]=s.week-9;const was=idle.rating;M.fadeIdle(s,idle);assert(idle.rating<was);
+  const idle=structuredClone(list[0]);idle.recent[0][0]=s.week-11;const was=idle.rating;M.fadeIdle(s,idle);assert(idle.rating<was);
   // Matches against fighters without a school do not count for reputation.
   const offer=C.offers(s).find(o=>o.week===1&&s.fighters[o.opponentId].schoolId),booked=C.book(s,'cassian',offer.id),rep=s.school.reputation;play(s,booked.id,0);assert(s.school.reputation>rep);
 });
@@ -138,7 +138,7 @@ test('ten years of ordinary management stays solvent without running away',()=>{
       for(const f of C.talks(s))if(f.age<32&&!C.terms(s,f.id,1).error)C.sign(s,f.id,1);
       const found=C.roster(s).length<9&&C.market(s).filter(f=>f.age<=27&&!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a))[0];
       if(found)C.sign(s,found.id,1);
-      for(const k of ['arena','training','medical'])if(!/reputation/i.test(M.upgradeError(s,k))&&M.spare(s)>M.COSTS[M.level(s,k)+1]+100)C.upgradeFacility(s,k);
+      for(const k of ['training','medical'])if(!/reputation/i.test(M.upgradeError(s,k))&&M.spare(s)>M.COSTS[M.level(s,k)+1]+100)C.upgradeFacility(s,k);
       for(const o of C.offers(s).filter(o=>o.week===s.week&&!o.booking)){
         const f=C.roster(s).filter(f=>!C.eligibility(s,f.id,o)).sort((a,b)=>E.overall(b)-E.overall(a))[0];
         if(f)C.book(s,f.id,o.id);

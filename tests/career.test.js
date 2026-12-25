@@ -4,22 +4,23 @@ const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),rival=s=>C.rivals(s).fil
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 test('four-week calendar, persistent roster, booking eligibility and manual advance',()=>{
   const s=fresh();assert.equal(C.roster(s).length,8);assert(C.rivals(s).length>=100);
-  assert.equal(C.offers(s).length,32);assert.equal(new Set(C.offers(s).map(o=>o.opponentId)).size,32);
+  assert.equal(C.offers(s).length,44);assert.equal(new Set(C.offers(s).map(o=>o.opponentId)).size,44);
   C.book(s,'cassian','1-0');assert.throws(()=>C.book(s,'cassian','1-1'),/Already/);assert.throws(()=>C.book(s,'tavia','1-0'),/unavailable/);
   C.book(s,'cassian','3-0');assert.throws(()=>C.advance(s),/Complete/);C.cancel(s,'1-0');assert.equal(C.advance(s),2);assert.equal(C.advance(s),3);assert.equal(C.due(s).length,1);
 });
 for(const winner of [0,1,null])test('records, recovery, history and rewards for result '+winner,()=>{
   const s=fresh(),b=C.book(s,'cassian','1-0');const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;const before=[b.fighterId,b.opponentId].map(id=>C.record(s,id));
   const a=winner===null?'draw':winner===0?'win':'loss',inverse=a==='draw'?'draw':a==='win'?'loss':'win';
-  C.complete(s,b.id,m);assert.equal(C.record(s,b.fighterId)[a],1);assert.equal(C.record(s,b.opponentId)[inverse],before[1][inverse]+1);assert.equal(C.xp(s,b.fighterId),a==='win'?35:22);
+  C.complete(s,b.id,m);assert.equal(C.record(s,b.fighterId)[a],1);assert.equal(C.record(s,b.opponentId)[inverse],before[1][inverse]+1);assert.equal(C.xp(s,b.fighterId),a==='win'?23:14);
   assert.equal(s.history.length,1);assert.equal(s.history[0].week,1);assert.throws(()=>C.complete(s,b.id,m));assert.throws(()=>C.matchup(s,b.id));assert.throws(()=>C.book(s,'cassian','1-1'));
   assert(C.readyWeek(s,b.fighterId)>1);const store=storage();C.persist(s,store);assert.deepEqual(C.load(store),s);
 });
 test('recovery differs with workload and prevents conflicting future matches',()=>{
   const s=fresh();C.book(s,'cassian','1-0');C.book(s,'cassian','2-0');
   const m=E.run(E.createMatch(...C.matchup(s,'1-0')));m.sides[0].condition=0;m.sides[0].stamina=0;
-  assert.equal(C.recovery(m.sides[0]),3);assert.equal(C.recovery({...m.sides[0],condition:100,stamina:100}),1);
-  C.complete(s,'1-0',m);C.advance(s);assert.equal(s.bookings.find(b=>b.id==='2-0').status,'missed');assert.equal(C.due(s).length,0);assert.throws(()=>C.book(s,'cassian','2-1'),/recovering/);C.advance(s);C.advance(s);assert.equal(C.readyWeek(s,'cassian'),s.week);
+  const rest=circuit=>[m.sides[0],{...m.sides[0],condition:100,stamina:100}].map(side=>C.recovery(side,{circuit}));
+  assert.deepEqual([0,1,2,3,'cup-grand'].map(rest),[[2,1],[3,2],[4,3],[6,4],[3,1]]);
+  C.complete(s,'1-0',m);C.advance(s);assert.equal(s.bookings.find(b=>b.id==='2-0').status,'missed');assert.equal(C.due(s).length,0);assert.throws(()=>C.book(s,'cassian','2-1'),/recovering/);C.advance(s);assert.equal(C.readyWeek(s,'cassian'),s.week);
 });
 test('migration preserves existing progress and legacy history without inventing dates',()=>{
   const old={version:1,records:{cassian:{win:8,loss:2,draw:0}},training:{cassian:9},upgrades:{cassian:{power:2,skill:3,agility:1,guard:2,endurance:1}},techniques:{cassian:{bronze:3}},history:[{fighter:'Cassian Vale',opponent:'Daro Flint',outcome:'win',reason:'Time limit decision'}]};
@@ -82,10 +83,10 @@ test('an opponent who joins or retires is replaced without moving other offers o
   for(const leave of [(s,id)=>{Object.assign(s.fighters[id],{schoolId:null,retireWeek:null});C.join(s,id);},C.retire]){
     const s=fresh();C.book(s,'cassian','1-0');play(s,'1-0');C.book(s,'tavia','2-0');
     const was=C.offers(s),gone=was.find(o=>o.id==='2-0').opponentId;leave(s,gone);leave(s,was[0].opponentId);
-    const now=C.offers(s);assert.equal(now.length,32);assert(!s.bookings.some(b=>b.id==='2-0'));
+    const now=C.offers(s);assert.equal(now.length,44);assert(!s.bookings.some(b=>b.id==='2-0'));
     now.forEach((o,i)=>{if(o.id==='2-0')assert.notEqual(o.opponentId,gone);else assert.equal(o.opponentId,was[i].opponentId);});
     assert.equal(now[0].booking.status,'completed');assert.equal(C.fighter(s,was[0].opponentId).name,s.history[0].opponent);
-    for(let w=1;w<5;w++)assert.equal(new Set(now.filter(o=>o.week===w).map(o=>o.opponentId)).size,8);
+    for(let w=1;w<5;w++)assert.equal(new Set(now.filter(o=>o.week===w).map(o=>o.opponentId)).size,11);
   }
 });
 test('retired fighters stay on record but cannot act; roster limits hold; an empty world still advances',()=>{

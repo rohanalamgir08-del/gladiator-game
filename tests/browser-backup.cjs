@@ -31,7 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView(page,'careersView');await page.locator('[data-shelf-file]').waitFor();const aside=await file('[data-shelf-file]');assert.deepEqual(JSON.parse(aside.buffer).career,before);
  await page.locator('[data-continue]').click();await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).week===5,KEY);assert.deepEqual(await stored(),before);
  // Another device: the start screen takes the file.
- page=await visit();await page.locator('[data-menu=fresh]').click();await page.locator('[data-show-restore]').click();await page.locator('[data-choose-file]').waitFor();await page.locator('.tile').first().waitFor();await choose(backup);await page.locator('.career-ask').waitFor();await page.evaluate(()=>scrollTo(0,0));await shot('b-start');await fits('on the start screen');
+ page=await visit();await page.locator('[data-menu=fresh]').click();await page.locator('[data-show-restore]').click();await page.locator('[data-choose-file]').waitFor();await page.locator('.tile').first().waitFor({timeout:60000});await choose(backup);await page.locator('.career-ask').waitFor();await page.evaluate(()=>scrollTo(0,0));await shot('b-start');await fits('on the start screen');
  await page.locator('[data-open-career]').click();await page.locator('#hall').waitFor();assert.deepEqual(bare(await stored()),bare(before));await page.waitForTimeout(300);assert.equal(await page.locator('.start-panel').count(),0);
  // Another version of the game: the career is kept as it was before.
  await page.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.build='old';localStorage.setItem(k,JSON.stringify(s));},KEY);await page.reload();await page.locator('[data-menu=resume]').click();

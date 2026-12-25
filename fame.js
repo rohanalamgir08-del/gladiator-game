@@ -171,11 +171,19 @@
       return {name,id:top.id,n:of(top),year:top.status==='retired'?left(top):null,chase:next&&of(next)?[next.id,of(next)]:null};
     }).filter(Boolean);
   }
+  /* How far somebody went past what was expected when they joined the player: their best overall, less the most they
+     had promised or already been that day. 0 for whoever never joined, or never got further. */
+  const surprise=f=>f.signed?Math.max(0,f.peak-Math.max(...f.signed)):0;
+  // The greatest surprise among those who fight for the player or ended their career there: {f, by}, or null.
+  function greatestSurprise(s){
+    const f=everyone(s).filter(f=>(f.status==='retired'?lastHome(f):f.schoolId)===s.school.id&&surprise(f)>0).reduce((a,b)=>!a||surprise(b)>surprise(a)?b:a,null);
+    return f&&{f,by:surprise(f)};
+  }
   // Whether a save holds a hall that can be read.
   function sound(s){
     const x=s.fame,known=id=>Object.hasOwn(s.fighters,id),list=a=>Array.isArray(a);
     return x===undefined||!!x&&typeof x==='object'&&list(x.names)&&x.names.every(n=>list(n)&&known(n[0]))&&list(x.statues)&&x.statues.every(k=>known(k?.id)&&Object.hasOwn(STONES,k.stone)&&Object.hasOwn(POSES,k.pose))&&
       !!x.tries&&Object.keys(x.tries).every(known)&&!!x.last&&Object.entries(x.last).every(([id,l])=>known(id)&&list(l)&&known(l[0]))&&(x.ballot===null||list(x.ballot?.ids)&&x.ballot.ids.every(known));
   }
-  return {RULES,STONES,POSES,SWAY,start,settle,sound,inHall,needed,nominate,vote,close,leaving,foes,tickets,lastMatch,earned,candidates,statueError,words,raise,records,lastHome,left};
+  return {RULES,STONES,POSES,SWAY,start,settle,sound,inHall,needed,nominate,vote,close,leaving,foes,tickets,lastMatch,earned,candidates,statueError,words,raise,records,surprise,greatestSurprise,lastHome,left};
 });

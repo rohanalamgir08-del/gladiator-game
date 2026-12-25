@@ -32,7 +32,7 @@
      The treasury is the school's own wealth: crowds and patrons fill it. Each year the school
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
-  const KINDS={carried:'Kept from last year',allotment:'The year’s purse',prizes:'Prize money',choices:'Choices you made',wages:'Wages',overdue:'Wage limit fee the treasury could not pay',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
+  const KINDS={carried:'Kept from last year',allotment:'The year’s purse',prizes:'Prize money',choices:'Choices you made',arena:'Home arena, paid back',wages:'Wages',overdue:'Wage limit fee the treasury could not pay',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
   const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',bonus:'Bonuses for your stars',over:'Fee for going over the wage limit',statues:'Statues',stakes:'Challenges'}; // Bonuses and challenges are gone, but older accounts may name them.
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){
@@ -86,16 +86,15 @@
 
   /* ---- Facilities ---- */
   // What each level is worth, from the first to the fifth. Every step up adds less than the one before.
-  const GAINS={training:[.04,.09,.13,.16,.18],medical:[0,.2,.35,.45,.5],arena:[0,.25,.45,.6,.7]};
+  const GAINS={training:[.04,.09,.13,.16,.18],medical:[0,.2,.35,.45,.5]};
   const percent=(k,n)=>Math.round(GAINS[k][n-1]*100);
   const FACILITIES={
     training:{name:'Training yard',effect:n=>'Each fighter has a '+percent('training',n)+'% chance of an extra training point every week.'},
-    medical:{name:'Infirmary',effect:n=>n===1?'Basic care. Upgrades give a chance to recover a week sooner.':percent('medical',n)+'% chance to recover a week sooner after a match.'},
-    arena:{name:'Home arena',effect:n=>n===1?'Plain benches. Upgrades raise crowd takings.':'Crowd takings are '+percent('arena',n)+'% higher.'}
+    medical:{name:'Infirmary',effect:n=>n===1?'Basic care. Upgrades give a chance to recover a week sooner.':percent('medical',n)+'% chance to recover a week sooner after a match.'}
   };
   // COSTS[n] is the price of reaching level n, and NEEDS[n] the reputation it takes.
   const COSTS=[0,0,200,500,900,1400],NEEDS=[0,0,0,0,45,55],MAX_LEVEL=5;
-  const startFacilities=()=>({training:1,medical:1,arena:1});
+  const startFacilities=()=>({training:1,medical:1});
   const level=(s,key)=>s.school.facilities[key];
   function upgradeError(s,key){
     if(!Object.hasOwn(FACILITIES,key))return 'Unknown facility.';
@@ -115,7 +114,7 @@
   /* spread   points of difference that make the stronger fighter a ten to one favourite
      step     the most a match can move; first is for new fighters, who find their level faster
      fade     share of the distance from the start that is lost every year, so old results count for less
-     idle     lost every week by a fighter who has not competed for eight
+     idle     lost every week by a fighter who has not competed for ten
      earned   added for what a fighter wins on top of the match itself: [any class, the grand or Imperial one];
               less the higher they stand already, and nothing from most on */
   const ELO={spread:900,step:72,first:120,early:10,fade:.05,idle:8,earned:{title:[200,240],defense:[100,140],tournament:[100,140]},most:2700};
@@ -136,7 +135,7 @@
   }
   const fadeRating=f=>{f.rating=Math.round(f.rating+(START_RATING-f.rating)*ELO.fade);};
   // A fighter who stops competing slips down the rankings.
-  const fadeIdle=(s,f)=>{if(f.rating>START_RATING&&f.recent.length&&f.recent[0][0]<s.week-8)f.rating=Math.max(START_RATING,f.rating-ELO.idle);};
+  const fadeIdle=(s,f)=>{if(f.rating>START_RATING&&f.recent.length&&f.recent[0][0]<s.week-10)f.rating=Math.max(START_RATING,f.rating-ELO.idle);};
   /* Prizes and wages were set for a narrower scale. merit brings Elo back to it (0 for a beginner, about 200
      for a champion), so that bigger numbers for the player do not mean bigger bills. */
   const MERIT=4.3,merit=f=>(f.rating-START_RATING)/MERIT;
@@ -256,7 +255,7 @@
      better than the opponent, down to EASY.least. Titles, tournaments and Cup ties always pay in full. */
   const EASY={from:6,to:18,least:.5};
   const worth=(f,opponent)=>1-(1-EASY.least)*clamp((E.overall(f)-E.overall(opponent)-EASY.from)/(EASY.to-EASY.from),0,1);
-  const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((2.2+f.popularity*.09+opponent.popularity*.045)*draw*(.5+s.school.fans/100)*(1+gain(s,'arena'))*(1+heat*GRUDGE_CROWD));
+  const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((2.2+f.popularity*.09+opponent.popularity*.045)*draw*(.5+s.school.fans/100)*1.15*(1+heat*GRUDGE_CROWD));
   // won and draw come from the event: the prize money, and how much its arena multiplies the crowd.
   function matchIncome(s,f,opponent,result,heat=0,won=prize(opponent,result),draw=1){
     const income={prize:won,crowd:crowd(s,f,opponent,heat,draw)};

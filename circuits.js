@@ -1,11 +1,13 @@
-/* Circuits: the four levels of competition, who may enter each, where events are held and what
-   they pay. The same rules serve the player's fighters and every rival. Works on a save; uses no
-   randomness and no browser. Every number is a first guess: change LEVELS to retune the climb.
+/* Circuits: the road from the Pits to the Colosseum. Who may enter each level, where events are held, what
+   they pay and how long a fighter rests afterwards. Works on a save; uses no randomness and no browser.
+   Every number was checked in simulated careers: change LEVELS to retune the climb.
 
-   A fighter's circuit is the highest level they have qualified for, 0 to 3 (an index in LEVELS).
-   It never goes down. An event is an entry in save.offers:
+   A fighter's circuit is the level they stand on, 0 to 3 (an index in LEVELS). They may enter events of that level
+   and of the one below. Rivals move up as soon as they meet the marks. The player's fighters get a summons then,
+   and have to win a qualifying match; see career.js. Whoever keeps losing goes back down a level.
+   climb on a fighter is the first week in which they may move up again, or null. An event is an entry in save.offers:
    {id, week, circuit, region, venue, town, host, opponentId}. host is the school that holds a
-   local event. circuit is EXHIBITION for matches arranged before circuits existed: those keep
+   event in the Pits: opponents often come from there. circuit is EXHIBITION for matches arranged before circuits existed: those keep
    their old terms and anybody may enter. */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./world-data.js'));
@@ -17,23 +19,42 @@
      prize,crowd multiply the usual pay for a match against that opponent
      standard    overall that opponents at this level are chosen around
      xp          multiplies the XP a match teaches, for both sides
-     fame        extra popularity for the winner; a loser or a draw gets half, rounded down */
+     rest        fewest and most weeks before the next match
+     load        how much a match counts towards being worn; see workload in people.js
+     chance      how often a rival who is ready fights, each week
+     place       the level inside a sentence
+     fame        extra popularity for the winner of a match the player's fighters have a part in; a loser or a draw gets half, rounded down
+     known       popularity a win and anything else brings, [3,1] where nothing is said: small crowds spread a name slowly */
   const LEVELS=[
-    {id:'local',name:'Local',wins:0,top:0,overall:0,prize:.7,crowd:.5,fame:0,standard:60,xp:1,desc:'Small rings run by the schools. Open to everybody.'},
-    {id:'provincial',name:'Provincial',wins:5,top:80,overall:62,prize:1,crowd:.7,fame:1,standard:69,xp:1.29,desc:'The main arena of a region, against proven fighters.'},
-    {id:'grand',name:'Grand',wins:13,top:40,overall:70,prize:1.4,crowd:1,fame:2,standard:76,xp:1.57,desc:'The great arenas, where whole regions come to watch.'},
-    {id:'imperial',name:'Imperial',wins:23,top:24,overall:76,prize:2.2,crowd:1.6,fame:3,standard:83,xp:1.86,desc:'The Imperial Arena in Aurelia. Only the best in the world.'}
+    {id:'local',name:'The Pits',place:'the Pits',wins:0,top:0,overall:0,prize:.65,crowd:.6,fame:0,known:[2,0],standard:60,xp:.65,rest:[1,2],load:.5,chance:.42,desc:'Dirt rings behind the villages. Open to beginners.'},
+    {id:'provincial',name:'Provincial',place:'the provincial arenas',wins:8,top:80,overall:62,prize:1.2,crowd:1,fame:1,known:[2,1],standard:69,xp:1.05,rest:[2,3],load:.75,chance:.4,desc:'The main arena of a region, against proven fighters.'},
+    {id:'grand',name:'Grand',place:'the grand arenas',wins:18,top:40,overall:70,prize:2,crowd:1.7,fame:3,standard:76,xp:1.65,rest:[3,4],load:1,chance:.36,desc:'The great arenas, where whole regions come to watch.'},
+    {id:'imperial',name:'The Colosseum',place:'the Colosseum',wins:28,top:24,overall:76,prize:3.8,crowd:3,fame:5,standard:83,xp:2.4,rest:[4,6],load:1.25,chance:.36,desc:'The Colosseum in Aurelia, before the emperor. Only the best in the world.'}
   ];
+  /* again: weeks before another summons after a lost qualifying match, and before anybody who has gone down may climb again.
+     slip: this many losses in the last `of` matches cost a level. */
+  const RULES={again:{lost:6,slipped:12},slip:{losses:4,of:5},rest:[1,3]};
   const EXHIBITION='exhibition',SHOW={name:'Exhibition',prize:1,crowd:1,fame:0,xp:1,desc:'Arranged before the circuits began. Anybody may enter.'};
   // Title and tournament matches come from titles.js and tournaments.js and have no entry rules here.
-  const TITLES={title:{id:'title',name:'Title',prize:3,crowd:2.2,fame:5,xp:1.86,desc:'A championship match.'},crown:{id:'title',name:'Grand title',prize:5,crowd:3.5,fame:8,xp:1.86,desc:'The Imperial Grand Championship.'},
-    'cup-provincial':{id:'cup',name:'Tournament',prize:1.3,crowd:1,fame:2,xp:1.43,desc:'The Provincial Tournament.'},
-    'cup-grand':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.71,desc:'The Grand Tournament.'},
-    'cup-imperial':{id:'cup',name:'Tournament',prize:2.8,crowd:2,fame:4,xp:1.94,desc:'The Imperial Tournament.'},
-    'cup-class':{id:'cup',name:'Tournament',prize:1.8,crowd:1.4,fame:3,xp:1.71,desc:'A tournament for one class.'},
-    schools:{id:'schools',name:'Schools Cup',prize:1.5,crowd:1.6,fame:2,xp:1.5,desc:'A tie between two schools.'}};
+  const TITLES={title:{id:'title',name:'Title',prize:4.2,crowd:3.3,fame:7,xp:2.6,rest:[3,4],desc:'A championship match.'},crown:{id:'title',name:'Grand title',prize:7,crowd:5,fame:10,xp:2.9,rest:[4,6],desc:'The Imperial Grand Championship.'},
+    'cup-provincial':{id:'cup',name:'Tournament',prize:1.4,crowd:1.1,fame:2,xp:1.4,desc:'The Provincial Tournament.'},
+    'cup-grand':{id:'cup',name:'Tournament',prize:2.2,crowd:1.7,fame:4,xp:1.85,desc:'The Grand Tournament.'},
+    'cup-imperial':{id:'cup',name:'Tournament',prize:4,crowd:3.1,fame:6,xp:2.5,desc:'The Imperial Tournament.'},
+    'cup-class':{id:'cup',name:'Tournament',prize:2.2,crowd:1.7,fame:4,xp:1.85,desc:'A tournament for one class.'},
+    schools:{id:'schools',name:'Schools Cup',prize:1.8,crowd:1.8,fame:2,xp:1.9,desc:'A tie between two schools.'}};
   const level=o=>LEVELS[o.circuit]||TITLES[o.circuit]||SHOW;
   const reached=f=>f.circuit??0;
+  // The level and the venue for a heading. There is only one Colosseum.
+  const where=(o,name=level(o).name)=>name+(o.venue&&!name.includes(o.venue)?' · '+o.venue:'');
+  // Whose arena a match is held in, 0 to 3, for its drawing.
+  const STAGES={title:2,crown:3,'cup-provincial':1,'cup-grand':2,'cup-imperial':3,'cup-class':2,schools:2};
+  const stage=o=>LEVELS[o.circuit]?o.circuit:o.cup&&o.venue==='Colosseum'?3:STAGES[o.circuit]??1;
+  // Fewest and most weeks of rest after an event. Tournament rounds and Cup ties come too close together for more than three.
+  const rest=o=>level(o).rest||RULES.rest;
+  // The longest rest a fighter may need from an ordinary match of their own level.
+  const longest=f=>LEVELS[reached(f)].rest[1];
+  // A level opens with the climb and closes again two levels later: nobody great goes back to beat beginners.
+  const open=(f,n)=>!LEVELS[n]||n<=reached(f)&&n>=reached(f)-1;
 
   /* ---- Qualifying ---- */
   // The world ranking place a level asks for. A bigger world has more fighters in the same share of the ranking.
@@ -47,37 +68,59 @@
     return list;
   }
   const missing=(s,f,n,place)=>needs(s,f,n,place).filter(x=>!x.ok);
-  // Moves everybody in people up as far as they qualify. Returns those who moved.
-  function review(s,people=Object.values(s.fighters).filter(f=>f.status==='active')){
+  // Whether a fighter meets every mark for the next level and may climb now.
+  const worthy=(s,f,place)=>reached(f)<LEVELS.length-1&&(f.climb??-Infinity)<=s.week&&!missing(s,f,reached(f)+1,place).length;
+  // Moves rivals up as far as they qualify, and with all the player's fighters too, who otherwise have to win a match for it. Returns those who moved.
+  function review(s,people=Object.values(s.fighters).filter(f=>f.status==='active'),all=false){
     const places=new Map(M.rankings(s).map((f,i)=>[f.id,i+1])),up=[];
     for(const f of people){
-      const was=reached(f);f.circuit=was;
-      while(f.circuit<LEVELS.length-1&&!missing(s,f,f.circuit+1,places.get(f.id)||0).length)f.circuit++;
+      const was=reached(f);f.circuit=was;if(!all&&f.schoolId===s.school.id)continue;
+      while(worthy(s,f,places.get(f.id)||0))f.circuit++;
       if(f.circuit>was)up.push(f);
     }
     return up;
   }
+  const champion=(s,f)=>Object.values(s.titles||{}).some(t=>t.holder===f.id);
+  // Champions are safe, and so is anybody still as strong as the opponents usually asked there: that is only bad luck.
+  const safe=(s,f)=>!reached(f)||champion(s,f)||E.overall(f)>=LEVELS[reached(f)].standard;
+  // Whether the matches that count have cost a fighter their level, and whether the next loss would.
+  function slipping(s,f){
+    const {losses,of}=RULES.slip,since=Number.isFinite(f.climb)?f.climb-RULES.again.slipped:-Infinity,list=f.recent.slice(0,of).filter(r=>r[0]>since);
+    const lost=list.filter(r=>r[2]==='loss').length,kept=list.slice(0,of-1).filter(r=>r[2]==='loss').length;
+    return {due:lost>=losses,near:!safe(s,f)&&kept>=losses-1};
+  }
+  // After a loss: takes a fighter down a level if there have been too many. Returns whether it did.
+  function slip(s,f){
+    if(f.status!=='active'||safe(s,f)||!slipping(s,f).due)return false;
+    f.circuit--;f.climb=s.week+RULES.again.slipped;f.summons=null;return true;
+  }
+  // Calls those of the player's fighters who meet the marks. A letter waits until it is answered, whatever happens to their ranking. Returns whom it called.
+  function summon(s,people){
+    const places=new Map(M.rankings(s).map((f,i)=>[f.id,i+1]));
+    return people.filter(f=>!f.summons&&worthy(s,f,places.get(f.id)||0)).map(f=>{f.summons={week:s.week};return f;});
+  }
   // Why a fighter may not enter an event, or ''.
   function entryError(s,f,event){
-    const n=event.circuit;if(!LEVELS[n]||reached(f)>=n)return '';
-    return LEVELS[n].name+' events need '+missing(s,f,n,M.rank(s,f)).map(x=>x.text[0].toLowerCase()+x.text.slice(1)+' ('+x.now+')').join(' and ')+'.';
+    const n=event.circuit;if(event.qualifier||open(f,n))return '';
+    if(n<reached(f))return 'Has outgrown '+LEVELS[n].place+'.';
+    const list=missing(s,f,n,M.rank(s,f)),title=LEVELS[n].name;
+    return title+' events need '+(!list.length?'a win in the qualifying match':list.map(x=>x.text[0].toLowerCase()+x.text.slice(1)+' ('+x.now+')').join(' and '))+'.';
   }
 
   /* ---- Where and when ----
-     Every week each region holds a local event, two of them a provincial one and one a grand
-     one, taking turns. The imperial event is always in the capital region. */
+     Every week each region holds an event in the Pits, three a provincial one and two a grand one, taking turns. The
+     two at the Colosseum are always in the capital. New ones go at the end: a saved event is known by its place here. */
   const CAPITAL='Aurelia';
   const slate=week=>{
     const r=D.REGIONS.map(x=>x.id),at=n=>r[P.mod(week+n,r.length)];
-    return [...r.map(region=>[0,region]),[1,at(0)],[1,at(2)],[2,at(1)],[3,CAPITAL]];
+    return [...r.map(region=>[0,region]),[1,at(0)],[1,at(2)],[2,at(1)],[3,CAPITAL],[1,at(1)],[2,at(3)],[3,CAPITAL]];
   };
-  const OWN_RING='Sand Court';
-  // Arenas belong to the save: local rings stand in the towns of its schools, great arenas in the towns left over.
+  // Arenas belong to the save: the Pits are in the towns of its schools, great arenas in the towns left over.
   function arenas(s,region){
     const data=D.REGIONS.find(r=>r.id===region),hosts=[...(s.school.region===region?[s.school]:[]),...Object.values(s.schools||{}).filter(h=>h.region===region)];
-    const free=data.towns.filter(t=>!hosts.some(h=>h.town===t)),town=i=>free[i]||data.towns[i];
+    const free=data.towns.filter(t=>!hosts.some(h=>h.town===t)),town=i=>free[i]||data.towns[i],home=h=>h.town||town(2); // An old school without a town takes the first one left after the great arenas.
     return [
-      ...hosts.map(h=>({circuit:0,venue:h===s.school?OWN_RING:data.arenas.local.replace('{town}',h.town),town:h.town||'',host:h.id})),
+      ...hosts.map(h=>({circuit:0,venue:data.arenas.local.replace('{town}',home(h)),town:home(h),host:h.id})),
       {circuit:1,venue:data.arenas.provincial,town:town(0),host:null},{circuit:2,venue:data.arenas.grand,town:town(1),host:null},
       ...(data.arenas.imperial?[{circuit:3,venue:data.arenas.imperial,town:'',host:null}]:[])
     ];
@@ -103,5 +146,5 @@
   const prize=(event,opponent,result='win',f=null)=>Math.round(M.prize(opponent,result)*level(event).prize*worth(event,opponent,f));
   const fame=(event,result)=>result==='win'?level(event).fame:Math.floor(level(event).fame/2);
   const xp=(event,result)=>Math.round(P.XP[result]*level(event).xp);
-  return {LEVELS,CAPITAL,EXHIBITION,SLOTS,OWN_RING,level,reached,top,needs,missing,review,entryError,slate,arenas,editor,event,worth,prize,fame,xp};
+  return {LEVELS,RULES,CAPITAL,EXHIBITION,SLOTS,level,where,stage,reached,rest,longest,open,worthy,slipping,slip,summon,top,needs,missing,review,entryError,slate,arenas,editor,event,worth,prize,fame,xp};
 });

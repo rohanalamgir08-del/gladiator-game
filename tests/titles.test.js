@@ -23,20 +23,20 @@ test('a new world has a title history that fits its fighters',()=>{
   assert(B.reigns(s,()=>true).length>20);assert(!C.roster(s).some(f=>B.held(s,f.id).length));
   assert(new Set(B.KEYS.slice(1).flatMap(B.dates)).size===12,'one class a week');
 });
-test('challengers need a top place and the right circuit, and wait after a loss',()=>{
+test('challengers need a top place and the right level, and wait after a loss',()=>{
   const s=fresh();star(s);assert.equal(B.contenders(s,'bulwark')[0].id,'cassian');assert.equal(B.contenders(s,'bulwark')[0].error,'');assert(!B.contenders(s,'thraex').some(c=>c.id==='cassian'));
-  s.fighters.cassian.circuit=1;assert.match(B.contenders(s,'bulwark')[0].error,/Grand/);s.fighters.cassian.circuit=2;assert.match(B.contenders(s,'grand').find(c=>c.id==='cassian').error,/Imperial/);
+  s.fighters.cassian.circuit=1;assert.match(B.contenders(s,'bulwark')[0].error,/grand arenas/);s.fighters.cassian.circuit=2;assert.match(B.contenders(s,'grand').find(c=>c.id==='cassian').error,/Colosseum/);
   s.fighters.cassian.titleWait=2;assert.match(B.contenders(s,'bulwark')[0].error,/2 more wins/);
   assert(B.contenders(s,'bulwark').length<=B.RULES.contenders);for(const k of B.KEYS)assert(!B.contenders(s,k).some(c=>c.id===s.titles[k].holder));
   for(const k of B.KEYS.slice(1))if(s.titles[k].holder)assert(B.contenders(s,'grand').some(c=>c.id===s.titles[k].holder)||s.titles.grand.holder===s.titles[k].holder,'class champions may challenge');
 });
 test('winning takes the title, records the old reign and pays more than usual',()=>{
   const s=fresh(),t=shot(s),old=t.holder,since=t.since,b=C.acceptTitle(s,'bulwark');assert.equal(b.fighterId,'cassian');assert.equal(b.opponentId,old);
-  assert.match(C.eligibility(s,'cassian',C.offers(s).find(o=>o.week===4&&o.circuit===0)),/match that week/);
+  assert.match(C.eligibility(s,'cassian',C.offers(s).find(o=>o.week===4&&o.circuit===3)),/match that week/);
   for(const k of B.KEYS)if(k!=='bulwark')s.titles[k].bout=null; // The weeks between are skipped, and with them any other title match.
   s.week=b.week;s.fighters[old].readyWeek=1;s.fighters.cassian.readyWeek=1;s.fighters.cassian.traits=[];
   const usual=M.prize(s.fighters[old]),r=play(s,b,0);
-  assert.equal(r.income.prize,Math.round(usual*3));assert.deepEqual([r.title.champion,r.title.changed],['cassian',true]);assert.equal(t.holder,'cassian');assert.equal(t.since,b.week);
+  assert.equal(r.income.prize,Math.round(usual*4.2));assert.deepEqual([r.title.champion,r.title.changed],['cassian',true]);assert.equal(t.holder,'cassian');assert.equal(t.since,b.week);
   assert.deepEqual(t.reigns[0].slice(0,1).concat(t.reigns[0].slice(2,4)),[old,since,b.week]);assert.equal(s.fighters[old].titleWait,2);assert.equal(s.history[0].title,'bulwark');assert(s.news.some(n=>n.own&&/new Murmillo Champion/.test(n.text)));consistent(s);
   assert.match(TV.career(s,s.fighters.cassian),/Murmillo Champion/);assert.match(TV.career(s,s.fighters[old]),/Lost in the arena/);assert.match(TV.school(s,'ember'),/Cassian Vale/);assert.match(TV.tag(s,s.fighters.cassian),/Murmillo Champion/);
 });
@@ -88,6 +88,7 @@ test('fifteen years with title matches accepted stay consistent, and pages alway
   for(const f of C.roster(s)){shape(f,96);f.contract.until=400;f.age=20;}
   while(P.yearOf(s.week)<315){
     for(const o of C.offers(s).filter(o=>o.week===s.week&&!o.booking).reverse()){const f=C.roster(s).find(f=>!C.eligibility(s,f.id,o));if(f)C.book(s,f.id,o.id);}
+    for(const f of C.called(s))if(C.qualifier(s,f.id))C.answerSummons(s,f.id);
     if(s.week%7===0&&B.asked(s)[0])C.refuseTitle(s,B.asked(s)[0]);
     fight();if(s.week%10===0){assert(!bad(TV.page(s)));assert(!bad(FV.page(s,FV.start())));assert(!bad(MV.page(s,MV.start(s))));}
     C.advance(s);consistent(s);

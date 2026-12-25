@@ -7,15 +7,14 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,B,S,H,Ring){
   'use strict';
   /* What a school hands over follows from what it is, not from its rank: the money from its purse, the
-     supporters as they are, the yard from its trainers, the infirmary from its purse and the arena from its
-     best days. extra is budget for the first year on top of its wages; the treasury comes from CHESTS in
-     schools.js, and later budgets come from it. One entry for each step of the purse, 1 to 5. */
+     supporters as they are, the yard from its trainers, and the infirmary from its purse. extra is
+     budget for the first year on top of its wages; the treasury comes from CHESTS in schools.js, and later budgets come from it. One entry for each step of the purse, 1 to 5. */
   const EXTRA=[250,500,900,1200,1500];
   const NEW={extra:900,treasury:150,fans:36,reputation:12}; // A school the player founds.
   const OWN={beginners:5,ages:[18,23],hands:2,wage:9,promise:78};
   // x is what History.school says about the school, or null for a new one.
   function terms(x,wages=x?x.wages:0){
-    const yard=x?{training:Math.ceil(x.h.level/2),medical:x.h.wealth>=4?2:1,arena:(x.peak?.reputation||0)>=70?3:(x.peak?.reputation||0)>=50?2:1}:M.startFacilities();
+    const yard=x?{training:Math.ceil(x.h.level/2),medical:x.h.wealth>=4?2:1}:M.startFacilities();
     const {extra,treasury,fans,reputation}=x?{extra:EXTRA[x.h.wealth-1],treasury:S.CHESTS[x.h.wealth-1],fans:Math.round(x.h.fans),reputation:x.h.reputation}:NEW;
     return {budget:Math.round(wages)*P.YEAR_WEEKS+extra,treasury,fans,reputation,facilities:yard};
   }
@@ -39,7 +38,7 @@
       aim:{title:'Win them over',text:()=>'End a year with the mood of your supporters at '+LOVED+' of 100 or better.',now:s=>'Mood '+Math.round(s.school.fans)+' now',done:s=>s.week>s.start.week&&P.weekOfYear(s.week)===1&&s.school.fans>=LOVED}},
     prodigy:{name:'One brilliant prospect',when:(s,x)=>gifted(x)&&x.h.wealth<=2?6+(gifted(x).potential-88)/2:0,who:gifted,
       text:(s,x)=>'The purse is thin, but '+gifted(x).name+' is '+gifted(x).age+' and could become one of the best there is. Others will notice.',
-      aim:{title:'Make them a champion',text:s=>'Win any championship with '+(who(s)?.name||'your prospect')+(s.start.who&&!stays(s)?'. They have gone, so any fighter of yours will do':'')+'.',now:s=>stays(s)?who(s).name+' has '+E.overall(who(s))+' overall, '+Ring.LEVELS[Ring.reached(who(s))].name+' circuit':'No champion yet',done:s=>crowned(s,r=>!stays(s)||r.id===s.start.who)}},
+      aim:{title:'Make them a champion',text:s=>'Win any championship with '+(who(s)?.name||'your prospect')+(s.start.who&&!stays(s)?'. They have gone, so any fighter of yours will do':'')+'.',now:s=>stays(s)?who(s).name+' has '+E.overall(who(s))+' overall, in '+Ring.LEVELS[Ring.reached(who(s))].place:'No champion yet',done:s=>crowned(s,r=>!stays(s)||r.id===s.start.who)}},
     beloved:{name:'Loved and broke',when:(s,x)=>x.h.wealth<=2&&x.h.fans>=56?5+(x.h.fans-56)/6:0,
       text:()=>'The benches are full of friends and the chest is empty. Everybody will forgive a defeat, and nobody can pay for one.',
       aim:{title:'Fill the chest',text:()=>'Bring the treasury to '+CHEST.toLocaleString('en-US')+' dn while your supporters are still happy.',now:s=>'Treasury '+Math.round(s.school.treasury).toLocaleString('en-US')+' dn, mood '+Math.round(s.school.fans)+' of 100',done:s=>s.school.treasury>=CHEST&&s.school.fans>=58}},
@@ -48,7 +47,7 @@
       aim:{title:'Hold on to it',text:()=>'Keep one championship in the school for '+HOLD+' years without a break.',now:s=>{const n=Math.max(0,...reigns(s,r=>r.to===null).map(r=>s.week-since(s,r)));return n?'Held for '+H.plural(n,'week')+' of '+HOLD*P.YEAR_WEEKS:'No title now';},done:s=>reigns(s,r=>r.to===null).some(r=>s.week-since(s,r)>=HOLD*P.YEAR_WEEKS)}},
     oldguard:{name:'The last of the old guard',when:(s,x)=>share(x,f=>f.age>=30)>=.5?1+share(x,f=>f.age>=30)*5:0,
       text:(s,x)=>H.plural(x.people.filter(f=>f.age>=30).length,'fighter')+' of '+x.people.length+' are 30 or older. They can still win now, and they will all be gone within a few years.',
-      aim:{title:'Find the next generation',text:()=>'Have '+HEIRS+' fighters of '+YOUNG+' or younger who have qualified for the Grand circuit.',now:s=>plenty(s,f=>f.age<=YOUNG&&Ring.reached(f)>=2)+' of '+HEIRS+' now',done:s=>plenty(s,f=>f.age<=YOUNG&&Ring.reached(f)>=2)>=HEIRS}},
+      aim:{title:'Find the next generation',text:()=>'Have '+HEIRS+' fighters of '+YOUNG+' or younger who have a place in the grand arenas.',now:s=>plenty(s,f=>f.age<=YOUNG&&Ring.reached(f)>=2)+' of '+HEIRS+' now',done:s=>plenty(s,f=>f.age<=YOUNG&&Ring.reached(f)>=2)>=HEIRS}},
     nursery:{name:'A house full of beginners',when:(s,x)=>share(x,f=>f.age<=22)>=.5?3+share(x,f=>f.age<=22)*4:0,
       text:(s,x)=>H.plural(x.people.filter(f=>f.age<=22).length,'fighter')+' of '+x.people.length+' are 22 or younger. Few of them can win anything yet, and nobody knows which of them will.',
       aim:{title:'Grow up together',text:()=>'Have '+READY+' fighters at '+RISEN+' overall at the same time.',now:s=>plenty(s,f=>E.overall(f)>=RISEN)+' of '+READY+' now',done:s=>plenty(s,f=>E.overall(f)>=RISEN)>=READY}},

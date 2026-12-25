@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(url);await openView.begin(page);
  assert.equal(await page.locator('#roster .fighter-card').count(),8);
  // The school grounds: look into every building, upgrade one, close with Escape.
- for(const place of ['scouts','gate','barracks','medical','arena','training']){await page.locator('#signs [data-place='+place+']').click();await page.locator('#homeInfo h2').waitFor({state:'visible'});await page.locator('#homeClose').click();}
+ for(const place of ['scouts','gate','barracks','medical','road','training']){await page.locator('#signs [data-place='+place+']').click();await page.locator('#homeInfo h2').waitFor({state:'visible'});await page.locator('#homeClose').click();}
  await page.locator('#signs [data-place=training]').click();await page.locator('#homeInfo [data-upgrade=training]').click();
  assert.match(await page.locator('#notice').textContent(),/level 2/);assert((await page.locator('#signs [data-place=training]').textContent()).includes('2'));
  await page.keyboard.press('Escape');await page.locator('#homePanel').waitFor({state:'hidden'});

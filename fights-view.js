@@ -1,9 +1,9 @@
 /* Matches, week by week: what is booked, who is free and who is resting; and the list of opponents for one
    fighter. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./info-view.js'),require('./vow.js'),require('./marks.js'),require('./titles.js'),require('./tournaments.js'),require('./reasons.js'));
-  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.InfoView,root.Vow,root.Marks,root.Titles,root.Tournaments,root.Reasons,Art,IconArt);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,Info,Vow,Marks,Titles,Tours,R,A,I){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./info-view.js'),require('./vow.js'),require('./marks.js'),require('./titles.js'),require('./tournaments.js'),require('./reasons.js'),require('./road-view.js'));
+  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.InfoView,root.Vow,root.Marks,root.Titles,root.Tournaments,root.Reasons,root.RoadView,Art,IconArt);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,Info,Vow,Marks,Titles,Tours,R,Road,A,I){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -26,7 +26,6 @@
   // Reasons to pick an opponent, from reasons.js: a few words each, and the sentences behind a tap.
   const chip=r=>'<span class="why'+(r.tone?' t-'+r.tone:'')+'">'+esc(r.tag)+'</span>';
   const why=(s,b)=>{const [r]=R.reasons(s,s.fighters[b.fighterId],b);return r?'<p class="card-why">'+chip(r)+'</p>':'';};
-  const REST=3; // The longest rest after a match, in weeks.
   const TAGS=2; // Shown on an opponent; the rest open with a tap.
   const tags=list=>list.length?'<details class="whys"><summary>'+list.slice(0,TAGS).map(chip).join('')+(list.length>TAGS?'<span class="muted">+'+(list.length-TAGS)+'</span>':'')+'</summary>'+list.map(r=>'<p>'+esc(r.text)+'</p>').join('')+'</details>':'';
   // How close they are to a tournament, once a draw is near, and what nearly every match on the list would bring.
@@ -39,7 +38,7 @@
     const sides=[b.fighterId,b.opponentId].map(id=>C.fighter(s,id)),now=b.week===s.week,waiting=b.status==='booked',heat=waiting?C.grudge(s,b):0,tired=waiting&&Tour.tired(s,b);
     const side=f=>'<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>'+(Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'')+'<small>'+T.PLAIN[f.loadout]+'<br>Age '+f.age+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
     const result='<p class="stake">'+(b.status==='completed'?'<strong class="'+b.outcome+'">'+{win:'Won',loss:'Lost',draw:'Drew'}[b.outcome]+'</strong>':'Missed, still recovering. No loss is recorded.')+'</p>';
-    return '<article class="fight-card"><p class="where"><span>'+Ring.level(b).name+(b.title||b.tour||b.cup?'':' · '+esc(b.venue))+'</span><span>'+esc(b.region)+'</span></p>'+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+'<div class="bout">'+side(sides[0])+'<span>VS</span>'+side(sides[1])+'</div>'+
+    return '<article class="fight-card"><p class="where"><span>'+(b.title||b.tour||b.cup?Ring.level(b).name:esc(Ring.where(b)))+'</span><span>'+esc(b.region)+'</span></p>'+(b.qualifier?'<p class="belt">Qualifying match</p>':'')+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+'<div class="bout">'+side(sides[0])+'<span>VS</span>'+side(sides[1])+'</div>'+
       (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1],'win',sides[0])+' dn</span></div>'+why(s,b)+Info.editor(Ring.editor(b))+easy(b,...sides)+(heat?heatLine(heat):'')+(waiting?vowLine(s,...sides):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':worn(sides[0],b.week)?'<p class="unmet">'+worn(sides[0],b.week)+'</p>':'')+
         '<div class="booking-actions">'+(now?'<button class="primary" data-play="'+b.id+'">Fight</button><button data-sim="'+b.id+'">Quick result</button>':'')+(b.cup?'<button data-to="cupView">See the tie</button>':'<button data-cancel="'+b.id+'">'+(b.title||b.tour?'Withdraw':'Cancel')+'</button>')+'</div>'+(b.title?'<p><small>Withdrawing: '+Belt.refusal(s,b.title)+'</small></p>':''):result)+'</article>';
   }
@@ -48,17 +47,17 @@
   const BUSY={'Fighter retires before then.':'Retires before then.','Contract ends before then.':'The contract ends before then.','Has a title match that week.':'Has a title match that week.','In a tournament that week.':'Has a tournament match that week.','In your team for the Schools Cup this week.':'In your team for the Schools Cup this week.','The matches of this year are over.':'The matches of this year are over.'};
   function absent(s,f,week){
     const ready=C.readyWeek(s,f.id),away=n=>n===s.week+1?'next week':n===s.week?'this week':'in week '+n,last=f.recent[0];
-    if(ready>week)return 'Resting'+(last&&ready-last[0]<=REST&&s.fighters[last[1]]?' after the match with '+esc(s.fighters[last[1]].name):'')+'. Can fight again '+away(ready)+'.';
+    if(ready>week)return 'Resting'+(last&&ready-last[0]<=Ring.LEVELS.at(-1).rest[1]&&s.fighters[last[1]]?' after the match with '+esc(s.fighters[last[1]].name):'')+'. Can fight again '+away(ready)+'.';
     const all=C.offers(s).filter(o=>o.week===week),errors=all.filter(o=>!o.booking).map(o=>C.eligibility(s,f.id,o)),mine=errors.find(e=>BUSY[e]);if(mine)return BUSY[mine];
     const next=firstWeek(s,f.id),low=errors.find(e=>/ events need /.test(e));
-    return (!errors.length?'Every match of that week is taken':errors.every(e=>/ events need /.test(e))?'The matches left that week are on a higher circuit. '+low.replace(/\.$/,''):'Nobody they could meet is free that week')+'.'+(next?' Next chance: '+away(next)+'.':'');
+    return (!errors.length?'Every match of that week is taken':errors.every(e=>/ events need /.test(e))?'The matches left that week are at a higher level. '+low.replace(/\.$/,''):'Nobody they could meet is free that week')+'.'+(next?' Next chance: '+away(next)+'.':'');
   }
   /* ---- The page ---- */
   function page(s,view){
     if(!view.week||view.week<s.week)view.week=s.week;
     const w=view.week,on=s.bookings.filter(b=>b.week===w),busy=new Set(on.flatMap(b=>[b.fighterId,b.opponentId])),rest=C.roster(s).filter(f=>!busy.has(f.id)).sort((a,b)=>E.overall(b)-E.overall(a)),free=rest.filter(f=>choices(s,f.id,w).length),out=rest.filter(f=>!free.includes(f));
     const weeks=Array.from({length:C.RULES.horizon},(_,i)=>s.week+i).map((k,i)=>{const n=s.bookings.filter(b=>b.week===k).length;return '<button data-fight-week="'+k+'" aria-pressed="'+(k===w)+'">'+(i===0?'This week':i===1?'Next week':'Week '+k)+'<small'+(n?' class="met"':'')+'>'+(n?plural(n,'match').replace('matchs','matches'):'Free')+'</small></button>';}).join('');
-    return Belt.offers(s)+(Cup.waiting(s)?Cup.note(s):'')+'<div class="fight-weeks" role="group" aria-label="Week">'+weeks+'</div><div class="fight-cards">'+on.map(b=>card(s,b)).join('')+'</div>'+
+    return Road.notes(s)+Belt.offers(s)+(Cup.waiting(s)?Cup.note(s):'')+'<div class="fight-weeks" role="group" aria-label="Week">'+weeks+'</div><div class="fight-cards">'+on.map(b=>card(s,b)).join('')+'</div>'+
       (free.length?'<h3 class="free-title">Ready to fight</h3>'+(w===s.week?'<p class="muted">Fight now finds a fair opponent. Choose lets you pick one.</p>':'')+free.map(f=>'<div class="free-row">'+face(f)+'<span class="row-main">'+link(f)+'<small>'+T.PLAIN[f.loadout]+' · <span class="nowrap">Age '+f.age+'</span></small></span><b class="ovr">'+E.overall(f)+'</b><span class="free-acts"><button data-pick="'+esc(f.id)+'" aria-label="Find a match for '+esc(f.name)+'">'+(w===s.week?'Choose':'Find a match')+'</button>'+(w===s.week?'<button class="primary" data-quick="'+esc(f.id)+'" aria-label="Fight now: a fair match for '+esc(f.name)+'">Fight now</button>':'')+'</span></div>').join(''):'')+
       (out.length?'<h3 class="free-title">Not available</h3><div class="resting">'+out.map(f=>'<div>'+face(f)+'<span class="row-main">'+link(f)+'<small>Age '+f.age+'</small><small class="reason">'+absent(s,f,w)+'</small></span><b class="ovr">'+E.overall(f)+'</b></div>').join('')+'</div>':'')+
       '<details class="ladder" data-keep="climb"'+(view.climb?' open':'')+'><summary>What each fighter needs for bigger matches</summary>'+[...C.roster(s)].sort((a,b)=>Ring.reached(b)-Ring.reached(a)||E.overall(b)-E.overall(a)).map(f=>'<div class="climber"><div><p>'+link(f)+' '+Map.levelBadge(f)+'</p><small>'+Map.next(s,f)+'</small></div><button data-find="'+esc(f.id)+'" aria-label="Find a match for '+esc(f.name)+'">Find a match</button></div>').join('')+'</details>';
@@ -67,14 +66,15 @@
   // What a match may cost this fighter: a later one that comes too soon, and a tired start.
   function warnings(s,id,offer,week){
     const f=s.fighters[id],near=offer&&C.tight(s,id,offer),load=worn(f,week);
-    return (near?'<p class="picker-warn">'+first(f)+' also has a '+(near.title?'title match':near.tour?'tournament match':'match')+' in week '+near.week+'. Fighters rest 1 to 3 weeks after a match, so the later one may be missed.</p>':'')+(load?'<p class="picker-warn">'+load+'</p>':'');
+    return (near?'<p class="picker-warn">'+first(f)+' also has a '+(near.title?'title match':near.qualifier?'qualifying match':near.tour?'tournament match':'match')+' in week '+near.week+'. After the first, a fighter rests '+Ring.rest(near.week<offer.week?near:offer).join(' to ')+' weeks, so the later one may be missed.</p>':'')+(load?'<p class="picker-warn">'+load+'</p>':'');
   }
   /* ---- Asking first ----
      What a match could cost somebody with something important ahead (atStake in career.js), or '' when nothing is. */
   function risk(s,id,week=s.week){
     const f=s.fighters[id],list=C.atStake(s,id,week);if(!list.length)return '';
-    const away=w=>w===s.week+1?'next week':'in '+(w-s.week)+' weeks',rest='A match can cost up to 3 weeks of rest. ',tired='If they are not rested, they start it tired, with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.';
+    const away=w=>w===s.week+1?'next week':'in '+(w-s.week)+' weeks',rest='A match can cost up to '+Ring.longest(f)+' weeks of rest. ',tired='If they are not rested, they start it tired, with '+C.TIRED.condition+' condition and '+C.TIRED.stamina+' stamina.';
     const say={
+      call:x=>['ladder','Qualifying match for '+Ring.LEVELS[x.key].place+' '+away(x.week),rest+'If they are not fit in time, the match is missed and has to be arranged again.'],
       title:x=>['crown',(x.holder?'Defends the ':'Fights for the ')+Titles.name(x.key)+' '+away(x.week),x.late?rest+(x.lost?x.holder?'If they are not fit in time, they lose the title.':'If they are not fit in time, the chance is gone.':'If they are not fit in time, the title match moves back by up to '+plural(x.late,'week')+'.'):x.start?'They will be rested by then, but so many matches would leave them worn: '+x.start.condition+' condition and '+x.start.stamina+' stamina at the start.':'There is still time to rest before it.'],
       next:x=>['crown','Next in line for a title match','The challenger for the '+Titles.name(x.key)+' is named '+away(x.week)+'. A defeat before then could cost them the place.'],
       tour:x=>['cup',Tours.name(x.key)+' '+away(x.week),rest+tired],
