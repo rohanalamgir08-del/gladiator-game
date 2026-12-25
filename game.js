@@ -707,14 +707,14 @@ const METERS=['condition','stamina','momentum'];
 // shown is what the viewer has seen so far; it catches up with the match card by card.
 function renderMeters(){
   shown=match.sides.map(s=>Object.fromEntries(METERS.map(k=>[k,s[k]])));
-  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter,'',true)+METERS.map(k=>'<div class="meter-label"><span>'+Info.term(k)+'</span><strong data-value="'+k+'"></strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuemin="0" aria-valuemax="100"><i></i></div>').join('')+'</div>').join('');
+  $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter,'',true)+METERS.map(k=>'<div class="bar"><div class="meter-label"><span>'+Info.term(k)+'</span><strong data-value="'+k+'"></strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>').join('')+'</div>').join('');
   updateMeters();
 }
 // Changes numbers in place, so the bars can move.
 function updateMeters(){
   $('fighters').querySelectorAll('.combatant').forEach((box,i)=>METERS.forEach(k=>{
     const v=Math.round(shown[i][k]),bar=box.querySelector('.meter.'+k);
-    box.querySelector('[data-value='+k+']').textContent=v+' / 100';bar.setAttribute('aria-valuenow',v);bar.firstElementChild.style.width=v+'%';
+    box.querySelector('[data-value='+k+']').textContent=v;bar.setAttribute('aria-valuenow',v);bar.firstElementChild.style.width=v+'%';
   }));
 }
 function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':round<E.RULES.rounds?'BREAK':'TIME');}
@@ -722,8 +722,8 @@ function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+r
 /* ---- Live playback ----
    One exchange becomes a few cards, shown one at a time. How long each stays depends on how much it matters.
    Long enough to read every card at 1×: a full round takes a little under half a minute. */
-const HOLD={plain:1000,edge:1300,story:1600,score:1300,hurt:1900,down:2800,bell:1800,end:2200,finish:2600};
-const FEEDS={highlights:['Highlights',['hurt','down','bell','end','finish']],play:['Play by play',['score','hurt','down','edge','story','bell','end','finish']],all:['All actions',Object.keys(HOLD)]};
+const HOLD={plain:1000,edge:1300,story:1600,score:1300,hurt:1900,big:2200,down:2800,bell:1800,end:2200,finish:2600};
+const FEEDS={highlights:['Highlights',['hurt','big','down','bell','end','finish']],play:['Play by play',['score','hurt','big','down','edge','story','bell','end','finish']],all:['All actions',Object.keys(HOLD)]};
 const SPEEDS=[1,2,4],VIEW_KEY='bronze-banner-match-view';
 // Playback choices belong to the viewer, not to a career.
 function loadViewing(){
@@ -735,15 +735,22 @@ function setViewing(change){
   showViewing();
 }
 function showViewing(){
-  $('speed').textContent='Speed: '+viewing.speed+'×';$('feed').dataset.feed=viewing.feed;
-  $('feedSwitch').innerHTML=Object.entries(FEEDS).map(([k,[name]])=>'<button data-feed-mode="'+k+'" aria-pressed="'+(k===viewing.feed)+'">'+name+'</button>').join('');
-  $('feedSwitch').querySelectorAll('[data-feed-mode]').forEach(b=>b.onclick=()=>{setViewing({feed:b.dataset.feedMode});$('feedSwitch').querySelector('[aria-pressed=true]').focus();$('feed').scrollTop=$('feed').scrollHeight;});
+  $('speed').textContent='Speed: '+viewing.speed+'×';$('feed').dataset.feed=viewing.feed;countHidden();
 }
+// Says what the feed shows, and how many lines that leaves out so far.
+function countHidden(){
+  const hidden=[...$('feed').children].filter(p=>p.dataset.quiet?.split(' ').includes(viewing.feed)).length;
+  $('feedMode').textContent=FEEDS[viewing.feed][0]+(hidden?' (+'+hidden+')':'')+' ▾';
+}
+// The feed follows the newest line, unless the viewer has scrolled up to read.
+let following=true;
+function toNewest(){$('feed').scrollTop=$('feed').scrollHeight;following=true;$('feedNewest').hidden=true;}
 const viewing=loadViewing();
 // A signature, or a mastered move that did something special, is always worth showing.
-const visible=line=>FEEDS[viewing.feed][1].includes(line.tone)||!!line.sign||!!line.star&&line.tone==='edge';
-function feedLine({text,detail,tone,star,sign},stamp=''){
-  const p=document.createElement('p');p.className='say '+tone;
+const visible=(line,feed=viewing.feed)=>FEEDS[feed][1].includes(FeedView.tier(line))||!!line.sign||!!line.star&&line.tone==='edge';
+function feedLine(line,stamp=''){
+  const {text,detail,star,sign}=line,p=document.createElement('p');p.className='say '+FeedView.tier(line);
+  p.dataset.quiet=Object.keys(FEEDS).filter(k=>!visible(line,k)).join(' ');
   if(stamp){const time=document.createElement('span');time.className='stamp';time.textContent=stamp;p.append(time,' ');}
   if(star||sign){const b=document.createElement('b');b.className=sign?'sig':'star';b.textContent=sign||'★ Mastered '+star;p.append(b,' ');}
   tellApart(p,text);
@@ -756,11 +763,6 @@ function tellApart(p,text){
   if(!name)return p.append(text);
   text.split(name).forEach((part,i)=>{if(i){const s=document.createElement('span');s.className='yours';s.textContent=name;p.append(s);}p.append(part);});
 }
-// The line being acted out, right under the fighters. Its edge is on the side of whoever acts.
-function callLine(line){
-  const p=feedLine(line),side=['ours','theirs'][line.act?.fighter];if(side)p.classList.add(side);
-  $('call').replaceChildren(p);
-}
 // Runs the next exchange and lines up its cards.
 function nextExchange(){
   const e=E.step(match),stamp='R'+e.round+' '+E.clock(e.left);
@@ -768,8 +770,10 @@ function nextExchange(){
   queue=lines.map((line,i)=>({line,stamp:line.tone==='bell'?'':stamp,left:e.left,round:e.round,meters:i===lines.length-1?e.meters:null}));
 }
 function showCard({line,stamp,left,round,meters},quiet){
-  $('feed').append(feedLine(line,stamp));if(quiet||visible(line))callLine(line);
+  const box=feedLine(line,stamp);$('feed').append(box);
   if(quiet)return;
+  countHidden();if(following)toNewest();
+  if(visible(line))FeedView.arrive(box,FeedView.tier(line),$('arena'));
   showClock(left,round);
   if(line.loss){
     shown[line.loss.fighter].condition=Math.max(0,shown[line.loss.fighter].condition-line.loss.amount);
@@ -780,7 +784,7 @@ function showCard({line,stamp,left,round,meters},quiet){
   if(meters)shown=meters.map(m=>({...m}));
   // Cards the viewer has switched off are too short to act out.
   arenaView.play(visible(line)?line.act:null,visible(line)?line.loss:null,viewing.speed,shown);
-  updateMeters();$('feed').scrollTop=$('feed').scrollHeight;
+  updateMeters();
 }
 function tick(){
   if(!match||paused||inCorner)return;
@@ -791,17 +795,17 @@ function tick(){
   }
   const card=queue.shift();showCard(card);
   // Cards the viewer has switched off take almost no time.
-  hold=visible(card.line)?Math.max(HOLD[card.line.tone],card.line.star||card.line.sign?1100:0):60;schedule();
+  hold=visible(card.line)?Math.max(HOLD[FeedView.tier(card.line)],card.line.star||card.line.sign?1100:0):60;schedule();
 }
 function schedule(){clearTimeout(timer);if(!paused&&!inCorner)timer=setTimeout(tick,hold/viewing.speed);}
-function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hidden=false;$('pause').disabled=$('speed').disabled=false;}
+function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hidden=false;$('arena').classList.add('live');toNewest();$('pause').disabled=$('speed').disabled=false;}
 function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
   const fighter=match.sides[0].fighter;
   PlanView.mount($('corner'),{fighter,plan:match.sides[0].plan,...options,onGo:plan=>{
     E.setPlan(match,0,plan);if(!match.turn){C.setBattlePlan(save,fighter.id,plan);persist();}closeCorner();options.then();
   }});
-  $('corner').hidden=false;$('corner').focus({preventScroll:true});
+  $('arena').classList.remove('live');$('corner').hidden=false;$('corner').focus({preventScroll:true});
 }
 // Whose style has the better of it, and why.
 function edge(a,b){
@@ -874,7 +878,7 @@ function enterArena(place){
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   $('matchPlace').textContent=place.toUpperCase();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));callLine(intro);renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
+  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));countHidden();toNewest();renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false));
   window.scrollTo(0,0);
 }
 function skip(){
@@ -929,7 +933,7 @@ const headline=(outcome,crown)=>'<p class="outcome '+outcome+'">'+(crown?'Champi
 const endPoses=()=>match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(match.method)?i===match.winner?'win':match.method==='knockout'?'down':'hurt':i===match.winner?'palm':'rest');
 function finishMatch(){
   clearTimeout(timer);$('pause').disabled=$('speed').disabled=$('skip').disabled=true;
-  renderMeters();$('turnCount').textContent='FINISHED';$('feed').scrollTop=$('feed').scrollHeight;
+  renderMeters();$('turnCount').textContent='FINISHED';$('arena').classList.remove('live');countHidden();toNewest();
   const {outcome,earned,income,trained,seats,grew,moved,promoted,title:honour,tour,cup,vow,marks}=C.complete(save,bookingId,match);persist();
   arenaView.finish(endPoses(),H.fightTime(save,true));
   const [a,b]=match.sides;
@@ -955,9 +959,10 @@ $('advance').onclick=()=>action(()=>{
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
-// On a phone the line under the fighters is the feed, and everything said so far is one tap away.
-$('feedToggle').onclick=()=>{const on=$('feedPanel').classList.toggle('open');$('feedToggle').setAttribute('aria-expanded',on);$('feedToggle').textContent=on?'Hide the match so far':'Read the match so far';$('feed').scrollTop=$('feed').scrollHeight;};
-addEventListener('resize',()=>{menu?.draw();if(match)arenaView.redraw();if(!inCareer())return;drawTours();drawCup();drawLine();});
+$('feedMode').onclick=()=>{const keys=Object.keys(FEEDS);setViewing({feed:keys[(keys.indexOf(viewing.feed)+1)%keys.length]});toNewest();};
+$('feedNewest').onclick=toNewest;
+$('feed').onscroll=()=>{const box=$('feed');following=box.scrollHeight-box.scrollTop-box.clientHeight<40;$('feedNewest').hidden=following;};
+addEventListener('resize',()=>{menu?.draw();if(match){arenaView.redraw();if(following)toNewest();}if(!inCareer())return;drawTours();drawCup();drawLine();});
 Info.start(document);
 GuideView.start(document,{save:()=>inCareer()?save:null,
   onOpen(){waiting=!!match&&!match.done&&!paused&&!inCorner&&!$('arena').hidden;if(waiting)$('pause').click();},

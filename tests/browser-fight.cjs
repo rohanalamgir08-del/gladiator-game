@@ -14,14 +14,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    await openView.enter(page,id,'cassian');await openView(page,'calendarView');await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-go]').click();
    await page.evaluate(()=>document.getElementById('arenaScene').scrollIntoView());
    const canvas=page.locator('#arenaScene canvas'),picture=()=>canvas.evaluate(c=>c.toDataURL()),moving=reducedMotion==='no-preference';
-   // On a phone the fighters, their bars and the newest line are on screen together. The line stands there once: the list of them opens on request.
-   assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('call').getBoundingClientRect().bottom<=innerHeight),'fits a phone');
-   assert(await page.locator('#feed').isHidden());assert(await page.locator('#call').isVisible());
-   await page.locator('#feedToggle').click();assert(await page.locator('#feed').isVisible());assert.equal(await page.locator('#feedToggle').getAttribute('aria-expanded'),'true');
-   await page.locator('[data-feed-mode=all]').click();await page.evaluate(()=>document.getElementById('arenaScene').scrollIntoView()); // Every action, not only the highlights.
-   // The line being acted out touches the scene, and it is the newest line of the feed.
-   await page.clock.runFor(1500);
-   assert.deepEqual(await page.evaluate(()=>{const [scene,call]=['arenaScene','call'].map(id=>document.getElementById(id)),box=call.getBoundingClientRect(),last=document.querySelector('#feed .say:last-child');return [Math.abs(box.top-scene.getBoundingClientRect().bottom)<1,box.height,last.textContent.endsWith(call.textContent)];}),[true,104,true]);
+   // On a phone the fighters, their bars, the feed and its buttons are on screen together. Every line stands there once.
+   assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('skip').getBoundingClientRect().bottom<=innerHeight&&document.getElementById('feed').clientHeight>=300),'fits a phone');
+   while(!/^all/i.test(await page.locator('#feedMode').textContent()))await page.locator('#feedMode').click(); // Every action, not only the highlights.
+   // The newest line is in sight, until the viewer scrolls up to read; one button leads back.
+   const atEnd=()=>page.locator('#feed').evaluate(b=>b.scrollHeight-b.scrollTop-b.clientHeight<2);
+   for(let i=0;i<60&&!await page.locator('#feed').evaluate(b=>b.scrollHeight>b.clientHeight+80);i++)await page.clock.runFor(500);
+   assert(await atEnd(),'follows the newest line');await page.locator('#feed').evaluate(b=>{b.scrollTop=0;});await page.locator('#feedNewest').waitFor();
+   await page.clock.runFor(3000);assert(!await atEnd(),'stays where the viewer reads');await page.locator('#feedNewest').click();assert(await atEnd());
+   // A big moment moves its box, and a knockdown the screen too, unless the viewer asked for less motion.
+   const moved=kind=>page.evaluate(kind=>{const p=document.createElement('p'),shook=e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(k=>/translate/.test(k.transform||'')));document.getElementById('feed').append(p);const stage=document.createElement('div');document.body.append(stage);FeedView.arrive(p,kind,stage);const out=[shook(p),shook(stage)];p.remove();stage.remove();return out;},kind);
+   assert.deepEqual([await moved('score'),await moved('hurt'),await moved('big'),await moved('down'),await moved('finish')],[[false,false],[moving,false],[moving,false],[moving,moving],[moving,moving]]);
    // Between actions the fighters keep moving, unless the viewer asked for less motion.
    // Measured just after a new line, so that no other line can fall in between.
    const lines=()=>page.locator('#feed .say').count(),had=await lines();for(let i=0;i<80&&await lines()===had;i++)await page.clock.runFor(50);
@@ -35,7 +38,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    assert(seen.size>4,reducedMotion+' pictures '+seen.size+' '+loud);assert.match(loud[0],/^−\d+$/);
    // Skipping to the end, resizing and leaving all keep working; nothing goes on drawing afterwards.
    await page.locator('#skip').click();await page.clock.runFor(2500);const end=await picture();await page.clock.runFor(1000);assert.equal(await picture(),end,'still after the end');
-   await page.setViewportSize({width:1000,height:800});assert(await page.locator('#feed').isVisible());assert(await page.locator('#call').isHidden());assert(await page.locator('#feedToggle').isHidden());let tries=0;const wide=async()=>(await canvas.boundingBox()).width>=500;while(!await wide()&&tries++<50){await page.clock.runFor(20);await new Promise(r=>setTimeout(r,20));}assert(await wide(),'redrawn for the new size');
+   await page.setViewportSize({width:1000,height:800});assert(await page.locator('#feed').isVisible());let tries=0;const wide=async()=>(await canvas.boundingBox()).width>=500;while(!await wide()&&tries++<50){await page.clock.runFor(20);await new Promise(r=>setTimeout(r,20));}assert(await wide(),'redrawn for the new size');
    await page.locator('#back').click();await page.clock.runFor(500);assert(await page.locator('#arena').isHidden());
    assert.deepEqual(errors,[]);await page.close();
   }
