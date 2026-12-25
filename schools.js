@@ -125,7 +125,7 @@
   }
   /* The chance that a school offers a new contract to a fighter of its own, and why it might not:
      {chance, why}. why is a key of PARTINGS. */
-  const PARTINGS={money:'too expensive for a school that counts its coins',age:'past the age this school believes in',place:'no longer the kind of fighter it looks for',limit:'too expensive for its purse',own:'by their own choice',bought:'bought out of their contract'};
+  const PARTINGS={money:'too expensive for a school that counts its coins',age:'past the age this school believes in',place:'no longer the kind of fighter it looks for',limit:'too expensive for its purse',own:'by their own choice',bought:'bought out of their contract',scandal:'accused of selling a match',temper:'impossible to live with'};
   function keeps(s,h,f){
     const want=h.ambition?.key,wage=M.wage(f),marks=[];let chance=f.age>=32?.55:.85;
     const mark=(n,why)=>{chance+=n;if(n<0)marks.push([n,why]);};

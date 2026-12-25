@@ -26,6 +26,12 @@
     prime:()=>['Enters the golden years.'],
     second:()=>['Finds a second wind.'],
     rise:(id,n)=>['Wins the qualifying match, and a place in '+Ring.LEVELS[n].place+'.'],
+    accused:(id)=>['Is accused of selling the match against ',{id},'.'],
+    cleared:(id)=>['Is cleared: nobody sold the match against ',{id},'.'],
+    guilty:(id)=>['Turns out to have sold the match against ',{id},'.'],
+    burned:()=>['Watches the only proof burn. Nobody will ever know.'],
+    redeemed:()=>['Wins back what was lost, for the school that opened its gate.'],
+    proved:()=>['Wins it all for the only school that would have them.'],
     unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']
   };
   function add(f,week,kind,id,n){

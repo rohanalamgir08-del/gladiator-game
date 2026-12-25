@@ -210,9 +210,9 @@
   /* Terms for the player: {years, wage, fee, until, error}. The price uses only what the
      player can see, so it never gives away hidden potential. Loyal, ambitious and restless
      show themselves at renewal, and so does morale. */
-  // how: {extra: pay above the usual wage, as a part of it; envy: what an overpaid teammate adds}. Whether they
+  // how: {extra: pay above the usual wage, as a part of it; envy: what an overpaid teammate adds; weeks: of pay that signing costs}. Whether they
   // want to come at all is decided in interest.js.
-  function terms(s,f,years,{extra=0,envy=1}={}){
+  function terms(s,f,years,{extra=0,envy=1,weeks=6}={}){
     const renewing=isOwn(s,f),home=s.school,year=P.yearOf(s.week),size=own(s).length;
     let pay=wage(f);
     if(renewing&&hidden(f,'loyal'))pay=Math.max(2,Math.round(pay*.8));
@@ -221,7 +221,7 @@
     pay=Math.max(2,Math.round(pay*mood.pay*envy));
     const usual=pay;pay=Math.round(pay*(1+extra));
     const [low,high]=potential({...s,school:{}},{...f,scouted:false}),promise=f.age<=23?Math.max(0,(low+high)/2-E.overall(f)-12):0;
-    let fee=Math.round((pay*(renewing?3:6)+(renewing?0:promise))*LENGTHS[years]);
+    let fee=Math.round((pay*(renewing?3:weeks)+(renewing?0:promise))*LENGTHS[years]);
     if(!renewing&&size<RULES.freeSigningBelow&&pay<=5)fee=0;
     // A new deal signed late in the year does not count the few weeks left as a whole year.
     const until=renewing?year+years:year+years-(P.weekOfYear(s.week)<=P.YEAR_WEEKS/2?1:0);

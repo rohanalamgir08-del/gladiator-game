@@ -22,9 +22,12 @@
     const retired=f.status==='retired',belt=Belt.tag(s,f);
     return '<section class="sheet">'+(belt?'<p>'+belt+'</p>':'')+
       '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires at the end of year '+P.lastYear(f):'')+'</p>')+
-      tiles([[Info.term('potential'),retired?Math.max(f.potential,f.peak):S.potential(s,f)],[Info.term('peak'),f.peak],[Info.term('circuit'),Ring.LEVELS[Ring.reached(f)].name],[Info.term('popularity'),f.popularity]])+
+      tiles([[Info.term('potential'),retired?Math.max(f.potential,f.peak):S.potential(s,f)],[Info.term('peak'),f.peak],[Info.term('circuit'),Ring.LEVELS[Ring.reached(f)].name],[Info.term('popularity'),f.popularity]])+(retired?'':fame(s,f))+
       (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
   }
+
+  // What the crowd makes of them, in words; see renown.js.
+  function fame(s,f){const x=C.renown(s,f);return '<p class="fame '+x.tone+'"><strong>'+x.name+'</strong> '+x.text+'</p>';}
 
   // What they have to say this week, in their own way. shown: with their face, where it is not on the page already.
   function voice(s,f,shown=false){
@@ -252,5 +255,5 @@
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
   const career=(s,f)=>life(s,f)+marks(s,f)+growth(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
-  return {spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
+  return {fame,spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });

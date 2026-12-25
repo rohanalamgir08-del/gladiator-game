@@ -703,6 +703,11 @@ function renderTraining(){
   on('[data-train-all]',()=>act(()=>C.trainAll(save),'[data-train-all]'));
   box.querySelectorAll('[data-auto]').forEach(x=>x.onchange=()=>act(()=>C.setAuto(save,training.fighter,x.checked),'[data-auto]'));
 }
+// What the crowd shouts as they walk in, one voice for each; see renown.js.
+function cries(){
+  const box=$('arenaScene'),turn=save.week;box.querySelectorAll('.cry').forEach(x=>x.remove());
+  match.sides.forEach((x,i)=>{const k=C.renown(save,save.fighters[x.fighter.id]),p=document.createElement('p');p.className='cry '+k.tone+(i?' theirs':'');p.textContent=k.shouts[turn%k.shouts.length];p.setAttribute('aria-hidden','true');box.append(p);});
+}
 // The two fighters in the arena: at dusk while they fight, at night once the week's matches are done.
 const arenaView=ArenaView.create($('arenaScene'));
 const METERS=['condition','stamina','momentum'];
@@ -880,7 +885,7 @@ function enterArena(place){
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   $('matchPlace').textContent=place.toUpperCase();
   $('matchTitle').textContent=match.sides.map(s=>s.fighter.name).join(' vs ');
-  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));countHidden();toNewest();renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false),Ring.stage(booking()));
+  narrator=Commentary.create(match,Math.random,host().name);const intro=narrator.intro();$('feed').replaceChildren(feedLine(intro));countHidden();toNewest();renderMeters();showClock(E.RULES.roundSeconds);arenaView.start(match.sides.map(s=>s.fighter),H.fightTime(save,false),Ring.stage(booking()));cries();
   window.scrollTo(0,0);
 }
 function skip(){
