@@ -5,7 +5,6 @@ module.exports=function shape(f,n){
   for(const k of Object.keys(E.ATTRS))f.attrs={...f.attrs,[k]:n};
   f.traits=(f.traits||[]).filter(t=>t!=='specialist');
   f.skills=Object.fromEntries(E.treesFor(f).map(k=>[k,n]));
-  const attacks=E.TECHNIQUES[f.loadout].filter(t=>!t.defense);
-  f.techniques=Object.fromEntries(E.TECHNIQUES[f.loadout].map(t=>[t.id,t===attacks[0]?3:1]));
+  f.techniques=Object.fromEntries(E.TECHNIQUES[f.loadout].map(t=>[t.id,t===E.TECHNIQUES[f.loadout][0]?3:t.late?0:1]));
   return f;
 };

@@ -93,8 +93,6 @@
     dockhand:{name:'Dockhand',share:{Sareth:16,any:6},ages:[19,24],up:['resilience'],skills:['conditioning','control'],traits:['steady','driven'],hidden:['loyal'],line:'Loaded ships at {town}, and settled so many disputes there that somebody began to sell seats.'}
   };
   // Attributes that suit each class, used for newcomers and by rival trainers.
-  // The path in each discipline that suits an aggressive fighter. The other suits a careful one.
-  const BOLD_PATHS=['firstin','answering','faststart','opening','closering','rolling','press','drivepoint','flurry','haulin','moving','sidestep','takedown','lastcut','turnshield','storm','drawcord','bearthrough'];
   /* The character of every school, which follows from its story: its taste (see TASTES in schools.js), and
      how warmly the public thinks of it when nothing special has happened, 0 to 100. */
   const CHARACTER=Object.fromEntries(Object.entries({
@@ -103,5 +101,5 @@
     redyard:['youth',70],wolf:['local',62],boar:['strong',48],quarry:['outcast',38],frost:['loyal',32],spear:['proven',58],
     marble:['clever',36],serpent:['outcast',44],falcon:['youth',54],thorn:['show',32],longhall:['loyal',60],bull:['strong',68]
   }).map(([id,[taste,warmth]])=>['s-'+id,{taste,warmth}]));
-  return {REGIONS,SCHOOLS,CHARACTER,LEGENDS,BACKGROUNDS,BOLD_PATHS};
+  return {REGIONS,SCHOOLS,CHARACTER,LEGENDS,BACKGROUNDS};
 });

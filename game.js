@@ -886,7 +886,7 @@ function skip(){
 // The strikes that mattered most, as they were recorded.
 function keyMoments(){
   const list=E.moments(match),name=i=>esc(match.sides[i].fighter.name);
-  return list.length?'<ul class="moments">'+list.map(m=>'<li><span class="stamp">R'+m.round+' '+E.clock(m.left)+'</span> '+name(m.fighter)+(m.down?' floors ':' hurts ')+name(1-m.fighter)+' <small>'+E.technique(match.sides[m.fighter].fighter,m.technique).name+' · −'+m.amount+' condition</small></li>').join('')+'</ul>':'';
+  return list.length?'<ul class="moments">'+list.map(m=>'<li><span class="stamp">R'+m.round+' '+E.clock(m.left)+'</span> '+name(m.fighter)+(m.down?' floors ':' hurts ')+name(1-m.fighter)+' <small>'+E.techniqueName(match.sides[m.fighter].fighter,m.technique)+' · −'+m.amount+' condition</small></li>').join('')+'</ul>':'';
 }
 // Who gave the palm, and why. A match that was stopped needs no verdict.
 function verdict(){

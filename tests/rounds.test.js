@@ -55,8 +55,8 @@ test('a break gives back stamina but never condition, more of it with endurance'
   assert(gain(90)>gain(40));assert(gain(40)>0);
 });
 test('a fighter behind with the editor takes more risks in the last round than one in front',()=>{
-  const lost=[[9,10],[9,10],[9,10]],won=[[10,9],[10,9],[10,9]],bold=E.TECHNIQUES[E.ROSTER[0].loadout][1].id;
-  const share=card=>{let n=0;for(let i=1;i<=400;i++){const m=atTheBell([card,card],2);m.rng=rng(i);E.step(m);m.rounds=[card,card].map((cards,j)=>({round:j+1,stats:[blank,blank],cards}));m.done=false;m.method='';m.sides.forEach(s=>{s.condition=100;s.stamina=80;});if(E.step(m).actions[0]===bold)n++;}return n;};
+  const lost=[[9,10],[9,10],[9,10]],won=[[10,9],[10,9],[10,9]],heavy=id=>id==='swing'||E.technique(E.ROSTER[0],id)?.cost>=10;
+  const share=card=>{let n=0;for(let i=1;i<=400;i++){const m=atTheBell([card,card],2);m.rng=rng(i);E.step(m);m.rounds=[card,card].map((cards,j)=>({round:j+1,stats:[blank,blank],cards}));m.done=false;m.method='';m.sides.forEach(s=>{s.condition=100;s.stamina=80;});if(heavy(E.step(m).actions[0]))n++;}return n;};
   const chasing=share(lost),leading=share(won);console.log('Bold choices of 400, behind / ahead:',chasing,leading);assert(chasing>leading*1.3);
 });
 test('matches can end either way: many go to a verdict, many do not, and draws stay rare',()=>{

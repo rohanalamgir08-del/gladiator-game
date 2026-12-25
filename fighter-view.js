@@ -201,9 +201,8 @@
 
   /* ---- Abilities ---- */
   const level=(name,n,extra='')=>'<div><span>'+name+'</span> <span class="meter" aria-hidden="true"><i style="width:'+n+'%"></i></span> <strong>'+n+extra+'</strong></div>';
-  // For a class with real moves: the way of fighting, what is mastered, and how often each move has worked.
+  // The way of fighting, what is mastered, and how often each move has worked.
   function moves(f){
-    if(!E.MOVES[f.loadout])return '';
     const style=E.styleOf(f),own=E.knownTechniques(f),best=own.filter(t=>E.level(f,t)===3),used=own.filter(t=>f.uses?.[t.id]?.[0]).sort((a,b)=>f.uses[b.id][1]-f.uses[a.id][1]);
     return section('Moves',(style?'<p><b class="win">'+E.STYLES[style].name+'.</b> '+E.STYLES[style].desc+'</p>':'')+(f.signature?'<p>Signature: <b class="sig">'+esc(f.signature.name)+'</b> <small class="muted">'+E.techniqueName(f,f.signature.move)+'</small></p>':'')+
       (best.length?'<ul class="mastered">'+best.map(t=>'<li>★ '+t.name+'</li>').join('')+'</ul>':'<p class="muted">Nothing mastered yet.</p>')+

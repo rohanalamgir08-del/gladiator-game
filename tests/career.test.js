@@ -24,14 +24,14 @@ test('recovery differs with workload and prevents conflicting future matches',()
 test('migration preserves existing progress and legacy history without inventing dates',()=>{
   const old={version:1,records:{cassian:{win:8,loss:2,draw:0}},training:{cassian:9},upgrades:{cassian:{power:2,skill:3,agility:1,guard:2,endurance:1}},techniques:{cassian:{bronze:3}},history:[{fighter:'Cassian Vale',opponent:'Daro Flint',outcome:'win',reason:'Time limit decision'}]};
   const store=storage();store.setItem(C.LEGACY,JSON.stringify(old));const s=C.load(store);C.persist(s,store);
-  assert.deepEqual(C.record(s,'cassian'),old.records.cassian);assert.equal(C.record(s,'daro').loss,1);assert.equal(C.xp(s,'cassian'),90);assert.equal(C.fighter(s,'cassian').attrs.dexterity,E.ROSTER[0].attrs.dexterity+3);assert.equal(C.fighter(s,'cassian').techniques.bronze,3);assert.equal(s.history[0].week,null);assert.equal(store.getItem(C.LEGACY),JSON.stringify(old));assert.deepEqual(C.load(store),s);
+  assert.deepEqual(C.record(s,'cassian'),old.records.cassian);assert.equal(C.record(s,'daro').loss,1);assert.equal(C.xp(s,'cassian'),90);assert.equal(C.fighter(s,'cassian').attrs.dexterity,E.ROSTER[0].attrs.dexterity+3);assert.equal(C.fighter(s,'cassian').techniques.shortcut,3);assert.equal(s.history[0].week,null);assert.equal(store.getItem(C.LEGACY),JSON.stringify(old));assert.deepEqual(C.load(store),s);
 });
 test('training spends XP at the shown price and only on the player’s fighters',()=>{
   const s=fresh();s.fighters.tavia.xp=100;const a=C.fighter(s,'tavia'),price=(k,key)=>P.quote(C.fighter(s,'tavia'),k,key).cost;
   const spent=price('skill','polearm')+price('attribute','power');
   C.train(s,'tavia','skill','polearm');C.train(s,'tavia','attribute','power');
   const b=C.fighter(s,'tavia');assert.equal(b.skills.polearm,a.skills.polearm+1);assert.equal(b.attrs.power,a.attrs.power+1);assert.equal(C.xp(s,'tavia'),100-spent);
-  s.fighters.lyra.xp=3;s.fighters.lyra.skills.polearm=84;assert.throws(()=>C.train(s,'lyra','technique','spark'),/Not enough/);
+  s.fighters.lyra.xp=3;s.fighters.lyra.skills.polearm=84;assert.throws(()=>C.train(s,'lyra','technique','jab'),/Not enough/);
   assert.throws(()=>C.train(s,rival(s),'attribute','power'));
 });
 // Matches from before circuits keep their terms, marked as exhibitions in the school's region.
@@ -45,7 +45,7 @@ test('version 2 saves keep every fighter, booking, opponent and result; the old 
   const store=storage(),raw=JSON.stringify(v2);store.setItem(C.SAVE_V2,raw);
   const s=C.load(store),a=C.fighter(s,'cassian'),base=E.ROSTER[0];
   assert.equal(s.week,9);assert.deepEqual(a.record,v2.records.cassian);assert.equal(a.xp,40);assert.equal(a.readyWeek,11);assert.equal(a.popularity,33);
-  assert.equal(a.attrs.power,base.attrs.power+3);assert.equal(a.attrs.iq,99);assert.equal(a.skills.shield,base.skills.shield+5);assert.equal(a.techniques.citadel,2);assert.equal(a.techniques.bronze,base.techniques.bronze);assert.deepEqual(a.seasons,[[null,3,1,1,E.overall(a)]]);
+  assert.equal(a.attrs.power,base.attrs.power+3);assert.equal(a.attrs.iq,99);assert.equal(a.skills.shield,base.skills.shield+5);assert.equal(a.techniques.towerwall,2);assert.equal(a.techniques.shortcut,base.techniques.shortcut);assert.deepEqual(a.seasons,[[null,3,1,1,E.overall(a)]]);
   assert.equal(C.record(s,'daro').loss,2);assert.deepEqual(s.bookings,shown(v2.bookings));assert.deepEqual(s.history,v2.history);assert.deepEqual(s.school.record,v2.records.cassian);
   // The calendar shown before the upgrade came from the week number; it must not change.
   exhibitions(s).forEach((o,i)=>assert.equal(o.opponentId,E.OPPONENTS[(24+i)%20].id));assert.equal(exhibitions(s).length,12);
@@ -119,8 +119,10 @@ test('version 3 saves keep the whole career and gain a world around it',()=>{
   v3.bookings.push({id:'31-0',week:31,venue:'Sand Court',fighterId:'tavia',opponentId:E.OPPONENTS[3].id,status:'booked'});
   const raw=JSON.stringify(v3);store.setItem(C.SAVE_V3,raw);const s=C.load(store);
   assert.equal(s.week,30);assert.deepEqual(C.roster(s).map(f=>f.id),E.ROSTER.map(f=>f.id).filter(x=>x!=='maro'));
-  for(const f of C.roster(s))for(const k of ['name','age','attrs','skills','techniques','traits','record','popularity'])assert.deepEqual(f[k],k==='skills'?P.normalize(v3.fighters[f.id]).skills:v3.fighters[f.id][k],f.id+' '+k);
-  assert(C.roster(s).every(f=>f.xp===70&&!('points' in f)));
+  for(const f of C.roster(s))for(const k of ['name','age','attrs','skills','traits','record','popularity'])assert.deepEqual(f[k],k==='skills'?P.normalize(v3.fighters[f.id]).skills:v3.fighters[f.id][k],f.id+' '+k);
+  // Shield Press became the same move as Citadel, so its price comes back.
+  assert.deepEqual(s.fighters.cassian.techniques,{shortcut:3,shove:2,towerwall:2});
+  assert(C.roster(s).every(f=>f.xp===(f.id==='cassian'?110:70)&&!('points' in f)));
   assert(s.fighters.cassian.potential>=E.overall(s.fighters.cassian));assert.deepEqual(s.fighters.cassian.met.daro,[1,0,0]);assert.deepEqual(s.fighters.cassian.recent,[[9,'daro','win']]);
   assert.deepEqual(exhibitions(s).map(o=>o.opponentId),v3.offers.map(o=>o.opponentId));assert.deepEqual(s.bookings,shown(v3.bookings));assert.deepEqual(s.history,v3.history);assert.deepEqual(s.school.record,v3.school.record);
   assert(E.OPPONENTS.every(f=>s.schools[s.fighters[f.id].schoolId]));assert(C.formerMember(s,'maro')&&!C.joinError(s,'maro'));

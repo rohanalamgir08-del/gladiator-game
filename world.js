@@ -193,28 +193,23 @@
 
   /* ---- Rival training: the same XP, prices and rules the player uses ----
      Fighters of the player's who are set to train by themselves use it too. */
+  // Everybody trains towards a way of fighting. What somebody already knows shows the way.
   function makePlan(s,f){
-    const own=E.CLASSES[f.loadout].skills;
-    // A class with real moves trains towards a way of fighting. What somebody already knows shows the way.
-    if(E.MOVES[f.loadout])return [...E.STYLES[E.styleOf(f)||choose(s,Object.keys(E.STYLES))].trains];
-    return [choose(s,own),...shuffle(s,E.trainedBy(f))].filter((k,i,a)=>a.indexOf(k)===i).slice(0,4);
-  }
-  function choosePath(s,f,tree){
-    const bold=random(s)<clamp(.5+T.boldness(f)*.25,.1,.9);
-    return tree.find(t=>t.excludes&&D.BOLD_PATHS.includes(t.id)===bold);
+    const ways=Object.keys(E.STYLES).filter(k=>E.STYLES[k].of===f.loadout);
+    return [...E.STYLES[E.styleOf(f)||choose(s,ways)].trains];
   }
   // Pick something worth working towards. Fighters save up for it, so costly techniques get bought.
   function newGoal(s,f){
     const options=[],add=(weight,kind,key)=>{if(!P.quote(f,kind,key).error)options.push([weight,kind,key]);};
     for(const t of E.TECHNIQUES[f.loadout])add(2,'technique',t.id);
     f.plan.forEach((k,i)=>{
-      const tree=E.treeOf(f,k),paths=tree.filter(t=>t.path),taken=paths.filter(t=>E.level(f,t)>0),keen=1/(i+1);
+      const tree=E.treeOf(f,k),taken=tree.filter(t=>E.level(f,t)>0),keen=1/(i+1);
       if(f.skills[k]<(taken.length?90:72))add(6*keen,'skill',k);
-      if(!taken.length&&paths.some(t=>T.status(f,t).open))add(9*keen,'technique',(tree.some(t=>t.excludes)?choosePath(s,f,tree):choose(s,paths.filter(t=>T.status(f,t).open))).id);
+      const open=tree.filter(t=>T.status(f,t).open);if(!taken.length&&open.length)add(9*keen,'technique',choose(s,open).id);
       for(const t of taken)add(4*keen,'technique',t.id);
-      // The second path comes after the first is mastered. Real moves lead to one another sooner.
-      if(taken.some(t=>E.level(f,t)>=(t.real?2:3)))for(const t of paths)if(!t.deep&&!taken.includes(t))add(3*keen,'technique',t.id);
-      const deep=paths.find(t=>t.deep);if(deep&&!taken.includes(deep))add(5*keen,'technique',deep.id);
+      // The next one comes once the first is practiced.
+      if(taken.some(t=>E.level(f,t)>=2))for(const t of tree)if(!t.deep&&!taken.includes(t))add(3*keen,'technique',t.id);
+      const deep=tree.find(t=>t.deep);if(deep&&!taken.includes(deep))add(5*keen,'technique',deep.id);
     });
     const suits=[...E.CLASSES[f.loadout].lean,...(E.buildOf(f)?.up||[])];
     add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));

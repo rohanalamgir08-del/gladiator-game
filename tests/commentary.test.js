@@ -1,17 +1,18 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),N=require('../commentary');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 function watch(a,b,seed,wording=rng(seed+5)){const m=E.createMatch(a,b,rng(seed)),n=N.create(m,wording),out=[];while(!m.done)out.push(n.narrate(E.step(m)));return {m,n,out};}
-test('every technique has wording',()=>{
-  for(const t of Object.values(E.TECHNIQUES).flat())assert((t.defense?N.DEFENCES:N.MOVES)[t.id]?.length>=2,t.id);
-  for(const t of Object.values(E.DISCIPLINE_TREES).flat()){
-    if(t.when||['blockdrain','missdrain','batter'].some(k=>t.effects[k]))assert(N.EDGES[t.id],t.id);
-    if(['counter','riposte','followup','snare'].some(k=>t.effects[k]))assert(N.TRIGGERS[t.id],t.id);
+test('every attack has more than one way to say it, and every move that works has a line',()=>{
+  for(const {base,trees} of Object.values(E.MOVES))for(const t of [...base,...Object.values(trees).flat()]){
+    if(t.cost)assert(N.MOVES[t.id]?.length>=2,t.id);
+    const says=[...t.cost?[]:[''],...t.breaks||t.breaksBlocked?[':breaks']:[],...t.nets?[':nets']:[],...t.pounce?[':pounces']:[],...t.fx==='perfect'?[':floors']:[],...t.fx==='bleed'?[':bleeds']:[]];
+    for(const x of says)assert(N.WORKED[t.id+x]?.length,t.id+x);
   }
+  assert(N.MOVES.swing.length>=2);
 });
 test('all matchups read cleanly: filled templates, one to six lines, an ending that names the winner',()=>{
-  const paths={tangle:3,flurry:3,rolling:3,answering:3,circling:2,opening:2,closering:2};
+  const all=f=>Object.fromEntries([...E.MOVES[f.loadout].base,...Object.values(E.MOVES[f.loadout].trees).flat()].map((t,i)=>[t.id,2+i%2]));
   for(const a of E.ROSTER)for(const b of E.OPPONENTS){
-    const {m,n,out}=watch({...a,techniques:{...a.techniques,...paths}},b,a.name.length*31+b.name.length);
+    const {m,n,out}=watch({...a,techniques:all(a)},b,a.name.length*31+b.name.length);
     for(const lines of out){assert(lines.length>=1&&lines.length<=8);for(const l of lines){assert(!/[{}]|undefined|NaN/.test(l.text+l.detail),l.text);assert.match(l.text,/^[A-Z].*[.!]$/);}}
     const ends=out.flat().filter(l=>['end','finish'].includes(l.tone));assert.equal(ends.length,E.isEarly(m.method)?1:m.winner===null?2:3);
     if(m.winner!==null)assert(ends[ends.length>1?1:0].text.includes(m.sides[m.winner].fighter.name.split(' ')[0]));

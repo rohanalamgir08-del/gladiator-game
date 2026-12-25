@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),C=require('../career'),B=require('../titles'),T=require('../tournaments'),W=require('../world'),F=require('../fights-view');
-const world=C.fresh(6),fresh=()=>structuredClone(world),bad=/undefined|NaN|null/;
+const world=C.fresh(2),fresh=()=>structuredClone(world),bad=/undefined|NaN|null/;
 const quiet=s=>{for(const k of B.KEYS){s.titles[k].bout={week:99,a:C.rivals(s)[0].id,b:C.rivals(s)[1].id,vacant:false,answer:'',moved:0,at:B.place(s,k,99)};}return s;};
 const shot=(s,week,more={})=>Object.assign(s.titles.bulwark.bout,{week,b:'cassian',answer:'yes',...more});
 
