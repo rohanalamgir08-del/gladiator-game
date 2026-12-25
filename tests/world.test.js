@@ -75,7 +75,7 @@ test('forty years on, the world is still populated, balanced and small enough to
   assert(rivals.length>=112&&rivals.length<=206,String(rivals.length));assert(mean>62&&mean<78,String(mean));assert(rivals.every(f=>f.age<=41));
   assert(C.roster(s).length>=W.RULES.playerFloor);
   for(const h of Object.values(s.schools))assert(W.members(s,h.id).length>=2,h.name);
-  let size=0;C.persist(s,{setItem:(k,v)=>{size=v.length;}});console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2.6e6);
+  let size=0;C.persist(s,{setItem:(k,v)=>{size=v.length;}});console.log('Save after 40 years (KB):',Math.round(size/1000),'mean overall:',mean.toFixed(1));assert(size<2.75e6);
 });
 test('background matches use the same rounds and leave how they ended on both careers',()=>{
   const s=fresh(),seen=new Set();

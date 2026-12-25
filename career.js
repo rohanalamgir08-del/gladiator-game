@@ -293,7 +293,7 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature'];
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature','summons','climb'];
   const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active')P.foldNumbers(x);return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 

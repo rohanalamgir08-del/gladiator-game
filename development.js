@@ -105,7 +105,7 @@
     if(kind==='attribute')f.attrs[key]+=q.amount;
     else if(kind==='skill')f.skills[key]+=q.amount;
     else f.techniques[key]=E.level(f,E.technique(f,key))+1;
-    f.peak=Math.max(f.peak||0,E.overall(f));
+    f.peak=Math.max(f.peak||0,E.overall(f)-Math.min(0,E.turnBy(f))); // A slump hides overall for a while, but what they learn in it is theirs.
   }
 
   /* ---- Careers from before a class had real moves ----

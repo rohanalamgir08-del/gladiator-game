@@ -100,7 +100,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - tests/: deterministic engine and career tests and optional browser smoke.
 
 ## Keeping careers safe
-- **The career being played** is in localStorage. Safari allows a page 5 MB there, about 2.5 million characters, and a save reaches about 2.3 million after 40 years. A career that no longer fits moves to IndexedDB (`store` in game.js) and leaves localStorage, so a save found in localStorage is always the current one.
+- **The career being played** is in localStorage. Safari allows a page 5 MB there, about 2.5 million characters, and a save reaches about 2.6 million after 40 years, so very long careers outgrow it. A career that no longer fits moves to IndexedDB (`store` in game.js) and leaves localStorage, so a save found in localStorage is always the current one.
 - **Automatic copies** are made at the start of a career, after every Next week, and before a new version of the game opens a career. For each career the game keeps two weeks, the first week of two years, and one from before an update (`KEEP` in backup.js). A new version is noticed by the number after `?v=` in index.html, so raise it with every release.
 - **Backup files** hold one career as text, with a small header. Careers of any older version open too. A file is checked before anything is changed.
 - After a year without a backup file, This week suggests one.
