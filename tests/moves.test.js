@@ -17,7 +17,6 @@ test('every move has words, a place on the board, and does something once master
     }
     assert(worked>0&&worked<=tried,t.id+' '+worked+' of '+tried);assert(said>0,t.id+' is never announced');
   }
-  for(const tab of ['sword','guard'])for(const t of all)void t;
   const html=['sword','guard'].map(branch=>View.render([{...secutor('a'),xp:0,age:25,potential:90,goal:null}],{fighter:'a',branch,node:null})).join('');
   for(const t of all)assert.equal(html.split('data-node="technique:'+t.id+'"').length,2,t.id);
   for(const k of E.trainedBy(oren))assert.equal(html.split('data-node="skill:'+k+'"').length,2,k);
@@ -31,12 +30,11 @@ test('a mastered attack lands more often than a new one',()=>{
   const rate=n=>{let a=0,b=0;for(const m of matches(secutor('a',{thrust:n}),secutor('b'),250)){const u=m.sides[0].stats.techniques.thrust;a+=u.attempts;b+=u.success;}return b/a;};
   const by=rate(3)/rate(1);assert(by>1.15&&by<1.5,'by '+by.toFixed(2));
 });
-test('a lost turn is lost, and a broken guard blocks nothing',()=>{
+test('whoever loses a turn does nothing in it',()=>{
   let lost=0;
-  for(const m of matches(secutor('a',{riposte:3,feint:3,deceptive:3,overhead:3}),secutor('b'),80))for(const e of m.events)e.beats.forEach((b,i)=>{
-    if(b.type==='lost'){lost++;assert(!e.beats.some(x=>x.fighter===b.fighter&&['score','miss','block','rest','guard'].includes(x.type)));}
-    if(b.says==='breaks')void i;
-  });
+  for(const m of matches(secutor('a',{riposte:3,feint:3,deceptive:3,overhead:3}),secutor('b'),80))for(const e of m.events)for(const b of e.beats)if(b.type==='lost'){
+    lost++;assert(!e.beats.some(x=>x.fighter===b.fighter&&['score','miss','block','rest','guard'].includes(x.type)));
+  }
   assert(lost>20);
 });
 test('each stage needs more of the skill, and every mastery makes the next one dearer',()=>{
