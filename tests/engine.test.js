@@ -10,7 +10,7 @@ test('all roster/opponent combinations finish with valid meters and recorded pre
     for(const s of m.sides){assert(s.stats.landed<=s.stats.attempts);assert(s.stats.blocks>=0);}
     assert.equal(m.sides[0].stats.pressure,100-m.sides[1].condition);assert.equal(m.sides[1].stats.pressure,100-m.sides[0].condition);
     assert.equal(E.step(m),null);
-    assert(m.events.every(e=>e.actions.every((id,j)=>['guard','rest'].includes(id)||m.sides[j].fighter.techniques[id]>0)));
+    assert(m.events.every(e=>e.actions.every((id,j)=>['guard','rest','swing'].includes(id)||m.sides[j].fighter.techniques[id]>0)));
   }
 });
 test('all six classes have distinct equipment and scoring choices; comparable matchups vary',()=>{
@@ -31,18 +31,18 @@ test('attributes matter while overall field does not decide matches',()=>{
   assert.deepEqual(E.run(E.createMatch(a,b,rng(90))).events,E.run(E.createMatch({...a,overall:99},b,rng(90))).events);
 });
 test('technique mastery and discipline proficiency independently affect scoring',()=>{
-  const a=balanced(E.ROSTER[0],'a',{techniques:{bronze:1,anchor:0,citadel:0}}),b=E.OPPONENTS[0];
+  const a=balanced(E.ROSTER[0],'a',{techniques:{shortcut:1,shove:0}}),b=E.OPPONENTS[0];
   const sums=[0,0,0,0];
   for(let i=1;i<=250;i++){
-    [a,{...a,techniques:{bronze:3,anchor:0,citadel:0}},{...a,skills:{...a.skills,sword:30}},{...a,skills:{...a.skills,sword:90}}].forEach((f,j)=>sums[j]+=E.run(E.createMatch(f,b,rng(i))).sides[0].stats.landed);
+    [a,{...a,techniques:{shortcut:3,shove:0}},{...a,skills:{...a.skills,sword:30}},{...a,skills:{...a.skills,sword:90}}].forEach((f,j)=>sums[j]+=E.run(E.createMatch(f,b,rng(i))).sides[0].stats.landed);
   }console.log('Mastery low/high; discipline low/high:',sums);assert(sums[1]>sums[0]);assert(sums[3]>sums[2]);
 });
 test('multiple traits change choices; prerequisites and mastery stay meaningful',()=>{
-  const a=balanced(E.ROSTER[0],'a',{techniques:{bronze:1,anchor:1,citadel:0}}),b=E.OPPONENTS[0],count=[0,0];
-  for(let i=1;i<=200;i++)[['driven','steady'],['patient','steady']].forEach((traits,j)=>{const m=E.run(E.createMatch({...a,traits},b,rng(i)));count[j]+=m.sides[0].stats.techniques.anchor?.attempts||0;assert(!m.sides[0].stats.techniques.citadel);});
-  assert(count[0]>count[1]);const t=E.TECHNIQUES.bulwark[2];assert(T.status(a,t).open);
-  assert(!T.status({...a,skills:{...a.skills,shield:59}},t).open);
-  assert(!T.status({...a,techniques:{bronze:0,citadel:0}},t).open);
+  const a=balanced(E.ROSTER[0],'a',{techniques:{shortcut:1,cleave:1}}),b=E.OPPONENTS[0],count=[0,0];
+  for(let i=1;i<=200;i++)[['driven','steady'],['patient','steady']].forEach((traits,j)=>{const m=E.run(E.createMatch({...a,traits},b,rng(i)));count[j]+=m.sides[0].stats.techniques.cleave?.attempts||0;assert(!m.sides[0].stats.techniques.lowcut&&!m.sides[0].stats.techniques.ramming);});
+  assert(count[0]>count[1]);const t=E.technique(a,'ramming');assert(!T.status(a,t).open);assert(T.status({...a,skills:{...a.skills,shield:70}},t).open);
+  assert(!T.status({...a,skills:{...a.skills,shield:69}},t).open);
+  assert(!T.status({...a,skills:{...a.skills,shield:70},techniques:{shove:0}},t).open);
   assert(T.cost({...a,traits:['quick']},'technique',t.id)<T.cost({...a,traits:[]},'technique',t.id));
 });
 test('each of seven attributes has an observable effect on intended match outcomes',()=>{

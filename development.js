@@ -2,12 +2,11 @@
    One set of rules for the player's fighters and every rival. Works on one fighter
    object at a time. All prices and discounts are provisional. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./world-data.js'),require('./techniques.js'));
-  else root.Development=factory(root.Arena,root.WorldData,root.Techniques);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,W,D){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./techniques.js'));
+  else root.Development=factory(root.Arena,root.Techniques);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,D){
   'use strict';
   const RULES={
-    exclusivePaths:false,   // true: learning one path of a discipline closes the other for good.
     bodyMargin:3,           // Attributes stop growing when overall is this close to potential. Craft covers the rest.
     skillMargin:7,          // Skills can pass potential by this much.
     maxDiscount:50
@@ -49,26 +48,23 @@
     if(!t){if(traits.includes('prodigy'))add(trait('prodigy'),PERCENT.prodigy);return list;}
     if(traits.includes('quick'))add(trait('quick'),PERCENT.quick);
     const nerve=boldness(f);
-    if(t.path&&nerve&&W.BOLD_PATHS.includes(t.id)===nerve>0)add(nerve>0?'Bold nature':'Careful nature',PERCENT.temperament);
+    if(t.path&&nerve&&D.STYLES[t.style].bold===nerve>0)add(nerve>0?'Bold nature':'Careful nature',PERCENT.temperament);
     return list;
   }
   const percent=(f,kind,key)=>Math.max(-RULES.maxDiscount,strengths(f,kind,key).reduce((a,x)=>a+x.percent,0));
 
   /* ---- What a technique needs ---- */
   const tier=t=>t.deep?'deep':t.path?'path':'move';
-  // {level, open, closed, needs}. needs lists every requirement of the next stage: {kind, key, name, need, have, met}.
+  // {level, open, needs}. needs lists every requirement of the next stage: {kind, key, name, need, have, met}.
   function status(f,t){
     const level=E.level(f,t),needs=[];
     if(level<3){
-      const have=E.proficiency(f,t.skill),base=t.requires&&E.technique(f,t.requires);
-      const want=Math.max(D.NEED[tier(t)][level],level?0:t.minSkill||0);
+      const have=E.proficiency(f,t.skill),base=t.needs&&E.technique(f,t.needs);
+      const want=D.NEED[tier(t)][level];
       if(want)needs.push({kind:'skill',key:t.skill,name:E.DISCIPLINES[t.skill],need:want,have,met:have>=want});
       if(base)needs.push({kind:'technique',key:base.id,name:base.name,need:1,have:E.level(f,base),met:E.level(f,base)>0});
-      // A deeper technique needs any one from its list. A goal goes by way of the first.
-      if(t.after){const list=t.after.map(id=>E.technique(f,id)),known=list.find(x=>E.level(f,x)>0),x=known||list[0];needs.push({kind:'technique',key:x.id,name:known?x.name:list.map(x=>x.name).join(' or '),need:1,have:known?1:0,met:!!known});}
     }
-    const closed=RULES.exclusivePaths&&level===0&&!!t.excludes&&E.level(f,E.technique(f,t.excludes))>0;
-    return {level,closed,needs,open:level<3&&!closed&&needs.every(n=>n.met)};
+    return {level,needs,open:level<3&&needs.every(n=>n.met)};
   }
 
   /* ---- Prices ---- */
@@ -96,7 +92,7 @@
       if(f.skills[key]>=skillCap(f))return {error:'At its limit. With a potential of '+Math.round(f.potential)+', a skill stops at '+Math.floor(skillCap(f))+'. It opens again if potential rises.'};
     }else{
       const t=kind==='technique'&&E.technique(f,key);
-      if(!t||t.foundation)return {error:'Training unavailable.'};
+      if(!t)return {error:'Training unavailable.'};
       if(!status(f,t).open)return {error:'Technique is locked or mastered.'};
     }
     return {cost:cost(f,kind,key),amount:1};
@@ -116,19 +112,19 @@
      Every old technique becomes a move at the same stage. Where two become the same move, the better stage counts
      and the XP spent on the other comes back. Returns whether anything changed. */
   function learnMoves(f){
-    const became=D.BECAME[f.loadout],known=f.techniques||{},own=new Set([...E.TECHNIQUES[f.loadout],...E.treesFor(f).flatMap(k=>E.treeOf(f,k))].map(t=>t.id));
-    if(!became||Object.keys(known).every(id=>own.has(id)))return false;
-    const paid=(id,n)=>{const t=D.BY_ID[id];return t?.foundation?0:STAGES[t?.effects?tier(t):'move'].slice(0,n).reduce((a,b)=>a+b,0);},now={},from={};
+    const became=D.BECAME[f.loadout],known=f.techniques||{},own=id=>!!E.technique(f,id);
+    if(Object.keys(known).every(own))return false;
+    const paid=(id,n)=>{const tier=D.FORMER[id]?.tier;return tier==='foundation'||!tier?0:STAGES[tier].slice(0,n).reduce((a,b)=>a+b,0);},now={},from={};
     for(const [id,n] of Object.entries(known)){
-      if(own.has(id)){now[id]=Math.max(now[id]||0,n);continue;}
+      if(own(id)){now[id]=Math.max(now[id]||0,n);continue;}
       const to=became[id];if(!to||!n)continue;
       if(now[to]){const [low,worse]=n>now[to]?[now[to],from[to]]:[n,id];f.xp=(f.xp||0)+paid(worse,low);}
       if(n>(now[to]||0)){now[to]=n;from[to]=id;}
     }
     // Nobody knows a move without the one it grows out of.
     for(let again=true;again;){again=false;for(const id of Object.keys(now)){const base=D.BY_ID[id].needs;if(base&&now[id]&&!now[base]){now[base]=1;again=true;}}}
-    f.techniques={thrust:1,...now};
-    const goal=f.goal&&f.goal[0]==='technique'&&!own.has(f.goal[1])&&became[f.goal[1]];
+    f.techniques={[E.TECHNIQUES[f.loadout][0].id]:1,...now};
+    const goal=f.goal&&f.goal[0]==='technique'&&!own(f.goal[1])&&became[f.goal[1]];
     if(goal)f.goal=chosenGoal(f)&&E.level(f,D.BY_ID[goal])<f.goal[2]?['technique',goal,f.goal[2]]:null;
     f.plan=null;
     return true;
@@ -139,7 +135,6 @@
   function stepTo(f,t,stage){
     if(E.level(f,t)>=stage)return null;
     const s=status(f,t),missing=s.needs.find(n=>!n.met);
-    if(s.closed)return ['closed',t.id];
     if(!missing)return ['technique',t.id];
     return missing.kind==='skill'?['skill',missing.key]:stepTo(f,E.technique(f,missing.key),missing.need);
   }
@@ -152,7 +147,7 @@
     const x={...f,skills:{...f.skills},techniques:{...f.techniques},attrs:{...f.attrs},xp:Infinity},t=E.technique(f,id),steps=[];
     for(let step;(step=stepTo(x,t,stage));){
       const q=quote(x,...step);
-      if(q.error)return {error:step[0]==='skill'?E.DISCIPLINES[step[1]]+' stops at '+skillCap(f)+', the limit set by potential.':'This path is closed.'};
+      if(q.error)return {error:E.DISCIPLINES[step[1]]+' stops at '+skillCap(f)+', the limit set by potential.'};
       const last=steps[steps.length-1];
       if(last&&last.kind===step[0]&&last.key===step[1]){last.count++;last.cost+=q.cost;}else steps.push({kind:step[0],key:step[1],count:1,cost:q.cost});
       train(x,...step);

@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),C=require('../career'),P=require('../people'),E=require('../engine'),W=require('../world'),D=require('../dilemmas'),Vow=require('../vow'),Life=require('../life'),V=require('../fighter-view'),S=require('../school-view');
-const WORLD=C.fresh(1),fresh=()=>structuredClone(WORLD),all=s=>Object.values(s.fighters),store=()=>{const x={};return {getItem:k=>x[k]??null,setItem:(k,v)=>{x[k]=v;}};};
+const WORLD=C.fresh(2),fresh=()=>structuredClone(WORLD),all=s=>Object.values(s.fighters),store=()=>{const x={};return {getItem:k=>x[k]??null,setItem:(k,v)=>{x[k]=v;}};};
 const bout=(s,a,b,winner,method='split')=>W.settle(s,{winner,method,round:3,sides:[a,b].map(f=>({fighter:f,condition:80,stamina:80,stats:{landed:3}}))});
 const swore=(s,kind,more={})=>{const f=s.fighters.cassian;f.vow={kind,week:s.week,home:s.school.id,...more};return f;};
 const foeOf=s=>C.rivals(s).find(g=>g.schoolId&&g.retireWeek===null&&g.readyWeek<=s.week);

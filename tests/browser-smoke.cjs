@@ -71,7 +71,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await legacy.evaluate(()=>{localStorage.removeItem('bronze-banner-career-v5');localStorage.setItem('bronze-banner-phase1-v1',JSON.stringify({version:1,records:{cassian:{win:3,loss:2,draw:0}},training:{cassian:8},upgrades:{cassian:{power:2}},techniques:{cassian:{bronze:3}},history:[]}));});
  await legacy.reload();await openView(legacy,'rosterView');await legacy.locator('#roster [data-profile=cassian]').click();
  assert((await legacy.locator('#fighterCard').textContent()).includes('3W · 2L · 0D'));
- assert((await legacy.locator('#career').textContent()).includes('Bronze Rhythm · Mastered'));
+ assert((await legacy.locator('#career').textContent()).includes('Short Cut'));
  assert((await legacy.locator('#xpBalance').textContent()).includes('80 XP'));
  // An unreadable save must be left alone.
  const broken=await browser.newContext().then(c=>c.newPage());await broken.goto(url);

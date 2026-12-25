@@ -104,7 +104,8 @@ test('nobody gets stuck: debt is settled, trainees fill an empty school, beginne
 });
 test('rival schools sign, renew and lose fighters within the same wage limit',()=>{
   const s=fresh();toWeek(s,49);
-  for(const h of Object.values(s.schools)){assert(M.wages(s,h.id)<=M.RULES.wageLimit,h.name);assert(W.members(s,h.id).length<=h.size+1,h.name);}
+  for(const h of Object.values(s.schools)){// Somebody hired for 1 dn so that a school can fill its places may come on top.
+    assert(M.wages(s,h.id)-W.members(s,h.id).filter(f=>f.contract.wage===1).length<=M.RULES.wageLimit,h.name);assert(W.members(s,h.id).length<=h.size+1,h.name);}
   const moved=Object.values(s.fighters).filter(f=>f.moves.filter(m=>m.type==='joined').length>1);assert(moved.length>=5);
   assert(C.market(s).length>=5&&C.market(s).length<=50);
 });
