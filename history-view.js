@@ -1,11 +1,11 @@
-/* History on the World screen: ages, legends, the time before the records and every year since; the story of a
+/* History on the World screen: the Hall of Fame (see fame-view.js), ages, legends, the time before the records and every year since; the story of a
    school; and where a fighter comes from. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./history.js'),require('./schools.js'),require('./economy.js'),null);
-  else root.HistoryView=factory(root.Laurels,root.Arena,root.People,root.World,root.Titles,root.Tournaments,root.WorldData,root.History,root.Schools,root.Economy,typeof Emblem==='undefined'?null:Emblem);
-})(typeof globalThis!=='undefined'?globalThis:this,function(L,E,P,W,B,T,D,H,House,M,Emblem){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./titles.js'),require('./tournaments.js'),require('./world-data.js'),require('./history.js'),require('./schools.js'),require('./economy.js'),require('./fame-view.js'),null);
+  else root.HistoryView=factory(root.Laurels,root.Arena,root.People,root.World,root.Titles,root.Tournaments,root.WorldData,root.History,root.Schools,root.Economy,root.FameView,typeof Emblem==='undefined'?null:Emblem);
+})(typeof globalThis!=='undefined'?globalThis:this,function(L,E,P,W,B,T,D,H,House,M,FV,Emblem){
   'use strict';
-  const PAGES={ages:'Ages',legends:'Legends',years:'Year by year',before:'Before the records'},SHOWN=15;
+  const PAGES={fame:'Hall of Fame',ages:'Ages',legends:'Legends',years:'Year by year',before:'Before the records'},SHOWN=15;
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const {plural,list}=H;
   const person=(s,id)=>'<button class="link" data-profile="'+esc(id)+'">'+esc(s.fighters[id].name)+'</button>';
@@ -43,8 +43,8 @@
     }).join('')||'<p class="muted">The first year is still being written.</p>';
   }
   const before=()=>'<p class="muted">What people tell about the time before every match was written down.</p>'+H.LEGENDS.map(([when,text])=>'<article class="age"><span class="age-years">'+when.replace('Year ','')+'</span><div><p>'+text+'</p></div></article>').join('');
-  const BODY={ages,legends,years,before};
-  const page=(s,view)=>{const open=Object.hasOwn(PAGES,view.past)?view.past:'ages';return '<div class="rank-tabs" role="group" aria-label="History pages">'+Object.entries(PAGES).map(([k,label])=>'<button data-past="'+k+'" aria-pressed="'+(k===open)+'">'+label+'</button>').join('')+'</div>'+BODY[open](s);};
+  const BODY={fame:(s,view)=>FV.hall(s,view.name),ages,legends,years,before};
+  const page=(s,view)=>{const open=Object.hasOwn(PAGES,view.past)?view.past:'fame';return '<div class="rank-tabs" role="group" aria-label="History pages">'+Object.entries(PAGES).map(([k,label])=>'<button data-past="'+k+'" aria-pressed="'+(k===open)+'">'+label+'</button>').join('')+'</div>'+BODY[open](s,view);};
 
   /* ---- One school ---- */
   const emblem=(h,size)=>Emblem?Emblem.html(h,size):''; // Tests run without a canvas.
