@@ -734,15 +734,20 @@ function updateMeters(){
 function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':round<E.RULES.rounds?'BREAK':'TIME');}
 
 /* ---- Live playback ----
-   One exchange becomes a few cards, shown one at a time. How long each stays depends on how much it matters.
-   Long enough to read every card at 1×: a full round takes a little under half a minute. */
-const HOLD={plain:1000,edge:1300,story:1600,score:1300,hurt:1900,big:2200,down:2800,bell:1800,end:2200,finish:2600};
+   One exchange becomes a few cards, shown one at a time. An ordinary card stays as long as it takes to read. Before a
+   big blow everything holds its breath, the blow lands slowly, and then there is time to take it in. A higher speed
+   hurries the small things, and the big ones much less. */
+const HOLD={plain:1000,edge:1300,story:1600,score:1300,hurt:1900,big:2600,down:3400,bell:1600,end:2200,finish:3200};
+const READ={score:[450,13],edge:[600,13],story:[700,13],plain:[400,10]}; // Milliseconds, and more for each letter, up to HOLD.
+const LULL={big:450,down:650,finish:650},SLOWLY=.55; // The breath before a blow, and how fast the drawing then moves.
+const stay=line=>{const kind=FeedView.tier(line),r=READ[kind];return Math.max(r?Math.min(HOLD[kind],r[0]+r[1]*(line.text.length+(line.detail||'').length/2)):HOLD[kind],line.star||line.sign?1300:0);};
+const weighty=line=>FeedView.tier(line)==='hurt'||FeedView.tier(line) in LULL;
 const FEEDS={highlights:['Highlights',['hurt','big','down','bell','end','finish']],play:['Play by play',['score','hurt','big','down','edge','story','bell','end','finish']],all:['All actions',Object.keys(HOLD)]};
-const SPEEDS=[1,2,4],VIEW_KEY='bronze-banner-match-view-2';
+const SPEEDS=[1,1.5,2,4],VIEW_KEY='bronze-banner-match-view-3';
 // Playback choices belong to the viewer, not to a career.
 function loadViewing(){
   try{const v=JSON.parse(localStorage.getItem(VIEW_KEY));if(SPEEDS.includes(v?.speed)&&Object.hasOwn(FEEDS,v?.feed||''))return {speed:v.speed,feed:v.feed,corner:Object.hasOwn(Card.CORNERS,v.corner||'')?v.corner:'matters',mode:Object.hasOwn(Card.MODES,v.mode||'')?v.mode:'travel'};}catch{}
-  return {speed:2,feed:'play',corner:'matters',mode:'travel'};
+  return {speed:1,feed:'play',corner:'matters',mode:'travel'};
 }
 function setViewing(change){
   Object.assign(viewing,change);try{localStorage.setItem(VIEW_KEY,JSON.stringify(viewing));}catch{}
@@ -798,7 +803,7 @@ function showCard({line,stamp,left,round,meters},quiet){
   }
   if(meters)shown=meters.map(m=>({...m}));
   // Cards the viewer has switched off are too short to act out.
-  arenaView.play(visible(line)?line.act:null,visible(line)?line.loss:null,viewing.speed,shown);
+  arenaView.play(visible(line)?line.act:null,visible(line)?line.loss:null,FeedView.tier(line) in LULL?SLOWLY*Math.sqrt(viewing.speed):viewing.speed,shown);
   updateMeters();
 }
 function tick(){
@@ -813,11 +818,14 @@ function tick(){
     }
     nextExchange();
   }
-  const next=queue.shift();showCard(next);
+  const next=queue[0],lull=visible(next.line)&&LULL[FeedView.tier(next.line)];
+  if(lull&&!hushed){hushed=heavy=true;$('arenaScene').classList.add('hush');hold=lull;return schedule();}
+  hushed=false;$('arenaScene').classList.remove('hush');queue.shift();showCard(next);
   // Cards the viewer has switched off take almost no time.
-  hold=visible(next.line)?Math.max(HOLD[FeedView.tier(next.line)],next.line.star||next.line.sign?1100:0):60;schedule();
+  heavy=weighty(next.line);hold=visible(next.line)?stay(next.line):60;schedule();
 }
-function schedule(){clearTimeout(timer);if(!paused&&!inCorner)timer=setTimeout(tick,hold/viewing.speed);}
+let hushed=false,heavy=false; // Whether a blow is about to land, and whether what is on now deserves its time at any speed.
+function schedule(){clearTimeout(timer);if(!paused&&!inCorner)timer=setTimeout(tick,hold/(heavy?Math.sqrt(viewing.speed):viewing.speed));}
 function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hidden=false;$('arena').classList.add('live');toNewest();$('pause').disabled=$('speed').disabled=false;}
 function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
@@ -894,7 +902,7 @@ function seekFight(id){
 }
 // Puts a new match on screen.
 function enterArena(place){
-  restedRound=0;clearTimeout(timer);paused=false;queue=[];hold=600;
+  restedRound=0;clearTimeout(timer);paused=false;queue=[];hold=600;hushed=heavy=false;$('arenaScene').classList.remove('hush');
   screen('arena');$('result').hidden=true;
   $('pause').disabled=$('speed').disabled=$('skip').disabled=false;$('pause').textContent='Pause';showViewing();
   $('matchPlace').textContent=place.toUpperCase();
@@ -904,7 +912,7 @@ function enterArena(place){
 }
 function skip(){
   if(!match||match.done&&!queue.length)return;
-  clearTimeout(timer);closeCorner();
+  clearTimeout(timer);closeCorner();hushed=heavy=false;$('arenaScene').classList.remove('hush');
   do{while(queue.length)showCard(queue.shift(),true);if(!match.done)nextExchange();}while(queue.length);
   finishMatch();
 }

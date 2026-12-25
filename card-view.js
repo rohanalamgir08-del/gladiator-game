@@ -19,10 +19,10 @@
   const order=(s,list)=>[...list].sort((a,b)=>big(a)-big(b)||(a.circuit>=0?a.circuit:0)-(b.circuit>=0?b.circuit:0)||E.overall(s.fighters[a.fighterId])-E.overall(s.fighters[b.fighterId]));
   const PICKS=2; // Matches a week the player can be at.
 
-  /* Seconds a match takes to watch at 1×, measured over some 2,000 matches of simulated careers; between two of them;
-     and to read what a messenger says. */
-  const LENGTH={highlights:33,play:55,all:78},BETWEEN=6,STORY=10;
-  const seconds=(watched,told,viewing)=>watched*(LENGTH[viewing.feed]/viewing.speed+BETWEEN)+told*STORY;
+  /* Seconds a match takes to watch at 1×, measured over some 400 matches of simulated careers: the big blows, which a
+     higher speed hurries less, and what each feed shows besides; between two matches; and to read what a messenger says. */
+  const BLOWS=24,REST={highlights:10,play:30,all:50},BETWEEN=6,STORY=10;
+  const seconds=(watched,told,viewing)=>watched*(BLOWS/Math.sqrt(viewing.speed)+REST[viewing.feed]/viewing.speed+BETWEEN)+told*STORY;
   const about=n=>n<45?'under a minute':n<90?'about a minute':'about '+Math.round(n/60)+' minutes';
   const CORNERS={always:'Always',matters:'When it matters',never:'Never'};
   const MODES={travel:'You travel',card:'Fight card'};
@@ -38,7 +38,7 @@
       full+'</details>'+button+'</div>';
   }
   const choice=(key,label,list,now)=>'<h4>'+label+'</h4><div class="choices" role="group" aria-label="'+label+'">'+list.map(([v,text])=>'<button data-watch="'+key+'" data-value="'+v+'" aria-pressed="'+(String(v)===String(now))+'">'+text+'</button>').join('')+'</div>';
-  // settings: {speeds: [1, 2, 4], feeds: [[key, name], ...]}. free: how many could still be added.
+  // settings: {speeds: [1, 1.5, ...], feeds: [[key, name], ...]}. free: how many could still be added.
   function board(s,{due,free,full,seen,viewing,settings,open,plans}){
     const travel=viewing.mode==='travel',watched=due.filter(seen).length;
     return '<section class="week-card" aria-label="This week’s matches"><div class="ways" role="group" aria-label="Way to play the week">'+Object.entries(MODES).map(([k,text])=>'<button data-watch="mode" data-value="'+k+'" aria-pressed="'+(k===viewing.mode)+'">'+text+'</button>').join('')+'</div>'+
@@ -48,7 +48,7 @@
       (due.length?'<button class="primary" data-start-card>'+(travel?watched?'Set out for '+[...new Set(due.filter(seen).map(b=>esc(b.venue)))].join(' and '):'Stay home and wait for news':'Start the fight card')+'<small>'+matches(due.length)+' · '+(watched||travel?about(seconds(watched,travel?due.length-watched:0,viewing)):'results only')+'</small></button>':'')+'</div>'+
       '<details class="watching" data-keep="watching"'+(open?' open':'')+'><summary>'+viewing.speed+'× · '+settings.feeds.find(([k])=>k===viewing.feed)[1]+' · Corner breaks: '+CORNERS[viewing.corner].toLowerCase()+'</summary>'+
         choice('speed','Match speed',settings.speeds.map(n=>[n,n+'×']),viewing.speed)+choice('feed','Commentary',settings.feeds,viewing.feed)+choice('corner','Stop at corner breaks',Object.entries(CORNERS),viewing.corner)+
-        '<p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
+        '<p class="muted">A higher speed hurries the small exchanges. Big blows keep most of their time.</p><p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
   }
 
   /* ---- Between two matches ---- */
