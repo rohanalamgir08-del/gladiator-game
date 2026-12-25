@@ -587,6 +587,19 @@
     const offer=s.offers.find(o=>o.id===x.offer.id),first=offer.opponentId;offer.opponentId=x.opponentId;
     const b=book(s,id,offer.id);if(first!==x.opponentId)b.swapped=first;return b;
   }
+  /* A fair match for everybody who is free, except those with something bigger to lose. There are not enough places for
+     all of them every week, so whoever has waited longest chooses first, and of two who waited alike the weaker one.
+     Returns {booked: how many, saved: those with something bigger ahead, over: those nobody was left for}. */
+  function bookAll(s){
+    const last=f=>Math.max(f.recent[0]?.[0]??-Infinity,f.moves.filter(m=>m.type==='joined').pop()?.week??-Infinity),out={booked:0,saved:[],over:[]};
+    for(const f of [...roster(s)].sort((a,b)=>last(a)-last(b)||E.overall(a)-E.overall(b))){
+      if(readyWeek(s,f.id)>s.week||due(s).some(b=>[b.fighterId,b.opponentId].includes(f.id)))continue;
+      if(atStake(s,f.id).length)out.saved.push(f);
+      else if(!fairest(s,f.id))out.over.push(f);
+      else{bookFairest(s,f.id);out.booked++;}
+    }
+    return out;
+  }
   // The event of a called off match goes back to whoever it had asked, unless they are on that week's calendar elsewhere by now.
   function unswap(s,b){
     const offer=b.swapped&&s.offers.find(o=>o.id===b.id);
@@ -953,5 +966,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

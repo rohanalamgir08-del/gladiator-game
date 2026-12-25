@@ -986,7 +986,7 @@ function settle(tape=null){
   persist();
   const html=headline(outcome,outcome==='win'&&(honour?.champion===a.fighter.id||!!tour?.won||!!cup?.over&&cup.won&&cup.round===2))+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week,seats)+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+Page.turned(save,f(a.fighter.id),turned)+signReady(f(a.fighter.id))+Page.marked(save,f(a.fighter.id),marks)+KeepView.fresh(save,me,keeps)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+RoadView.result(f(a.fighter.id),{promoted,fell},save.bookings.find(x=>x.id===bookingId))+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div>';
   if(card)card.done.push({name:me.name,label:Card.name(me),foe:b.fighter.name,face:Card.face(me),venue:at.venue,outcome,how:E.ending(E.summary(match)),xp:earned,coins:income.prize+income.crowd+(income.patron||0),rest:Math.max(0,C.readyWeek(save,me.id)-save.week),html,tape,
-    story:tape?Messenger.tell(match):null,quote:near||tape?recall(me,at,outcome,near):'',
+    story:tape?Messenger.tell(match,tape.about,toldLately):null,quote:near||tape?recall(me,at,outcome,near):'',
     notes:[honour?.champion===me.id&&['gold','Champion'],tour?.won&&['gold','Wins the tournament'],promoted!==null&&['win','Reaches '+Ring.LEVELS[promoted].place],fell&&['loss','Drops to '+Ring.LEVELS[Ring.reached(me)].place],turned&&[turned==='slump'?'loss':'win',Spirit.TURNS[turned]?.name||'Out of the slump'],vow&&[vow==='kept'?'win':'loss',vow==='kept'?'Keeps a vow':'A vow is broken'],moved&&[moved>0?'win':'loss','Potential '+(moved>0?'rises':'falls')],grew>1&&['','Now '+P.GRUDGES[grew].toLowerCase()],keeps.length&&['','Will remember this'],near&&['gold','Glad you came']].filter(Boolean)});
   return {html};
 }
@@ -1001,26 +1001,23 @@ function recall(a,b,outcome,near){
    card: {with: first names of those the player went to see, done: results so far, far: matches fought out of sight, word:
    the one that word comes of, called: whether it has}. Every match is stored as it ends, so leaving halfway loses
    nothing but the report. */
+let lastWord={}; // Whose career and which week the last word of a match came in. Kept for the visit, like the next one.
+const toldLately=new Set(); // Lines of the messengers, so that they do not repeat themselves.
 const POSE=1500; // Milliseconds the end of a match stays before the next thing.
 let card=null,replay=null,week={at:'',picks:[],chosen:false,plans:{}}; // at: the career and week this is about; picks: which matches the player goes to (tripKey in career.js); plans: a pace for each fighter.
 const there=b=>C.wasThere(save,b)||week.picks.includes(C.tripKey(b)); // A match that was left halfway needs no second journey.
-// A fair match for everybody who is free, except those with something bigger to lose.
 function addAll(){
   action(()=>{
-    let n=0;const left=[];
-    for(const a of [...C.roster(save)].sort((x,y)=>E.overall(y)-E.overall(x))){
-      if(C.readyWeek(save,a.id)>save.week||C.due(save).some(b=>[b.fighterId,b.opponentId].includes(a.id)))continue;
-      if(C.atStake(save,a.id).length){left.push(a.name);continue;}
-      try{C.bookFairest(save,a.id);n++;}catch{}
-    }
-    return n+' match'+(n===1?'':'es')+' added.'+(left.length?' Left out, with something bigger coming up: '+left.join(', ')+'.':'');
+    const {booked:n,saved,over}=C.bookAll(save),names=list=>list.map(f=>f.name.split(' ')[0]).join(', ');
+    return n+' match'+(n===1?'':'es')+' added.'+(over.length?' No fair match left this week for '+names(over)+'. Whoever has waited longest goes first.':'')+(saved.length?' Left out, with something bigger coming up: '+names(saved)+'.':'');
   });
 }
 function startCard(){
   notice();const due=C.due(save);
   card={with:due.filter(there).map(b=>f(b.fighterId).name.split(' ')[0]),done:[],far:new Map(),word:null,called:false};
   // Of everything out of sight, word comes of one match at most: the one with most to tell.
-  card.word=due.filter(b=>!there(b)).map(send).filter(x=>x?.call).sort((a,b)=>b.call.weight-a.call.weight)[0]?.id;
+  const word=Messenger.worth(due.filter(b=>!there(b)).map(send).filter(Boolean),lastWord.uid===save.uid?save.week-lastWord.week:Infinity);
+  if(word){card.word=word.id;lastWord={uid:save.uid,week:save.week};}
   nextOnCard();
 }
 function begun(b){const m=E.createMatch(...C.matchup(save,b.id),Math.random,Ring.editor(b).taste),pace=week.plans[b.fighterId];if(pace&&pace!=='own')E.setPlan(m,0,{pace,custom:{}});return m;}
@@ -1028,8 +1025,8 @@ const gauges=m=>m.sides.map(s=>Object.fromEntries(METERS.map(k=>[k,s[k]])));
 // Fights a match out of sight, as far as the moment somebody should hear about. tape: every line of it, to watch it back.
 function send(b){
   let m;try{m=begun(b);}catch(err){notice(err.message);return null;}
-  const x={id:b.id,match:m,start:gauges(m),tape:[],call:null,narrator:Commentary.create(m,Math.random,Ring.editor(b).name)},chance=SchoolsCup.chance(save,save.fighters[b.fighterId],save.fighters[b.opponentId]);
-  while(!m.done&&!x.call){x.tape.push(...exchange(m,x.narrator));x.call=Messenger.urgent(m,chance,Card.big(b));}
+  const x={id:b.id,match:m,start:gauges(m),tape:[],call:null,narrator:Commentary.create(m,Math.random,Ring.editor(b).name),about:Messenger.about(save,b)};
+  while(!m.done&&!x.call){x.tape.push(...exchange(m,x.narrator));x.call=Messenger.urgent(m,x.about);}
   card.far.set(b.id,x);return x;
 }
 function resolveFar(b){
