@@ -10,7 +10,7 @@
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
   const number=n=>n.toLocaleString('en-US');
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
   const section=(title,body,cls='')=>body?'<section class="sheet '+cls+'"><h2>'+title+'</h2>'+body+'</section>':'';
   // The same, but folded shut until the player opens it.
@@ -144,7 +144,7 @@
   }
   function rivalry(s,f){
     const r=rivals(f),again=Object.entries(f.met).filter(([id])=>P.meetings(f,id)>=2).sort((a,b)=>P.meetings(f,b[0])-P.meetings(f,a[0]));
-    const who=id=>{const g=s.fighters[id];return E.CLASSES[g.loadout].name+' · '+(g.status==='retired'?'peak ':'')+(g.status==='retired'?g.peak:E.overall(g))+' overall';};
+    const who=id=>{const g=s.fighters[id];return E.CLASSES[g.loadout].name+' · '+(g.status==='retired'?'peak ':'')+(g.status==='retired'?g.peak:E.overall(g))+' overall'+(g.status==='retired'?'':' · Age '+g.age);};
     // The bitterest of the three, where there is something to look back on.
     const feudWith=[r.nemesis,r.prey,r.rival].filter(x=>x&&P.grudge(f,x[0])>=2).map(x=>x[0]).sort((a,b)=>P.meetings(f,b)-P.meetings(f,a))[0];
     const active=r.scores.filter(([id])=>s.fighters[id].status==='active'),gone=r.scores.length-active.length;

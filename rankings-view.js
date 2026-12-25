@@ -7,7 +7,7 @@
   'use strict';
   const PAGE=25;
   const TABS={fighters:'Fighters',schools:'Schools',yours:'Your fighters'};
-  const start=()=>({tab:'fighters',list:'',shown:PAGE});
+  const start=()=>({tab:'fighters',list:'',shown:PAGE,by:'elo'});
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
   const results=r=>plural(r.win,'win')+', '+plural(r.loss,'loss','losses')+(r.draw?', '+plural(r.draw,'draw'):'');
@@ -23,7 +23,7 @@
     return more>0?plural(more,'more match','more matches')+' to be ranked':'Fight once to be ranked again';
   }
   function row(s,f,n,short){ // short leaves out the school, where it is the same for all.
-    const {name}=E.CLASSES[f.loadout],wait=missing(s,f);
+    const name=E.CLASSES[f.loadout].name+' · Age '+f.age,wait=missing(s,f);
     return '<button class="world-row'+(isOwn(s,f)?' mine':'')+'" data-profile="'+esc(f.id)+'">'+place(wait?'–':n)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+name+(short?'':' · '+esc(schoolName(s,f)))+'</small><small>'+(wait||results(f.record))+'</small></span>'+side(E.overall(f),'overall')+side(f.rating.toLocaleString('en-US'),'Elo')+'</button>';
   }
 
@@ -35,10 +35,13 @@
     return '<label class="rank-filter">Show <select data-rank-list>'+groups.map(([k,label,entries])=>k?'<optgroup label="'+label+'">'+entries.map(option).join('')+'</optgroup>':entries.map(option).join('')).join('')+'</select></label>'+
       (list.slice(0,view.shown).map((f,i)=>row(s,f,i+1)).join('')||'<p class="muted">Nobody is ranked here yet.</p>')+(list.length>view.shown?'<button data-rank-more>Show more</button>':'');
   }
-  function schools(s){
-    return M.schoolRankings(s).map((h,i)=>{
-      const best=M.best(s,h)[0];
-      return '<button class="world-row'+(h===s.school?' mine':'')+'" data-rank-school="'+esc(h.id)+'">'+place(i+1)+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(best?'Best: '+esc(best.name):'No fighters')+'</small></span>'+side(M.schoolElo(s,h).toLocaleString('en-US'),'Elo')+'</button>';
+  // Two lists that may disagree: who wins, and who is known. Each row shows its place in the other one.
+  const ORDERS={elo:['Elo','Elo is about results: the average of a school’s '+M.TEAM+' best fighters.'],reputation:['Reputation','Reputation is about fame. Number 1 here is the school that rivals chase, and the best known get into the Schools Cup.']};
+  function schools(s,view){
+    const by=Object.hasOwn(ORDERS,view.by)?view.by:'elo',elo=M.schoolRankings(s),known=[...elo].sort((a,b)=>b.reputation-a.reputation),list=by==='elo'?elo:known,other=by==='elo'?known:elo;
+    return '<div class="rank-orders" role="group" aria-label="Order schools by"><span>Order by</span>'+Object.entries(ORDERS).map(([k,[name]])=>'<button data-rank-by="'+k+'" aria-pressed="'+(k===by)+'">'+name+'</button>').join('')+'</div><p class="muted">'+ORDERS[by][1]+'</p>'+list.map((h,i)=>{
+      const best=M.best(s,h)[0],there=by==='elo'?M.schoolRank(s,h):other.indexOf(h)+1;
+      return '<button class="world-row'+(h===s.school?' mine':'')+'" data-rank-school="'+esc(h.id)+'">'+place(i+1)+HV.emblem(h)+'<span class="row-main"><strong>'+esc(h.name)+'</strong><small>'+(best?'Best: '+esc(best.name):'No fighters')+'</small><small>#'+there+' in '+(by==='elo'?'reputation':'Elo')+'</small></span>'+(by==='elo'?side(M.schoolElo(s,h).toLocaleString('en-US'),'Elo'):side(Math.round(h.reputation),'reputation'))+'</button>';
     }).join('');
   }
   function yours(s){

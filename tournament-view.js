@@ -12,7 +12,7 @@
   const weeksText=T.RULES.weeks.join(', ').replace(/, ([^,]*)$/,' and $1');
 
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   const last=f=>esc(f.name.split(' ').at(-1));
   const inWeeks=n=>n<=0?'this week':n===1?'next week':'in '+n+' weeks';
   const round=n=>T.ROUNDS[n].toLowerCase();
@@ -38,7 +38,7 @@
 
   function plate(s,id,t){
     const f=s.fighters[id],r=f.record;
-    return '<div class="plate'+(C.inSchool(s,id)?' mine':'')+'">'+face(f)+'<div>'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+(C.inSchool(s,id)?'your school':esc(V.schoolName(s,f.schoolId)))+'</small><small><b>'+E.overall(f)+'</b> overall · '+r.win+'–'+r.loss+(r.draw?'–'+r.draw:'')+(t?' · seed '+t.seeds[id]:'')+'</small></div></div>';
+    return '<div class="plate'+(C.inSchool(s,id)?' mine':'')+'">'+face(f)+'<div>'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+(C.inSchool(s,id)?'your school':esc(V.schoolName(s,f.schoolId)))+'</small><small><b>'+E.overall(f)+'</b> overall · Age '+f.age+' · '+r.win+'–'+r.loss+(r.draw?'–'+r.draw:'')+(t?' · seed '+t.seeds[id]:'')+'</small></div></div>';
   }
   const button=(attr,label,main)=>'<button '+attr+(main?' class="primary"':'')+'>'+label+'</button>';
   // The headline, one sentence on what to do, and the buttons that do it.
@@ -100,7 +100,7 @@
   /* The world ranking with only your fighters on it, and a rope where the places of each tournament end. */
   function ladder(s){
     const at=R.line(s),people=C.roster(s).map(f=>({f,me:R.chance(s,f,at),n:M.rank(s,f)}));
-    const list=people.map(({f,me,n})=>[n||Infinity,'<li class="rung s-'+me.state+'"><span class="n">'+(n?'#'+n:'–')+'</span>'+face(f)+'<span class="row-main">'+link(s,f.id)+' '+badge(me)+'<small>'+(me.key?short(me.key)+'. ':'')+status(me)+'.</small>'+(me.state==='in'?'<button class="link" data-tour="'+me.key+'" aria-label="See the '+T.name(me.key)+'">See the field</button>':'<button class="link" data-find="'+esc(f.id)+'" aria-label="Find matches for '+esc(f.name)+'">Find a match</button>')+'</span></li>']);
+    const list=people.map(({f,me,n})=>[n||Infinity,'<li class="rung s-'+me.state+'"><span class="n">'+(n?'#'+n:'–')+'</span>'+face(f)+'<span class="row-main">'+link(s,f.id)+' '+badge(me)+'<small>Age '+f.age+'. '+(me.key?short(me.key)+'. ':'')+status(me)+'.</small>'+(me.state==='in'?'<button class="link" data-tour="'+me.key+'" aria-label="See the '+T.name(me.key)+'">See the field</button>':'<button class="link" data-find="'+esc(f.id)+'" aria-label="Find matches for '+esc(f.name)+'">Find a match</button>')+'</span></li>']);
     // The class tournament is only for one class, so its rope is there only when somebody of yours is after it.
     for(const {key,ids} of at.places)if(ids.length===T.RULES.size&&(!T.isClass(key)||people.some(x=>x.me.key===key))){const n=M.rank(s,s.fighters[ids.at(-1)]);list.push([n+.5,'<li class="rope"><span>'+short(key)+' places end at #'+n+'</span></li>']);}
     return '<ol class="rungs">'+list.sort((a,b)=>a[0]===b[0]?0:a[0]-b[0]).map(x=>x[1]).join('')+'</ol>';
@@ -123,7 +123,7 @@
   /* ---- The board: one tournament at a time ---- */
   function side(s,t,b,id){
     const f=s.fighters[id],out=b.winner&&b.winner!==id;
-    return '<li class="'+(out?'out':b.winner?'through':'')+(C.inSchool(s,id)?' mine':'')+'">'+face(f)+'<span class="row-main">'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+' · seed '+t.seeds[id]+'</small></span>'+(b.winner===id?'<b>'+({draw:'Higher seed',walkover:'Walkover'}[b.how]||'Won')+'</b>':'')+'</li>';
+    return '<li class="'+(out?'out':b.winner?'through':'')+(C.inSchool(s,id)?' mine':'')+'">'+face(f)+'<span class="row-main">'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+' · Age '+f.age+' · seed '+t.seeds[id]+'</small></span>'+(b.winner===id?'<b>'+({draw:'Higher seed',walkover:'Walkover'}[b.how]||'Won')+'</b>':'')+'</li>';
   }
   // A place that is still open: who can come through to it.
   function waiting(s,t,n,i){
@@ -145,7 +145,7 @@
     const lead=at.mine[0]?.key||through(s)[0]?.t.key||(live?list.find(t=>t.winner&&C.inSchool(s,t.winner))?.key:inLine(s,list)[0]?.key),key=keys.includes(view.key)?view.key:lead||keys[0];
     const tabs='<div class="cups" role="group" aria-label="Tournament">'+keys.map(k=>'<button class="t-'+tone(k)+'" data-tour="'+k+'" aria-pressed="'+(k===key)+'">'+cup+'<span><strong>'+short(k)+'</strong><small>'+mine(k)+'</small></span></button>').join('')+'</div>';
     const head='<div class="board-head"><h3>'+cup+T.name(key)+'</h3><p>For the winner: '+reward(key)+'</p></div>';
-    if(!live){const {ids}=list.find(x=>x.key===key);return '<h3>Who would get in today</h3>'+tabs+'<article class="board t-'+tone(key)+'">'+head+'<p>'+who(key)+'</p>'+(ids.length<T.RULES.size?'<p>Too few fighters qualify, so it would not be held.</p>':'<ol class="field">'+ids.map((id,i)=>{const f=s.fighters[id];return '<li class="'+(C.inSchool(s,id)?'mine':'')+'"><b class="seed">'+(i+1)+'</b>'+face(f)+'<span class="row-main">'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+' · '+(C.inSchool(s,id)?'your school':esc(V.schoolName(s,f.schoolId)))+'</small></span></li>';}).join('')+'</ol>')+'</article>';}
+    if(!live){const {ids}=list.find(x=>x.key===key);return '<h3>Who would get in today</h3>'+tabs+'<article class="board t-'+tone(key)+'">'+head+'<p>'+who(key)+'</p>'+(ids.length<T.RULES.size?'<p>Too few fighters qualify, so it would not be held.</p>':'<ol class="field">'+ids.map((id,i)=>{const f=s.fighters[id];return '<li class="'+(C.inSchool(s,id)?'mine':'')+'"><b class="seed">'+(i+1)+'</b>'+face(f)+'<span class="row-main">'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+' · Age '+f.age+' · '+(C.inSchool(s,id)?'your school':esc(V.schoolName(s,f.schoolId)))+'</small></span></li>';}).join('')+'</ol>')+'</article>';}
     const t=list.find(t=>t.key===key),w=t.winner&&s.fighters[t.winner],shown=view.round??t.rounds.length-1;
     return '<h3>The brackets</h3>'+tabs+'<article class="board t-'+tone(key)+'">'+head+(w?'<div class="crowned">'+face(w)+'<p><strong>'+link(s,w.id)+' won</strong>'+(C.inSchool(s,w.id)?'for your school':'for '+esc(V.schoolName(s,w.schoolId)))+'</p></div>':'')+bracket(s,t,shown)+own(s,t).filter(()=>!t.winner).map(id=>'<button data-withdraw="'+esc(id)+'">Withdraw '+esc(s.fighters[id].name)+'</button>').join('')+'</article>';
   }

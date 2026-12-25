@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await open('marketView');await shot('market');assert.equal(await page.locator('[data-group=affordable]').getAttribute('aria-pressed'),'true');await page.locator('[data-fold=compare] summary').click();await page.locator('[data-market=sort]').selectOption('wage');
  const found=page.locator('#market .scout-row').nth(1),id=await found.getAttribute('data-pick-row'),before=await save();await found.click();assert.equal(await page.locator('.scout-stand[aria-pressed=true]').getAttribute('data-stand'),id);
  await shot('offer',true);await page.locator('[data-scout]').click();assert.match(await notice(),/can reach \d+ overall/);assert.equal((await save()).school.reports,2);
- await page.locator('[data-sign-now]').click();assert.match(await notice(),/joins your school/);
+ await page.locator('[data-sign-now]').click();await page.locator('[data-deal=yes]').click();await page.locator('[data-deal=done]').click();assert.match(await notice(),/joins your school/);
  const after=await save();assert.equal(after.fighters[id].schoolId,'ember');assert(after.school.money<=before.school.money);
  await open('rosterView');assert.equal(await page.locator('#roster .fighter-card').count(),9);
  // Upgrade a facility and read the accounts.
@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  assert.equal(await page.locator('#weekTitle').textContent(),'Week 24');await open('rosterView');assert((await page.locator('#digest').textContent()).includes('Contracts ending'));await shot('digest');
  await page.locator('#advance').click();await page.locator('[data-feast=skip]').click();assert.match(await notice(),/Renew them here/);assert.equal((await save()).week,24);
  await page.locator('.feast-deal [data-profile=maro]').click();await page.locator('#membership').evaluate(e=>e.scrollIntoView());await shot('renewal');
- await page.locator('#membership [data-sign]:not([disabled])').first().click();assert.match(await notice(),/Maro Sen renews/);
+ await page.locator('#membership [data-sign]:not([disabled])').first().click();await page.locator('[data-deal=yes]').click();await page.locator('[data-deal=done]').click();assert.match(await notice(),/Maro Sen renews/);
  await page.locator('#fighterBack').click();await openView.closeYear(page);assert.equal(await page.locator('#weekTitle').textContent(),'Week 25');
  const year=await save();assert.equal(year.fighters.maro.schoolId,'ember');assert.notEqual(year.fighters.sila.schoolId,'ember');assert.match(await page.locator('#digest').textContent(),/budget of/);
  await open('ranksView');assert.equal(await page.locator('#ranks .world-row').count(),25);await shot('rankings');await page.locator('#ranks [data-guide]').click();await shot('what-is-elo');await page.keyboard.press('Escape');

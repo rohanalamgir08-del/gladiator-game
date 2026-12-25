@@ -10,7 +10,7 @@
   // region null shows every region; fighter and week '' mean any; open is the event looked into.
   const start=s=>({region:s.school.region,fighter:'',week:'',open:null});
   const name=(s,id)=>esc(s.fighters[id].name);
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   const badge=o=>'<span class="circuit c-'+(Ring.level(o).id||'show')+'">'+Ring.level(o).name+'</span>';
   const levelBadge=f=>badge({circuit:Ring.reached(f)});
   const place=(s,o)=>esc(o.venue)+(o.town&&!o.venue.includes(o.town)?', '+esc(o.town):'');
@@ -41,16 +41,16 @@
   }
   function details(s,view,o){
     const x=Ring.level(o),f=C.fighter(s,o.opponentId),b=o.booking;
-    const about='<div class="event-foe">'+face(f)+'<div><button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+esc(V.schoolName(s,f.schoolId))+'<br>'+f.record.win+' won, '+f.record.loss+' lost'+(f.record.draw?', '+f.record.draw+' drawn':'')+(M.isRanked(s,f)?' · #'+M.rank(s,f)+' in the world':' · Unranked')+'</small></div></div>'+(C.feud(s,f.id)?'<p class="heat">'+C.HEAT[C.feud(s,f.id)]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+
+    const about='<div class="event-foe">'+face(f)+'<div><button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+esc(V.schoolName(s,f.schoolId))+'<br>Age '+f.age+' · '+f.record.win+' won, '+f.record.loss+' lost'+(f.record.draw?', '+f.record.draw+' drawn':'')+(M.isRanked(s,f)?' · #'+M.rank(s,f)+' in the world':' · Unranked')+'</small></div></div>'+(C.feud(s,f.id)?'<p class="heat">'+C.HEAT[C.feud(s,f.id)]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+
       '<p class="muted">'+x.desc+(host(s,o)?' '+host(s,o)+'.':'')+'</p>'+Info.editor(Ring.editor(o))+
       '<ul class="rewards"><li>Prize <b>'+(b?'':'up to ')+Ring.prize(o,f,'win',b?s.fighters[b.fighterId]:null)+' dn</b> to win, '+Ring.prize(o,f,'loss',b?s.fighters[b.fighterId]:null)+' dn if you lose</li><li>Crowd takings <b>×'+x.crowd+'</b> of the usual</li>'+(x.fame?'<li>Extra popularity <b>+'+x.fame+'</b> to win</li>':'')+'</ul>';
     if(b)return '<div class="event-body">'+about+booking(s,b)+'</div>';
     const own=[...C.roster(s)].sort((a,b)=>(b.id===view.fighter)-(a.id===view.fighter)||P.grudge(b,f.id)-P.grudge(a,f.id)||E.overall(b)-E.overall(a)),errors=new Map(own.map(a=>[a.id,C.eligibility(s,a.id,o)]));
     const can=own.filter(a=>!errors.get(a.id)),cannot=own.filter(a=>errors.get(a.id));
     const line=a=>{const heat=P.grudge(a,f.id),near=C.tight(s,a.id,o);
-      return '<li><span class="row-main"><strong>'+esc(a.name)+'</strong> '+levelBadge(a)+'<small>'+E.CLASSES[a.loadout].name+' · '+E.overall(a)+' overall</small>'+(heat?'<small class="heat">'+P.GRUDGES[heat]+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</small>':'')+(Ring.worth(o,f,a)<1?'<small class="easy">Easy win: pays '+Math.round(Ring.worth(o,f,a)*100)+'% of the usual</small>':'')+(near?'<small class="unmet">Also booked in week '+near.week+'. Recovery takes 1 to 3 weeks, so the later match may be missed.</small>':'')+'</span><button class="primary" data-book="'+o.id+'" data-with="'+esc(a.id)+'">Book</button></li>';};
+      return '<li>'+face(a)+'<span class="row-main"><button class="link" data-profile="'+esc(a.id)+'">'+esc(a.name)+'</button> '+levelBadge(a)+'<small>'+E.CLASSES[a.loadout].name+' · Age '+a.age+' · '+E.overall(a)+' overall</small>'+(heat?'<small class="heat">'+P.GRUDGES[heat]+' · crowd takings +'+Math.round(heat*M.GRUDGE_CROWD*100)+'%</small>':'')+(Ring.worth(o,f,a)<1?'<small class="easy">Easy win: pays '+Math.round(Ring.worth(o,f,a)*100)+'% of the usual</small>':'')+(near?'<small class="unmet">Also booked in week '+near.week+'. Recovery takes 1 to 3 weeks, so the later match may be missed.</small>':'')+'</span><button class="primary" data-book="'+o.id+'" data-with="'+esc(a.id)+'">Book</button></li>';};
     return '<div class="event-body">'+about+'<h4>Send a fighter</h4>'+(can.length?'<ul class="entrants">'+can.map(line).join('')+'</ul>':'<p class="unmet">None of your fighters can enter.</p>')+
-      (cannot.length?'<details'+(can.length?'':' open')+'><summary>'+plural(cannot.length,'fighter')+' cannot enter</summary><ul class="entrants">'+cannot.map(a=>'<li><span class="row-main"><strong>'+esc(a.name)+'</strong> '+levelBadge(a)+'<small class="unmet">'+esc(errors.get(a.id))+'</small></span></li>').join('')+'</ul></details>':'')+'</div>';
+      (cannot.length?'<details'+(can.length?'':' open')+'><summary>'+plural(cannot.length,'fighter')+' cannot enter</summary><ul class="entrants">'+cannot.map(a=>'<li>'+face(a)+'<span class="row-main"><button class="link" data-profile="'+esc(a.id)+'">'+esc(a.name)+'</button> '+levelBadge(a)+'<small class="unmet">'+esc(errors.get(a.id))+'</small></span></li>').join('')+'</ul></details>':'')+'</div>';
   }
   function booking(s,b){
     const now=b.week===s.week;

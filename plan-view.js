@@ -49,21 +49,23 @@
     return '<fieldset class="orders" data-orders="'+key+'"><legend>'+x.name+'</legend><div class="orders-head"><span class="muted">'+x.desc+'</span><strong data-summary>'+summary(shares)+'</strong></div><div class="orders-mode"><button type="button" data-mode="auto" aria-pressed="'+!shares+'">Fighter decides</button><button type="button" data-mode="custom" aria-pressed="'+!!shares+'">You decide</button></div>'+
       (shares?Object.entries(E.KINDS).map(([k,name])=>'<label class="share"><span>'+Info.term(k,name)+'</span><input type="range" min="0" max="100" step="1" data-share="'+k+'" value="'+shares[k]+'"><output>'+shares[k]+'%</output></label>').join(''):'')+'</fieldset>';
   }
-  /* options: title, lines (HTML), fighter, plan, go (button text), onGo(plan), and optionally
+  /* options: title, lines (HTML), fighter, plan, last (the plan of an earlier match, offered with one tap), go (button text), onGo(plan), and optionally
      back (button text) with onBack(). */
   function mount(box,options){
     const plan=E.cleanPlan(options.plan),{fighter}=options;
     // Older saves hold shares that need not add up to 100.
     for(const k of Object.keys(plan.custom))plan.custom[k]=balance(plan.custom[k]);
+    const last=options.last&&E.cleanPlan(options.last),same=()=>last&&JSON.stringify(last)===JSON.stringify(E.cleanPlan(plan));
     function draw(focus){
       const keeps=Math.round(E.discipline(fighter)*100);
       box.innerHTML='<h2>'+esc(options.title)+'</h2>'+options.lines+
-        '<h3>'+Info.term('pace')+'</h3><div class="paces" role="group" aria-label="Pace">'+Object.entries(E.PACES).map(([k,p])=>'<button type="button" data-pace="'+k+'" aria-pressed="'+(k===plan.pace)+'">'+p.name+'</button>').join('')+'</div><p class="pace-note">'+E.PACES[plan.pace].desc+'</p>'+
+        '<h3>'+Info.term('pace')+'</h3><div class="paces" role="group" aria-label="Pace">'+Object.entries(E.PACES).map(([k,p])=>'<button type="button" data-pace="'+k+'" aria-pressed="'+(k===plan.pace)+'">'+p.name+'</button>').join('')+'</div><p class="pace-note">'+E.PACES[plan.pace].desc+'</p>'+(last&&!same()?'<button type="button" data-last-plan>Use the plan from last time: '+label(last)+'</button>':'')+
         '<button type="button" data-advanced aria-expanded="'+advanced+'">Advanced '+(advanced?'▴':'▾')+(Object.keys(plan.custom).length?' · '+Object.keys(plan.custom).length+' set':'')+'</button>'+
         (advanced?'<p class="muted">Set how often to do what in each situation. “Fighter decides” follows the pace. The four bars always add up to 100%, so moving one moves the rest. If several apply, the highest on this list counts. Repeating one move makes it easier to read.</p>'+Object.keys(E.SITUATIONS).map(k=>situation(k,plan.custom[k])).join('')+
         '<p class="muted">With '+fighter.attrs.iq+' Combat IQ'+(E.has(fighter,'impulsive')?' and an Impulsive nature':'')+', '+esc(fighter.name)+' keeps to a plan about '+keeps+'% of the time.</p>':'')+
         '<button type="button" class="primary" data-go>'+esc(options.go)+'</button>'+(options.back?'<button type="button" class="back" data-back>'+esc(options.back)+'</button>':'');
       box.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>{plan.pace=b.dataset.pace;draw('[data-pace='+plan.pace+']');});
+      if(last&&!same())box.querySelector('[data-last-plan]').onclick=()=>{plan.pace=last.pace;plan.custom=structuredClone(last.custom);for(const k of Object.keys(plan.custom))plan.custom[k]=balance(plan.custom[k]);draw('[data-go]');};
       box.querySelector('[data-advanced]').onclick=()=>{advanced=!advanced;draw('[data-advanced]');};
       box.querySelectorAll('[data-orders]').forEach(area=>{
         const key=area.dataset.orders;

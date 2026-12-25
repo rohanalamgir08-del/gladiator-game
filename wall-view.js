@@ -3,21 +3,21 @@
 const WallView=(function(E,P,W,Ring,Titles,Marks,A,Icon){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const first=f=>esc(f.name.split(' ')[0]),many=(n,word)=>n+' '+word+(n===1?'':'s');
-  const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
+  const named=(f,text=f.name)=>'<span data-name="'+esc(f.id)+'">'+esc(text)+'</span>',first=f=>named(f,f.name.split(' ')[0]),many=(n,word)=>n+' '+word+(n===1?'':'s');
+  const face=f=>'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
   const score=m=>m[0]+'–'+m[1]+(m[2]?'–'+m[2]:'');
   const strokes=n=>'<span class="strokes" aria-hidden="true">'+Array.from({length:Math.ceil(n/5)},(_,i)=>{const k=Math.min(5,n-i*5);return '<span class="'+(k===5?'five':'')+'">'+'<i></i>'.repeat(Math.min(4,k))+'</span>';}).join('')+'</span>';
   // One mark: [html, classes, id of the page it opens or null, width in units].
   const SAYS={
-    bill:(s,x,f,g)=>['<span>'+(x.over?'':x.week===s.week?'This week':'Week '+P.weekOfYear(x.week))+(x.title?(x.over?'':' · ')+esc(Titles.name(x.title)):'')+'</span>'+(x.number>1?'<span class="big">Meeting '+W.roman(x.number)+'</span>':'')+'<span class="vs">'+face(f)+face(g)+'</span>'+esc(f.name)+'<br>against<br>'+esc(g.name)+(x.number>1?'<span class="big">'+score(x.score)+'</span>':'')+(x.over?'<span class="over">'+esc(x.over)+'!</span>':''),'painted bill',118],
-    scrawl:(s,x,f,g)=>[esc(x.text)+'<small>'+esc(g.name)+(Marks.nick(g)?' '+esc(Marks.nick(g)):'')+'</small>'+(x.struck?'<b class="answer">no.</b>':''),x.struck?'struck':'',118],
-    run:(s,x,f,g)=>[first(f)+' <small>won in a row</small>'+strokes(x.n)+(g?x.broken?'<s>'+esc(g.name)+' '+x.most+'</s><small>nobody ever won more</small>':'<small>'+esc(g.name)+' '+x.most+(x.close?'. '+(x.most-x.n+1)+' more!':'. beat that!')+'</small>':''),'',116],
-    wins:(s,x,f,g)=>[x.n+' wins<small>'+(x.broken?'nobody ever won more than '+esc(f.name):esc(g.name)+' won '+x.most+(x.n===x.most?'. one more, '+first(f)+'!':'. '+many(x.most-x.n+1,'more win')+', '+first(f)+'!'))+'</small>',x.broken?'painted':'',112],
-    champion:(s,x,f)=>[esc(f.name)+'<br>'+esc(Titles.champion(x.title))+'<span class="crowns">'+Icon.html('crown',25).repeat(Math.min(8,x.n))+'</span><small>'+(x.n>1&&x.n>x.most?x.n+' times. nobody else has more than '+Math.max(1,x.most):x.defenses?'defended '+many(x.defenses,'time'):'come and take it')+'</small>','painted',122],
-    vow:(s,x,f,g)=>['I will beat '+first(g)+'.<small>'+esc(f.name)+' swore it</small>','',104],
-    hunt:(s,x,f,g)=>[first(f)+', I am coming.<small>'+esc(g.name)+' has sworn it</small>','',104],
-    farewell:(s,x,f)=>[face(f)+esc(f.name)+(Marks.nick(f)?'<br>'+esc(Marks.nick(f)):'')+'<br>free, after '+many(f.record.win,'win'),'painted free',104],
-    child:(s,x,f,g)=>['that '+esc(g.name)+' raised me. watch.<small>'+esc(f.name)+'</small>','',112],
+    bill:(s,x,f,g)=>['<span>'+(x.over?'':x.week===s.week?'This week':'Week '+P.weekOfYear(x.week))+(x.title?(x.over?'':' · ')+esc(Titles.name(x.title)):'')+'</span>'+(x.number>1?'<span class="big">Meeting '+W.roman(x.number)+'</span>':'')+'<span class="vs">'+face(f)+face(g)+'</span>'+named(f)+'<br>against<br>'+named(g)+(x.number>1?'<span class="big">'+score(x.score)+'</span>':'')+(x.over?'<span class="over">'+esc(x.over)+'!</span>':''),'painted bill',118],
+    scrawl:(s,x,f,g)=>[esc(x.text)+'<small>'+named(g)+(Marks.nick(g)?' '+esc(Marks.nick(g)):'')+'</small>'+(x.struck?'<b class="answer">no.</b>':''),x.struck?'struck':'',118],
+    run:(s,x,f,g)=>[first(f)+' <small>won in a row</small>'+strokes(x.n)+(g?x.broken?'<s>'+named(g)+' '+x.most+'</s><small>nobody ever won more</small>':'<small>'+named(g)+' '+x.most+(x.close?'. '+(x.most-x.n+1)+' more!':'. beat that!')+'</small>':''),'',116],
+    wins:(s,x,f,g)=>[x.n+' wins<small>'+(x.broken?'nobody ever won more than '+named(f):named(g)+' won '+x.most+(x.n===x.most?'. one more, '+first(f)+'!':'. '+many(x.most-x.n+1,'more win')+', '+first(f)+'!'))+'</small>',x.broken?'painted':'',112],
+    champion:(s,x,f)=>[named(f)+'<br>'+esc(Titles.champion(x.title))+'<span class="crowns">'+Icon.html('crown',25).repeat(Math.min(8,x.n))+'</span><small>'+(x.n>1&&x.n>x.most?x.n+' times. nobody else has more than '+Math.max(1,x.most):x.defenses?'defended '+many(x.defenses,'time'):'come and take it')+'</small>','painted',122],
+    vow:(s,x,f,g)=>['I will beat '+first(g)+'.<small>'+named(f)+' swore it</small>','',104],
+    hunt:(s,x,f,g)=>[first(f)+', I am coming.<small>'+named(g)+' has sworn it</small>','',104],
+    farewell:(s,x,f)=>[face(f)+named(f)+(Marks.nick(f)?'<br>'+esc(Marks.nick(f)):'')+'<br>free, after '+many(f.record.win,'win'),'painted free',104],
+    child:(s,x,f,g)=>['that '+named(g)+' raised me. watch.<small>'+named(f)+'</small>','',112],
     idle:(s,x)=>[esc(x.text),'',110]
   };
   const turn=key=>[...key].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);

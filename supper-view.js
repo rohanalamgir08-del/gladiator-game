@@ -5,7 +5,7 @@ const SupperView=(function(E,P,S,Temper,Mood,Info,A){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const first=f=>esc(f.name.split(' ')[0]),signed=n=>(n>0?'+':'−')+Math.abs(n);
-  const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f,2)+')" aria-hidden="true"></span>';
+  const face=f=>'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f,2)+')" aria-hidden="true"></span>';
   const U=2; // Screen dots for one drawn dot.
 
   /* ---- The panel beside it ---- */
