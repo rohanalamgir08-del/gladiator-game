@@ -3,7 +3,7 @@
 const FeedView=(function(){
   'use strict';
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
-  const BIG=9; // Condition lost from which a heavy blow is a big one.
+  const BIG=10; // Condition lost from which a heavy blow is a big one: about a third of them, two or three a match.
   // Pixels to either side and milliseconds for each kind of blow. Knockdowns and finishes shake the screen as well.
   const BUZZ={hurt:[2,260],big:[4,420],down:[7,650],finish:[9,900]},SCREEN={down:[6,520],finish:[9,720]};
   const FLASH={hurt:'#8a3015',big:'#ff5a2b',down:'#ff3a24',finish:'#ff2347'};

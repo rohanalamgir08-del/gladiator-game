@@ -17,11 +17,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    // On a phone the fighters, their bars, the feed and its buttons are on screen together. Every line stands there once.
    assert(await page.evaluate(()=>document.getElementById('arenaScene').getBoundingClientRect().top>=0&&document.getElementById('skip').getBoundingClientRect().bottom<=innerHeight&&document.getElementById('feed').clientHeight>=300),'fits a phone');
    while(!/^all/i.test(await page.locator('#feedMode').textContent()))await page.locator('#feedMode').click(); // Every action, not only the highlights.
-   // The newest line is in sight, until the viewer scrolls up to read; one button leads back.
-   const atEnd=()=>page.locator('#feed').evaluate(b=>b.scrollHeight-b.scrollTop-b.clientHeight<2);
-   for(let i=0;i<60&&!await page.locator('#feed').evaluate(b=>b.scrollHeight>b.clientHeight+80);i++)await page.clock.runFor(500);
-   assert(await atEnd(),'follows the newest line');await page.locator('#feed').evaluate(b=>{b.scrollTop=0;});await page.locator('#feedNewest').waitFor();
-   await page.clock.runFor(3000);assert(!await atEnd(),'stays where the viewer reads');await page.locator('#feedNewest').click();assert(await atEnd());
    // A big moment moves its box, and a knockdown the screen too, unless the viewer asked for less motion.
    const moved=kind=>page.evaluate(kind=>{const p=document.createElement('p'),shook=e=>e.getAnimations().some(a=>a.effect.getKeyframes().some(k=>/translate/.test(k.transform||'')));document.getElementById('feed').append(p);const stage=document.createElement('div');document.body.append(stage);FeedView.arrive(p,kind,stage);const out=[shook(p),shook(stage)];p.remove();stage.remove();return out;},kind);
    assert.deepEqual([await moved('score'),await moved('hurt'),await moved('big'),await moved('down'),await moved('finish')],[[false,false],[moving,false],[moving,false],[moving,moving],[moving,moving]]);
@@ -36,6 +31,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
     if(!loud.length&&await page.locator('.arena-pop.loud').count()){loud.push(await page.locator('.arena-pop').textContent());if(process.env.SHOTS)await page.locator('#arenaScene').screenshot({path:path.join(process.env.SHOTS,'heavy-'+reducedMotion+'.png')});}
    }
    assert(seen.size>4,reducedMotion+' pictures '+seen.size+' '+loud);assert.match(loud[0],/^−\d+$/);
+   // The newest line is in sight, until the viewer scrolls up to read; one button leads back.
+   const atEnd=()=>page.locator('#feed').evaluate(b=>b.scrollHeight-b.scrollTop-b.clientHeight<2);
+   for(let i=0;i<60&&!await page.locator('#feed').evaluate(b=>b.scrollHeight>b.clientHeight+80);i++)await page.clock.runFor(500);
+   assert(await atEnd(),'follows the newest line');await page.locator('#feed').evaluate(b=>{b.scrollTop=0;});await page.locator('#feedNewest').waitFor();
+   await page.clock.runFor(3000);assert(!await atEnd(),'stays where the viewer reads');await page.locator('#feedNewest').click();assert(await atEnd());
    // Skipping to the end, resizing and leaving all keep working; nothing goes on drawing afterwards.
    await page.locator('#skip').click();await page.clock.runFor(2500);const end=await picture();await page.clock.runFor(1000);assert.equal(await picture(),end,'still after the end');
    await page.setViewportSize({width:1000,height:800});assert(await page.locator('#feed').isVisible());let tries=0;const wide=async()=>(await canvas.boundingBox()).width>=500;while(!await wide()&&tries++<50){await page.clock.runFor(20);await new Promise(r=>setTimeout(r,20));}assert(await wide(),'redrawn for the new size');
