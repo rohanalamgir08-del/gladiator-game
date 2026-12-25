@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./potential.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper,root.Spirit,root.Potential);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper,Spirit,Can){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./potential.js'),require('./gamble.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper,root.Spirit,root.Potential,root.Gamble);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper,Spirit,Can,Gamble){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -164,6 +164,7 @@
   // The open dilemma ready to show, or null. One about somebody who has since left is dropped.
   function current(s,cal){
     const d=s.dilemmas.now;if(!d)return null;
+    if(d.kind==='gamble'){const q=Gamble.question(s,cal);return q&&{kind:d.kind,...q};}
     const k=kindOf(d.kind),person=id=>Object.hasOwn(s.fighters,id||'')?s.fighters[id]:null,f=person(d.fighterId),g=person(d.otherId);
     const gone=d.fighterId&&!own(s).includes(f)||d.otherId&&(d.kind==='quarrel'?!own(s).includes(g):g?.status!=='active');
     const offer=d.offerId&&s.offers.find(o=>o.id===d.offerId);
@@ -179,7 +180,8 @@
   // The week ends without an answer: the last option is taken. Returns a line of news, or ''.
   function lapse(s,cal){
     const d=current(s,cal);if(!d){s.dilemmas.now=null;return '';}
-    const last=d.options.length-1,{label}=d.options[last];
+    const last=d.options.length-1,{label,quiet}=d.options[last];
+    if(quiet){answer(s,last,cal);return '';}
     return d.title+': you gave no answer, so the choice was “'+label+'”. '+answer(s,last,cal);
   }
   // Perhaps brings a new dilemma at the start of a week.
@@ -187,6 +189,7 @@
     const x=s.dilemmas;
     if(x.now)return;
     const low=SLUMP.find(s);if(low){x.now={kind:'slump',week:s.week,...low};Spirit.asked(s.fighters[low.fighterId]);return;}
+    if(Gamble.due(s,cal)){x.now={kind:'gamble',week:s.week};return;} // Its weeks are its own; see gamble.js.
     if(s.week<RULES.first||x.last&&s.week-x.last<RULES.gap)return;
     for(const [kind,k] of [['vow',VOW],['name',NAME]]){const found=k.find(s);if(found){Object.assign(x,{now:{kind,...found},last:s.week});return;}}
     if(W.random(s)>=RULES.chance)return;

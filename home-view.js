@@ -50,12 +50,20 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small><small>Age '+f.age+'</small></div>';};
     return '<div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>';
   }
+  // A knock at the gate is worth a picture, and so is the day it pays off.
+  const staged=d=>!!A&&(d.step==='knock'||d.end==='won'),pictures=new Map();
+  function stage(s,d){
+    if(!staged(d))return '';
+    const f=C.fighter(s,d.people[0]),won=d.end==='won',key=won?'won:'+f.id:'gate';
+    if(!pictures.has(key))pictures.set(key,(won?A.arena(180,84,'day',[f],['win']):A.gate(180,84,'night')).to(document.createElement('canvas')).toDataURL());
+    return '<div class="stage" style="background-image:url('+pictures.get(key)+')">'+(won?'':'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>')+'</div>';
+  }
   // The choice of the week, if there is one. Every answer says what it does.
   function dilemma(s){
     const d=C.dilemma(s);if(!d)return '';
-    return '<section class="dilemma" aria-label="Decision"><h2>'+esc(d.title)+'</h2><div class="dilemma-text">'+(d.people.length?face(C.fighter(s,d.people[0])):'')+'<p>'+esc(d.text)+'</p></div>'+(d.kind==='vow'?Page.tablet(s,s.fighters[d.people[0]]):'')+
+    return '<section class="dilemma" aria-label="Decision"><h2>'+esc(d.title)+'</h2>'+stage(s,d)+'<div class="dilemma-text">'+(d.people.length&&!staged(d)?face(C.fighter(s,d.people[0])):'')+'<p>'+esc(d.text)+'</p></div>'+(d.kind==='vow'?Page.tablet(s,s.fighters[d.people[0]]):d.kind==='gamble'?Page.fame(s,s.fighters[d.people[0]]):'')+
       d.options.map((o,i)=>'<button data-decide="'+i+'"'+(o.error?' disabled':'')+'><strong>'+esc(o.label)+'</strong><small>'+esc(o.effect)+'</small>'+(o.error?'<small class="unmet">'+esc(o.error)+'</small>':'')+'</button>').join('')+
-      '<p class="muted">No answer by next week means “'+esc(d.options[d.options.length-1].label)+'”.</p></section>';
+      (d.end?'':'<p class="muted">No answer by next week means “'+esc(d.options[d.options.length-1].label)+'”.</p>')+'</section>';
   }
   function tasks(s){
     const roster=C.roster(s),list=[],add=(when,to,text)=>{if(when)list.push('<li><button data-'+to+'>'+text+'<span aria-hidden="true">›</span></button></li>');};
@@ -77,12 +85,12 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   function week(s){
     const due=C.due(s);
     const now=Cup.waiting(s);
-    return Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+(s.lesson?.step?'<button class="primary" data-match="'+due[0].id+'">Go to the match</button>':goTo('calendarView','Open the fight card','primary'))+(due.length>1?'<p class="muted">And '+plural(due.length-1,'more match').replace('matchs','matches')+' this week.</p>':''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
+    return Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+dilemma(s)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+goTo('calendarView','Open this week’s matches','primary')+(due.length>1?'<p class="muted">And '+plural(due.length-1,'more match').replace('matchs','matches')+' this week.</p>':''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
   }
   // Under the scene on a phone: one line, which opens the panel, and one large button.
   function strip(s){
     const [b]=C.due(s),name=id=>'<span data-name="'+esc(id)+'">'+esc(C.fighter(s,id).name.split(' ')[0])+'</span>';
-    return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.called(s).length?'<b class="unmet">A summons</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b&&s.lesson?.step?'<button class="primary" data-match="'+b.id+'">Fight</button>':b?goTo('calendarView','Fight card','primary'):Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
+    return '<button data-week><small>'+(Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.called(s).length?'<b class="unmet">A summons</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?goTo('calendarView','To the matches','primary'):Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
   }
   // What can be done in each building hangs on its sign: [number, word, class]. The words need a wide screen.
   function news(s,k){

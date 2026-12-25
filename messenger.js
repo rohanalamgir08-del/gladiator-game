@@ -33,7 +33,7 @@
     const told=[best(0),best(1)].filter(Boolean).filter(m=>m.down||m.amount>=8).sort((x,y)=>x.order-y.order);
     let before=0;
     for(const m of told){
-      const x={When:m.round===before?'Moments later':m.round===1?'Early on':'In the '+NTH[m.round]+' round',move:'one good '+E.techniqueName(match.sides[m.fighter].fighter,m.technique).toLowerCase()};
+      const x={When:m.round===before?'Moments later':m.round===1?'Early on':'In the '+NTH[m.round]+' round',move:'one good '+E.techniqueName(match.sides[m.fighter].fighter,m.technique)};
       if(m.fighter===1){say(m.down?SAY.fell:SAY.hurt,x);if(m.down&&!(match.method==='knockout'&&!own&&m===told.at(-1)))say(SAY.rose);}
       else say(m.down?SAY.floors:SAY.hurts,x);
       before=m.round;

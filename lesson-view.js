@@ -28,11 +28,15 @@
   /* Moves the lesson on as far as what has happened allows, and says what to show: {key, step, text, target, press, last},
      or null. target is where to look, the first of them that can be seen; Next presses that too, or press if there is
      one. A step without anything to press moves on by pass(). last: nothing comes after it.
-     ui: {view, fighter: on the upgrade page, picker: open, match: running or just over, corner: open, before: no round fought yet, result: shown} */
+     ui: {card: what stands around the matches of the week: next, word or report, or null; view, fighter: on the upgrade page, picker: open, match: running or just over, corner: open, before: no round fought yet, result: shown} */
   function look(s,ui){
     const l=s.lesson;if(!l||!l.step)return null;
     const say=(key,text,target=[],rest={})=>({key:l.step+key,step:l.step,text,target,press:target,last:false,...rest});
     const booked=s.bookings.find(b=>fresh(s,b));
+    if(l.step<5&&ui.card){
+      if(ui.card==='report'){l.step=4;return say('result','What they earned, and why it went that way. If you have more matches in a week, messengers tell you here about the ones you missed.',['#card .report-row','#card .letter','#card [data-card-home]'],{press:['#card [data-card-home]']});}
+      l.step=Math.max(l.step,2);return ui.card==='next'?say('send','You are in their corner. Send them in, or choose a plan first.',['#card [data-card-go]']):null;
+    }
     if(l.step<4&&ui.match){
       if(ui.result)l.step=4;
       else if(ui.corner&&ui.before){l.step=2;return say('pace','This is your plan. Own judgement is fine for a first match. Then send them in.',['#corner [data-go]']);}
@@ -53,7 +57,7 @@
     }
     if(l.step===2||l.step===3){
       if(!booked&&!ui.match)l.step=5;
-      else return say('go','The match is booked. Time to fight it.',['#calendar [data-play]','#weekStrip [data-match]','#homeInfo [data-match]','#mapPanel [data-play]',nav('matches')]);
+      else return say('go','The match is booked. You can be there for two matches a week, so go to this one.',['#calendar [data-start-card]','#weekStrip .primary[data-to=calendarView]','#homeInfo .primary[data-to=calendarView]',nav('matches')]);
     }
     if(l.step===4){
       if(ui.match)return say('result','What they earned is at the top, and under it why it went that way.',['#result .takings','#back'],{press:['#back']});
