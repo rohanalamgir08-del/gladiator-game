@@ -5,6 +5,8 @@ module.exports=async(page,view)=>{
   const inside=page.locator('#subnav [data-view='+view+']');if(await inside.count())await inside.click();
   // Titles, tournaments and the Schools Cup are under Big events.
   else if(['titlesView','toursView','cupView'].includes(view)){await page.locator('#subnav [data-view=eventsView]').click();await page.locator('.event-pages [data-to='+view+']').click();}
+  // The matches of this week are folded, with their buttons inside.
+  if(view==='calendarView')await page.evaluate(()=>document.querySelectorAll('.card-row details').forEach(d=>d.open=true));
 };
 // Looks into one event on the map, whichever region it is in, and optionally books a fighter for it.
 const event=async(page,id)=>{

@@ -17,8 +17,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    assert(x.wide,'too wide: '+x.text);if(n!=='3'||/break/.test(x.text))assert(x.clear,'the light is covered: '+x.text);
    if(/That is a week/.test(x.text))return steps;
    if(next&&x.text){await page.locator('[data-lesson=next]').click();continue;}
-   if(/Condition is|Stamina is|Momentum shows/.test(x.text)||!x.text){await page.locator('#skip').click();continue;}
-   if(/What they earned/.test(x.text)){await page.locator('#back').click();continue;}
+   if(/Condition is|Stamina is|Momentum shows/.test(x.text)||!x.text){const end=page.locator('#skip');if(await end.isEnabled())await end.click();continue;} // After the end the game goes on by itself.
+      if(/What they earned/.test(x.text)){await page.locator('[data-card-home]').click();continue;}
    assert(x.lit,'nothing lit: '+x.text);await page.locator('.lit').first().click();
   }
   throw Error('The tutorial never ended.');

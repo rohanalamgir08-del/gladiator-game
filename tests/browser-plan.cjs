@@ -13,10 +13,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page,3);
  // The strongest opponent of the week, so the match lasts long enough to look at.
  const strongest=page=>page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
+ // Asks at every break, not only when it matters.
+ await openView(page,'calendarView');await page.locator('.watching summary').click();await page.locator('[data-watch=corner][data-value=always]').click();
  const id=await strongest(page);
  await openView.enter(page,id,'cassian');await openView(page,'calendarView');
  // Leaving before the match starts keeps the booking.
- await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-back]').click();assert.equal(await page.locator('#calendar [data-play="'+id+'"]').count(),1);
+ await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-back]').click();await openView(page,'calendarView');assert.equal(await page.locator('#calendar [data-play="'+id+'"]').count(),1);
  await page.locator('#calendar [data-play="'+id+'"]').click();assert(await page.locator('#feedPanel').isHidden());
  await page.locator('[data-pace=pressing]').click();await shot('plan');await page.locator('[data-advanced]').click();
  const tired=page.locator('[data-orders=tired]');await tired.locator('[data-mode=custom]').click();
@@ -35,7 +37,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // The feed can hide quiet lines, and playback choices last.
  const show=async name=>{while(!(await page.locator('#feedMode').textContent()).startsWith(name))await page.locator('#feedMode').click();};await show('All actions');await page.clock.runFor(9000);const quiet=page.locator('#feed .say.plain').first();assert(await quiet.isVisible());await fits('in the live feed');await shot('feed');
  await show('Highlights');assert(await quiet.isHidden());assert.match(await page.locator('#feedMode').textContent(),/\(\+\d+\)/);await show('Play by play');await page.locator('#speed').click();
- assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-match-view')),'{"speed":2,"feed":"play"}');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('bronze-banner-viewing')),'{"speed":1.5,"feed":"play","corner":"always"}');
  // Play up to the first break. Pausing on the way must not skip or repeat it.
  let breaks=0,rounds=0;
  for(let i=0;i<200&&await page.locator('#result').isHidden();i++){
@@ -70,7 +72,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  for(const [width,height] of [[1280,720],[900,700]])for(const leave of ['[data-go]','#skip']){
    const wide=await browser.newPage({viewport:{width,height}});wide.setDefaultTimeout(5000);
    await wide.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
-   await wide.clock.install();await wide.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(wide,6);const id=await strongest(wide); // A match that goes on after round 1.
+   await wide.clock.install();await wide.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await wide.evaluate(()=>localStorage.setItem('bronze-banner-viewing','{"corner":"always"}'));await openView.begin(wide,6);const id=await strongest(wide); // A match that goes on after round 1.
    await openView.enter(wide,id,'cassian');await openView(wide,'calendarView');
    await wide.locator('#calendar [data-play="'+id+'"]').click();await wide.locator('[data-go]').click();
    for(let i=0;i<100&&await wide.locator('#corner').isHidden();i++)await wide.clock.runFor(1000);

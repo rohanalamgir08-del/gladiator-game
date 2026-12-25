@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Somebody new: no career to continue.
  assert.deepEqual(await page.locator('.menu-list button>span').allTextContents(),['New career','Load career','Settings','How to play']);await shot('q-menu');await fits('on the menu');
  await page.locator('.menu-list [data-guide]').click();assert.match(await text('#guideTitle'),/Guide/);await page.locator('[data-guide-close]').click();
- await menu('settings');await page.locator('[data-setting=speed][data-value="2"]').click();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-match-view')).speed),2);await page.locator('[data-menu-back]').click();
+ await menu('settings');await page.locator('[data-setting=speed][data-value="2"]').click();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-viewing')).speed),2);await page.locator('[data-menu-back]').click();
  await menu('load');await page.locator('[data-choose-file]').waitFor();await fits('on Load career');await page.locator('[data-menu-back]').click();
  // With a career.
  await openView.begin(page,3);await page.evaluate(()=>{const s=Career.load(localStorage);LessonView.begin(s);localStorage.setItem(Career.SAVE,Career.pack(s));});await page.reload();await page.locator('#hall').waitFor();
@@ -21,15 +21,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Loading the page anew opens the menu; reloading it goes on in the career.
  await page.goto('about:blank');await page.goto(url);await menu('resume');await page.locator('#hall').waitFor();await page.reload();await page.locator('#hall').waitFor();
  // Fight now inside the career: straight to a fair match, and turning back leaves nothing booked.
- await openView(page,'calendarView');await fits('with Fight now on the list');await shot('q-matches');
- await page.locator('#calendar [data-quick]').first().click();assert.match(await text('#search h1'),/Finding a fight/);
+ await openView(page,'calendarView');await fits('with the week’s matches');await shot('q-matches');
+ const profile=async()=>{await openView(page,'rosterView');await page.locator('.fighter-card').first().click();};await profile();
+ await page.locator('#fighterCard [data-quick]').click();assert.match(await text('#search h1'),/Finding a fight/);
  // Rivals go by, then the opponent stands there, and the match follows by itself.
  const first=await page.locator('.seeking .portrait').getAttribute('style');await page.waitForTimeout(500);assert.notEqual(await page.locator('.seeking .portrait').getAttribute('style'),first);await shot('q-search');await page.locator('.found').waitFor();assert.equal(await text('#search h1'),'Opponent found');const foe=await page.locator('.faceoff-side strong').last().textContent();await shot('q-found');
  await page.locator('#corner').waitFor();assert.match(await text('#matchTitle'),new RegExp(foe+'$'));assert(await page.locator('#search').isHidden());assert.equal(JSON.parse(await stored()).bookings.length,0);assert.match(await text('#corner h2'),/fair match/i);await shot('q-fair');
- await page.locator('#corner [data-back]').click();assert.equal(await page.locator('.fight-card').count(),0);
+ await page.locator('#corner [data-back]').click();assert.equal(await page.locator('.fight-card').count(),0);await profile();
  // Skip and Continue shorten it, and it fits every size.
- await page.locator('#calendar [data-quick]').first().click();await fits('while searching');await page.locator('#search button').click();await fits('with an opponent found');await page.locator('#search button').click();await page.locator('#corner [data-back]').click();
- await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#calendar [data-quick]').first().click();assert.equal(await page.locator('.seeking .portrait').getAttribute('style'),null);await page.locator('.found').waitFor();await page.locator('#corner [data-back]').click();await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('#fighterCard [data-quick]').click();await fits('while searching');await page.locator('#search button').click();await fits('with an opponent found');await page.locator('#search button').click();await page.locator('#corner [data-back]').click();await profile();
+ await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#fighterCard [data-quick]').click();assert.equal(await page.locator('.seeking .portrait').getAttribute('style'),null);await page.locator('.found').waitFor();await page.locator('#corner [data-back]').click();await page.emulateMedia({reducedMotion:'no-preference'});
  await openView(page,'rosterView');await page.locator('.fighter-card').first().click();await page.locator('#fighterCard [data-quick]').click();await page.locator('#search button').click();await page.locator('#search button').click();await page.locator('[data-go]').click();await page.locator('#skip').click();await page.locator('.takings').waitFor();
  const after=JSON.parse(await stored());assert.equal(after.history.length,1);assert.equal(after.bookings.filter(b=>b.status==='completed').length,1);await page.locator('#back').click();
  // Load career opens one that was put aside, and the one being played takes its place.
