@@ -23,6 +23,7 @@
     slump:()=>['Loses all confidence, and falls into a slump.'],
     back:()=>['Comes out of the slump.'],
     break:()=>['Has a breakthrough year.'],
+    prime:()=>['Enters the golden years.'],
     second:()=>['Finds a second wind.'],
     rise:(id,n)=>['Wins the qualifying match, and a place in '+Ring.LEVELS[n].place+'.'],
     unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']

@@ -142,6 +142,7 @@
       openAccounts(s,Starts.terms(x,M.wages(s,s.school.id)));settleIn(s);
       for(const f of roster(s))Object.assign(f,{scouted:true,morale:Mood.START,plan:null,goal:null,auto:false});
     }
+    for(const f of roster(s))W.arrived(f);
     s.start={kind,twist,who:Starts.TWISTS[twist]?.who?.(x).id||null,foe:House.foe(s,s.school)?.id||null,beaten:0,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
     if(s.term)s.term.rank=s.start.rank;
     syncTitles(s);fillOffers(s);Supper.settle(s);Fame.settle(s);
@@ -293,7 +294,7 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature'];
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','high','signed','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature'];
   const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active')P.foldNumbers(x);return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 

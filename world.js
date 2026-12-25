@@ -6,7 +6,7 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
@@ -20,6 +20,8 @@
   // win one over; floor: fighters a school keeps when it makes room.
   // pairing: how rivals find each other, in points where the lowest wins: per point of overall and per year
   // of age between them, taken off for a full difference in record, and luck. most: no wider gap in overall.
+  // stranded: the good and not yet old without a school. After wait weeks they lower what they hope for, by ease points of
+  // reputation a week, and sign for what a school has left, down to this part of their pay. They are never made to retire.
   // tired: how a fighter who has not recovered begins a tournament match.
   const {clamp}=P;
   const everyone=s=>Object.values(s.fighters);
@@ -60,10 +62,12 @@
     const base=choose(s,region.first)+' '+choose(s,region.last);
     for(let n=2;;n++)if(!used.has(base+' '+n))return base+' '+n;
   }
+  // How somebody was when they first came to the player's school, to look back on.
+  const arrived=f=>{f.signed??=[E.overall(f),f.potential,f.peak];};
   function sign(s,f,home,years,wage=M.wage(f)){
     for(const text of House.signed(s,home,f))news(s,text,[f.id],isOwn(s,f)||home===s.school);
     f.schoolId=home.id;f.freeSince=f.bid=null;f.morale=isOwn(s,f)?Mood.START:null;f.contract={wage,until:P.yearOf(s.week)+years-1};
-    f.moves.push({week:s.week,type:'joined',schoolId:home.id});
+    f.moves.push({week:s.week,type:'joined',schoolId:home.id});if(isOwn(s,f))arrived(f);
   }
   // why is a key of PARTINGS in schools.js, when it was the school that decided.
   function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=f.summons=null;f.moraleLog=[];}
@@ -191,6 +195,17 @@
     }
   }
 
+  const stranded=f=>f.age<RULES.stranded.until&&E.overall(f)>=RULES.stranded.overall;
+  // The good but not great can be left over too, when nobody has the wages for them. They settle for less in the end.
+  function settleFor(s){
+    const {wait,ease,pay}=RULES.stranded;
+    for(const f of actives(s).filter(f=>!f.schoolId&&f.retireWeek===null&&!f.bid&&f.freeSince<=s.week-wait&&stranded(f))){
+      const hopes=M.wanted(f)-(s.week-wait-f.freeSince)*ease,wage=M.wage(f),least=Math.ceil(wage*pay);
+      const home=Object.values(s.schools).filter(h=>h.reputation>=hopes).sort((a,b)=>House.score(s,b,f)-House.score(s,a,f)).find(h=>members(s,h.id).length<h.size&&House.limit(s,h)-M.wages(s,h.id)>=least||makeRoom(s,h,f,least));
+      if(home){sign(s,f,home,2,clamp(House.limit(s,home)-M.wages(s,home.id),least,wage));tellSigned(s,f,home);}
+    }
+  }
+
   /* ---- Rival training: the same XP, prices and rules the player uses ----
      Fighters of the player's who are set to train by themselves use it too. */
   // Everybody trains towards a way of fighting. What somebody already knows shows the way.
@@ -245,10 +260,10 @@
     if(by&&isOwn(s,f))news(s,f.name+'’s potential '+(by>0?'rises':'falls')+' to '+f.potential+': '+Can.REASONS[f.turns[0][2]].toLowerCase()+'.',[f.id],true);
   }
   // Writes down a turning point, see spirit.js: what it does to potential, the story of the career, and the news.
-  const MOMENTS={slump:'has lost all confidence and is in a slump',back:'is out of the slump',break:'has a breakthrough: a year of fast growth begins',second:'finds a second wind: one more great year',gamble:'gambled and lost. The slump goes on'};
+  const MOMENTS={slump:'has lost all confidence and is in a slump',back:'is out of the slump',break:'has a breakthrough: a year of fast growth begins',prime:'enters the golden years: a year of growing fast and hardly being shaken',second:'finds a second wind: one more great year',gamble:'gambled and lost. The slump goes on'};
   function moment(s,f,x){
     if(!x)return;
-    const by=Can.move(f,s.week,x.potential,x.why);f.peak=Math.max(f.peak,E.overall(f));
+    const by=Can.move(f,s.week,x.kind==='break'?Can.leap(f,roll(s)):x.potential,x.why);f.peak=Math.max(f.peak,E.overall(f));
     if(x.kind!=='gamble')Life.add(f,s.week,x.kind,null);
     if(isOwn(s,f))news(s,f.name+' '+MOMENTS[x.kind]+(by?'. Potential '+(by>0?'rises':'falls')+' to '+f.potential:'')+'.',[f.id],true);
     else if(isGreat(f)&&x.kind!=='gamble'&&x.kind!=='back')news(s,f.name+' '+MOMENTS[x.kind]+'.',[f.id]);
@@ -261,8 +276,8 @@
     event??={circuit:Math.min(...people.map(Ring.reached))};
     const before=people.map(f=>f.streak),ratings=people.map(E.overall);
     people.forEach((f,i)=>{
-      turn(s,f,Can.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week));
-      moment(s,f,Spirit.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week));
+      turn(s,f,Can.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week,Ring.stage(event)));
+      moment(s,f,Spirit.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week,Ring.stage(event)));
       P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i],event),[match.method,match.round],Ring.level(event).known);
       if(results[i]==='win'&&f.titleWait)f.titleWait--;
       f.xp+=Ring.xp(event,results[i]);tally(s,f.schoolId,results[i]);
@@ -453,7 +468,7 @@
     return best;
   }
   function recruit(s){
-    settleBids(s);court(s);tempt(s);
+    settleBids(s);court(s);settleFor(s);tempt(s);
     const free=actives(s).filter(f=>!f.schoolId&&f.retireWeek===null),market=free.filter(f=>f.freeSince<s.week&&!f.bid),count={};
     for(const f of actives(s))if(f.schoolId)count[f.schoolId]=(count[f.schoolId]||0)+1;
     for(const home of shuffle(s,Object.values(s.schools))){
@@ -471,8 +486,8 @@
       }while(few());
     }
     if(free.filter(f=>!f.schoolId&&f.age<=21).length<RULES.prospects&&random(s)<.5){newcomer(s,{region:choose(s,D.REGIONS).id});s.yearDebuts++;}
-    // Those nobody signs for a year drift out of the arena, with the usual notice.
-    for(const f of free)if(!f.schoolId&&f.freeSince<=s.week-P.YEAR_WEEKS&&random(s)<.05)f.retireWeek=P.lastDay(s.week);
+    // Others whom nobody signs for a year drift out of the arena, with the usual notice.
+    for(const f of free)if(!f.schoolId&&!stranded(f)&&f.freeSince<=s.week-P.YEAR_WEEKS&&random(s)<.05)f.retireWeek=P.lastDay(s.week);
   }
   // The player always has somebody to field: local trainees join a school that has almost emptied.
   function fillFloor(s){
@@ -595,5 +610,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

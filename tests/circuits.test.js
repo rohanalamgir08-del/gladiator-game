@@ -102,7 +102,7 @@ test('opponents in the coming weeks are kept fit, and stay the same until their 
   for(let i=0;i<30;i++){
     const before=new Map(s.offers.map(o=>[o.id,o.opponentId]));C.advance(s);
     for(const o of s.offers){
-      const was=before.get(o.id);if(was&&!Belt.reserved(s).has(was)&&!Tour.entrants(s).has(was)&&!inCup(s,was)&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
+      const was=before.get(o.id);if(was&&!Belt.reserved(s).has(was)&&!Tour.entrants(s).has(was)&&!inCup(s,was)&&Ring.open(s.fighters[was],o.circuit)&&s.fighters[was].status==='active'&&!C.inSchool(s,was)&&!(s.fighters[was].retireWeek<=o.week&&s.fighters[was].retireWeek!==null))assert.equal(o.opponentId,was);
       if(o.week===s.week)assert(s.fighters[o.opponentId].readyWeek<=s.week,o.id);
     }
   }

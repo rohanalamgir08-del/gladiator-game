@@ -37,7 +37,8 @@
      ends         how matches ended: a count for each of ENDS, first for wins and then for losses. Matches
                   from before this was kept are missing; endsKnown says whether any are
      potential    about the best overall to expect, which moves with the career; see potential.js. born is where it
-                  began, sway what is moving it now, by reason, and turns its latest moves: [week, change, reason]
+                  began, high the best it was once some of that is lost, or null, sway what is moving it now, by reason, and turns its latest moves: [week, change, reason]
+     signed       [overall, potential, peak] on first joining the player's school, or null
      streak       wins in a row now; bestStreak is the longest
      confidence   how they feel about fighting, and turn, the turning point they are in; see spirit.js
      peak         highest overall reached
@@ -85,12 +86,12 @@
   function foldNumbers(f){for(const [k,order] of Object.entries(ORDER)){const keys=order(f);if(Object.keys(f[k]).length===keys.length&&keys.every(x=>Object.hasOwn(f[k],x)))f[k]=keys.map(x=>f[k][x]);}}
   const unfoldNumbers=(f,k)=>Array.isArray(f[k])?Object.fromEntries(ORDER[k](f).slice(0,f[k].length).map((x,i)=>[x,f[k][i]])):f[k];
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,summons:null,climb:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,high:null,signed:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,summons:null,climb:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...unfoldNumbers(f,'attrs')};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
     out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
-    out.born??=out.potential;out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.turn=out.turn&&[...out.turn];out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.marks=typeof out.marks==='string'?unfoldMarks(out.marks):out.marks.map(x=>[...x]);out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
+    out.born??=out.potential;out.signed=out.signed&&[...out.signed];out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.turn=out.turn&&[...out.turn];out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.marks=typeof out.marks==='string'?unfoldMarks(out.marks):out.marks.map(x=>[...x]);out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
     if(!f.ends){out.ends=noEnds();for(const [,,result,method] of out.recent)countEnd(out,result,method);}
     else out.ends=[...f.ends];
     out.met=Object.fromEntries(Object.entries(f.met||{}).map(([k,v])=>[k,[...v]]));

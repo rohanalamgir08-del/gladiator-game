@@ -52,3 +52,16 @@ test('the simulated past has every kind of turning point, and older careers open
   const s=fresh();for(const f of Object.values(s.fighters)){delete f.confidence;delete f.turn;}
   const old=C.open(JSON.stringify(s));assert(Object.values(old.fighters).every(f=>f.confidence===null&&f.turn===null));C.advance(old);
 });
+test('bigger arenas and hot tempers move confidence more, and beginners are not broken in a few weeks',()=>{
+  const after=stage=>{const f=young();S.afterMatch(f,'loss',0,1,stage);return S.of(f);};
+  assert(after(0)>after(1)&&after(1)>after(2)&&after(2)>after(3));
+  const Temper=require('../temper.js'),felt=result=>new Set(['a','b','c','d','e','f','g','h','i','j','k','l','m','n'].map(id=>{const f=young({id});S.afterMatch(f,result,0,1);return [Temper.feels(f,result),S.of(f)].join();}));
+  assert(felt('win').size>1||felt('loss').size>1);
+  const f=young();for(let w=1;w<=3;w++)assert.equal(S.afterMatch(f,'loss',0,w,0),null);
+});
+test('golden years: a great win at 28 or 29 starts a year in which losses hurt half as much, once in a career',()=>{
+  const f=young({age:28,confidence:84}),pace=S.pace(f);assert.equal(S.ahead(f),'prime');assert.equal(fight(f,'win',0,1).kind,'prime');
+  assert(S.pace(f)>pace*1.4);assert.equal(S.ahead(f),null);
+  const drop=turn=>{const g=young({age:28,confidence:70,turn});S.afterMatch(g,'loss',0,2);return 70-S.of(g);};assert(Math.abs(drop(['prime',25])*2-drop(null))<.11);
+  assert.equal(S.week(f,f.turn[1]),null);assert.equal(f.turn,null);assert.equal(S.turning(young({age:27,confidence:84})),null);
+});

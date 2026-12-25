@@ -24,7 +24,7 @@
     contenders:5,      // Places in the ranking that may challenge.
     circuit:2,         // Circuit a class challenger needs: Grand. The grand title needs Imperial.
     notice:3,          // Weeks between the announcement and the match, inside the booking window.
-    first:4,second:16, // Weeks of the year when the first class defends. The others follow, one a week.
+    first:4,second:15, // Weeks of the year when the first class defends. The others follow, one a week. The last must be over before the grand title match is named, or its class misses it.
     grandWeek:24,      // The Grand Championship closes the year.
     delay:4,           // Most weeks a match can move because somebody is recovering, or a champion asks.
     winsBack:2,        // Wins needed after a lost title match before challenging again.

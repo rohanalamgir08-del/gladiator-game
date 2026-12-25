@@ -29,6 +29,12 @@
     const list=Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId===s.school.id&&f.record.win).map(f=>[f,F.earned(s,f)]).sort((a,b)=>b[1]-a[1]||b[0].record.win-a[0].record.win).slice(0,3);
     return list.length?'<div class="panel"><h2>On their way</h2><ul class="on-the-way">'+list.map(([f,done])=>'<li>'+link(f)+'<strong class="'+(done?'win':'')+'">'+(done?'Earned a statue':f.record.win+' of '+F.RULES.wins+' wins')+'</strong><div class="chase" aria-hidden="true"><i style="width:'+(done?100:Math.round(f.record.win/F.RULES.wins*100))+'%"></i></div></li>').join('')+'</ul></div>':'';
   }
+  // The school record for whoever went furthest past what was expected of them.
+  function surprise(s){
+    const x=F.greatestSurprise(s);if(!x)return '';
+    const [overall,potential]=x.f.signed;
+    return '<div class="panel"><h2>The greatest surprise</h2><ul class="records"><li><span>Joined at '+overall+' overall, with a potential of '+potential+'</span><strong>'+x.f.peak+'</strong><b>'+link(x.f)+(x.f.status==='retired'?' <small>until '+F.left(x.f)+'</small>':' <small>still fighting</small>')+'</b><small>'+plural(x.by,'point')+' better than anybody expected.</small></li></ul></div>';
+  }
   function courtyard(s,view){
     if(view.making)return making(s,view.making);
     const {statues}=s.fame,n=room(s),x=statues[view.open],who=F.candidates(s),shown=view.all?who:who.slice(0,LISTED);
@@ -37,7 +43,7 @@
       (x?'<div class="panel"><blockquote class="carved">'+esc(x.words)+'</blockquote><h2>'+link(s.fighters[x.id])+'</h2>'+about(s.fighters[x.id])+deeds(s,s.fighters[x.id])+'<p class="muted">'+F.STONES[x.stone].name+', put up in year '+x.year+'.</p></div>':'')+
       '<div class="panel"><div class="section-head"><h2>'+(statues.length?'Who is next?':'Who deserves a statue?')+'</h2><span>Treasury '+coin(Math.floor(s.school.treasury))+'</span></div>'+
       (who.length?'<p>The first statue of a year also pleases your supporters.</p>'+shown.map(f=>{const [t,c]=count(s,f);return '<button class="world-row" data-make="'+esc(f.id)+'">'+face(f)+'<span class="row-main"><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · '+years(f)+'</small></span><span class="row-side"><strong>'+total(f.record)+'</strong><small>'+(t?plural(t,'title'):c?plural(c,'tournament'):'record')+'</small></span></button>';}).join('')+(who.length>shown.length?'<button data-all-makers>Show all '+who.length+'</button>':''):
-        '<p class="muted">Nobody is waiting for one.</p>')+'<p class="earn">'+TAKES+'</p></div>'+onTheWay(s);
+        '<p class="muted">Nobody is waiting for one.</p>')+'<p class="earn">'+TAKES+'</p></div>'+surprise(s)+onTheWay(s);
   }
   const begin=(s,id)=>({id,stone:Object.keys(F.STONES).reverse().find(k=>!F.statueError(s,id,k))||'marble',pose:'guard',line:0});
   function making(s,m){

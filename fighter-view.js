@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,14 +34,14 @@
 
   /* ---- How they feel about fighting ----
      Two marks on the bar show where a turning point waits: a slump at the low end, and at the high end a
-     breakthrough or a second wind, for whoever may still have one. */
+     breakthrough, golden years or a second wind, for whoever may still have one. */
   function spirit(s,f){
     if(f.status==='retired')return '';
     const R=Spirit.RULES,n=Math.round(Spirit.of(f)),b=Spirit.band(f),t=f.turn&&Spirit.TURNS[f.turn[0]],own=f.schoolId===s.school.id,had=k=>f.life.filter(x=>x[1]===k).length;
-    const high=f.age<=R.break.until&&!had('break')?['break','a breakthrough']:f.age>=R.second.from&&!had('second')?['second','a second wind']:null,low=had('slump')<R.slump.most;
+    const next=Spirit.ahead(f),high=next&&[next,{break:'a breakthrough',prime:'golden years',second:'a second wind'}[next]],low=had('slump')<R.slump.most;
     const mark=(at,cls)=>'<i class="'+cls+'" style="left:'+at+'%"></i>',edge=Math.round((n-Spirit.START)/50*E.CONFIDENCE.accuracy*1000)/10;
     const ends=[low?'a loss at '+R.slump.at+' or less starts a slump':'',high?'a win at '+R[high[0]].at+' or more starts '+high[1]:''].filter(Boolean).join(', and ');
-    return section(Info.term('confidence'),(t?'<div class="turn '+t.tone+'"><strong>'+t.name+'</strong><p>'+t.tells+'</p><p class="muted">'+(f.turn[0]==='slump'?'Left alone, it passes in ':'It lasts ')+(f.turn[1]>s.week?plural(f.turn[1]-s.week,'more week'):'this week')+'.'+(own&&f.turn[2]==='risk'?' You chose to gamble on an opponent who is at least '+R.risk.gap+' overall stronger.':'')+'</p></div>':'')+
+    return section(Info.term('confidence'),(t?'<div class="turn '+t.tone+'"><strong>'+t.name+'</strong><p>'+Spirit.tells(f)+'</p><p class="muted">'+(f.turn[0]==='slump'?'Left alone, it passes in ':'It lasts ')+(f.turn[1]>s.week?plural(f.turn[1]-s.week,'more week'):'this week')+'.'+(own&&f.turn[2]==='risk'?' You chose to gamble on an opponent who is at least '+R.risk.gap+' overall stronger.':'')+'</p></div>':'')+
       '<p class="nerve-now"><strong class="'+b.tone+'">'+b.name+'</strong><span class="muted">'+n+' of 100</span></p><div class="nerve" role="img" aria-label="Confidence '+n+' of 100"><b style="width:'+n+'%"></b>'+(low&&!t?mark(R.slump.at,'low'):'')+(high&&!t?mark(R[high[0]].at,'high'):'')+'</div>'+
       '<p class="muted">'+(Math.abs(edge)>=.5?'Attacks are '+Math.abs(edge)+' points '+(edge>0?'more':'less')+' accurate.':'No real effect in a fight.')+(ends&&!t?' '+ends[0].toUpperCase()+ends.slice(1)+'.':'')+'</p>','spirit');
   }
@@ -49,7 +49,7 @@
   function turned(s,f,kind){
     if(!kind)return '';
     const t=Spirit.TURNS[kind];
-    return '<div class="turn '+(t?.tone||'good')+'">'+face(f)+'<div><strong>'+(t?.name||'Out of the slump')+'</strong><p>'+(t?.tells||esc(f.name)+' is back to their best.')+'</p></div></div>';
+    return '<div class="turn '+(t?.tone||'good')+'">'+face(f)+'<div><strong>'+(t?.name||'Out of the slump')+'</strong><p>'+(t?f.turn?Spirit.tells(f):t.tells:esc(f.name)+' is back to their best.')+'</p></div></div>';
   }
 
   /* ---- What they have sworn, on a tablet ----
@@ -103,16 +103,24 @@
   }
 
   /* ---- Potential: where it began, where it is heading and why ---- */
+  /* How far they have come: from their first day with the player, or else from the start of their career, to the best
+     they have been. Only numbers the player may see. */
+  function journey(s,f){
+    const first=f.signed;if(!first&&f.status!=='retired'&&!M.known(s,f))return '';
+    const most=Can.best(f),row=(name,a,b)=>'<tr><th scope="row">'+name+'</th><td>'+a+'</td><td><strong>'+b+'</strong></td></tr>',beyond=Fame.surprise(f);
+    return '<table class="result-table journey"><thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col">'+(first?'On joining you':'At the start')+'</th><th scope="col">Career peak</th></tr></thead><tbody>'+row('Overall',first?first[0]:'–',f.peak)+row('Potential',first?first[1]:f.born,most)+'</tbody></table>'+
+      (beyond>0?'<p class="win">'+plural(beyond,'point')+' better than anybody expected on that day.</p>':'');
+  }
   const HEADING={'1':['win','On the rise'],'0':['','Holding steady'],'-1':['loss','Slipping']};
   function growth(s,f){
     const now=M.potential(s,f)[1],style=Can.STYLES[Can.style(f)];
-    if(f.status==='retired')return section('Potential','<p>Entered the arena with a potential of '+f.born+'. Their best overall was '+f.peak+'.</p>');
-    if(!M.known(s,f))return section('Potential','<p>Could reach '+S.potential(s,f)+' overall.</p><p class="muted">A scout can tell the exact number, how they grow and where they are heading.</p>');
+    if(f.status==='retired')return section('Potential',journey(s,f));
+    if(!M.known(s,f))return section('Potential','<p>Could reach '+S.potential(s,f)+' overall.</p>'+journey(s,f)+'<p class="muted">A scout can tell the exact number, how they grow and where they are heading.</p>');
     const by=now-f.born,settled=Can.settled(f),[tone,word]=HEADING[Can.trend(f)],pushes=Object.entries(f.sway||{}).filter(([,n])=>Math.abs(n)>=.1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2);
-    return section('Potential','<p>Could reach <strong>'+now+'</strong> overall'+(by?', <span class="'+(by>0?'win':'loss')+'">'+plural(Math.abs(by),'point')+' '+(by>0?'more':'less')+'</span> than at the start':', the same as at the start')+'.</p>'+
+    return section('Potential','<p>Could reach <strong>'+now+'</strong> overall'+(by?', <span class="'+(by>0?'win':'loss')+'">'+plural(Math.abs(by),'point')+' '+(by>0?'more':'less')+'</span> than at the start':', the same as at the start')+'.</p>'+journey(s,f)+
       (settled?'<p>Settled. It no longer moves at this age.</p>':'<p><strong class="'+tone+'">'+word+'.</strong>'+(pushes.length?' <span class="muted">Lately: '+pushes.map(([k])=>Can.REASONS[k].toLowerCase()).join(', ')+'.</span>':'')+'</p><p><strong>'+style.name+'.</strong> <span class="muted">'+style.desc+'</span></p>')+
       (f.turns.length?'<ul class="mood-log">'+f.turns.map(([week,n,why])=>'<li><span>'+Can.REASONS[why]+' <small>'+V.when(week)+'</small></span><strong class="'+(n>0?'win':'loss')+'">'+(n>0?'+':'−')+Math.abs(n)+'</strong></li>').join('')+'</ul>':'')+
-      (settled?'':'<details class="unfold"><summary>What moves it</summary><p>Doing better than expected raises it: beating stronger opponents, winning even matches, a breakthrough and high morale. Losing to weaker opponents, a slump that drags on, low morale and more than '+Can.RULES.patience+' weeks without a match lower it. It counts most while they are young, can move '+Can.RULES.most+' points either way, and stops at about '+Can.RULES.settled+'.</p><p>A fighter whose potential has risen also grows faster, and one whose potential has fallen grows slower.</p></details>'));
+      (settled?'':'<details class="unfold"><summary>What moves it</summary><p>Doing better than expected raises it: beating stronger opponents, winning even matches, a breakthrough and high morale. Losing to weaker opponents, a slump that drags on, low morale and more than '+Can.RULES.patience+' weeks without a match lower it. It counts most while they are young, more in bigger arenas, and stops at about '+Can.RULES.settled+'.</p><p>There is no fixed limit, but every point further from the start is harder, and so are the last ones before 99. Winning back what was lost is easier than passing a best.</p><p>A fighter whose potential has risen also grows faster, and one whose potential has fallen grows slower.</p></details>'));
   }
 
   const story=(s,f)=>section('Background',HV.origins(s,f)+'<p class="muted">'+E.CLASSES[f.loadout].name+': '+E.CLASSES[f.loadout].equipment+'. '+E.CLASSES[f.loadout].desc+'</p>');
