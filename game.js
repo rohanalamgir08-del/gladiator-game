@@ -493,7 +493,7 @@ function renderProfile(){
   const group=(label,list)=>list.length?'<optgroup label="'+label+'">'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';
   $('profileSelect').innerHTML=group('School',C.roster(save))+group('Former members',Object.values(save.fighters).filter(x=>x.id!==a.id&&(C.formerMember(save,x.id)||x.moves.some(m=>m.type==='retired'&&m.schoolId===save.school.id))))+(own?'':group('Viewing',[a]));
   $('profileSelect').value=selected;
-  $('profile').innerHTML=Page.voice(save,a)+Page.overview(save,a,own&&Ring.reached(a)<Ring.LEVELS.length-1?R.next(save,a):'')+Page.spirit(save,a)+Page.vow(save,a)+KeepView.shelf(save,a)+SupperView.ties(save,a);KeepView.wire($('profile'),save,a);
+  $('profile').innerHTML=Page.voice(save,a)+Page.overview(save,a,own&&Ring.reached(a)<Ring.LEVELS.length-1?R.next(save,a):'')+Page.growth(save,a)+Page.spirit(save,a)+Page.vow(save,a)+KeepView.shelf(save,a)+SupperView.ties(save,a);KeepView.wire($('profile'),save,a);
   $('profile').querySelectorAll('[data-call-out]').forEach(b=>b.onclick=()=>action(()=>{const m=C.callOut(save,a.id);return a.name+' will meet '+f(m.opponentId).name+' in week '+m.week+'.';}));
   renderMembership(a,own);
   $('career').innerHTML=Page.career(save,a);Page.wire($('career'));wireFolds($('career'));

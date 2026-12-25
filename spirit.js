@@ -77,5 +77,5 @@
   function rest(f,now){if(inSlump(f)){endSlump(f,RULES.rest.after);f.readyWeek=Math.max(f.readyWeek,now+RULES.rest.weeks);}}
   function gamble(f){if(inSlump(f))f.turn[2]='risk';}
   function asked(f){f.turn=[f.turn[0],f.turn[1],f.turn[2]??null,1];}
-  return {asked,tells,ahead,START,RULES,TURNS,BANDS,of,band,turning,inSlump,pace,afterMatch,week,rest,gamble,endSlump};
+  return {asked,tells,turnPace,ahead,START,RULES,TURNS,BANDS,of,band,turning,inSlump,pace,afterMatch,week,rest,gamble,endSlump};
 });

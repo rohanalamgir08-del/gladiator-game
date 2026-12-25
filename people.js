@@ -134,12 +134,15 @@
     for(const [k,w] of list){x-=w;if(x<0)return k;}
     return list[list.length-1][0];
   }
+  // How much of the usual growth is left this close to potential.
+  const roomPace=f=>clamp(Math.sqrt(Math.max(0,room(f))/10),.25,2.2);
+  // Points the attributes gain or lose on average in a year, as things stand. report.js explains it to the player.
+  const speed=f=>{const rate=rateFor(f);return rate<0?f.turn?.[0]==='second'?0:rate:room(f)<=0?0:rate*roomPace(f)*Can.pace(f);};
   // One week of natural change. The gifted grow faster, everybody at a pace of their own, and growth slows as a fighter nears potential. Returns {attribute: change}.
   function grow(f,rng){
-    const attributes=Object.keys(E.ATTRS).length,rate=rateFor(f),build=E.buildOf(f),changes={};
-    if(rate<0&&f.turn?.[0]==='second'){f.peak=Math.max(f.peak,E.overall(f));return changes;} // A second wind keeps the years away.
-    const speed=rate>0?rate*clamp(Math.sqrt(Math.max(0,room(f))/10),.25,2.2)*Can.pace(f):rate;
-    for(let n=Math.floor(Math.abs(speed)*attributes/YEAR_WEEKS+rng());n>0;n--){
+    const attributes=Object.keys(E.ATTRS).length,rate=speed(f),build=E.buildOf(f),changes={};
+    if(rateFor(f)<0&&!rate){f.peak=Math.max(f.peak,E.overall(f));return changes;} // A second wind keeps the years away.
+    for(let n=Math.floor(Math.abs(rate)*attributes/YEAR_WEEKS+rng());n>0;n--){
       if(rate>0){
         const open=Object.fromEntries(Object.keys(f.attrs).filter(k=>f.attrs[k]<99).map(k=>[k,build?.up.includes(k)?1.4:build?.down.includes(k)?.7:1]));
         if(room(f)<=0||!Object.keys(open).length)break;
@@ -206,5 +209,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {LETTERS,foldMarks,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {LETTERS,foldMarks,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,rateFor,roomPace,speed,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });
