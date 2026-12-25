@@ -2,9 +2,9 @@
    One set of rules for the player's fighters and every rival. Works on one fighter
    object at a time. All prices and discounts are provisional. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./world-data.js'));
-  else root.Development=factory(root.Arena,root.WorldData);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,W){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./world-data.js'),require('./techniques.js'));
+  else root.Development=factory(root.Arena,root.WorldData,root.Techniques);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,W,D){
   'use strict';
   const RULES={
     exclusivePaths:false,   // true: learning one path of a discipline closes the other for good.
@@ -16,6 +16,8 @@
   const RISE=14, POINT={skill:10,attribute:12}; // price at 70
   // Price of Learned, Practiced and Mastered.
   const STAGES={path:[40,60,90],deep:[60,90,130],move:[25,40,60]};
+  // Mastering costs this many times as much, by how many techniques are mastered already.
+  const RISE_MASTERY=[1,1.25,1.6,2.2,3.2,5,8];
 
   /* ---- Natural strengths: percentages added to a price ---- */
   const TRAIT_NATURE={steady:['conditioning','resilience'],driven:['control','power'],patient:['defense','iq'],adaptive:['awareness','dexterity'],showman:['footwork','speed'],veteran:['awareness','iq'],impulsive:['control','strength']};
@@ -53,12 +55,14 @@
   const percent=(f,kind,key)=>Math.max(-RULES.maxDiscount,strengths(f,kind,key).reduce((a,x)=>a+x.percent,0));
 
   /* ---- What a technique needs ---- */
+  const tier=t=>t.deep?'deep':t.path?'path':'move';
   // {level, open, closed, needs}. needs lists every requirement of the next stage: {kind, key, name, need, have, met}.
   function status(f,t){
     const level=E.level(f,t),needs=[];
     if(level<3){
       const have=E.proficiency(f,t.skill),base=t.requires&&E.technique(f,t.requires);
-      if(t.minSkill)needs.push({kind:'skill',key:t.skill,name:E.DISCIPLINES[t.skill],need:t.minSkill,have,met:have>=t.minSkill});
+      const want=Math.max(D.NEED[tier(t)][level],level?0:t.minSkill||0);
+      if(want)needs.push({kind:'skill',key:t.skill,name:E.DISCIPLINES[t.skill],need:want,have,met:have>=want});
       if(base)needs.push({kind:'technique',key:base.id,name:base.name,need:1,have:E.level(f,base),met:E.level(f,base)>0});
       // A deeper technique needs any one from its list. A goal goes by way of the first.
       if(t.after){const list=t.after.map(id=>E.technique(f,id)),known=list.find(x=>E.level(f,x)>0),x=known||list[0];needs.push({kind:'technique',key:x.id,name:known?x.name:list.map(x=>x.name).join(' or '),need:1,have:known?1:0,met:!!known});}
@@ -73,12 +77,14 @@
   const room=f=>f.potential-RULES.bodyMargin-E.rating(f);
   const skillCap=f=>Math.min(E.RULES.trainingCap,f.potential+RULES.skillMargin);
   const price=(base,change)=>Math.max(2,Math.round(base*(1+change/100)));
+  const mastered=f=>Object.values(f.techniques).filter(n=>n===3).length;
+  const rise=f=>RISE_MASTERY[Math.min(RISE_MASTERY.length-1,mastered(f))];
   const pointPrice=(kind,value)=>POINT[kind]*2**((value-70)/RISE);
   // The price of the next step whether or not it is open yet; null when there is none.
   function cost(f,kind,key){
     if(kind!=='technique')return price(pointPrice(kind,(kind==='skill'?f.skills:f.attrs)[key]),percent(f,kind,key));
     const t=E.technique(f,key),n=E.level(f,t);
-    return n>=3?null:price(STAGES[t.deep?'deep':t.path?'path':'move'][n],percent(f,kind,key));
+    return n>=3?null:price(STAGES[tier(t)][n]*(n===2?rise(f):1),percent(f,kind,key));
   }
   // {cost, amount} for a step that can be bought now, or {error}.
   function quote(f,kind,key){
@@ -104,6 +110,28 @@
     else if(kind==='skill')f.skills[key]+=q.amount;
     else f.techniques[key]=E.level(f,E.technique(f,key))+1;
     f.peak=Math.max(f.peak||0,E.overall(f));
+  }
+
+  /* ---- Careers from before a class had real moves ----
+     Every old technique becomes a move at the same stage. Where two become the same move, the better stage counts
+     and the XP spent on the other comes back. Returns whether anything changed. */
+  function learnMoves(f){
+    const became=D.BECAME[f.loadout],known=f.techniques||{},own=new Set([...E.TECHNIQUES[f.loadout],...E.treesFor(f).flatMap(k=>E.treeOf(f,k))].map(t=>t.id));
+    if(!became||Object.keys(known).every(id=>own.has(id)))return false;
+    const paid=(id,n)=>{const t=D.BY_ID[id];return t?.foundation?0:STAGES[t?.effects?tier(t):'move'].slice(0,n).reduce((a,b)=>a+b,0);},now={},from={};
+    for(const [id,n] of Object.entries(known)){
+      if(own.has(id)){now[id]=Math.max(now[id]||0,n);continue;}
+      const to=became[id];if(!to||!n)continue;
+      if(now[to]){const [low,worse]=n>now[to]?[now[to],from[to]]:[n,id];f.xp=(f.xp||0)+paid(worse,low);}
+      if(n>(now[to]||0)){now[to]=n;from[to]=id;}
+    }
+    // Nobody knows a move without the one it grows out of.
+    for(let again=true;again;){again=false;for(const id of Object.keys(now)){const base=D.BY_ID[id].needs;if(base&&now[id]&&!now[base]){now[base]=1;again=true;}}}
+    f.techniques={thrust:1,...now};
+    const goal=f.goal&&f.goal[0]==='technique'&&!own.has(f.goal[1])&&became[f.goal[1]];
+    if(goal)f.goal=chosenGoal(f)&&E.level(f,D.BY_ID[goal])<f.goal[2]?['technique',goal,f.goal[2]]:null;
+    f.plan=null;
+    return true;
   }
 
   /* ---- Goals ---- */
@@ -132,5 +160,5 @@
     return {cost:steps.reduce((a,s)=>a+s.cost,0),steps};
   }
   const goalError=f=>chosenGoal(f)?route(f,f.goal[1],f.goal[2]).error||'':'';
-  return {RULES,TRAIT_NATURE,PERCENT,boldness,talent,strengths,percent,status,room,skillCap,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
+  return {RULES,TRAIT_NATURE,PERCENT,boldness,talent,strengths,percent,mastered,rise,status,room,skillCap,learnMoves,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
 });

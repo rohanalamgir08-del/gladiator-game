@@ -18,6 +18,28 @@ const ArenaView=(function(A){
     defend:[[0,'guard',-6,'guard',0],[330]],
     rest:[[0,'rest',-13,'guard',0],[430]]
   };
+  // A real move has its own script, by its id; see WORKED in commentary.js for those with a colon.
+  const TRICKS={
+    thrust:hit(6,420),
+    slash:[[0,'high',-3,'guard',0],[140,'hit',11,'hurt',8],[520]],
+    feint:[[0,'high',2,'up',2],[220,'low',12,'hurt',7],[640]],
+    lunge:[[0,'guard',-10,'guard',0],[160,'hit',17,'hurt',12],[620]],
+    overhead:[[0,'high',-7,'guard',0],[280,'hit',13,'hurt',14],[840]],
+    bash:[[0,'guard',-6,'guard',0],[120,'bash',12,'hurt',11],[540]],
+    check:[[0,'guard',-12,'guard',0],[180,'bash',16,'hurt',14],[640]],
+    riposte:[[0,'up',0,'hit',-8],[150,'hit',13,'hurt',10],[660]],
+    perfect:[[0,'up',0,'hit',-8],[200,'low',14,'hurt',14],[860]],
+    'perfect:floors':[[0,'low',8,'down',14],[900]],
+    deflect:[[0,'up',0,'hit',-8],[480]],
+    pin:[[0,'bash',6,'hurt',-4],[800]],
+    deceptive:[[0,'up',3,'hurt',0],[700]],
+    double:[[0,'high',6,'hurt',8],[140,'hit',13,'hurt',11],[600]],
+    relentless:[[0,'hit',11,'hurt',8],[160,'high',6,'hurt',9],[300,'hit',13,'hurt',12],[440,'low',9,'hurt',13],[580,'hit',15,'hurt',16],[1000]],
+    breaker:[[0,'high',-4,'hurt',4],[180,'hit',14,'hurt',15],[700]],
+    wind:MOVES.rest,rise:[[0,'down',4,'guard',0],[260,'low',4,'guard',0],[620]],
+    'overhead:breaks':[[0,'hit',10,'up',8],[600]],'bash:breaks':[[0,'bash',10,'hurt',10],[600]],'feint:breaks':[[0,'low',8,'up',6],[600]],
+    'check:pounces':[[0,'high',4,'down',12],[240,'low',12,'down',12],[760]]
+  };
   function create(box){
     const canvas=box.querySelector('canvas'),pop=box.querySelector('.arena-pop');
     let fighters=[],hour='dusk',back=null,unit=2,timer=null,script=null,began=0,speed=1,final=null,apart=false,beat=0;
@@ -71,7 +93,8 @@ const ArenaView=(function(A){
         // The editor rises and both stand apart; then the winner lifts the palm. Nobody does after a draw.
         if(act?.type==='verdict'){apart=true;script=null;}
         else if(act?.type==='palm'){apart=false;script=null;final=[0,1].map(i=>i===act.fighter?'palm':'rest');}
-        if(act&&MOVES[act.type]){apart=false;script={moves:MOVES[act.type],fighter:act.fighter};began=performance.now();}
+        const steps=act&&(['score','heavy','move'].includes(act.type)&&TRICKS[act.move]||MOVES[act.type]);
+        if(steps){apart=false;script={moves:steps,fighter:act.fighter};began=performance.now();}
         if(loss){
           pop.textContent='−'+loss.amount;pop.className='arena-pop '+(loss.fighter?'ours':'theirs')+(['heavy','knockdown'].includes(act?.type)?' loud':'');
           pop.style.left=50+(loss.fighter?1:-1)*Math.min(20,(GAP+14)*100/width())+'%';void pop.offsetWidth;pop.classList.add('go');

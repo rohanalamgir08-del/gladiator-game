@@ -7,7 +7,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,T,Can){
   'use strict';
   const YEAR_WEEKS=24, FIRST_YEAR=300; // Week 1 opens year 300. Earlier weeks are zero or negative.
-  const XP={win:20,draw:10,loss:10};   // Earned by each match, for everybody.
+  const XP={win:35,draw:22,loss:22};   // Earned by a local match, for everybody. Circuits.xp has the rest.
   const POINT_XP=10;                   // Saves from before XP stored training points.
   const RECENT=12, FORM=6, LAST=3, RIVALRY=3; // Matches kept in full, how many say how things are going, and how many stay after retirement.
   const KEPT=24;                       // Points left of a retired fighter's Elo.
@@ -44,6 +44,8 @@
      goal         what the fighter is training towards: [kind, key], plus the stage wanted when
                   the player chose it. plan lists the disciplines a trainer would work on.
      auto         true when one of the player's fighters spends XP without being asked
+     uses         for classes with real moves, once in the player's school: {move: [tries, how many worked,
+                  how many had worked when it was mastered]}. signature is {move, name}, or null
      battlePlan   the plan the player last sent this fighter in with. Offered again, never used by itself; see PACES in engine.js
      contract     {wage per week, until: last year it covers}, or null when unattached. extra is the part of the
                   wage above the usual one, and forced marks somebody whom only money brought to the player
@@ -75,7 +77,7 @@
   const foldMarks=l=>l.map(([kind,week,id])=>LETTERS[kind]+(week===null?'':week.toString(36))+(id===null?'':'.'+id)).join(' ');
   const unfoldMarks=text=>text.split(' ').filter(Boolean).map(x=>{const [head,...id]=x.split('.'),week=parseInt(head.slice(1),36);return [KIND_OF[head[0]],Number.isNaN(week)?null:week,id.length?id.join('.'):null];});
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,sway:null,turns:[],popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...f.attrs};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];

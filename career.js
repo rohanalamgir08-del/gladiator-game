@@ -5,7 +5,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper,Fame){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
-  const RULES={horizon:4,rosterMax:10,detailedHistory:60};
+  const RULES={horizon:4,rosterMax:10,detailedHistory:60,signature:15,signatureLength:26};
   const OLD_OFFERS=3,VENUES=['Sand Court','Ember Circle','Laurel Grounds']; // The calendar of version 2.
   const HOME={id:'ember',name:'School of the Ember',region:'Aurelia'};
   const START_REPUTATION=35;
@@ -224,7 +224,9 @@
   }
   const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   function check(ok){if(!ok)throw Error('Career save is not recognized.');}
-  function load(storage){
+  // Careers from before the Secutor had real moves learn them on the way in.
+  function load(storage){const s=read(storage);for(const f of everyone(s))T.learnMoves(f);return s;}
+  function read(storage){
     const raw=storage.getItem(SAVE);
     if(raw){
       const s=JSON.parse(raw);
@@ -284,7 +286,7 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick'];
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','sway','turns','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','marks','nick','uses','signature'];
   const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
@@ -764,6 +766,7 @@
     const marks=W.mark(s,own);W.mark(s,rival);
     const now=P.grudge(own,rival.id),grew=now>P.grudge({met:{[rival.id]:met}},rival.id)?now:0;
     if(grew)W.news(s,own.name+' and '+rival.name+' are now '+P.GRUDGES[grew].toLowerCase()+'.',[own.id,rival.id],true);
+    [own,rival].forEach((f,i)=>{if(inSchool(s,f.id))tallyMoves(f,match.sides[i].stats.techniques);});
     b.status='completed';b.outcome=outcome;if(b.tour)syncTours(s);if(b.cup)syncCup(s);
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
@@ -784,6 +787,29 @@
     W.tell(s,Cup.record(s,x,match.winner===null?null:match.winner===0?me:1-me));
     return {tie:x.tie,round:x.round,me,over:!!x.tie.winner,won:x.tie.winner===s.school.id,purse:cupPurse(s)};
   }
+  /* ---- Moves: how often each has worked, and the one that carries a name ---- */
+  // uses: {move: [tries, how many worked, how many had worked when it was mastered]}. Only for the player's fighters.
+  function tallyMoves(f,used){
+    if(!E.MOVES[f.loadout])return;
+    f.uses??={};
+    for(const [id,x] of Object.entries(used)){const u=f.uses[id]??=[0,0];u[0]+=x.attempts;u[1]+=x.success;}
+  }
+  // How many more times a mastered move has to work before it can be a signature: 0 is ready, null is not possible.
+  function toSignature(f,id){
+    if(f.signature||!E.MOVES[f.loadout]||E.level(f,E.technique(f,id))<3)return null;
+    const [,worked=0,since=0]=f.uses?.[id]||[];return Math.max(0,RULES.signature-(worked-since));
+  }
+  const readyToSign=f=>f.uses&&E.MOVES[f.loadout]?Object.keys(f.uses).find(id=>toSignature(f,id)===0)||null:null;
+  function nameMove(s,id,move,name){
+    const f=trainee(s,id),text=String(name||'').trim().replace(/\s+/g,' ');
+    if(toSignature(f,move)!==0)throw Error('This move cannot be the signature yet.');
+    if(!text)throw Error('Give the move a name.');
+    if(text.length>RULES.signatureLength)throw Error('Keep the name to '+RULES.signatureLength+' letters.');
+    f.signature={move,name:text};
+    W.news(s,f.name+' has a signature: '+text+'.',[id],true);
+    return f.name+'’s signature is '+text+'.';
+  }
+
   /* ---- Training: development.js has the rules ---- */
   function trainee(s,id){
     if(!Object.hasOwn(s.fighters,id)||!inSchool(s,id))throw Error('Not a school fighter.');
@@ -793,7 +819,10 @@
   function develop(s,id,fn){
     const f=trainee(s,id),stages=()=>Object.fromEntries(E.knownTechniques(f).map(t=>[t.id,E.level(f,t)])),before=stages(),goal=f.goal;
     fn(f);
-    const news=Object.entries(stages()).filter(([k,n])=>n>(before[k]||0)).map(([k,n])=>E.technique(f,k).name+' '+E.LEVELS[n].toLowerCase());
+    const risen=Object.entries(stages()).filter(([k,n])=>n>(before[k]||0));
+    // A signature grows from what a move does after it is mastered.
+    for(const [k,n] of risen)if(n===3&&f.uses?.[k])f.uses[k][2]=f.uses[k][1];
+    const news=risen.map(([k,n])=>E.technique(f,k).name+' '+E.LEVELS[n].toLowerCase());
     if(goal&&T.goalMet(f)){f.goal=null;news.push('goal reached');}
     return news.length?f.name+': '+news.join(', ')+'.':'';
   }
@@ -845,5 +874,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

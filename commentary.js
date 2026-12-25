@@ -14,8 +14,13 @@
     tide:['a net feint and a hard thrust','a sweeping net and trident rush','a whirling cast into a thrust'],
     arc:['a hooked cut around the guard','a curling cut','a quick cut from the outside'],
     prism:['a disguised cut from a false angle','a feint high and a hard cut low','a switch of angle and a deep cut'],
-    forge:['a short, driving stab','a stab from close range','a cut off the shield shoulder'],
-    surge:['a shield charge and a heavy cut','a surging rush','a full-weight push and stab'],
+    thrust:['a quick thrust','a stab at the ribs','a short stab past the shield'],
+    slash:['a hard slash','a wide cut','a cut across the body'],
+    lunge:['a full-length lunge','a long, driving thrust'],
+    overhead:['an overhead strike','a huge downward blow'],
+    feint:['a feint and a thrust','a false start and a stab','a thrust that began as a cut'],
+    bash:['a shield bash','a shove with the shield rim','the flat of the shield'],
+    check:['a body check','a full-weight charge behind the shield'],
     echo:['a left-right pair of cuts','a double cut','a quick one-two with both blades'],
     flare:['a spinning double swing','a wide, two-bladed flourish','a storm of cuts'],
     orbit:['a circling spear thrust','a long, probing thrust','a thrust from the edge of range'],
@@ -25,7 +30,6 @@
     citadel:['closes up behind the tower shield','plants the great shield and waits'],
     drift:['drifts back out of range','floats back behind the swinging net'],
     veil:['hides the blade behind the small shield','keeps the small shield moving'],
-    rampart:['sets shoulder to shield and holds','becomes a wall of bronze'],
     mirror:['matches every step with crossed blades','sways back with both blades raised'],
     haven:['tucks in behind the round shield','keeps the spear out and the shield close']
   };
@@ -52,6 +56,7 @@
     trailing:['{E} favours {B}. {A} has to chase this last round.','{A}’s corner calls for everything: {E} is leaning towards {B}.'],
     open:['It is all still to fight for.','{E} has yet to be won over.'],
     tired:['{A} is beginning to tire.','{A} looks heavy-footed now.','The pace is catching up with {A}.'],
+    lost:['{A} is still off balance.','{A} has not recovered yet.','{A} cannot get a move in.'],
     empty:['{A} is running on empty.','{A} can barely lift the guard.'],
     calm:['{A} is tired, but the breathing stays even.','{A} has been here before and does not panic.'],
     half:['{B} is feeling this now, down to half condition.','Half of {B}’s condition is gone.'],
@@ -96,6 +101,24 @@
     flurry:['{A} does not stop, and lands again!','The blades keep coming from {A}!'],
     tangle:['{B} is caught in the net!','{A} leaves {B} tangled!']
   };
+  /* What a real move looks like when it works. says picks a line when a move can do more than one thing. */
+  const WORKED={
+    riposte:['{A} blocks and answers at once!','Straight back from {A}, before {B} can recover!','{B} is still leaning in when {A} strikes back!'],
+    perfect:['A perfect counter! {A} turns the whole match around!','{A} was waiting for exactly that. A perfect counter!'],
+    'perfect:floors':['{B} goes down from the counter!'],
+    deflect:['{A} turns a heavy blow aside at the last moment!'],
+    pin:['{A} traps the blade against the shield. {B} is stuck!','{A} pins the weapon, and {B} cannot pull free!'],
+    deceptive:['{B} is completely fooled and freezes.'],
+    double:['And a second cut from {A}!','{A} lets the blade flow into another cut!'],
+    relentless:['{A} does not stop! Cut after cut after cut!','A whole storm of cuts from {A}!'],
+    breaker:['With the guard open, {A} puts everything into it!'],
+    wind:['{A} breathes deep in the break and looks fresh again.','A drink, a deep breath, and {A} stands straight again.'],
+    rise:['{A} is back up at once!','{A} rolls clear and stands!'],
+    'overhead:breaks':['Blocked, but the guard of {B} is broken!'],
+    'bash:breaks':['The guard of {B} is broken!'],
+    'feint:breaks':['The shield of {B} is far out of place!'],
+    'check:pounces':['{A} strikes again while {B} is down!']
+  };
   // First names, unless both have the same one.
   function names(match){const full=match.sides.map(s=>s.fighter.name),first=full.map(n=>n.split(' ')[0]);return first[0]===first[1]?full:first;}
   // Why the editor chose the winner, as part of a sentence, or '' if nobody had to choose.
@@ -121,7 +144,9 @@
         .replace(/(^|[.!?] )([a-z])/g,(_,lead,ch)=>lead+ch.toUpperCase());
     }
     const say=(key,a,values)=>fill(pick(key,TALK[key]),a,values);
-    const named=(a,id)=>(E.technique(people[a],id)||E.TRAITS[id])?.name||'';
+    const named=(a,id)=>(E.technique(people[a],id)||E.TRAITS[id])?.name||'',signed=(a,id)=>people[a].signature?.move===id?people[a].signature.name:'';
+    // A mastered move at work, or a signature, is announced by name.
+    const announce=(line,a,id,top)=>{const own=signed(a,id);if(own)line.sign=own;else if(top)line.star=named(a,id);if(own||top)line.detail=line.detail.replace(named(a,id)+' · ','');return line;};
     const once=key=>!said.has(key)&&!!said.add(key);
     // Returns lines of {text, detail, tone, loss}. Tones, from quiet to loud: plain (miss, block,
     // rest), score (clean hit), hurt (significant strike), down (knockdown), end (decision), finish
@@ -132,7 +157,7 @@
     // What follows straight from a strike joins its line.
     function narrate(event){
       const lines=[],add=(text,tone='plain',detail='',loss=null)=>{const line={text,tone,detail,loss};lines.push(line);return line;};
-      const strike=(b,text,tone,name='')=>add(text,tone,(name?name+' · ':'')+dmg(b.fighter,b.amount),{fighter:1-b.fighter,amount:b.amount});
+      const strike=(b,text,tone,name='')=>{add(text,tone,(name?name+' · ':'')+dmg(b.fighter,b.amount),{fighter:1-b.fighter,amount:b.amount}).move=b.technique;};
       const now=event.meters,dmg=(a,n)=>short[1-a]+' −'+n+' condition';
       if(event.gains){
         opening(event,add);
@@ -146,6 +171,13 @@
         else if(b.type==='block')add(say('block',a,{m:move}),'plain',name);
         else if(b.type==='score'){
           strike(b,say(b.significant?'heavy':b.amount<=4?'light':'solid',a,{m:move}),b.significant?'hurt':'score',name);
+          announce(lines[lines.length-1],a,b.technique,b.top);
+        }
+        else if(b.type==='lost')add(say('lost',a));
+        else if(b.type==='move'){
+          const key=b.technique+(b.says?':'+b.says:''),loss=b.amount?{fighter:1-a,amount:b.amount}:null;
+          const line=add(fill(pick('worked-'+key,WORKED[key]),a),b.says==='floors'?'down':b.amount?'hurt':'edge',name+(loss?' · '+dmg(a,b.amount):b.gain?' · +'+b.gain+' condition':''),loss);
+          announce(line,a,b.technique,b.top);
         }
         else if(b.type==='rest')add(say(b.forced?'forced':'rest',a),'plain','+'+b.gain+' stamina');
         else if(b.type==='guard')add(say('guard',a));
@@ -153,11 +185,11 @@
         else if(b.type==='knockdown'){
           // Always follows the score that caused it.
           const hit=lines[lines.length-1],amount=hit.loss.amount+b.amount;
-          lines[lines.length-1]={text:hit.text+' '+say('knockdown',a),tone:'down',detail:named(a,event.beats[event.beats.indexOf(b)-1].technique)+' · '+dmg(a,amount),loss:{fighter:1-a,amount}};
+          lines[lines.length-1]={...hit,text:hit.text+' '+say('knockdown',a),tone:'down',detail:(hit.star||hit.sign?'':named(a,hit.move)+' · ')+dmg(a,amount),loss:{fighter:1-a,amount}};
         }
         else if(b.type==='edge'){if(EDGES[b.technique])add(fill(EDGES[b.technique],a),'edge',name);}
         else if(TRIGGERS[b.technique])add(fill(pick(b.technique,TRIGGERS[b.technique]),a),'edge',name+(b.amount?' · '+dmg(a,b.amount):''),b.amount?{fighter:1-a,amount:b.amount}:null);
-        if(b.type==='knockdown'||lines.length>said)lines[lines.length-1].act={type:b.significant?'heavy':b.type,fighter:a};
+        if(b.type==='knockdown'||lines.length>said){const last=lines[lines.length-1];last.act={type:b.significant?'heavy':b.type,fighter:a,...(b.technique&&b.type!=='knockdown'?{move:b.says?b.technique+':'+b.says:b.technique}:{})};}
       }
       story(event,now,add);
       if(event.bell&&!match.done)horn(event.bell,add);
@@ -213,5 +245,5 @@
     }
     return {intro,narrate};
   }
-  return {create,reason,MOVES,DEFENCES,EDGES,TRIGGERS};
+  return {create,reason,MOVES,DEFENCES,EDGES,TRIGGERS,WORKED};
 });

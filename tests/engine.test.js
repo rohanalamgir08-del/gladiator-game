@@ -69,7 +69,7 @@ test('overall counts craft: skills and techniques, and most those of the class',
     assert.equal(E.overall(f),70,c);
     for(const k of [...E.CLASSES[c].skills,...E.FOCUS[c]])assert(raise('skills',k,10)>raise('skills',rest,10)&&raise('skills',rest,10)>0,c+' '+k);
     assert(raise('attrs',E.CLASSES[c].lean[0],10)>raise('attrs',Object.keys(E.ATTRS).find(k=>!E.CLASSES[c].lean.includes(k)),10));
-    for(const t of E.trainedBy(f).flatMap(k=>E.DISCIPLINE_TREES[k]).filter(t=>t.path))assert(raise('techniques',t.id,1)>0,t.name);
+    for(const t of E.trainedBy(f).flatMap(k=>E.treeOf(f,k)).filter(t=>t.path))assert(raise('techniques',t.id,1)>0,t.name);
     assert.equal(E.overall({...f,attrs:Object.fromEntries(Object.keys(f.attrs).map(k=>[k,99])),skills:Object.fromEntries(Object.keys(f.skills).map(k=>[k,99]))}),99,'never above 99');
   }
 });

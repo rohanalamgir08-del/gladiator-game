@@ -11,7 +11,7 @@ test('four-week calendar, persistent roster, booking eligibility and manual adva
 for(const winner of [0,1,null])test('records, recovery, history and rewards for result '+winner,()=>{
   const s=fresh(),b=C.book(s,'cassian','1-0');const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;const before=[b.fighterId,b.opponentId].map(id=>C.record(s,id));
   const a=winner===null?'draw':winner===0?'win':'loss',inverse=a==='draw'?'draw':a==='win'?'loss':'win';
-  C.complete(s,b.id,m);assert.equal(C.record(s,b.fighterId)[a],1);assert.equal(C.record(s,b.opponentId)[inverse],before[1][inverse]+1);assert.equal(C.xp(s,b.fighterId),a==='win'?20:10);
+  C.complete(s,b.id,m);assert.equal(C.record(s,b.fighterId)[a],1);assert.equal(C.record(s,b.opponentId)[inverse],before[1][inverse]+1);assert.equal(C.xp(s,b.fighterId),a==='win'?35:22);
   assert.equal(s.history.length,1);assert.equal(s.history[0].week,1);assert.throws(()=>C.complete(s,b.id,m));assert.throws(()=>C.matchup(s,b.id));assert.throws(()=>C.book(s,'cassian','1-1'));
   assert(C.readyWeek(s,b.fighterId)>1);const store=storage();C.persist(s,store);assert.deepEqual(C.load(store),s);
 });
@@ -31,7 +31,7 @@ test('training spends XP at the shown price and only on the player’s fighters'
   const spent=price('skill','polearm')+price('attribute','power');
   C.train(s,'tavia','skill','polearm');C.train(s,'tavia','attribute','power');
   const b=C.fighter(s,'tavia');assert.equal(b.skills.polearm,a.skills.polearm+1);assert.equal(b.attrs.power,a.attrs.power+1);assert.equal(C.xp(s,'tavia'),100-spent);
-  s.fighters.lyra.xp=3;assert.throws(()=>C.train(s,'lyra','technique','spark'),/Not enough/);
+  s.fighters.lyra.xp=3;s.fighters.lyra.skills.polearm=84;assert.throws(()=>C.train(s,'lyra','technique','spark'),/Not enough/);
   assert.throws(()=>C.train(s,rival(s),'attribute','power'));
 });
 // Matches from before circuits keep their terms, marked as exhibitions in the school's region.
