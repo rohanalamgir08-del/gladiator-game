@@ -245,7 +245,7 @@ World places stretch with the world (`top` in circuits.js, `size` in economy.js)
 Seven titles: one for each class and the open Imperial Grand Championship. The rules are in titles.js, and `RULES` there holds the numbers.
 
 - Challengers: the highest ranked fighter who is fit gets the match. A class title takes a place in the top five of the class and a place in the grand arenas. The grand title takes a class title, or the top five in the world and a place in the Colosseum.
-- Dates: class champions defend twice a year, from week 4 and week 16, one class a week. The grand title is fought in week 24. Opponents are named three weeks before, and a match waits up to four weeks for somebody who is recovering.
+- Dates: class champions defend twice a year, from week 4 and week 15, one class a week, so that the last is over before the grand title match is named. The grand title is fought in week 24. Opponents are named three weeks before, and a match waits up to four weeks for somebody who is recovering.
 - A draw keeps the champion. Without a champion, the top two challengers fight for the title. After losing a title match, a fighter needs two wins before another.
 - A champion may put a defense off once, by up to four weeks. Refusing again, or still being unfit after the wait, gives up the title. Retiring vacates it. Changing schools does not.
 - Your fighters get an offer, shown at the school, on the map and on the schedule. No answer by the next week means yes. A title match replaces an ordinary booking in the same week. Two fighters of your school can meet for a title.
