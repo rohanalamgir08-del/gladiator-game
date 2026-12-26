@@ -43,10 +43,14 @@ const KINDS=(process.env.KINDS||'captive,debtor,stranger,heir,secret,diva').spli
  }
  // A stranger on trial, who may be sent on from the yard.
  if(KINDS.includes('stranger')){await knock('stranger',2);await page.locator('.visit-card .primary').click();await until(['ask']);await page.locator('.visit-answers .primary').click();await until(['choice']);await page.locator('.visit-choice').nth(1).click();await until(['choice']);assert.equal((await saved()).gate.now.step,'trial');await shot('trial');await page.locator('.visit-choice').last().click();await until(['closed']);assert(!(await saved()).gate.now);}
- // When the week turns with somebody at the gate, the scene opens by itself.
- await page.evaluate(world=>{const s=JSON.parse(world);localStorage.setItem(Career.SAVE,JSON.stringify(s));},WORLD);await page.reload();{const go=page.locator('[data-menu=resume]');if(await go.count())await go.click();}
- await page.evaluate(()=>{const turn=Career.advance;Career.advance=s=>{turn(s);s.dilemmas.now=null;s.gate=Gate.start();Gate.bring(s,{full:()=>false,playing:()=>false,tidy(){},eligibility:()=>''},'debtor');s.dilemmas.now={kind:'gate',week:s.week};};});
- await page.locator('#advance').click();await page.locator('#visit .gate').waitFor();await page.keyboard.press('Escape');assert(await page.locator('#visit').isHidden());assert(await page.locator('.visit-card').isVisible());
+ // When the week turns with somebody at the gate, the scene opens by itself. During the tutorial it does not, so as not to cover the light.
+ for(const taught of [true,false]){
+  await page.evaluate(([world,taught])=>{const s=JSON.parse(world);s.lesson=taught?{step:6,week:s.week,seen:[]}:null;localStorage.setItem(Career.SAVE,JSON.stringify(s));},[WORLD,taught]);await page.reload();{const go=page.locator('[data-menu=resume]');if(await go.count())await go.click();}
+  await page.evaluate(()=>{const turn=Career.advance;Career.advance=s=>{turn(s);s.dilemmas.now=null;s.gate=Gate.start();Gate.bring(s,{full:()=>false,playing:()=>false,tidy(){},eligibility:()=>''},'debtor');s.dilemmas.now={kind:'gate',week:s.week};};});
+  await page.locator('#advance').click();
+  if(!taught){await page.locator('#visit .gate').waitFor();await page.keyboard.press('Escape');}
+  assert(await page.locator('.visit-card').isVisible());assert(await page.locator('#visit').isHidden());
+ }
  // Without movement everything still works.
  if(KINDS.includes('heir')){await page.emulateMedia({reducedMotion:'reduce'});await knock('heir',3);await page.locator('.visit-card .primary').click();await until(['ask']);await page.locator('.visit-answers .primary').click();await until(['choice']);await page.locator('.visit-choice').first().click();await until(['closed']);}
  assert.deepEqual(errors,[]);console.log('Browser gate passed: '+KINDS.join(', ')+'.');

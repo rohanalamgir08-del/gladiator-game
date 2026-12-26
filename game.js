@@ -1172,7 +1172,7 @@ $('advance').onclick=()=>{action(()=>{
   // The panel at the school then shows what happened.
   Object.assign(tourView,{key:null,round:null});cupView.round=null; // A new week opens on the tournament that matters now.
   C.advance(save);keepWeek(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
-});if(view==='homeView'&&knocking()!==met)visitGate();};
+});if(view==='homeView'&&!save.lesson?.step&&knocking()!==met)visitGate();};
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;
