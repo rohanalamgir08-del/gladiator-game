@@ -66,9 +66,9 @@
     if(kind==='build'){const b=E.BUILDS[id][sub];return {kind:E.CLASSES[id].name+' build',name:b.name,desc:b.desc,lines:buildLines(b)};}
     if(kind==='taste'){const t=E.TASTES.find(t=>t.id===id);return {kind:'What this editor rewards',name:t.name,desc:'If a match lasts all three rounds, the editor who hosts the games gives a palm branch to the winner. This one looks for '+t.rewards+'.',lines:[[null,TASTE_TIPS[id]]]};}
     if(kind==='term'){const t=Terms.ALL[id];return {kind:id in Terms.ATTRIBUTES?'Attribute':id in Terms.SKILLS?'Skill':'What it means',name:t.name,desc:t.text,lines:(t.helps||[]).map(x=>[true,x])};}
-    if(kind==='temper'){const t=Temper.TEMPERS[id];return {kind:'Temper',name:t.name,desc:t.desc,lines:temperLines(t)};}
+    if(kind==='temper'){const t=Temper.TEMPERS[id];return {kind:'Personality',name:t.name,desc:t.desc,lines:temperLines(t)};}
     if(kind==='hidden')return {kind:'Hidden trait',name:P.HIDDEN[id].name,desc:P.HIDDEN[id].desc,lines:[]};
-    return {kind:'Trait',name:E.TRAITS[id].name,desc:'',lines:traitLines(id)};
+    return {kind:'Fighting trait',name:E.TRAITS[id].name,desc:'',lines:traitLines(id)};
   }
   // The page of the Guide that says more.
   const guide=key=>{const [kind,id]=key.split(':');return {class:'classes',build:'classes',taste:'match',term:Terms.ALL[id]?.page}[kind]||'morale';};
@@ -84,6 +84,12 @@
   const role=(f,plain)=>word('class:'+f.loadout,'role',plain)+(E.buildOf(f)?' · '+word('build:'+f.loadout+':'+f.build,'role',plain):'');
   const temper=(f,plain)=>word('temper:'+Temper.of(f),'trait temper',plain);
   const traits=(f,known)=>[...f.traits.map(t=>word('trait:'+t,'trait')),...(known?f.hiddenTraits.map(t=>word('hidden:'+t,'trait hidden-trait')):[])].join(' ');
+
+  // Everything about somebody's character on their page, each kind under its own name: who they are, and how they fight.
+  function nature(f,known){
+    const group=(name,tags)=>tags?'<div class="trait-group"><small>'+name+'</small><div>'+tags+'</div></div>':'';
+    return group('Personality',temper(f))+group('Fighting traits',traits({...f,hiddenTraits:[]},false))+group('Hidden trait',known&&f.hiddenTraits.length?traits({...f,traits:[]},true):'');
+  }
 
   // One line on who gives the verdict. ed comes from editor in circuits.js; mood is whom they seem to like so far.
   const editor=(ed,mood)=>'<p class="editor">'+esc(ed.name)+(mood?', who rewards ':' gives the verdict here, and rewards ')+word('taste:'+ed.taste,'role')+(mood?', '+esc(mood):'')+'.</p>';
@@ -114,5 +120,5 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     window.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
   }
-  return {TRAITS,about,guide,box,term,role,temper,traits,editor,start};
+  return {TRAITS,about,guide,box,term,role,temper,traits,nature,editor,start};
 });

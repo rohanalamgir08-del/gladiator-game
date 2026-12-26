@@ -31,7 +31,7 @@ test('the free agents who want to join are those interested enough at the usual 
 });
 test('the wage limit, an empty purse and a full school each block a signing',()=>{
   const s=fresh(),id=agent(s,68,{age:21});s.fighters.cassian.contract.wage=95;s.school.treasury=0;assert.throws(()=>C.sign(s,id,1),/wage limit/);
-  const t=fresh(),other=agent(t,68,{age:21});t.school.money=100;assert.throws(()=>C.sign(t,other,1),/Not enough budget/);assert.equal(t.school.money,100);
+  const t=fresh(),other=agent(t,68,{age:21});t.school.money=100;assert.throws(()=>C.sign(t,other,1),/budget is already spoken for/);assert.equal(t.school.money,100);
   // Wages to the end of the year are set aside first.
   t.school.money=M.wages(t,'ember')*24+C.terms(t,other,1).fee;assert.match(C.terms(t,other,1).error,/wages/);t.school.money+=C.terms(t,other,1).wage*24;assert.equal(C.terms(t,other,1).error,'');
   while(C.roster(t).length<C.RULES.rosterMax)C.join(t,agent(t,50));assert.match(C.terms(t,other,1).error,/full/);
@@ -150,4 +150,12 @@ test('ten years of ordinary management stays solvent without running away',()=>{
     }
     assert(rescued<=1,'rescued '+rescued);assert(s.school.money<6000,'money '+s.school.money);assert(wins/played<.85,'wins '+wins/played);
   }
+});
+test('a signing that does not fit says what is asked next to what there is',()=>{
+  const s=fresh(),f=s.fighters[agent(s,97,{age:27})],ask=M.wage(f),mine=M.wages(s,s.school.id);s.school.money=1e6;s.school.reputation=100;
+  s.fighters[C.roster(s)[0].id].contract.wage+=M.RULES.wageLimit-mine-5; // Five a week are left.
+  assert.match(C.terms(s,f.id,1).error,new RegExp('They ask '+ask+' dn a week\\. You have room for 5, or 45 if you pay the fee'));
+  const other=s.fighters[agent(s,60,{age:27})];s.school.money=M.spare({...s,school:{...s.school,money:0}})*-1+30;
+  const t=C.terms(s,other.id,1),[,cost,have]=t.error.match(/come to ([\d,]+) dn\. You have ([\d,]+) dn to spend\.$/);
+  assert.equal(Number(have),30);assert.equal(Number(cost.replace(',','')),t.fee+t.wage*M.weeksLeft(s));
 });
