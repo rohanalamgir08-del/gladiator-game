@@ -55,8 +55,9 @@
     return lines;
   }
   // What a temper does: to confidence for everybody, and to morale, which only the player's own have.
-  const FEELS={win:'Wins raise morale and confidence',loss:'Losses lower morale and confidence',grudgeWin:'Grudge wins raise morale',grudgeLoss:'Grudge losses lower morale',bench:'Waiting for a match lowers morale'};
-  const temperLines=t=>Object.entries(t.feels).map(([k,n])=>[(n>1)===/[wW]in$/.test(k),FEELS[k]+' '+Math.round(Math.abs(n-1)*100)+'% '+(n>1?'more':'less')]);
+  const FEELS={win:'Wins raise morale and confidence',loss:'Losses lower morale and confidence',grudgeWin:'Grudge wins raise morale',grudgeLoss:'Grudge losses lower morale',bench:'Waiting for a match lowers morale',cup:'Sharing a cup at the table raises morale',sour:'Quarrels lower morale',friendLeft:'Losing a friend lowers morale'};
+  const GOOD=['win','grudgeWin','cup']; // More of these is good news.
+  const temperLines=t=>Object.entries(t.feels).map(([k,n])=>[(n>1)===GOOD.includes(k),FEELS[k]+' '+Math.round(Math.abs(n-1)*100)+'% '+(n>1?'more':'less')]);
   // What to do about an editor's taste. It matters only if nobody is stopped first.
   const TASTE_TIPS={force:'Power counts for more here',skill:'All-out attacks that miss count for little here',courage:'Speed and a Pressing plan count for more here, and a Guarded one costs more'};
   // {kind, name, desc, lines} for a key such as class:bulwark, build:bulwark:wall, trait:steady, hidden:loyal or taste:courage.

@@ -272,7 +272,7 @@
   // The same choice as the disgraced one gets, without the silver.
   const BIG={
     title:'The match everybody wants',
-    text(s,x,f,cal){const [o,g]=rematch(s,cal)||[];return g?'“I want '+g.name+',” says '+f.name+'. '+(g.id===x.foe?'It is the best '+W.school(s,x.from).name+' has, and that is who threw them out.':'“Everybody says that one is good.”')+' Overall '+E.overall(g)+' against '+E.overall(f)+', in week '+o.week+'.':'No date suits both of them yet.';},
+    text(s,x,f,cal){const [o,g]=rematch(s,cal)||[];return g?'“I want '+g.name+',” says '+f.name+'. '+(x.from&&g.id===x.foe?'It is the best '+W.school(s,x.from).name+' has, and that is who threw them out.':'“Everybody says that one is good.”')+' Overall '+E.overall(g)+' against '+E.overall(f)+', in week '+o.week+'.':'No date suits both of them yet.';},
     options:(s,x,f,cal)=>{const [book,,rest]=SECRET.rematch.options(s,x,f,cal);return [book,{...rest,label:'Not this time',effect:'No match. The story ends here.',run(){finish(s,'quiet');return first(f)+' says they never wanted it anyway.';}}];}
   };
 
@@ -285,7 +285,7 @@
     if(x.step==='ask'){
       if(x.ask||x.asked.filter(k=>k!=='choose').length<RULES.asks&&prepare(s))return true;
       // Enough asked for. Now they want the best of the school that threw them out.
-      x.foe=W.members(s,x.from).filter(g=>g.retireWeek===null&&E.overall(g)<=E.overall(f)+6).sort((a,b)=>E.overall(b)-E.overall(a))[0]?.id||null;x.step='rematch';x.late=s.week+RULES.rematch.wait;
+      x.foe=(x.from?W.members(s,x.from):[]).filter(g=>g.retireWeek===null&&E.overall(g)<=E.overall(f)+6).sort((a,b)=>E.overall(b)-E.overall(a))[0]?.id||null;x.step='rematch';x.late=s.week+RULES.rematch.wait;
     }
     if(x.step==='ledger')return f.recent.filter(r=>r[0]>=x.since).length>=RULES.ledger.matches;
     if(x.step==='rematch'){if(rematch(s,cal))return true;if(s.week>=x.late){finish(s,'quiet');return true;}}

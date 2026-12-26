@@ -88,12 +88,16 @@
   const ORDER={attrs:()=>Object.keys(E.ATTRS),skills:f=>E.treesFor(f)};
   function foldNumbers(f){for(const [k,order] of Object.entries(ORDER)){const keys=order(f);if(Object.keys(f[k]).length===keys.length&&keys.every(x=>Object.hasOwn(f[k],x)))f[k]=keys.map(x=>f[k][x]);}}
   const unfoldNumbers=(f,k)=>Array.isArray(f[k])?Object.fromEntries(ORDER[k](f).slice(0,f[k].length).map((x,i)=>[x,f[k][i]])):f[k];
+  // Where they went, as a letter, the week in base 36 and the school: "jq1.s-tide".
+  const MOVED={joined:'j',left:'l',retired:'r'},MOVED_BY=Object.fromEntries(Object.entries(MOVED).map(([k,l])=>[l,k]));
+  const foldMoves=l=>l.every(m=>MOVED[m.type]&&Number.isInteger(m.week)&&m.week>=0&&typeof m.schoolId==='string'&&!m.schoolId.includes(' ')&&Object.keys(m).length===3)?l.map(m=>MOVED[m.type]+m.week.toString(36)+'.'+m.schoolId).join(' '):l;
+  const unfoldMoves=text=>text.split(' ').filter(Boolean).map(x=>{const at=x.indexOf('.');return {week:parseInt(x.slice(1,at),36),type:MOVED_BY[x[0]],schoolId:x.slice(at+1)};});
   function normalize(f){
     const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,high:null,signed:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,keeps:[],marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,tale:null,summons:null,climb:null,path:null,sword:null,was:null,titleWait:0,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...unfoldNumbers(f,'attrs')};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
-    out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=(f.moves||[]).map(m=>({...m}));
+    out.record={...empty(),...f.record};out.moraleLog=out.moraleLog.map(x=>[...x]);out.moves=typeof f.moves==='string'?unfoldMoves(f.moves):(f.moves||[]).map(m=>({...m}));
     out.born??=out.potential;out.signed=out.signed&&[...out.signed];out.sway=out.sway&&{...out.sway};out.turns=out.turns.map(x=>[...x]);out.turn=out.turn&&[...out.turn];out.seasons=(f.seasons||[]).map(x=>[...x]);out.elos=[...out.elos];out.life=out.life.map(x=>[...x]);out.vow=out.vow&&{...out.vow};out.path=out.path&&{...out.path,asked:[...out.path.asked]};out.keeps=out.keeps.map(x=>[...x]);out.marks=typeof out.marks==='string'?unfoldMarks(out.marks):out.marks.map(x=>[...x]);out.peakElo??=out.rating;out.recent=(f.recent||[]).map(x=>[...x]);
     if(!f.ends){out.ends=noEnds();for(const [,,result,method] of out.recent)countEnd(out,result,method);}
     else out.ends=[...f.ends];
@@ -211,5 +215,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {LETTERS,foldMarks,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,rateFor,roomPace,speed,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {LETTERS,foldMarks,foldMoves,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,rateFor,roomPace,speed,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

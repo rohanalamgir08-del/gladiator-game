@@ -28,6 +28,9 @@
   const inSchool=(s,id)=>{const f=entry(s,id);return f.status==='active'&&f.schoolId===s.school.id;};
   const roster=s=>everyone(s).filter(f=>inSchool(s,f.id));
   const rivals=s=>everyone(s).filter(f=>f.status==='active'&&f.schoolId!==s.school.id);
+  /* The same career with only those who still fight in its list. Retired people can still be looked up by id. In an
+     old career they are nine in ten, and questions asked about everybody for hire need not go past them every time. */
+  const today=s=>({...s,fighters:Object.assign(Object.create(s.fighters),Object.fromEntries(Object.entries(s.fighters).filter(([,f])=>f.status==='active')))});
   const retired=s=>everyone(s).filter(f=>f.status==='retired');
 
   /* ---- Saves ---- */
@@ -290,13 +293,35 @@
       check(isObject(f)&&f.id===id&&Object.hasOwn(E.CLASSES,f.loadout)&&(isObject(f.attrs)||Array.isArray(f.attrs)));
       s.fighters[id]=normalize(f);
     }
+    check(s.bookings.every(b=>b.fight===undefined||isObject(b.fight)&&Number.isInteger(b.fight.seed)&&Number.isInteger(b.fight.round)&&isObject(b.fight.plans)));
+    s.history=s.history.map(h=>unfoldRow(h,s.fighters));s.history.slice(RULES.detailedHistory).forEach(trim);
     check([...s.offers.map(o=>o.opponentId),...s.bookings.flatMap(b=>[b.fighterId,b.opponentId])].every(id=>Object.hasOwn(s.fighters,id)));
   }
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
   const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','high','signed','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','keeps','marks','nick','uses','signature','summons','climb','tale','path','sword','was'];
-  const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active')P.foldNumbers(x);return [id,x];}))});
+  /* A match in the history, as a list: these values in this order, then anything else it has. How it ended and the names
+     follow from the rest, so they are written down only where they do not. Rows from the oldest careers stay as they are. */
+  const ROW=['id','week','fighterId','opponentId','outcome','method','round','time','turns','venue','circuit','region'];
+  function foldRow(h,people){
+    if(!ROW.every(k=>h[k]!==undefined))return h;
+    const {fighter,opponent,reason,...rest}=h;
+    if(fighter!==people[h.fighterId]?.name)rest.fighter=fighter;
+    if(opponent!==people[h.opponentId]?.name)rest.opponent=opponent;
+    if(reason!==E.METHODS[h.method])rest.reason=reason;
+    for(const k of ROW)delete rest[k];
+    const list=ROW.map(k=>h[k]);if(Object.keys(rest).length)list.push(rest);
+    return list;
+  }
+  function unfoldRow(x,people){
+    if(!Array.isArray(x))return x;
+    const h=Object.fromEntries(ROW.map((k,i)=>[k,x[i]]));
+    return {...h,fighter:people[h.fighterId]?.name??'Somebody',opponent:people[h.opponentId]?.name??'Somebody',reason:E.METHODS[h.method],...x[ROW.length]};
+  }
+  // Older matches keep their result only.
+  function trim(h){delete h.stats;delete h.cards;}
+  const pack=s=>JSON.stringify({...s,history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).
@@ -640,8 +665,18 @@
     const offer=b.swapped&&s.offers.find(o=>o.id===b.id);
     if(offer&&!s.offers.some(o=>o.week===b.week&&o.opponentId===b.swapped))offer.opponentId=b.swapped;
   }
+  /* Once a match has begun, its seed and every plan given are written on the booking (fight), so leaving halfway or
+     loading the page again leads back to the same match; see catchUp in engine.js. word: only word of it has come. */
+  function beginFight(s,id,plan,{seed=anySeed(),word=false}={}){
+    const b=s.bookings.find(b=>b.id===id&&active(b));if(!b)throw Error('No pending booking.');
+    b.fight={seed,round:1,plans:plan?{1:plan}:{},...(word?{word}:{})};return b.fight;
+  }
+  // A new round begins. plan is undefined when nobody was asked for one.
+  function fightRound(b,round,plan){if(!b?.fight)return;b.fight.round=round;if(plan!==undefined)b.fight.plans[round]=plan;}
+  const begunFight=s=>s.bookings.find(b=>active(b)&&b.week===s.week&&b.fight&&!b.fight.word);
   function cancel(s,id){
     const i=s.bookings.findIndex(b=>b.id===id&&active(b));if(i<0)throw Error('No pending booking.');
+    if(s.bookings[i].fight)throw Error('This match has begun, so it has to be fought to the end.');
     if(s.bookings[i].cup)throw Error('A Cup match cannot be called off once the teams are named.');
     if(s.bookings[i].title)return refuseTitle(s,s.bookings[i].title);
     if(s.bookings[i].tour)return withdraw(s,Tour.isOwn(s,s.bookings[i].opponentId)?s.bookings[i].opponentId:s.bookings[i].fighterId);
@@ -897,10 +932,10 @@
     const now=P.grudge(own,rival.id),grew=now>P.grudge({met:{[rival.id]:met}},rival.id)?now:0;
     if(grew)W.news(s,own.name+' and '+rival.name+' are now '+P.GRUDGES[grew].toLowerCase()+'.',[own.id,rival.id],true);
     [own,rival].forEach((f,i)=>{if(inSchool(s,f.id))tallyMoves(f,match.sides[i].stats.techniques);});
-    b.status='completed';b.outcome=outcome;if(b.tour)syncTours(s);if(b.cup)syncCup(s);
+    b.status='completed';b.outcome=outcome;delete b.fight;if(b.tour)syncTours(s);if(b.cup)syncCup(s);
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),...(b.qualifier?{qualifier:true}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
-    if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
+    if(s.history[RULES.detailedHistory])trim(s.history[RULES.detailedHistory]);
     const turned=own.turn?.[0]||null;
     return {way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
@@ -1014,5 +1049,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
