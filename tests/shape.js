@@ -1,7 +1,8 @@
 /* Makes a fighter of exactly n overall, with a body and skills of n and just the class moves that make up for RATING.start.
-   Used by the tests; not a test itself. */
+   Where the scale runs slower, body and skills are higher. Used by the tests; not a test itself. */
 const E=require('../engine');
 module.exports=function shape(f,n){
+  const {from,slope}=E.RATING;if(n>from)n=Math.min(99,Math.round(from+(n-from)/slope));
   for(const k of Object.keys(E.ATTRS))f.attrs={...f.attrs,[k]:n};
   f.turn=f.confidence=null;
   f.traits=(f.traits||[]).filter(t=>t!=='specialist');

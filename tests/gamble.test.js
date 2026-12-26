@@ -90,3 +90,11 @@ test('A diva nobody threw out, asking for the best, does not stop the career',()
     const d=C.dilemma(s);assert.ok(d);assert.ok(!d.text.includes('threw them out'));
   }
 });
+test('Nobody makes money by signing a diva and selling them',()=>{
+  const s=knocked('diva'),x=s.gamble.now;pick(s,'Sign them for 1');const f=star(s),wage=f.contract.wage,at=s.week;
+  for(const weeks of [3,9,20]){
+    s.week=at+weeks;Object.assign(x,{step:'ask',ask:'rich',day:1});s.dilemmas.now={kind:'gamble',week:s.week};
+    const sell=C.dilemma(s).options.find(o=>o.label.startsWith('Sell them for')),price=Number(sell.label.match(/\d+/)[0]);
+    assert.ok(price>0&&price<=wage*(weeks+G.RULES.weeks)*.75+5,weeks+' weeks: '+price);
+  }
+});

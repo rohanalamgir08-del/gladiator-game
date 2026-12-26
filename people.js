@@ -116,6 +116,11 @@
     const by=E.overall(f)-Math.round(E.average(f)),shift=n=>clamp(n+by,0,99);
     for(const k of ['potential','born'])f[k]=shift(f[k]+T.RULES.bodyMargin);f.peak=shift(f.peak);for(const x of f.seasons)x[4]=shift(x[4]);
   }
+  // The same for careers from before overall got its present shares. Nobody's room to grow changes.
+  function rescale(f){
+    const by=E.overall(f)-E.former(f),shift=n=>clamp(n+by,0,99);if(!by)return;
+    for(const k of ['potential','born','peak'])f[k]=shift(f[k]);if(f.high)f.high=shift(f.high);for(const x of f.seasons)x[4]=shift(x[4]);
+  }
   // The early endings, then everything the editor decides.
   const ENDS=['knockout','umpire','spent','yield','decision'];
   const noEnds=()=>Array(ENDS.length*2).fill(0);
@@ -215,5 +220,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {LETTERS,foldMarks,foldMoves,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,room,skillCap,quote,train,revalue,yearlyRate,rateFor,roomPace,speed,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {LETTERS,foldMarks,foldMoves,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,rescale,room,skillCap,quote,train,revalue,yearlyRate,rateFor,roomPace,speed,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

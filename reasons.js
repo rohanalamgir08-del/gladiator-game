@@ -11,11 +11,14 @@
   const expected=(a,b)=>1/(1+10**((b-a)/M.ELO.spread));
   const step=f=>P.bouts(f)<M.ELO.early?M.ELO.first:M.ELO.step;
   // Where a fighter would stand with another Elo, if nobody else moved. The opponent's own change counts too.
-  function placeAt(s,f,rating,foe,foeRating){return M.rankings(s).filter(x=>x.id!==f.id&&(x===foe?foeRating:x.rating)>rating).length+1;}
+  function placeAt(s,f,rating,foe,foeRating,score){
+    const after=(x,rating,win)=>({...x,rating,record:{...x.record,win:x.record.win+win,loss:x.record.loss+1-win}});
+    return M.rank({...s,fighters:{...s.fighters,[f.id]:after(f,rating,score),[foe.id]:after(foe,foeRating,1-score)}},f); // Equal Elo is ordered as in the rankings.
+  }
   // {now, win, loss}: world ranking places; 0 while unranked.
   function moves(s,f,x){
     const now=M.rank(s,f),p=expected(f.rating,x.rating),q=1-p,ranked=P.bouts(f)+1>=M.RANKED_BOUTS;
-    const at=score=>ranked?placeAt(s,f,f.rating+Math.round(step(f)*(score-p)),x,x.rating+Math.round(step(x)*((1-score)-q))):0;
+    const at=score=>ranked?placeAt(s,f,f.rating+Math.round(step(f)*(score-p)),x,x.rating+Math.round(step(x)*((1-score)-q)),score):0;
     return {now,win:at(1),loss:at(0)};
   }
 

@@ -177,17 +177,18 @@
   const treeOf=(f,skill)=>D.MOVES[f.loadout].trees[skill]||[];
   // The general disciplines that suit each class, best first. They count for more, and the first costs less.
   const FOCUS={bulwark:['defense','conditioning','control'],vanguard:['footwork','awareness','conditioning'],thraex:['awareness','footwork','defense'],secutor:['conditioning','control','footwork'],dimachaerus:['control','footwork','awareness'],hoplomachus:['defense','control','awareness']};
-  /* Overall: how good a fighter is now. Half is the body: the seven attributes, where the two the class lives on
-     count double. The other half is craft: the skills of the class and those that suit it, a little of the rest, and
-     points for every stage of a move, above all of the two attacks a fighter knows best. The shares follow what each was worth in simulated matches between
-     fighters of generated worlds. start is taken off, so that craft runs on the same scale as the body.
+  /* Overall: how good a fighter is now. Almost two thirds are the body: the seven attributes, where the two the class
+     lives on count one and a half times. The rest is craft: the skills of the class, those that suit it and the others, and
+     points for every stage of a move, above all of the two attacks a fighter knows best. The shares follow what each was
+     worth in 60,000 simulated matches between fighters whose numbers were changed at random, so that no way of spending
+     XP looks better than it fights. start is taken off, so that craft runs on the same scale as the body.
      The match itself never reads overall. */
-  const RATING={own:.4,focus:.4,rest:.2,attack:3,move:.52,start:13};
-  const attributes=Object.keys(ATTRS),BODY=attributes.length+2;
-  function body(f){const {lean}=CLASSES[f.loadout];let n=0;for(const k of attributes)n+=f.attrs[k]*(lean.includes(k)?2:1);return n/BODY;}
+  const NOW={body:.64,lean:1.5,own:.27,focus:.43,rest:.3,attack:4.5,move:1.14,start:19.2,from:76,slope:.83};
+  const attributes=Object.keys(ATTRS),BODY=attributes.length+2*(NOW.lean-1),RATING=NOW;
+  function body(f){const {lean}=CLASSES[f.loadout];let n=0;for(const k of attributes)n+=f.attrs[k]*(lean.includes(k)?RATING.lean:1);return n/BODY;}
   const ALL=Object.fromEntries(Object.entries(D.MOVES).map(([c,{base,trees}])=>[c,[...base,...Object.values(trees).flat()]]));
   const average=f=>{let n=0;for(const k of attributes)n+=f.attrs[k];return n/attributes.length;};
-  function craft(f){
+  function craft(f,RATING=NOW){
     const c=CLASSES[f.loadout],mean=list=>{let n=0;for(const k of list)n+=proficiency(f,k);return n/list.length;};
     let n=mean(c.skills)*RATING.own+mean(FOCUS[f.loadout])*RATING.focus+mean(UNIVERSAL.filter(k=>!FOCUS[f.loadout].includes(k)))*RATING.rest-RATING.start;
     let best=0,next=0;
@@ -195,7 +196,12 @@
     return n+(best+next)*(RATING.attack-RATING.move);
   }
   // Overall before rounding, and the same without what a turning point adds or takes for now.
-  const settled=f=>clamp((body(f)+craft(f))/2,0,99);
+  /* The best are good at everything at once, moves above all, so above from the scale runs slower. That changes no order:
+     two fighters with the same overall are still as good as each other. */
+  const settled=f=>{const n=body(f)*RATING.body+craft(f)*(1-RATING.body);return clamp(n>RATING.from?RATING.from+(n-RATING.from)*RATING.slope:n,0,99);};
+  // What overall was up to version 84, when body and craft counted half each, for careers from before; see rescale in people.js.
+  const THEN={own:.4,focus:.4,rest:.2,attack:3,move:.52,start:13};
+  function former(f){const {lean}=CLASSES[f.loadout];let n=0;for(const k of attributes)n+=f.attrs[k]*(lean.includes(k)?2:1);return Math.round(clamp(clamp((n/(attributes.length+2)+craft(f,THEN))/2,0,99)+turnBy(f),0,99));}
   const rating=f=>clamp(settled(f)+turnBy(f),0,99);
   const overall=f=>Math.round(rating(f));
   const focusFor=f=>[...FOCUS[f.loadout],...UNIVERSAL.filter(k=>!FOCUS[f.loadout].includes(k))];
@@ -237,7 +243,7 @@
     // saved, winded and stood: how often Deflection, Second Wind and Last Stand, or their like, have come to the rescue.
     // told: helping moves the match has already mentioned.
     fx:effects(f),lost:false,broken:false,open:false,sure:false,bleed:null,saved:false,winded:0,stood:false,told:new Set(),
-        snared:false,blocked:false,waited:false,fighter:{...f,turn:null,attrs:Object.fromEntries(attributes.map(k=>[k,clamp(f.attrs[k]+turnBy(f)*2,0,99)])),techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:f.start?.stamina??100,condition:f.start?.condition??100,form:formOf(f),morale:moraleForm(f),nerve:nerveForm(f),turned:f.turn?.[0]||null,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
+        snared:false,blocked:false,waited:false,fighter:{...f,turn:null,attrs:Object.fromEntries(attributes.map(k=>[k,clamp(f.attrs[k]+Math.round(turnBy(f)/RATING.body),0,99)])),techniques:{...(f.techniques||{})},skills:{...(f.skills||{})},traits:[...(f.traits||[])]},stamina:f.start?.stamina??100,condition:f.start?.condition??100,form:formOf(f),morale:moraleForm(f),nerve:nerveForm(f),turned:f.turn?.[0]||null,momentum:50,stats:{attempts:0,landed:0,blocks:0,rests:0,pressure:0,techniques:{},triggers:{},initiative:0,knockdowns:0,significant:0,choices:{quick:0,heavy:0,defend:0,regroup:0},planned:0,followed:0},unanswered:0,plan:null,repeat:{id:'',n:0}});
   // taste: what the editor of these games rewards, an id in TASTES.
   function createMatch(a,b,rng=Math.random,taste='skill'){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
@@ -616,5 +622,5 @@
   const ending=h=>!h.method?h.reason:!isEarly(h.method)?METHODS[h.method]:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {MOVES:D.MOVES,STYLES:D.STYLES,FORM,CONFIDENCE,TURNING,turnBy,settled,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,seeded,catchUp,discipline,breakGain,TASTES,METHODS,isEarly,totals,lead,leaning,favour,verdict,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,formOf,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,techniqueName,lands,treeOf,styleOf,knownTechniques,ROSTER,OPPONENTS,RATING,average,body,craft,rating,overall,STARS,starRating,createMatch,step,run,factors};
+  return {RATING,former,MOVES:D.MOVES,STYLES:D.STYLES,FORM,CONFIDENCE,TURNING,turnBy,settled,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,seeded,catchUp,discipline,breakGain,TASTES,METHODS,isEarly,totals,lead,leaning,favour,verdict,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,formOf,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,techniqueName,lands,treeOf,styleOf,knownTechniques,ROSTER,OPPONENTS,RATING,average,body,craft,rating,overall,STARS,starRating,createMatch,step,run,factors};
 });

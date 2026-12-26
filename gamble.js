@@ -19,7 +19,7 @@
   const RULES={
     overall:{secret:[66,91],diva:[82,94]},oldest:{secret:36,diva:33}, // How good they are, and how old at most.
     faded:{age:31,below:4},rare:82,    // A legend past their best is this old and this far below it. From here somebody is still among the best.
-    pay:{secret:.5,trial:.25,diva:.5},weeks:3,half:2, // Part of the usual wage, how many weeks of it signing costs, and for how many years a diva takes half.
+    pay:{secret:.5,trial:.25,diva:.5},weeks:3,half:2,rich:{back:.75,most:14}, // Part of the usual wage, how many weeks of it signing costs, and for how many years a diva takes half. rich: the part of their cost that comes back, and the most, in weeks of the usual wage.
     trust:{open:2,trial:0,front:-1,alone:1,burn:2,read:-2},
     ledger:{after:7,matches:2,least:60,most:160,wages:6},
     rematch:{after:3,wait:10,other:4,sure:7}, // Weeks before it, weeks to find a date, when anybody else will do, and confidence for each trust.
@@ -229,7 +229,12 @@
     rich:{title:'The rich school',text:(f,g,n)=>'A rich school offers you '+dn(n)+' for '+f.name+', who is listening behind the door.',options:(f,g,n)=>[['Say no, loudly',9,0,{},'You hear footsteps running off, and somebody singing.'],['Sell them for '+dn(n),0,3,{sell:n},''],['Ask for time to think',-10,0,{},'The singing in the bath house stops for a week.']]},
     night:{title:'Awake at night',late:true,text:f=>f.name+' cannot sleep before big matches, and has never said so to anybody.',options:f=>[['Wake the others to sit with them',5,3,{confidence:8},'Nobody says much. Somebody brings soup, and '+first(f)+' eats it.'],['Sit with them yourself',8,0,{confidence:5},'“If you tell anybody,” says '+first(f)+', and does not finish the sentence.']]}
   };
-  const buyout=f=>Math.round(M.wage(f)*14/10)*10;
+  /* The rich school pays back part of what they have cost so far, whatever their contract says, so nobody signs a diva
+     to sell them. Never more than most weeks of the usual wage. */
+  function buyout(s,f){
+    const weeks=s.week-(f.moves.filter(m=>m.type==='joined').at(-1)?.week??s.week)+RULES.weeks;
+    return Math.max(10,Math.round(Math.min((f.contract?.wage||0)*weeks*RULES.rich.back,M.wage(f)*RULES.rich.most)/10)*10);
+  }
   function prepare(s){
     const x=current(s),f=person(s),others=mates(s,f).filter(g=>g.retireWeek===null),angry=others.filter(g=>(g.morale??50)<RULES.ultimatum[0]).sort((a,b)=>a.morale-b.morale)[0];
     x.day=roll(s,-1,1);
@@ -247,7 +252,7 @@
       {label:first(f)+' stays, '+first(g)+' goes',effect:list(first(g)+' leaves today',first(f)+'’s morale +10','everybody else −8'),run(){gone(s,g,'own');feel(s,f,'chosen',10);table(s,f,-8);cal.tidy(s);next();return first(g)+' leaves without looking back.';}},
       {label:'Say nothing',effect:list(first(g)+'’s morale −6',first(f)+'’s morale −6'),run(){feel(s,g,'unheard',-6);feel(s,f,'unheard',-6);next();return 'Nobody unpacks, and nobody leaves.';}}
     ]};
-    const a=ASKS[x.ask],n=buyout(f);
+    const a=ASKS[x.ask],n=buyout(s,f);
     return {title:a.title,text:a.text(f,g,n)+(DAYS[x.day]?' '+DAYS[x.day]:''),people:[f.id,g?.id].filter(Boolean),options:a.options(f,g,n).map(([label,mine,all,more,after])=>{
       const it=more.sell?0:mine+x.day*RULES.day;
       return {label,effect:list(more.sell?first(f)+' leaves today, and +'+dn(more.sell):it?first(f)+'’s morale '+signed(it):'',more.mate?first(g)+'’s '+signed(more.mate):'',all?'everybody else '+signed(all):'',more.dn?(more.dn>0?'+':'−')+dn(Math.abs(more.dn)):'',more.fame?'popularity +'+more.fame:'',more.xp?first(g)+' gains '+more.xp+' XP':'',more.confidence?'confidence +'+more.confidence:''),

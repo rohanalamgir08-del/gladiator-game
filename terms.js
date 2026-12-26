@@ -33,7 +33,7 @@
     condition:{name:'Condition',text:'How much more a fighter can take. Hits lower it, and it does not come back during a match. At 0 the match is over. At 15 or less the umpire may stop it.',page:'match'},
     stamina:{name:'Stamina',text:'Breath. Every move costs some. A tired fighter misses more, blocks less and hits softer. Resting and the break between rounds bring some back.',page:'match'},
     momentum:{name:'Momentum',text:'Who has the upper hand. Landing hits and blocking raise it, missing and being hit lower it. With more of it a fighter moves first and lands more often.',page:'match'},
-    overall:{name:'Overall',text:'How good a fighter is today, from 0 to 99. Half is the body, their attributes. The other half is craft, their skills and techniques.',page:'numbers'},
+    overall:{name:'Overall',text:'How good a fighter is today, from 0 to 99. About two thirds is the body, their attributes. The rest is craft, their skills and techniques.',page:'numbers'},
     stars:{name:'Stars',text:'Overall at a glance. Bright stars are for today and pale ones for what they could become. A question mark means nobody has scouted them.',page:'numbers'},
     potential:{name:'Potential',text:'About the best overall this fighter can expect to reach. It moves with their results while they are young. A range means nobody has scouted them.',page:'numbers'},
     peak:{name:'Best overall',text:'The highest overall they have ever had.',page:'numbers'},
