@@ -96,7 +96,7 @@
       html+=talks?'<p>Renewal talks are open. Without a new deal they leave when the year ends.'+missed(s,f)+'</p>'+(Keep?Keep.talk(s,f):'')+success(f)+(f.contract.forced?'<p>They came only for the money, and renew only with a morale of '+Interest.RULES.wonOver+' or more.</p>':'')+(Interest.envies(s,f)?'<p>They ask for more because '+esc(Interest.envies(s,f).name)+' is paid so well.</p>':'')+(Interest.bid(s,f)?interest(s,f,how):'')+written(s,f,how)+offers(s,f,how):f.retireWeek===null&&!(f.path&&f.path.kind!=='heir')?'<p class="muted">Renewal talks open in week '+(P.YEAR_WEEKS-M.RULES.renewWeeks+1)+' of year '+f.contract.until+'.</p>':'';
     }else if(!f.schoolId){
       const n=House.suitors(s,f);if(f.retireWeek===null)html+=interest(s,f,how);
-      html+='<p class="muted">'+(f.retireWeek!==null?'About to retire.':n.length?wanted(n)+'.':'No rival school can sign them at the moment.')+' Wages: '+M.wages(s,s.school.id)+' of '+M.RULES.wageLimit+' dn a week.</p>'+offers(s,f,how);
+      html+='<p class="muted">'+(f.retireWeek!==null?'About to retire.':n.length?wanted(n)+'.':'No rival school can sign them at the moment.')+' You pay '+M.wages(s,s.school.id)+' dn a week in wages and have room for '+Math.max(0,M.RULES.wageLimit-M.wages(s,s.school.id))+' more.</p>'+offers(s,f,how);
     }
     return html+(own?'':scouting(s,f));
   }
@@ -105,10 +105,10 @@
      deal asks once more, with everything it costs; agreed is the moment itself. how is what was added, as in Career.terms. */
   const big=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
   function deal(s,f,years,how={}){
-    const own=C.inSchool(s,f.id),t=C.terms(s,f.id,years,how),first=esc(f.name.split(' ')[0]),wages=M.wages(s,s.school.id)-(own?f.contract.wage:0)+t.wage,row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+    const own=C.inSchool(s,f.id),t=C.terms(s,f.id,years,how),first=esc(f.name.split(' ')[0]),wages=M.wages(s,s.school.id)-(own?f.contract.wage:0)+t.wage,cost=M.spare(s)-M.spare(s,wages)+t.fee,row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>';
     return '<header><h2>'+(own?'Renew this contract?':'Sign '+esc(f.name)+'?')+'</h2></header><div class="picker-body"><div class="deal-who">'+big(f)+'<div><strong>'+esc(f.name)+'</strong><small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+'</small><small><b>'+E.overall(f)+'</b> overall</small></div></div><dl class="deal-terms">'+
       row('Length',plural(years,'year')+', to the end of year '+t.until)+row('Wage',coin(t.wage)+' a week'+(own&&t.wage!==f.contract.wage?' <small>now '+coin(f.contract.wage)+'</small>':''))+row(own?'To renew':'To sign',t.fee?coin(t.fee)+' from your budget':'Free')+(how.promise&&!own?row('Promise','A match within '+Mood.RULES.promiseWeeks+' weeks'):'')+(how.vow&&own?row('Vow','Written into the contract'):'')+
-      row('All your wages',coin(wages)+' a week. The limit is '+M.RULES.wageLimit)+(overLine(t.over)?row('Fee for going over',overLine(t.over)+', from the treasury'):'')+(own?'':row('Your fighters',C.roster(s).length+1+' of '+C.RULES.rosterMax))+'</dl>'+(t.error?'<p class="unmet">'+esc(t.error)+'</p>':'')+'<div class="risk-acts"><button data-deal="no">Not yet</button><button class="primary" data-deal="yes"'+(t.error?' disabled':'')+'>'+(own?'Renew':'Sign '+first)+'</button></div></div>';
+      row('All your wages',coin(wages)+' a week. The limit is '+M.RULES.wageLimit)+(overLine(t.over)?row('Fee for going over',overLine(t.over)+', from the treasury'):'')+(cost>t.fee?row('Cost this year',coin(cost)+' of the '+coin(M.spare(s))+' you have to spend'):'')+(own?'':row('Your fighters',C.roster(s).length+1+' of '+C.RULES.rosterMax))+'</dl>'+(t.error?'<p class="unmet">'+esc(t.error)+'</p>':'')+'<div class="risk-acts"><button data-deal="no">Not yet</button><button class="primary" data-deal="yes"'+(t.error?' disabled':'')+'>'+(own?'Renew':'Sign '+first)+'</button></div></div>';
   }
   // What the player learns with the signature is new only for somebody nobody had scouted.
   function agreed(s,f,t,renewed,learned){
