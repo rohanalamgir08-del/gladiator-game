@@ -245,6 +245,16 @@
   }
   // Give one side a plan, before the match or in a break. It holds until changed.
   function setPlan(m,i,plan){const p=cleanPlan(plan);m.sides[i].plan=hasPlan(p)?p:null;}
+  // Numbers from a seed. The same seed gives the same match, as long as the plans are the same too.
+  function seeded(seed){let a=seed|0;return ()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+  /* Takes up a match that was left, from what was written down about it: log is {seed, round, plans: {round: the plan
+     given before it}}. Fights the rounds before log.round once more, blow for blow. each(m) runs one exchange. */
+  function catchUp(m,log,each=step){
+    const plan=n=>{if(Object.hasOwn(log.plans,n))setPlan(m,0,log.plans[n]||{});};
+    m.rng=seeded(log.seed);plan(1);
+    while(!m.done&&m.rounds.length<log.round-1){each(m);if(!m.done&&m.rounds.length===m.round)plan(m.round+1);}
+    return m;
+  }
   // Clever fighters stick to a plan; impulsive ones stray and do what they feel like.
   const discipline=f=>clamp(.7+f.attrs.iq*.003-(has(f,'impulsive')?.15:0),.5,.97);
   const kindOf=act=>act.id==='rest'||act.id==='lost'?'regroup':act.id==='guard'?'defend':act.cost>=10?'heavy':'quick';
@@ -606,5 +616,5 @@
   const ending=h=>!h.method?h.reason:!isEarly(h.method)?METHODS[h.method]:h.method==='yield'?h.reason+' after round '+h.round:h.reason+', round '+h.round+' ('+h.time+')';
   // What a finished match leaves behind in the history.
   const summary=m=>({method:m.method,reason:m.reason,round:m.round,time:clock(elapsed(m)),cards:m.rounds.map(r=>r.cards)});
-  return {MOVES:D.MOVES,STYLES:D.STYLES,FORM,CONFIDENCE,TURNING,turnBy,settled,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,discipline,breakGain,TASTES,METHODS,isEarly,totals,lead,leaning,favour,verdict,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,formOf,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,techniqueName,lands,treeOf,styleOf,knownTechniques,ROSTER,OPPONENTS,RATING,average,body,craft,rating,overall,STARS,starRating,createMatch,step,run,factors};
+  return {MOVES:D.MOVES,STYLES:D.STYLES,FORM,CONFIDENCE,TURNING,turnBy,settled,PACES,KINDS,SITUATIONS,cleanPlan,hasPlan,setPlan,seeded,catchUp,discipline,breakGain,TASTES,METHODS,isEarly,totals,lead,leaning,favour,verdict,clock,elapsed,summary,ending,moments,RULES,ATTRS,DISCIPLINES,UNIVERSAL,FOCUS,CLASSES,BEATS,MATCHUP,matchup,fit,formOf,CLASS_STYLE,BUILDS,buildOf,TRAITS,TECHNIQUES,LEVELS,has,proficiency,level,treesFor,focusFor,trainedBy,technique,techniqueName,lands,treeOf,styleOf,knownTechniques,ROSTER,OPPONENTS,RATING,average,body,craft,rating,overall,STARS,starRating,createMatch,step,run,factors};
 });

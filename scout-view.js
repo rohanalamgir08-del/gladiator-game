@@ -30,8 +30,8 @@
 
   /* Everybody on the market with their deal for the length picked, then the ones in this tab, in order. Settles who
      has stepped forward: they stay when only a longer contract is too much, so picking a length never swaps the card. */
-  function line(s,view){
-    const all=C.market(s).map(f=>({f,d:deal(s,f,view.years)})),by=SORTS[view.sort][1];
+  function line(career,view){
+    const s=C.today(career),all=C.market(s).map(f=>({f,d:deal(s,f,view.years)})),by=SORTS[view.sort][1];
     const test=TABS[view.group][1],stays=x=>x.f.id===view.pick&&view.years>1&&test(s,x.f,deal(s,x.f));
     const list=all.filter(x=>(test(s,x.f,x.d)||stays(x))&&(!view.loadout||x.f.loadout===view.loadout)).sort((a,b)=>by(s,b.f,b.d)-by(s,a.f,a.d)||E.overall(b.f)-E.overall(a.f));
     if(!list.some(x=>x.f.id===view.pick))view.pick=list[0]?.f.id??null;

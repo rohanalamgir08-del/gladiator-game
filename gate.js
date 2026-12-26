@@ -54,7 +54,7 @@
   const own=s=>M.own(s),mates=(s,f)=>own(s).filter(x=>x!==f),roll=(s,[lo,hi])=>lo+Math.floor(W.random(s)*(hi-lo+1)),pick=(s,all)=>all[Math.floor(W.random(s)*all.length)];
   // The middle and the low end come up more often than the high end.
   const uneven=(s,range)=>Math.round(range[0]+(range[1]-range[0])*(W.random(s)*.6+W.random(s)*W.random(s)*.4));
-  const feel=(s,f,reason,n)=>Mood.shift(s,f,reason,n),table=(s,f,n)=>{for(const x of mates(s,f))feel(s,x,n>0?'company':'sour',n);};
+  const feel=(s,f,reason,n)=>Mood.shift(s,f,reason,n),table=(s,f,n)=>{for(const x of mates(s,f))feel(s,x,n>0?'company':'disliked',n);};
   const fans=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);},fame=(f,n)=>{f.popularity=Math.min(100,f.popularity+n);};
   const tell=(s,text,f,mine=true)=>W.news(s,text,[f.id],mine),short=(s,n)=>M.spare(s)<n?'Not enough budget left after this year’s wages.':'';
   const spend=(s,n)=>M.pay(s,'choices',-n);

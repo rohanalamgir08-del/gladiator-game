@@ -35,7 +35,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Play it: the arena is named, the prize is the one shown, and the result is remembered.
  const prize=await page.evaluate(id=>{const s=Career.load(localStorage),o=s.offers.find(o=>o.id===id);return Circuits.prize(o,s.fighters[o.opponentId]);},imperial);
  await openView(page,'calendarView');await page.locator('#calendar [data-sim="'+imperial+'"]').click();assert.match(await text('#matchPlace'),/^THE COLOSSEUM$/);if(/Cassian Vale wins/.test(await text('#result')))assert((await text('#result')).includes('Prize '+prize+' dn'));
- await page.locator('#back').click();assert.equal((await save()).history[0].circuit,3);
+ await page.locator('#back').click();assert.equal((await save()).history[0][10],3);
  // The summons: the letter names a match, and winning it shows in the report.
  await stage(`const f=s.fighters.lyra;f.record.win=9;f.seasons=[[299,9,0,0,70]];f.rating=3000;for(const k in f.attrs)f.attrs[k]=95;f.recent=[[1,Career.rivals(s)[0].id,'win']];while(Career.due(s).length)Career.cancel(s,Career.due(s)[0].id);Career.advance(s);`);
  await openView(page,'homeView');const closed=page.locator('#homePanel:not(.open)');if(await closed.count())await page.locator('#weekStrip [data-week]').click();assert.match(await text('#homeInfo .summons'),/Lyra[^]*against/);await shot('summons');await page.locator('#homeClose').click();
