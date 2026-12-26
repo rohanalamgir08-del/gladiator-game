@@ -38,7 +38,7 @@
 
   function plate(s,id,t){
     const f=s.fighters[id],r=f.record;
-    return '<div class="plate'+(C.inSchool(s,id)?' mine':'')+'">'+face(f)+'<div>'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+(C.inSchool(s,id)?'your school':esc(V.schoolName(s,f.schoolId)))+'</small><small><b>'+E.overall(f)+'</b> overall · Age '+f.age+' · '+r.win+'–'+r.loss+(r.draw?'–'+r.draw:'')+(t?' · seed '+t.seeds[id]:'')+'</small></div></div>';
+    return '<div class="plate'+(C.inSchool(s,id)?' mine':'')+'">'+(A?A.helmed(f):'')+'<div>'+link(s,id)+'<small>'+E.CLASSES[f.loadout].name+' · '+(C.inSchool(s,id)?'your school':esc(V.schoolName(s,f.schoolId)))+'</small><small><b>'+E.overall(f)+'</b> overall · Age '+f.age+' · '+r.win+'–'+r.loss+(r.draw?'–'+r.draw:'')+(t?' · seed '+t.seeds[id]:'')+'</small></div></div>';
   }
   const button=(attr,label,main)=>'<button '+attr+(main?' class="primary"':'')+'>'+label+'</button>';
   // The headline, one sentence on what to do, and the buttons that do it.

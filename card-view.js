@@ -8,7 +8,8 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,C,Ring,Tour,Cup,A){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const face=f=>A?'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
+  // helm: '' for the bare face, or how the helmet is worn.
+  const face=(f,helm='')=>!A?'':helm?A.helmed(f,helm):'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
   const name=(f,short)=>'<span data-name="'+esc(f.id)+'">'+esc(short?f.name.split(' ')[0]:f.name)+'</span>';
   const matches=n=>n+' match'+(n===1?'':'es'),weeks=n=>n+' week'+(n===1?'':'s');
   // More is at stake than in an ordinary match.
@@ -49,7 +50,7 @@
   // word: what an opponent who once was in the school has to say.
   function between(s,b,{record,odds,word=''}){
     const f=C.fighter(s,b.fighterId),x=C.fighter(s,b.opponentId);
-    const side=(f,who)=>'<div class="faceoff-side"><small class="who">'+who+'</small>'+face(f)+'<b class="ovr">'+E.overall(f)+'</b><strong>'+name(f)+'</strong><span>'+E.CLASSES[f.loadout].name+'</span><small>'+record(f.id)+'</small></div>';
+    const side=(f,who)=>'<div class="faceoff-side"><small class="who">'+who+'</small>'+face(f,'down')+'<b class="ovr">'+E.overall(f)+'</b><strong>'+name(f)+'</strong><span>'+E.CLASSES[f.loadout].name+'</span><small>'+record(f.id)+'</small></div>';
     return '<div class="panel search-panel between"><h1 tabindex="-1">'+esc(b.venue)+'</h1><p class="muted">You are in the corner · '+what(b)+'</p><div class="faceoff">'+side(f,'You')+'<span class="vs">VS</span>'+side(x,'Foe')+'</div>'+(word?'<p class="on-wall">'+esc(word)+'<small>'+esc(x.name)+', who once was yours</small></p>':'')+'<p>'+odds+'</p>'+
       '<button class="primary go" data-card-go>Send them in</button><div class="between-acts"><button data-card-plan>Choose a plan</button><button data-card-skip>Skip this match</button></div><button class="link" data-card-leave>Stop here</button></div>';
   }
