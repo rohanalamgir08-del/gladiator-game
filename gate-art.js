@@ -30,11 +30,13 @@ const EXTRAS={
   bato:{dress:'rags',F:{...bare,cls:'Home',skin:'skin3',cloth:'palm',metal:'bronze',hair:'hair3',style:'shaved',chin:'full',lines:2,brow:.5,smile:.2}}
 };
 // Somebody as they are drawn here: {key, F, dress, and what they carry}. A fighter keeps their own face.
-const fighter=(f,dress='',more={})=>({key:f.id,F:{...Art.features(f),cls:'Home',...more},dress,...more});
+const fighter=(f,dress='',more={})=>({key:f.id,F:{...Art.features(f),cls:'Home',...more},dress,cls:Art.features(f).cls,...more}); // cls: the class whose helmet they have. c.helm: how they wear it, see portrait in art.js.
 const extra=sort=>({key:sort,...EXTRAS[sort]});
-const face=(c,mood='plain',shut=false)=>once('face'+c.key+c.dress+mood+shut,()=>{
-  const F={...c.F,...MOOD[mood]},p=Art.portrait(F,2);
+const face=(c,mood='plain',shut=false)=>once('face'+c.key+c.dress+mood+shut+(c.helm||''),()=>{
+  const F={...c.F,...MOOD[mood]};if(c.helm)F.helm=c.helm;
+  const p=Art.portrait(F,2);
   if(c.dress)DRESS[c.dress](p,F);
+  if(c.helm)Art.kit[c.helm==='up'?'visorUp':'helmet'](p,{...F,cls:c.cls});
   if(shut&&!F.helm&&!F.worn?.includes('patch'))for(const s of[-1,1]){const x=48+s*6.6;p.ell(x,41,4.6,2.8,RAMP[F.skin],{line:0,amb:.5,k:.1});p.cap(x-3.6,42,x+3.6,42,.7,.7,RAMP[F.skin],{line:0,amb:0,k:.1});}
   return url(p);
 });
@@ -104,6 +106,8 @@ function someone(p,a,y,t){
     p.cap(nx-1,ny+1,...J.ew,3,2.6,c.dress==='rags'?RAMP[F.skin]:r);p.cap(...J.ew,...J.hw,2.6,2.1,RAMP[F.skin]);p.ell(...J.hw,2.3,2.3,RAMP[F.skin]);
   });
   if((c.dress==='cloak'||c.dress==='dark'))put(()=>{p.poly([[nx-7,ny-5],[nx+4,ny-5],[nx+1,ny+4],[nx-8,ny+7]],cl,{t:.7});p.ell(nx+3,ny-3,1.6,1.6,RAMP.gold,{add:.3});});
+  // A helmet under the arm.
+  if(c.carries)put(()=>{const [u,v]=J.hw,me=RAMP[F.metal],pl=RAMP[F.plume||'red'];for(let i=0;i<5;i++)p.cap(u-1,v-4,u-7+i*3,v-12+Math.abs(i-2),1,1.7,pl,{soft:1,amb:.4});p.ell(u,v+1,5.4,5.8,me,{spec:2});p.cap(u-6,v+1,u+6,v+1,1.2,1.2,me,{add:.2});p.ell(u+2.4,v+3.4,1.6,1.3,RAMP.hair1,{line:0,amb:0});});
   if(c.key==='bato')put(()=>p.cap(J.hs[0]+3,J.hs[1]-10,J.hs[0]+4,-1,1.1,1.1,RAMP.wood));
   if(c.sword)put(()=>{const [u,v]=J.hs;p.cap(u-2,v+3,u+12,v-9,1.5,1,RAMP.gold,{amb:.6});p.cap(u-1,v-2,u+3,v+3,1.2,1.2,RAMP.gold);});
   if(a.pose==='tied')put(()=>{for(let i=0;i<2;i++)p.cap(J.hw[0]-3+i*2.2,J.hw[1]-3,J.hw[0]-3+i*2.2,J.hw[1]+4,.9,.9,RAMP.cream);});

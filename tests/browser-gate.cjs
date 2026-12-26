@@ -1,7 +1,7 @@
 // Browser test for a knock at the gate as a scene: the talk, the answer, the ending, leaving halfway. Same requirements as browser-smoke.cjs.
 // Set SHOTS to a folder to keep screenshots, and KINDS to try only some visitors.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path'),openView=require('./open-view.cjs');
-const KINDS=(process.env.KINDS||'captive,debtor,stranger,heir,secret,diva').split(',');
+const KINDS=(process.env.KINDS||'captive,debtor,stranger,heir,secret,diva,child').split(',');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
@@ -11,8 +11,10 @@ const KINDS=(process.env.KINDS||'captive,debtor,stranger,heir,secret,diva').spli
  // Somebody of this kind knocks. The career is saved and opened again.
  const knock=async(kind,n)=>{
   at=kind+n;await page.evaluate(([kind,n,world])=>{for(let i=0;i<9;i++){
-   const s=JSON.parse(world);s.seed+=n*7919+i*104729;s.week=20;s.school.money=9000;s.gate=Gate.start();
-   if(Gate.bring(s,{full:()=>false,playing:()=>false,tidy(){},eligibility:()=>''},kind)){s.dilemmas.now={kind:s.gate.now?'gate':'gamble',week:20};localStorage.setItem(Career.SAVE,JSON.stringify(s));return;}
+   const s=JSON.parse(world);s.seed+=n*7919+i*104729;s.week=20;
+   if(kind==='child'){s.week=60;for(const f of Object.values(s.fighters))if(f.status==='retired')Object.assign(f.moves.at(-1),{week:1,schoolId:s.school.id});} // Everybody who has retired was theirs.
+   s.school.money=9000;s.gate=Gate.start();
+   if(Gate.bring(s,{full:()=>false,playing:()=>false,tidy(){},eligibility:()=>''},kind)){s.dilemmas.now={kind:s.gate.now?'gate':'gamble',week:s.week};localStorage.setItem(Career.SAVE,JSON.stringify(s));return;}
   }throw Error('nobody knocks');},[kind,n,WORLD]);
   await page.reload();const go=page.locator('[data-menu=resume]');if(await go.count())await go.click();await page.locator('#weekStrip [data-week]').click();
  };

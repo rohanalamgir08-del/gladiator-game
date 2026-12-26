@@ -4,8 +4,10 @@ const world=C.pack(C.fresh(5)),fresh=()=>C.open(world);
 const cal=()=>({full:()=>false,playing:()=>false,join:C.join,tidy(){},eligibility:C.eligibility,book:C.book});
 // A world in which somebody of this kind stands at the gate. more: what is known about them.
 function knocked(kind,more={}){
-  const s=fresh();s.school.money=3000;s.gate=G.start();G.bring(s,cal(),kind);Object.assign(s.gate.now,more);s.dilemmas.now={kind:'gate',week:s.week};return s;
+  const s=fresh();s.school.money=3000;s.gate=G.start();if(kind==='child')theirs(s);G.bring(s,cal(),kind);Object.assign(s.gate.now,more);s.dilemmas.now={kind:'gate',week:s.week};return s;
 }
+// Everybody who has retired was in the player's school.
+function theirs(s){s.week=60;for(const f of Object.values(s.fighters))if(f.status==='retired')Object.assign(f.moves.at(-1),{week:1,schoolId:s.school.id});}
 const who=s=>s.fighters[s.gate.now.id];
 const pick=(s,label)=>{const d=C.dilemma(s),i=d.options.findIndex(o=>o.label.startsWith(label));assert.ok(i>=0,label+' in '+d.options.map(o=>o.label));return C.decide(s,i);};
 const income=()=>({prize:20,crowd:10});
@@ -21,7 +23,7 @@ test('Whoever waits at the gate is in nobody’s way, and a career with them can
   }
 });
 test('Turned away, everybody finds another place, and the senator drives home',()=>{
-  for(const [kind,label] of [['captive','Send them on'],['debtor','Wish them'],['stranger','Wish them'],['heir','Say that']]){
+  for(const [kind,label] of [['captive','Send them on'],['debtor','Wish them'],['stranger','Wish them'],['heir','Say that'],['child','Tell them']]){
     const s=knocked(kind),f=who(s);pick(s,label);assert.equal(s.gate.now,null);
     if(kind==='heir')assert.equal(s.fighters[f.id],undefined);else{assert.equal(f.status,'active');assert.notEqual(f.schoolId,s.school.id);}
     if(kind==='captive')assert.ok(f.schoolId);
@@ -74,6 +76,28 @@ test('Honest work shows a gift, and silver hides it',()=>{
 });
 test('A senator’s child can stay, go home or decide',()=>{
   for(const [label,here] of [['Tell',true],['Put them',false]]){const [s,f]=serving('heir','Take the child');f.path.asked=['guests'];f.path.last=0;s.week+=40;next(s);pick(s,label);assert.equal(f.path,null);assert.equal(f.schoolId===s.school.id,here);assert.equal(f.status,here?'active':'retired');}
+});
+test('Only somebody who was here, won and has been gone for years has a child at the gate, once',()=>{
+  const s=fresh();s.week=30;s.gate=G.start();assert.equal(G.parents(s).length,0);assert.equal(G.bring(s,cal(),'child'),false);
+  theirs(s);const all=G.parents(s);assert.ok(all.length>5);
+  for(const f of all){assert.equal(f.status,'retired');assert.ok(f.record.win>=G.RULES.child.wins&&s.week-f.moves.at(-1).week>=G.RULES.child.after&&!G.RULES.bareheaded.includes(f.loadout));}
+  assert.ok(G.bring(s,cal(),'child'));const f=who(s),g=s.fighters[f.kin.id];
+  assert.ok(all.includes(g));assert.equal(f.loadout,g.loadout);assert.equal(f.region,g.region);assert.equal(f.name.split(' ')[1],g.name.split(' ')[1]);assert.ok(f.heirloom&&f.popularity>=G.RULES.child.name[0]);
+  assert.equal(G.parents(s).length,0);s.week+=G.RULES.child.apart;assert.ok(G.parents(s).length&&!G.parents(s).includes(g));
+});
+const dressed=()=>{const [s,f]=serving('child','Let them in');for(let i=0;i<3;i++){assert.equal(G.due(s,cal()),false);f.record.win++;}assert.equal(next(s).step,'helmet');return [s,f];};
+test('The helmet stays on until the name is earned, or taken back',()=>{
+  const [s,f]=dressed();pick(s,'Keep it on');const famous=f.popularity,{need,most}=G.RULES.child;
+  for(let i=1;i<need;i++)assert.match(G.afterMatch(s,f,'win',income(),false),new RegExp(i+' of '+need));
+  assert.match(G.afterMatch(s,f,'win',income(),false),/earned/);assert.equal(f.path,null);assert.ok(f.heirloom&&f.popularity>famous);assert.ok(C.open(C.pack(s)).fighters[f.id].heirloom);
+  const [t,g]=dressed();pick(t,'Keep it on');const had=g.popularity;for(let i=0;i<most;i++)G.afterMatch(t,g,'loss',income(),false);
+  assert.equal(g.path,null);assert.equal(g.heirloom,false);assert.ok(g.popularity<had&&g.popularity>=0);assert.ok(g.keeps.some(k=>k[1]==='helmet'));
+  const [u,h]=dressed();pick(u,'Keep it on');G.afterMatch(u,h,'win',income(),true);assert.equal(h.path,null);
+});
+test('Without the helmet they are half as famous, and themselves',()=>{
+  const [s,f]=dressed(),famous=f.popularity,mood=f.morale;pick(s,'Hang it up');
+  assert.equal(f.popularity,famous-Math.round(famous/2));assert.ok(f.morale>mood);assert.equal(f.path,null);assert.equal(f.heirloom,false);assert.ok(C.open(C.pack(s)));
+  for(const [heart,on] of [[9,true],[-9,false]]){const [t,g]=dressed();g.path.heart=heart;pick(t,'Say that');assert.equal(g.heirloom,on);assert.equal(!!g.path,on);}
 });
 test('A week without a knock uses none of the randomness of the save',()=>{const s=fresh(),seed=s.seed;s.week=2;G.week(s,cal());assert.equal(s.seed,seed);});
 test('The first knock of a career can come in any week of its time',()=>{

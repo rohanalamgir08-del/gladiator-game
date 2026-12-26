@@ -37,7 +37,7 @@
   /* ---- Contract panel on a profile ---- */
   function contractLine(s,f){
     if(!f.contract)return f.status==='retired'?'':'For hire';
-    if(f.path&&f.path.kind!=='heir')return coin(f.contract.wage)+' a week, until '+(f.path.kind==='captive'?'the wooden sword':'the debt is paid');
+    if(f.path&&['captive','debtor'].includes(f.path.kind))return coin(f.contract.wage)+' a week, until '+(f.path.kind==='captive'?'the wooden sword':'the debt is paid');
     const c=f.contract;
     return 'Contract: '+coin(c.wage)+' a week, '+(c.then?coin(c.then.wage)+' from year '+c.then.from+', ':'')+(f.retireWeek!==null?'until retirement':(c.oath?'sworn ':'')+'to the end of year '+c.until);
   }

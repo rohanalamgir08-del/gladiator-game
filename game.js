@@ -73,7 +73,7 @@ function notes(a){
   const up=C.upcoming(save,a.id)[0],rest=C.readyWeek(save,a.id)-save.week,ready=T.ready(a),say=(tone,text)=>'<div class="card-note '+tone+'">'+text+'</div>';
   return [Belt.tag(save,a)&&say('',Belt.tag(save,a)),
     a.retireWeek!==null?say('loss',P.lastYear(a)===P.yearOf(save.week)?'Last season':'Retires after next year'):M.inTalks(save,a)&&say('loss','Contract ends this year'),a.turn&&say(a.turn[0]==='slump'?'loss':'win',Spirit.TURNS[a.turn[0]].name),Mood.band(a).tone==='low'&&say('loss',S.morale(a)),
-    a.path&&a.path.kind!=='heir'&&C.inSchool(save,a.id)&&say('',a.path.kind==='captive'?a.path.done+' of '+a.path.need+' matches to freedom':S.coin(Gate.left(a))+' of debt left'),
+    a.path&&a.path.kind!=='heir'&&C.inSchool(save,a.id)&&say('',a.path.kind==='child'?(a.path.on?a.path.wins+' of '+Gate.RULES.child.need+' wins to earn the name':'Fights in a parent’s helmet'):a.path.kind==='captive'?a.path.done+' of '+a.path.need+' matches to freedom':S.coin(Gate.left(a))+' of debt left'),
     rest>0?say('muted','Resting, back '+weeksUntil(rest)):up&&say('muted','Fights '+(up.week===save.week?'this week':weeksUntil(up.week-save.week))),ready?say('win',ready+' upgrade'+(ready===1?'':'s')+' ready'):T.worth(a)&&say('win','XP to spend')].filter(Boolean).slice(0,2).join('');
 }
 // Parts of a page folded away stay as the player left them for the rest of the visit.

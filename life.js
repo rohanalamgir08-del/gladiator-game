@@ -40,6 +40,10 @@
     true:()=>['Claims to have won everything in the east. It is true.'],
     show:()=>['Claims to have won everything in the east. The crowd is still laughing.'],
     heir:()=>['Climbs out of a senator’s carriage, with four trunks.'],
+    helmet:(id)=>['Knocks at the gate in the helmet of ',{id},'.'],
+    hungUp:(id)=>['Hangs up the helmet of ',{id},', and fights under their own.'],
+    earned:(id)=>['Is cheered by name, in the helmet of ',{id},'. It is theirs now.'],
+    tooBig:(id)=>['Puts the helmet of ',{id},' away.'],
     gifted:()=>['Turns out to have a real gift.'],
     heirStays:()=>['Chooses the arena over a villa.'],
     unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']

@@ -6,7 +6,9 @@ const GateView=(function(E,C,L,G){
   'use strict';
   const STEP=70,SPEED=3.4;                                   // Milliseconds for a frame of the ending, and how far somebody walks in one.
   const VIEW={road:112,street:190,gate:262,yard:400};        // The middle of the picture there.
-  const FACE=[40,100,120,140],BESIDE=[18,112,103,120],HELMET=[40,84,120,140]; // Where faces are at the gate. Under a helmet the eyes sit lower.
+  const FACE=[40,100,120,140],BESIDE=[18,112,103,120],HELMET=[40,84,120,140],SHUT=[40,78,120,140]; // Where faces are at the gate. Under a helmet the eyes sit lower, and lower still behind a closed one.
+  const waits=v=>v.hatch.find(([who])=>['visitor','other'].includes(who))?.[0]||'visitor'; // Whose eyes are in the hatch.
+  const place=c=>c.helm==='down'?SHUT:c.helm||c.F.helm?HELMET:FACE;
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visit=0,box=null,fast=false; // visit changes with every scene, so that an old one stops talking. fast: the player skips.
@@ -46,26 +48,26 @@ const GateView=(function(E,C,L,G){
   /* ---- The gate from the front ---- */
   const layer=(name,url,[x,y,w,h],inside='')=>'<div class="'+name+'" style="background-image:url('+url+');left:calc('+x+'*var(--k));top:calc('+y+'*var(--k));width:calc('+w+'*var(--k));height:calc('+h+'*var(--k))">'+inside+'</div>';
   function front(v,cast,seen){
-    const {w,h,x,y,wide,hatch:[hx,hy,hw,hh]}=G.GATE,alone=v.hatch[0][0];
+    const {w,h,x,y,wide,hatch:[hx,hy,hw,hh]}=G.GATE,alone=waits(v);
     return '<div class="gate '+v.time+(seen?' open':'')+'">'+layer('street',G.street(v),[0,0,w,h])+(v.rain?'<div class="rain"></div>':'')+
-      (cast.other?layer('guest beside',G.face(cast.other),BESIDE):'')+layer('guest main',G.face(cast[seen?'visitor':alone]),!seen&&cast[alone].F.helm?HELMET:FACE)+'<div class="glow"></div>'+
+      (cast.other?layer('guest beside',G.face(cast.other),BESIDE):'')+layer('guest main',G.face(cast[seen?'visitor':alone]),place(cast[seen?'visitor':alone]))+'<div class="glow"></div>'+
       layer('door',G.door(v),[x,y,wide,h-y],'<div class="slot" style="left:calc('+(hx-x)+'*var(--k));top:calc('+(hy-y)+'*var(--k));width:calc('+hw+'*var(--k));height:calc('+hh+'*var(--k))">'+layer('shutter',G.shutter(v),[0,0,hw,hh])+'</div>')+
       layer('wall',G.gateWall(v),[0,0,w,h])+(v.time==='day'?'':'<i class="torch l"></i><i class="torch r"></i>')+'</div>';
   }
   // Talks until the player has chosen. Gives back the number of the answer, or null when somebody left the scene.
   async function talk(scene,s,q,v,cast,names,n,seen,met){
     scene.innerHTML=front(v,cast,seen);
-    const gate=scene.firstChild,main=gate.querySelector('.main'),beside=gate.querySelector('.beside'),alone=v.hatch[0][0],moods={};let opened=seen;
-    const show=(node,who,shut)=>{node.style.backgroundImage='url('+G.face(cast[who],moods[who],shut)+')';};
+    const gate=scene.firstChild,main=gate.querySelector('.main'),beside=gate.querySelector('.beside'),alone=waits(v),moods={};let opened=seen;
+    const show=(node,who,shut)=>{node.style.backgroundImage='url('+G.face(cast[who],moods[who],shut)+')';if(node===main)main.style.top='calc('+place(cast[who])[1]+'*var(--k))';};
     const speaker=(who,mood='plain')=>{
       const node=!opened?(who===alone?main:null):who==='visitor'?main:who==='other'?beside:null;
       if(node){moods[who]=mood;show(node,who);}
       for(const g of[main,beside])g?.classList.toggle('quiet',opened&&!!node&&g!==node);
       return on=>node?.classList.toggle('talks',on);
     };
-    const lines=async list=>{for(const [who,text,mood] of list){if(n!==visit)return;const talking=speaker(who,mood);await say(names[who],text,n,talking);}};
+    const lines=async list=>{for(const [who,text,mood,helm] of list){if(n!==visit)return;if(helm!==undefined)cast.visitor.helm=helm;const talking=speaker(who,mood);await say(names[who],text,n,talking);}};
     const blink=setInterval(()=>{if(n!==visit||!main.isConnected)return clearInterval(blink);const who=()=>opened?'visitor':alone;show(main,who(),true);setTimeout(()=>show(main,who()),130);},3700);
-    const enter=()=>{opened=true;main.style.top='calc('+FACE[1]+'*var(--k))';speaker('');show(main,'visitor');gate.classList.add('open');};
+    const enter=()=>{opened=true;speaker('');show(main,'visitor');gate.classList.add('open');};
     let skipped=seen;
     if(!seen){
       await pause(400);if(n!==visit)return null;
@@ -74,7 +76,7 @@ const GateView=(function(E,C,L,G){
       if(!fast){box.innerHTML='';await ask([{label:'Look through the hatch',kind:'primary'}]);if(n!==visit)return null;}
       gate.classList.add('peek');await pause(400);await lines(v.hatch);if(n!==visit)return null;
       if(!fast){box.innerHTML='';await ask([{label:'Open the gate',kind:'primary'}]);if(n!==visit)return null;}
-      enter();met();await pause(800);await lines(v.hello);skipped=fast;
+      enter();met();await pause(800);await lines(v.hello);if(n!==visit)return null;if(cast.visitor.helm){cast.visitor.helm='';show(main,'visitor');}skipped=fast;
     }
     for(const left=[...v.asks];left.length&&!fast;){
       if(n!==visit)return null;
@@ -142,7 +144,7 @@ const GateView=(function(E,C,L,G){
     dialog.innerHTML='<button class="visit-later" data-later>Later</button><div class="visit-scene"></div><div class="visit-box"></div>';
     const scene=dialog.querySelector('.visit-scene'),later=dialog.querySelector('.visit-later'),leave=()=>dialog.close();box=dialog.querySelector('.visit-box');
     later.onclick=leave;dialog.onclose=()=>{visit++;dialog.innerHTML='';};if(!dialog.open)dialog.showModal();
-    const f=C.fighter(s,v.id),cast={visitor:G.fighter(f,v.dress,{tag:v.tag,sword:v.sword}),bato:G.extra('bato')},names={visitor:f.name,bato:L.PORTER,'':''};
+    const f=C.fighter(s,v.id),cast={visitor:G.fighter(f,v.dress,{tag:v.tag,sword:v.sword,carries:!!v.helm,helm:seen?'':v.helm}),bato:G.extra('bato')},names={visitor:f.name,bato:L.PORTER,'':''};
     if(v.other){cast.other=G.extra(v.other.sort);names.other=v.other.name;}
     v.mates.forEach((id,i)=>{const who=['one','two'][i];cast[who]=G.fighter(C.fighter(s,id));names[who]=C.fighter(s,id).name;});
     let q=C.dilemma(s),i=await talk(scene,s,q,v,cast,names,n,seen,met);if(i===null)return;
