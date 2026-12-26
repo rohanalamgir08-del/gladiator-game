@@ -181,7 +181,10 @@ function renderFighterHead(){
   $('fighterBack').textContent='← '+({homeView:'School',wallView:'Wall',tableView:'Table',courtView:'Courtyard',feastView:'The end of the year',rosterView:'Roster',trainingView:'Training',schoolView:'Money',marketView:'Recruit',ranksView:'Rankings',worldView:'World',mapView:'Map',calendarView:'Matches',eventsView:'Big events',titlesView:'Titles',toursView:'Tournaments',cupView:'Schools Cup'}[cameFrom]);
   const upgrades=view==='trainingView',strip=$('fighterStrip'),at=strip.scrollLeft;strip.innerHTML=upgrades?T.strip(C.roster(save).map(x=>f(x.id)),a.id):'';strip.scrollLeft=at;
   strip.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{notice();openTraining(b.dataset.open);$('fighterStrip').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
-  $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+' · <span class="nowrap">Age '+a.age+'</span></small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'');
+  $('fighterCard').innerHTML=upgrades?'<div class="up-who"><div><div class="fighter-name">'+esc(a.name)+'</div><div class="class-label">'+Info.role(a)+' <small>'+T.PLAIN[a.loadout]+' · <span class="nowrap">Age '+a.age+'</span></small></div></div><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div class="up-xp"><strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong><small>to spend</small></div></div>':top(a,'<div class="record">'+record(a.id)+(own?' · '+readiness(a.id):'')+'</div>'+(own?'<strong id="xpBalance">'+a.xp.toLocaleString('en-US')+' XP</strong>':''))+'<div class="trait-list">'+traits(a)+'</div>'+(own&&Fights.choices(save,a.id,save.week).length?'<button class="primary quick-one" data-quick>Fight now</button>':'')+(!own&&(a.status==='active'||Follow.has(save,a.id))?'<button class="follow" data-follow aria-pressed="'+Follow.has(save,a.id)+'">'+(Follow.has(save,a.id)?'✓ Following':'Follow')+'</button>':'');
+  $('fighterCard').querySelectorAll('[data-follow]').forEach(b=>b.onclick=()=>{
+    action(()=>C.follow(save,a.id)?'You will hear when something big happens to '+a.name+'.':'You no longer follow '+a.name+'.');$('fighterCard').querySelector('[data-follow]')?.focus({preventScroll:true});
+  });
   $('fighterCard').querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>zoom(a));
   $('fighterCard').querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>fightNow(a.id));
   $('fighterTabs').hidden=!own;
@@ -279,6 +282,7 @@ function renderHall(){
     return '<button class="fighter-card" data-profile="'+a.id+'">'+'<span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><span class="fighter-identity"><span class="fighter-name">'+esc(a.name)+'</span>'+Page.nick(a)+'<span class="class-label">'+E.CLASSES[a.loadout].name+' · <span>Age '+a.age+'</span></span><span class="record">'+record(a.id).replaceAll(' · ',' ')+'</span><span class="stars"><span>'+S.stars(save,a)+'</span><b>'+a.xp.toLocaleString('en-US')+' XP</b></span>'+notes(a)+'</span><span class="card-side"><strong class="rating">'+E.overall(a)+'<span class="sr-only"> overall</span></strong>'+R.levelBadge(a)+'</span></button>';
   }).join('');
   $('roster').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+  renderFollowed();
   renderHome();renderCalendar();renderEvents();renderMap();renderTitles();renderTours();renderCup();renderProfile();renderTraining();
   show(view);
 }
@@ -289,9 +293,24 @@ function renderDigest(){
   if(talks.length)own.push('<li>Contracts ending with this year: '+names(talks)+'.</li>');
   if(save.school.money<0)own.push('<li>Your school is '+S.coin(-save.school.money)+' in debt.</li>');
   const grown=save.digest.filter(d=>C.inSchool(save,d.id)).map(d=>'<li>'+esc(f(d.id).name)+': '+Object.entries(d.change).map(([k,v])=>(k==='xp'?'XP':E.ATTRS[k])+' '+(v>0?'+':'−')+Math.abs(v)).join(', ')+'</li>');
-  $('digest').hidden=!own.length&&!grown.length;
-  $('digest').innerHTML='<h3>This week at your school</h3><ul>'+own.join('')+grown.join('')+'</ul>';
+  const told=Follow.heard(save).sort((a,b)=>b.weight-a.weight),word=told.slice(0,HEARD).map(x=>'<li><button class="link" data-profile="'+esc(x.f.id)+'">'+esc(x.f.name)+'</button>: '+esc(x.line)+'</li>');
+  if(told.length>HEARD)word.push('<li>'+(told.length-HEARD)+' more under Fighters.</li>');
+  $('digest').hidden=!own.length&&!grown.length&&!word.length;
+  $('digest').innerHTML=(own.length||grown.length?'<h3>This week at your school</h3><ul>'+own.join('')+grown.join('')+'</ul>':'')+(word.length?'<h3>Word of those you follow</h3><ul>'+word.join('')+'</ul>':'');
   $('digest').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
+}
+/* ---- Beyond the school: those the player follows ---- */
+const FOLLOWED=5,HEARD=4; // Shown before "show more", and lines of news in one week.
+function renderFollowed(){
+  const box=$('followed'),latest=new Map(Follow.list(save).map(x=>[x.id,Follow.events(save,x)[0]])),meets=x=>Follow.next(save,x)?.week??Infinity;
+  const list=Follow.list(save).sort((a,b)=>meets(a)-meets(b)||(latest.get(b.id)?.week??-Infinity)-(latest.get(a.id)?.week??-Infinity)||E.overall(b)-E.overall(a));
+  const row=x=>{
+    const now=latest.get(x.id),b=Follow.next(save,x);
+    return '<button class="world-row" data-profile="'+esc(x.id)+'"><span class="portrait" style="background-image:url('+Art.portraitURL(x)+')" aria-hidden="true"></span><span class="row-main"><strong>'+esc(x.name)+'</strong><small>'+(x.status==='retired'?'Retired':E.CLASSES[x.loadout].name+' · Age '+x.age+' · '+esc(V.schoolName(save,x.schoolId)))+(Follow.former(save,x)?' · Once yours':'')+'</small>'+
+      (b?'<small class="unmet">Meets '+esc(f(b.fighterId).name)+(b.week===save.week?' this week':' in week '+b.week)+'</small>':now?'<small class="followed-news">'+esc(now.line)+'</small>':'')+'</span><span class="row-side"><strong>'+E.overall(x)+'</strong></span></button>';
+  };
+  box.innerHTML=list.length?'<h2>Beyond your school</h2><p class="muted">Whoever leaves you is followed from then on. You can follow anybody else from their page.</p>'+list.slice(0,FOLLOWED).map(row).join('')+(list.length>FOLLOWED?'<details class="unfold"><summary>Show '+(list.length-FOLLOWED)+' more</summary>'+list.slice(FOLLOWED).map(row).join('')+'</details>':''):'';
+  box.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
 }
 function renderSchool(){
   const box=$('school');box.innerHTML=S.school(save);wireFolds(box);
@@ -1059,7 +1078,7 @@ function showWord(b){
 function watchOn(){$('fighters').classList.remove('waiting');$('feedPanel').hidden=false;$('corner').hidden=true;inCorner=false;$('arena').classList.add('live');countHidden();toNewest();showFight();arenaView.run(true);schedule();}
 function showNext(b){
   const box=$('card'),on=(sel,fn)=>{box.querySelector(sel).onclick=fn;};
-  screen('card');box.innerHTML=Card.between(save,b,{record,odds:Fights.odds(save,f(b.fighterId),f(b.opponentId))});
+  screen('card');box.innerHTML=Card.between(save,b,{record,word:Follow.former(save,f(b.opponentId))?Follow.voice(save,f(b.opponentId),'before',f(b.fighterId)):'',odds:Fights.odds(save,f(b.fighterId),f(b.opponentId))});
   on('[data-card-go]',()=>startMatch(b.id,false,false,true));on('[data-card-plan]',()=>startMatch(b.id,false));
   on('[data-card-skip]',()=>{if(resolveFar(b))nextOnCard();else leaveCard();});on('[data-card-leave]',leaveCard);
   box.querySelector('h1').focus({preventScroll:true});

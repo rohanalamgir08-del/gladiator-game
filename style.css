@@ -547,3 +547,4 @@ button.mark:hover:not(:disabled){color:#9c2318}.mark:focus-visible{outline-color
 /* The breath before a big blow. */
 .arena-scene canvas{transition:scale .16s steps(3),filter .16s}.arena-scene.hush canvas{scale:1.1;filter:brightness(.72) contrast(1.15);transition:scale .45s steps(9),filter .3s}
 @media(prefers-reduced-motion:reduce){.arena-scene.hush canvas{scale:none}}
+#followed{margin-top:22px}.digest ul+h3{margin-top:16px}.world-row small.followed-news{color:var(--gold)}.follow{margin-top:10px}
