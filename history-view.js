@@ -83,7 +83,7 @@
   const build=f=>E.buildOf(f)?.name||'';
   function origins(s,f){
     const b=D.BACKGROUNDS[f.background],style=E.buildOf(f),kin=f.kin&&s.fighters[f.kin.id],family=Object.values(s.fighters).filter(x=>x.kin?.id===f.id);
-    return (b?'<p class="origin"><strong>'+b.name+'.</strong> '+esc(b.line.replace('{town}',f.from))+(f.debut?' Entered the arena at '+f.debut+'.':'')+'</p>':'')+
+    return (b?'<p class="origin"><strong>'+b.name+'.</strong> '+esc(b.line.replace('{town}',f.from).replace('a {was}',/^[aeiou]/.test(f.was||'')?'an '+f.was:'a '+f.was))+(f.debut?' Entered the arena at '+f.debut+'.':'')+'</p>':'')+
       (kin?'<p class="legacy">'+W.RELATION[f.kin.relation][0].toUpperCase()+W.RELATION[f.kin.relation].slice(1)+' of '+person(s,kin.id)+' <span class="muted">('+W.total(kin.record)+'). A known name fills seats, but promises nothing.</span></p>':'')+
       (family.length?'<p class="legacy">In the family: '+family.map(x=>person(s,x.id)+' <span class="muted">('+W.RELATION[x.kin.relation]+')</span>').join(', ')+'</p>':'')+
       (style?'<p class="origin"><strong>'+style.name+'.</strong> '+esc(style.desc)+'</p>':'');

@@ -32,6 +32,16 @@
     burned:()=>['Watches the only proof burn. Nobody will ever know.'],
     redeemed:()=>['Wins back what was lost, for the school that opened its gate.'],
     proved:()=>['Wins it all for the only school that would have them.'],
+    captive:(id,n)=>['Arrives as a prisoner of war, sentenced to '+plural(n,'match','matches')+'.'],
+    sword:(id,n)=>['Earns the wooden sword after '+plural(n,'match','matches')+', and is free.'],
+    debt:(id,n)=>['Loses everything, owes '+n+' dn, and takes up a sword.'],
+    paid:()=>['Pays back the last coin of the debt.'],
+    remains:()=>['Is free to go, and stays.'],
+    true:()=>['Claims to have won everything in the east. It is true.'],
+    show:()=>['Claims to have won everything in the east. The crowd is still laughing.'],
+    heir:()=>['Climbs out of a senator’s carriage, with four trunks.'],
+    gifted:()=>['Turns out to have a real gift.'],
+    heirStays:()=>['Chooses the arena over a villa.'],
     unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']
   };
   function add(f,week,kind,id,n){

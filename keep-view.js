@@ -27,6 +27,7 @@ const KeepView=(function(K,P,A){
     blade(p,x,y){p.poly([[x-3,y],[x-3,y-14],[x,y-19],[x+3,y-15],[x+3,y]],M.iron,{t:u=>u<x?.85:.5});dots(p,C.dark,[x-1,y-1],[x+1,y-2],[x,y-1]);},
     hilt(p,x,y){p.cap(x-7,y-3,x+2,y-3,1.8,1.8,M.leather);p.ell(x-8,y-3,2.6,2.6,M.gold,{});box(p,x+3,y-8,3,8,M.gold[3]);p.poly([[x+6,y-5],[x+10,y-4],[x+8,y-2],[x+6,y-1]],M.iron,{t:.7});},
     sword(p,x,y){p.cap(x,y+4,x,y+25,2,1.4,M.wood);box(p,x-5,y+8,11,2,L[4]);p.ell(x,y+3,2,2,M.wood,{});},
+    rudis(p,x,y){p.cap(x,y+4,x,y+25,2,1.4,M.wood);box(p,x-6,y+8,13,2,M.gold[4]);box(p,x-1,y+16,3,2,M.red[3]);box(p,x-1,y+19,3,1,M.gold[4]);p.ell(x,y+3,2.4,2.4,M.gold,{});},
     cup(p,x,y){p.poly([[x-5,y-11],[x+5,y-11],[x+3,y],[x-3,y]],M.bronze,{t:u=>u<x?.8:.45});box(p,x-4,y-11,8,2,L[0]);},
     cane(p,x,y){p.cap(x+3,y+5,x+1,y+27,1.4,1.2,M.wood);p.cap(x+3,y+4,x-4,y+3,1.4,1.4,M.wood);p.cap(x-4,y+3,x-5,y+7,1.3,1,M.wood);},
     pot(p,x,y){p.ell(x,y-5,7,5.4,M.teal,{});box(p,x-4,y-12,9,3,M.cream[4]);box(p,x-3,y-13,7,1,L[2]);},
@@ -36,7 +37,7 @@ const KeepView=(function(K,P,A){
     shards(p,x,y){THING.tablet(p,x,y);for(let i=0;i<16;i++)box(p,x+Math.round(Math.sin(i*1.3)*2),y-16+i,2,1,C.dark);box(p,x+2,y-16,6,5,[96,54,40]);},
     scroll(p,x,y){p.poly([[x-7,y],[x-7,y-15],[x+7,y-15],[x+7,y-4],[x+3,y-7],[x+1,y-2],[x-3,y-5]],M.cream,{t:.75});box(p,x-8,y-16,16,2,L[3]);for(const j of [5,8])box(p,x-4,y-16+j,8,1,L[2]);}
   };
-  const HANGS=['string','knots','ribbon','sword','cane'];
+  const HANGS=['string','knots','ribbon','sword','rudis','cane'];
 
   /* ---- The room at night ---- */
   function room(s,f,list){
