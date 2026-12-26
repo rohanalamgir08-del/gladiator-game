@@ -17,7 +17,11 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=requi
   assert.match(await p.locator('#fighterBack').innerText(),/Money/);const deal=p.locator('#membership details');assert(await deal.evaluate(d=>d.open),'the contract is open');
   assert.equal(await p.locator('[data-bargain=bonus]').count(),0);await deal.locator('[data-bargain=extra]').check();const id=await p.locator('#membership').getAttribute('data-fighter');assert.match(await deal.innerText(),/Over the limit/);
   await deal.locator('[data-sign]:not([disabled])').first().click();assert.match(await p.locator('.deal-terms').innerText(),/Fee for going over/i);await p.locator('[data-deal=yes]').click();await p.locator('[data-deal=done]').click();s=await saved();assert(!s.fighters[id].bid);
-  await open(p,'schoolView');assert.match(await p.locator('.over-limit').innerText(),/over the wage limit/);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
+  await open(p,'schoolView');assert.match(await p.locator('.over-limit').innerText(),/over the wage limit/);
+  // Everybody on the wage bill, the most expensive first, in the bar and in the list.
+  const pays=Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId===s.school.id).map(f=>f.contract.wage).sort((a,b)=>b-a);
+  assert.equal(await p.locator('.meter.bill i').count(),pays.length);assert.deepEqual(await p.locator('#school .contract-heads~[data-profile] .row-side:nth-of-type(3) strong').allInnerTexts(),pays.map(n=>n+' dn'));assert.match(await p.locator('.wage-share+small').first().innerText(),/\d+% of the wages/);
+  if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
   for(const [width,height] of [[360,740],[1280,800]]){
     await p.setViewportSize({width,height});
     for(const v of ['homeView','schoolView']){await open(p,v);assert.equal(await p.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth)),0,v+' at '+width);}

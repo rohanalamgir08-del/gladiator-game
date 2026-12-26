@@ -574,3 +574,4 @@ button.mark:hover:not(:disabled){color:#9c2318}.mark:focus-visible{outline-color
 @media(max-width:700px){.terms{grid-template-columns:1fr;gap:6px}.term{display:grid;grid-template-columns:auto 1fr auto;gap:0 12px;padding:6px 8px}.term>:is(strong,small,.gift){grid-column:1/span 2}.term button{grid-column:3;grid-row:1/span 5;align-self:center;margin:0;padding:8px 9px}}
 /* A box to tick beside its text; .choice alone is a pair of buttons. */
 label.choice{display:flex}
+.meter.bill{display:flex}.meter.bill i{flex:none;box-sizing:border-box;border-right:2px solid var(--bg)}.wage-share{display:block;height:6px;margin:5px 0 3px;background:var(--off)}.wage-share i{display:block;height:100%;background:var(--paint)}
