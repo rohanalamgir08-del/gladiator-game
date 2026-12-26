@@ -36,6 +36,7 @@
     drills:{thing:'sword',n:-1,name:'A wooden sword',because:'You gave them extra drills after a quarrel.',says:'Until sunset. For a blade I did not break.',later:{n:1,says:'I hated you for those drills. We laugh about them now.'}},
     cup:{thing:'cup',n:-2,name:'One cup',because:'Their friend had to leave the school.',with:'Their friend {x} had to leave the school.',says:'There were two of these. {x} has the other one.'},
     rudis:{thing:'rudis',n:2,name:'The wooden sword',because:'They earned their freedom here, and stayed.',says:'I could have been anywhere this morning.'},
+    helmet:{thing:'helmet',n:1,name:'Their parent’s helmet',because:'They fought in it, until they did not have to any more.',says:'I put it on sometimes. Only when nobody is here.'},
     unfit:{thing:'cane',n:-1,name:'A walking stick',because:'You sent them out before they had healed.',says:'I was not healed. You knew that.'},
     spared:{thing:'pot',n:1,name:'A pot of salve',because:'You let them heal, though a patron offered money.',says:'Somebody offered you money for me. You told them to wait.'},
     coin:{thing:'coin',n:1,name:'A coin, never spent',because:'You paid them a bonus.',says:'I could have spent it. I look at it instead.'},

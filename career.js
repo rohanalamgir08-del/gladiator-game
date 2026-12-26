@@ -302,7 +302,7 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','high','signed','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','keeps','marks','nick','uses','signature','summons','climb','tale','path','sword','was'];
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','high','signed','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','keeps','marks','nick','uses','signature','summons','climb','tale','path','sword','was','heirloom'];
   /* A match in the history, as a list: these values in this order, then anything else it has. How it ended and the names
      follow from the rest, so they are written down only where they do not. Rows from the oldest careers stay as they are. */
   const ROW=['id','week','fighterId','opponentId','outcome','method','round','time','turns','venue','circuit','region'];

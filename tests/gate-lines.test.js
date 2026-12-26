@@ -4,6 +4,7 @@ const WORLD=C.fresh(1),bad=/undefined|NaN|\bnull\b|\[object/;
 const CAL={full:()=>false,playing:()=>false,tidy(){},eligibility:()=>'',join(){}};
 function visited(kind,n=0){
   const s=structuredClone(WORLD);s.week=20;s.seed+=n*7919;s.school.money=9000;s.gate=Gate.start();
+  if(kind==='child'){s.week=60;for(const f of Object.values(s.fighters))if(f.status==='retired')Object.assign(f.moves.at(-1),{week:1,schoolId:s.school.id});} // Everybody who has retired was theirs.
   if(!Gate.bring(s,CAL,kind))return null;s.dilemmas.now={kind:s.gate.now?'gate':'gamble',week:s.week};return s;
 }
 const all=v=>[...v.knock,...v.hatch,...v.hello,...v.asks.flatMap(a=>a.slice(1)),...v.yes,...v.no];
@@ -11,7 +12,8 @@ test('every kind of visitor has a whole scene, in words and by people who are th
   for(const kind of Gate.KINDS)for(let n=0;n<8;n++){
     const s=visited(kind,n);if(!s)continue;const before=JSON.stringify(s),v=Lines.script(s);
     assert.equal(v.kind,kind);assert(v.asks.length>=3&&v.yes.length&&v.no.length);
-    for(const [who,text,mood] of all(v)){
+    for(const [who,text,mood,helm] of all(v)){
+      if(helm!==undefined)assert(v.helm&&['up',''].includes(helm));
       assert(text&&!bad.test(text),kind+': '+text);assert(['','visitor','bato','one','two'].includes(who)||who==='other'&&v.other,kind+' '+who);
       if(mood)assert(['plain','hard','sad','glad','wary'].includes(mood));
     }

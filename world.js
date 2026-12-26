@@ -145,14 +145,15 @@
   const share=(b,region)=>typeof b.share==='number'?b.share:b.share[region]??b.share.any;
   // Somebody at the start of a career. home is a school, or just {region} for somebody on the market.
   // The background decides when they start; those who start late have less time, but know more already.
-  // gift is the potential of somebody known to be gifted. Without it, luck decides. given is a background of gate.js.
-  function newcomer(s,home,age,gift,given){
+  // gift is the potential of somebody known to be gifted. Without it, luck decides. given is a background of gate.js, and
+  // family whose relative they are, {f, relation}: those fight like the one they come from.
+  function newcomer(s,home,age,gift,given,family=null){
     const region=D.REGIONS.find(r=>r.id===home.region),favoured=[...s.regions.find(r=>r.id===home.region).classes,...(home.favours?[home.favours]:[])],bent=House.bent(home);
     let background=given||weighted(s,Object.fromEntries(Object.entries(D.BACKGROUNDS).map(([k,b])=>[k,share(b,region.id)])));
     age??=between(s,...D.BACKGROUNDS[background].ages);
     // Children of the arena grew up in it, and often take up the family trade.
-    const kin=given?null:relative(s,region,age);if(kin&&age<=20)background='arenaborn';
-    const past=D.BACKGROUNDS[background],loadout=kin&&random(s)<.5?kin.f.loadout:bent.loadout&&random(s)<.6?bent.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),builds=Object.keys(E.BUILDS[loadout]),suited=bent.up?builds.filter(k=>E.BUILDS[loadout][k].up.some(x=>bent.up.includes(x))):[],build=choose(s,suited.length&&random(s)<.7?suited:builds),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
+    const kin=given?family:relative(s,region,age);if(kin&&!given&&age<=20)background='arenaborn';
+    const past=D.BACKGROUNDS[background],loadout=family?family.f.loadout:kin&&random(s)<.5?kin.f.loadout:bent.loadout&&random(s)<.6?bent.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),builds=Object.keys(E.BUILDS[loadout]),suited=bent.up?builds.filter(k=>E.BUILDS[loadout][k].up.some(x=>bent.up.includes(x))):[],build=choose(s,suited.length&&random(s)<.7?suited:builds),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
     const lean=[...E.CLASSES[loadout].lean,...region.lean,...past.up],shape=Object.keys(E.ATTRS).map(k=>lean.filter(x=>x===k).length*3+(up.includes(k)?6:down.includes(k)?-6:0));
     const {promise}=RULES,potential=gift??clamp(Math.round(promise.mean+(home.level||3)+region.promise-late*.5+bell(s)*promise.spread),promise.least,promise.most);
     const base=Math.min(potential-11,promise.begins+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+(potential-80)*promise.shows+bell(s)*3);
@@ -166,7 +167,7 @@
     for(const k in f.skills)f.skills[k]=clamp(Math.round(E.average(f))+(E.CLASSES[loadout].skills.includes(k)?3:-3)+(past.skills.includes(k)?5+late:0),0,99);
     // A rival with little room under its wage limit pays a beginner what is left.
     if(home.id)sign(s,f,home,between(s,2,3),home===s.school?M.wage(f):clamp(House.limit(s,home)-M.wages(s,home.id),1,M.wage(f)));
-    if(kin)news(s,f.name+', '+RELATION[kin.relation]+' of '+kin.f.name+', enters the arena'+(home.id?' with '+school(s,home.id).name:' and is looking for a school')+'.',[f.id,kin.f.id]);
+    if(kin&&!given)news(s,f.name+', '+RELATION[kin.relation]+' of '+kin.f.name+', enters the arena'+(home.id?' with '+school(s,home.id).name:' and is looking for a school')+'.',[f.id,kin.f.id]);
     return f;
   }
 

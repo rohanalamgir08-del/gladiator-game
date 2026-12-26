@@ -5,6 +5,8 @@
    debtor    somebody who fights until a debt is paid. Their prize money goes to the lenders until then.
    stranger  claims to have won everything, far away. Take their word, test them, or send them on.
    heir      a senator's child. The senator pays, and wants to see wins.
+   child     the child of a fighter who once was in the player's school, in the helmet of their parent. Only in careers that
+             have somebody to remember. The crowd cheers for the parent at first.
    Whoever knocks is made for the occasion and waits outside the world (status 'gate') until the player has answered.
    save.gate     {last, count, recent, now}: the week of the last knock, how many there were, the kinds of the latest,
                  and the open question or null: {kind, id, step, and what the step needs}
@@ -14,8 +16,11 @@
      debtor  {kind, need, done, by, heart, bond, asked, wager}: the same in denarii
      heir    {kind, since, heart, bond, asked, pay, gift, bribed, caught}: gift is what they could really become, bribed:
              the next opponent has been paid, caught: they have heard about it
+     child   {kind, since, bouts, heart, bond, asked, on, wins, losses}: bouts is how many they had when they came, on: the
+             player has said that the helmet stays on, wins and losses are counted from then
      heart is what they are like underneath, bond what the player has done for them. Nobody is told either number.
    fighter.sword [week, school id, matches] for those who have earned the wooden sword, or null.
+   fighter.heirloom  true for whoever fights in the helmet of a parent. It shows in how they look.
    fighter.was   what they did before, for the background.
    Uses the randomness of the save and no browser. All numbers are first guesses. */
 (function(root,factory){
@@ -29,13 +34,16 @@
     unlike:2,                          // How many of the latest kinds do not come again yet.
     late:3,                            // Nobody knocks in the last weeks of a year.
     paths:2,                           // Most fighters of the player's who are on the way to somewhere at once.
-    weights:{captive:3,debtor:3,stranger:2,heir:2,secret:2,diva:1.5},
+    weights:{captive:3,debtor:3,stranger:2,heir:2,secret:2,diva:1.5,child:4},
     stories:40,                        // Weeks between two of the long stories in gamble.js.
     stays:5,sure:20,                   // From here somebody who is free stays, and from here everybody can see it coming.
     captive:{overall:[52,85],age:[21,29],need:[14,20],weeks:72,wage:.6,pardon:'title'},
     debtor:{overall:[45,76],age:[24,33],matches:[12,20],prize:9,weeks:84,wage:.5}, // The debt is this many matches' worth of prize money in the Pits,
     stranger:{true:.3,real:[78,88],fake:[42,62],age:[23,30],claims:[84,91],wins:[23,41],trial:25,years:2,weeks:5,showman:6},
     heir:{overall:[44,58],age:[18,21],gifted:.3,gift:[84,92],plain:[62,72],first:100,weekly:10,home:200},
+    child:{after:P.YEAR_WEEKS*2,wins:10,older:[18,45],each:1,apart:P.YEAR_WEEKS*3,overall:[46,68],age:[18,23],potential:[58,90],name:[22,45],years:2, // wins: what makes a parent worth remembering. name: the fame they borrow.
+      bouts:3,weeks:10,win:2,loss:-5,fans:-1,mood:-3,need:7,most:5,proved:{fame:10,fans:6,reputation:2},taken:-10}, // need wins make the name theirs, unless most losses come first.
+    bareheaded:['vanguard','dimachaerus'],                                       // Classes without a helmet to hand on.
     bribe:{fee:60,told:.25,start:{condition:55,stamina:55}},
     stay:{pay:.85},                    // The part of the usual wage somebody asks for who could have gone.
     early:25,                          // What the wooden sword is worth to them on the first day of a sentence. It shrinks as the end comes closer.
@@ -66,21 +74,39 @@
 
   /* ---- Making somebody ---- */
   // A newcomer who is already this good, whatever that is, and waits outside the world.
-  function make(s,background,{age,overall,potential,popularity=5}){
-    const region=pick(s,s.regions).id,f=W.newcomer(s,{region},age,Math.max(potential,overall+1),background);
+  function make(s,background,{age,overall,potential,popularity=5,parent=null}){
+    const region=parent?.region||pick(s,s.regions).id,f=W.newcomer(s,{region},age,Math.max(potential,overall+1),background,parent&&{f:parent,relation:'child'});
     // Whoever knows how to fight knows moves too. Whoever does not is weaker all round.
     for(let i=0;i<400&&E.overall(f)<overall;i++){f.xp+=40;W.spend(s,f);}
     for(let i=0;i<60&&E.overall(f)>overall;i++){for(const k in f.attrs)f.attrs[k]=Math.max(20,f.attrs[k]-1);for(const k in f.skills)f.skills[k]=Math.max(20,f.skills[k]-1);}
-    Object.assign(f,{xp:0,plan:null,goal:null,peak:E.overall(f),popularity,status:'gate',freeSince:null,was:pick(s,TRADES[background])});
+    Object.assign(f,{xp:0,plan:null,goal:null,peak:E.overall(f),popularity,status:'gate',freeSince:null,was:TRADES[background]?pick(s,TRADES[background]):null});
     f.potential=f.born=Math.max(potential,E.overall(f));
     return f;
+  }
+  // Former fighters of the player's whose child could knock: long enough gone, with a name and a helmet to hand on.
+  function parents(s){
+    const r=RULES.child;if(s.gate?.child&&s.week-s.gate.child<r.apart)return [];
+    const all=Object.values(s.fighters),known=all.filter(f=>f.background==='child').map(f=>f.kin.id);
+    return all.filter(f=>{
+      if(f.status!=='retired'||RULES.bareheaded.includes(f.loadout)||known.includes(f.id)||!f.moves.some(m=>m.schoolId===s.school.id&&m.week>0))return false; // Before week 1 the school was somebody else's.
+      const gone=s.week-f.moves.at(-1).week,age=f.age+Math.floor(gone/P.YEAR_WEEKS);
+      return gone>=r.after&&f.record.win>=r.wins&&age-r.age[0]>=r.older[0]&&age-r.age[1]<=r.older[1];
+    });
   }
   const grows=(s,n,age)=>clamp(n+roll(s,[2,age<=23?20:age<=27?12:6]),n,93);
   const MAKE={
     captive(s){const r=RULES.captive,age=roll(s,r.age),overall=uneven(s,r.overall);return [make(s,'captive',{age,overall,potential:grows(s,overall,age),popularity:roll(s,[3,12])}),{need:roll(s,r.need)}];},
     debtor(s){const r=RULES.debtor,age=roll(s,r.age),overall=uneven(s,r.overall),f=make(s,'debtor',{age,overall,potential:grows(s,overall,age)});return [f,{need:Math.round(roll(s,r.matches)*r.prize/10)*10}];},
     stranger(s){const r=RULES.stranger,real=W.random(s)<r.true,age=roll(s,r.age),overall=real?roll(s,r.real):uneven(s,r.fake);return [make(s,'stranger',{age,overall,potential:grows(s,overall,age),popularity:15}),{real:real?1:0,claims:roll(s,r.claims),wins:roll(s,r.wins)}];},
-    heir(s){const r=RULES.heir,age=roll(s,r.age),overall=uneven(s,r.overall);return [make(s,'heir',{age,overall,potential:roll(s,r.plain),popularity:25}),{gift:W.random(s)<r.gifted?roll(s,r.gift):0}];}
+    heir(s){const r=RULES.heir,age=roll(s,r.age),overall=uneven(s,r.overall);return [make(s,'heir',{age,overall,potential:roll(s,r.plain),popularity:25}),{gift:W.random(s)<r.gifted?roll(s,r.gift):0}];},
+    child(s){
+      const r=RULES.child,all=parents(s);if(!all.length)return null;
+      // Those with the most wins are remembered best.
+      const by=P.pick(Object.fromEntries(all.map(f=>[f.id,f.record.win])),()=>W.random(s)),parent=s.fighters[by],since=Math.floor((s.week-parent.moves.at(-1).week)/P.YEAR_WEEKS);
+      const [young,old]=r.age,age=clamp(roll(s,r.age),young,Math.min(old,parent.age+since-r.older[0])),overall=uneven(s,r.overall);
+      const f=make(s,'child',{age,overall,potential:Math.max(overall+4,uneven(s,r.potential)),popularity:Math.min(r.name[1],r.name[0]+Math.round(parent.record.win/3)),parent});
+      f.heirloom=true;s.gate.child=s.week;return [f,{}];
+    }
   };
 
   /* ---- The knock ---- */
@@ -92,13 +118,13 @@
     const x=s.gate;
     if(x.now||Gamble.current(s)||x.last&&s.week-x.last<RULES.gap||cal.full(s)||s.fair||P.weekOfYear(s.week)>P.YEAR_WEEKS-RULES.late||fate(s)>=chance(s,x))return;
     const busy=travellers(s).length>=RULES.paths,told=s.gamble?.last&&s.week-s.gamble.last<RULES.stories;
-    const weights=Object.fromEntries(KINDS.filter(k=>!x.recent.includes(k)&&!(busy&&['captive','debtor','heir'].includes(k))&&!(told&&!MAKE[k])).map(k=>[k,RULES.weights[k]]));
+    const weights=Object.fromEntries(KINDS.filter(k=>!x.recent.includes(k)&&(k!=='child'||parents(s).length)&&!(busy&&['captive','debtor','heir','child'].includes(k))&&!(told&&!MAKE[k])).map(k=>[k,RULES.weights[k]]));
     while(Object.keys(weights).length){const kind=P.pick(weights,()=>W.random(s));if(bring(s,cal,kind))return;delete weights[kind];}
   }
   // Brings one kind to the gate. Returns whether there was anybody.
   function bring(s,cal,kind){
     const x=s.gate;
-    if(MAKE[kind]){const [f,more]=MAKE[kind](s);x.now={kind,id:f.id,step:'knock',...more};}
+    if(MAKE[kind]){const made=MAKE[kind](s);if(!made)return false;const [f,more]=made;x.now={kind,id:f.id,step:'knock',...more};}
     else if(!Gamble.knock(s,cal,kind))return false;
     x.last=s.week;x.count++;x.recent=[kind,...x.recent].slice(0,RULES.unlike);return true;
   }
@@ -117,6 +143,7 @@
     const home=Object.values(s.schools).filter(h=>House.canSign(s,h,f)).sort((a,b)=>House.score(s,b,f)-House.score(s,a,f))[0]||(kind==='captive'?Object.values(s.schools).sort((a,b)=>W.members(s,a.id).length-W.members(s,b.id).length)[0]:null);
     if(home)W.sign(s,f,home,2);
     const at=home?home.name:'';
+    if(kind==='child')return first(f)+' pulls the visor down again.'+(home?' From next week, '+s.fighters[f.kin.id].name+'’s helmet fights for '+at+'.':'');
     if(kind==='stranger')return first(f)+' walks on.'+(home?real?' A week later you hear the noise from '+at+': every word was true.':' '+at+' takes their word for it, and has been very quiet since.':'');
     return text||(kind==='captive'?'The officer takes '+first(f)+' to '+at+' instead.':first(f)+' bows, and tries the next gate.'+(home?' '+at+' opens it.':''));
   }
@@ -311,6 +338,34 @@
       }
     }
   };
+  STEPS.child={
+    knock:{
+      title:'A helmet you know',
+      text(s,x,f){const g=s.fighters[f.kin.id];return 'The dents are where you remember them. It is the helmet of '+g.name+', who won '+plural(g.record.win,'match')+'. Under it is '+f.name+', their child, '+f.age+' years old. The street is already whispering the name.';},
+      options(s,x,f){const r=RULES.child,t=terms(s,f,1,{years:r.years}),g=s.fighters[f.kin.id];return [
+        {label:'Let them in',effect:list('nothing to sign',dn(t.wage)+' a week until the end of year '+t.until,'the crowd cheers for '+first(g)+', and every early defeat costs some of that'),error:t.error,run(s2,cal){admit(s,cal,t,{bouts:P.bouts(f),on:0,wins:0,losses:0});Life.add(f,s.week,'helmet',g.id);tell(s,f.name+', child of '+g.name+', has joined your school in their parent’s helmet.',f);return f.name+' asks which bed was '+first(g)+'’s.';}},
+        shut('Tell them that one was enough','Another school will be glad to have the name.')];}
+    },
+    helmet:{
+      title:'Whose name is it?',
+      text(s,x,f){const g=s.fighters[f.kin.id],n=P.bouts(f)-f.path.bouts;return (n?'After '+plural(n,'match')+' the':'The')+' crowd still shouts “'+first(g)+'!” when '+first(f)+' walks out. '+first(f)+' has put the helmet on your table. “Do they come to see me, or this?”';},
+      options(s,x,f){const r=RULES.child,g=s.fighters[f.kin.id];return [
+        {label:'Keep it on, and earn the name',effect:list(r.need+' wins make the name theirs: popularity +'+r.proved.fame+', supporters +'+r.proved.fans+', reputation +'+r.proved.reputation,'or '+r.most+' defeats come first, and the crowd takes it back'),run(){f.path.on=1;f.path.wins=f.path.losses=0;feel(s,f,'chosen',3);return first(f)+' puts it on again, and does up the strap alone.';}},
+        {label:'Hang it up, and fight as '+first(f),effect:list('popularity −'+borrowed(f),'morale +10','a defeat is only a defeat again'),run:()=>hangUp(s,f,10)},
+        {label:'Say that it is their head',effect:list('they decide','morale +5'),run(){
+          feel(s,f,'cared',5);
+          if(f.path.heart>=0){f.path.on=1;f.path.wins=f.path.losses=0;return '“Then it stays on,” says '+first(f)+'. “'+first(g)+' never took it off because of a noise.”';}
+          return hangUp(s,f,0);}}
+      ];}
+    }
+  };
+  // Half of their fame is not theirs.
+  const borrowed=f=>Math.round(f.popularity/2);
+  function hangUp(s,f,mood){
+    const g=s.fighters[f.kin.id];f.popularity-=borrowed(f);f.heirloom=false;f.path=null;if(mood)feel(s,f,'own',mood);
+    Life.add(f,s.week,'hungUp',g.id);Keep.keep(s,f,'helmet');tell(s,f.name+' has hung up the helmet of '+g.name+', and fights in one of their own.',f);
+    return 'It hangs over the door of the barracks now. '+first(f)+' looks smaller without it, and stands straighter.';
+  }
   function showman(s,f){f.tale='cult';fame(f,12);fans(s,RULES.stranger.showman);Life.add(f,s.week,'show',null);}
   // Honest work shows what a senator's child has in them.
   function reveal(s,f){
@@ -329,6 +384,7 @@
       const n=P.bouts(f)-p.bouts,weeks=s.week-p.since;
       return !has('guests')&&(n>=2||weeks>=8)?['guests']:has('guests')&&!has('home')&&(n>=8||weeks>=36)&&s.week-p.last>=8?['home']:null;
     }
+    if(p.kind==='child')return !has('helmet')&&(P.bouts(f)-p.bouts>=RULES.child.bouts||s.week-p.since>=RULES.child.weeks)?['helmet']:null;
     if(p.free||!left(f))return [p.kind==='captive'?'sword':'paid',p.free?{why:p.free}:{}];
     if(s.week>=p.by)return [p.kind==='captive'?'sword':'paid',{why:'time'}];
     const next=ON_THE_WAY[p.kind].find(([k,at])=>!has(k)&&share(f)>=at&&s.week-(p.last??0)>=3);if(!next)return null;
@@ -388,6 +444,21 @@
       if(!left(f))freeNow(s,f);
       return text+(left(f)?dn(left(f))+' left to pay.':'The debt is paid.');
     }
+    if(p.kind==='child'){
+      const r=RULES.child,g=s.fighters[f.kin.id];
+      if(outcome==='win'){fame(f,r.win);p.wins++;}
+      else if(outcome==='loss'){fame(f,-Math.min(f.popularity,-r.loss));fans(s,r.fans);feel(s,f,'shadow',r.mood);p.losses++;}
+      if(p.on&&(honour||p.wins>=r.need)){
+        f.path=null;fame(f,r.proved.fame);fans(s,r.proved.fans);s.school.reputation=clamp(s.school.reputation+r.proved.reputation,0,100);Life.add(f,s.week,'earned',g.id);
+        tell(s,'The crowd no longer shouts for '+g.name+'. It shouts for '+f.name+'. Supporters +'+r.proved.fans+', reputation +'+r.proved.reputation+'.',f);return 'For the first time they shout “'+first(f)+'!”, and not “'+first(g)+'!”. The name is earned.';
+      }
+      if(p.on&&p.losses>=r.most){
+        f.path=null;f.heirloom=false;fame(f,-Math.min(f.popularity,-r.taken));Life.add(f,s.week,'tooBig',g.id);Keep.keep(s,f,'helmet');
+        tell(s,f.name+' has put the helmet of '+g.name+' away. It was too big a name.',f);return 'Nobody shouts “'+first(g)+'!” any more. '+first(f)+' carries the helmet home under one arm.';
+      }
+      if(outcome==='loss')return 'The crowd came for '+first(g)+'. It goes home disappointed.';
+      return p.on?p.wins+' of '+r.need+' wins to earn the name.':outcome==='win'?'“'+first(g)+'!” shouts the crowd, at the wrong person.':null;
+    }
     if(p.bribed===1){
       p.bribed=2;
       if(W.random(s)<RULES.bribe.told){p.caught=1;fans(s,-10);s.school.reputation=clamp(s.school.reputation-3,0,100);feel(s,f,'bought',-20);p.bond-=20;p.pay=0;tell(s,'Somebody talked: the opponent of '+f.name+' was paid. Supporters −10, reputation −3, and the senator pays no more.',f);return 'Somebody talked. '+f.name+' knows that the match was bought.';}
@@ -415,5 +486,5 @@
     return captive?'The magistrate has signed. The wooden sword is waiting at your school.':'The debt is paid. '+first(f)+' is waiting for you at your school.';
   }
   const sound=s=>!s.gate||typeof s.gate==='object'&&Array.isArray(s.gate.recent)&&(s.gate.now===null||Object.hasOwn(s.fighters,s.gate.now?.id)&&Object.hasOwn(STEPS,s.gate.now.kind));
-  return {RULES,KINDS,STEPS,TRADES,start,settle,make,bring,knock,week,due,question,afterMatch,paidOff,left,share,draw,lean,release,setFree,remain,sound};
+  return {RULES,KINDS,STEPS,TRADES,parents,start,settle,make,bring,knock,week,due,question,afterMatch,paidOff,left,share,draw,lean,release,setFree,remain,sound};
 });

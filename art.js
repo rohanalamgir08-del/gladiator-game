@@ -82,11 +82,14 @@ const SMOOTH=new Set(('Cassia Livia Octavia Valeria Junia Flavia Silvia Marcia T
   'Hilda Sigrun Ragna Edda Yrsa Freya Runa Thyra Astrid Ingrid Greta Thea Daphne Phoebe Xanthe Ariadne Kalliope Ione Melina Eudora Zoe Galatea Myrto Tavia Lyra Sila Vira').split(' '));
 const smooth=f=>SMOOTH.has(String(f.name).split(' ')[0]);
 const seedOf=id=>[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
+// The colours of somebody's helmet.
+const crest=id=>{const {metal,plume}=look({id});return {metal,plume};};
 // How somebody looks in the arena: hair only where the class wears no helmet.
 function look(f){
   const seed=seedOf(f.id),pick=(list,n,from=seed)=>list[Math.floor(hash(from,n,17)*list.length)];
   const own=CHOSEN[f.id]||{skin:CHOSEN[f.kin?.id]?.skin||pick(['skin1','skin2','skin3'],1,f.kin?seedOf(f.kin.id):seed),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
     ...(BAREHEADED.includes(f.loadout)?{hair:pick(['hair1','hair1','hair2'],6),style:pick(['bun','braids','crop','beard'],7)}:{})};
+  if(f.heirloom)Object.assign(own,crest(f.kin.id)); // The helmet of a parent keeps its colours.
   const F={...own,cls:KIND[f.loadout]};
   if(F.style==='beard'){if(smooth(f))F.style='crop';else F.wrap=false;}
   if(F.hair&&f.age>=GREY_FROM)F.hair='hair3';
@@ -543,5 +546,5 @@ function portraitURL(f,scale=1,helm=''){
 const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
 const helmed=(f,helm='down')=>'<span class="portrait helmed" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm==='up'&&!hasHelmet(f)?'':helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
-return {portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
+return {portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{helmet,visorUp,Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();

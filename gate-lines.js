@@ -1,13 +1,14 @@
 /* What is said at the gate. script() turns an open knock into a visit: who stands there, what they say, what the player can
    ask, and what everybody says once it is decided. Everything comes from who they really are. The words are picked by the id
    of the visitor, so a visit reads the same however often it is opened, and the save is only read.
-   A line is [who, text, mood]. who: visitor, other (whoever brought them), bato (keeps the gate), one and two (fighters of
+   A line is [who, text, mood, helmet]. who: visitor, other (whoever brought them), bato (keeps the gate), one and two (fighters of
    the player's), or '' for the storyteller. mood: plain, hard, sad, glad or wary.
+   helmet: what the visitor does with theirs at that moment: 'up' for the visor, '' to take it off.
    Nobody gives away what the game keeps secret: whether a stranger is telling the truth, or whether a match was sold. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./economy.js'),require('./temper.js'));
-  else root.GateLines=factory(root.Arena,root.Economy,root.Temper);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,M,Temper){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./economy.js'),require('./temper.js'),require('./people.js'));
+  else root.GateLines=factory(root.Arena,root.Economy,root.Temper,root.People);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,M,Temper,P){
   'use strict';
   const PORTER='Old Bato, who keeps the gate';
   const number=text=>{let n=2166136261;for(const c of text)n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^n>>>15,2246822507);return (n^n>>>13)>>>0;};
@@ -27,7 +28,7 @@
     boastful:['Wait until they hear about my last match. Both versions.','I will tell them who I am. It takes about an hour.'],wary:['They looked at every door. So did I, on my first day.','I am keeping my knife under the pillow tonight.'],gentle:['Somebody should sit with them at supper.','Leave them be. The first night is long.'],fiery:['If they look at me like that again, we will see how good they are.','Good. I was running out of people to hit.']
   };
 
-  /* ---- The six who knock ----
+  /* ---- The seven who knock ----
      x is the open knock, f the visitor, pick(list, n) always picks the same for the same visitor. */
   const strong=(f,...three)=>three[E.overall(f)>=70?0:E.overall(f)>=60?1:2];
   const KINDS={
@@ -82,7 +83,18 @@
       hello:[['visitor','I am '+f.name+'. You may stop looking for your manners, nobody ever finds them.','glad'],['visitor',x.from?s.schools[x.from].name+' did not deserve me. They said it too, in other words, and quite loudly.':'I have been thrown out of better schools than this one.','hard'],['bato','I have heard about this one. Brilliant, and a new wish every few weeks.']],
       asks:[['How good are you?',['visitor','You have eyes. I have noticed them, they are on me.','glad']],['What do you need?',['visitor','Very little. The best room, better soup, and an opponent I have heard of.','plain']],['Why did they throw you out?',['visitor','I told the truth about the cook.','hard'],['','Somewhere behind you, your own cook puts down a spoon.']]],
       yes:[['visitor','Which room has the window?','plain'],['one','Mine. Why?','wary'],['bato','Here we go.']],no:[['visitor','You will tell people that you met me.','hard']]
-    })
+    }),
+    child:(s,x,f,pick)=>{
+      const g=s.fighters[f.kin.id],name=first(g),years=Math.max(1,Math.floor((s.week-g.moves.at(-1).week)/P.YEAR_WEEKS)),ago=years===1?'a year':years+' years';return {
+      time:'dusk',rain:number(f.id+'rain')%3===0,dress:'dark',helm:'down',
+      knock:[['','Somebody knocks twice, and then once more. Old Bato drops the keys.'],['bato',pick(['Two and one. Only '+name+' ever knocked like that. '+name+' left the arena '+ago+' ago.','That is how '+name+' knocked, coming home late. I have not heard it for '+ago+'.'],1),'wary']],
+      hatch:[['','You know the helmet before you see who is in it. You know every dent.'],['bato',pick([name+'? You have not grown a day older. That cannot be right.','That is '+name+'’s helmet. But '+name+' was never that short.'],2),'wary']],
+      hello:[['','For a moment nobody in the yard says anything.'],['visitor','Everybody looks at me like that. It is the helmet.','wary','up'],['visitor','I am '+f.name+'. '+name+' is my parent. This hung over our door, and I was never allowed to touch it.','plain','']],
+      asks:[['Does '+name+' know that you are here?',['visitor',pick(['By now there is a pale patch over the door. So, yes.','I left a note. It says that I have gone to buy bread.'],3),'sad']],
+        ['What did '+name+' tell you about us?',['visitor','That the soup is thin, and that you keep your word.','glad'],['bato','The soup is better now.']],
+        ['Can you fight as well?',['visitor',strong(f,'I have beaten everybody in our street. Some of them were bakers.','I know every match '+name+' ever won. I can show you how. Slowly.','I can put the helmet on. The rest I hoped to learn here.'),strong(f,'glad','plain','sad')],['','Outside, somebody has started to shout “'+name+'!”.']]],
+      yes:[['visitor','Which bed was '+name+'’s?','plain'],['one',pick(['The one with the dent in the wall. Do not ask.','That one. Nobody else has ever slept well in it.'],5)]],no:[['bato','Tell '+name+' that I still have the spare key.','sad'],['visitor','Tell them yourself.','hard']]
+    };}
   };
   // The open knock of a career as a visit, or null when nobody is at the gate.
   function script(s){
