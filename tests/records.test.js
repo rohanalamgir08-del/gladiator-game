@@ -39,7 +39,7 @@ test('nearly all great fighters are in a school, and the player’s own are not 
   for(const world of [WORLDS[0],WORLDS[2]]){const o=structuredClone(world);for(let w=0;w<48;w++){C.advance(o);const list=W.greats(o);all+=list.length;free+=list.filter(f=>!f.schoolId).length;}}
   assert(free/all<.15,'without a school: '+free/all);assert(E.overall(x)>=90,'the player’s own fighter');assert(!W.greats(s).includes(x));
   // Trainees come on small wages even when the purse is full, so a school can be a little over.
-  for(const h of Object.values(s.schools))assert(M.wages(s,h.id)<=M.RULES.wageLimit*1.15,h.name);
+  for(const h of Object.values(s.schools))assert(M.wages(s,h.id)<=M.RULES.starLimits[5]*1.15,h.name);
   for(const s of WORLDS)for(const h of Object.values(s.schools))assert(W.members(s,h.id).length>=W.RULES.playerFloor,h.name);
 });
 test('a career from when overall was the average of the attributes keeps everybody’s room to grow',()=>{

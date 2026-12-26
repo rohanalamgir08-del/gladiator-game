@@ -8,7 +8,8 @@
   'use strict';
   const {clamp}=P;
   const RULES={
-    wageLimit:120,        // Most any school may pay per week, the player's and rivals' alike...
+    wageLimit:120,        // Most a school may pay per week...
+    starLimits:[120,120,125,130,135,145], // ...and more with stars, by whole stars from 0 to 5; see limit.
     // ...but the player's may go this much over, for a fee from the treasury: for each dn over the limit it is
     // first dn a week, and step more for every year in a row.
     over:{most:40,first:4,step:2},
@@ -17,14 +18,19 @@
     budgetShare:.85,      // Part of the treasury handed over each year, up to the most.
     carryOver:.25,        // Part of an unspent budget the player keeps for the next year.
     debtLimit:150,        // Deeper debt than this is settled by a patron, at a price.
-    maxYears:3,
+    maxYears:5,
+    oath:5,               // A contract this long is sworn as an oath; see release and oaths in career.js.
     renewWeeks:12,        // Renewal talks open this long before the end of the last year.
-    severanceWeeks:4,
+    severanceWeeks:4,     // Letting somebody go costs at least this many weeks of wages...
+    severanceShare:.5,    // ...or this part of all the wages left on the contract.
+    raised:74,            // Whoever came to the player no better than this, and stayed, was raised by the school.
+    // When somebody outgrows a contract: how much more than their wage they are worth by then, as a factor and in dn, and the part of the gap that settles it.
+    raise:{factor:1.5,least:6,meet:.6},
     reportsMax:3,         // Scouting reports that can be saved up...
     reportEvery:2,        // ...and how many weeks each new one takes.
     freeSigningBelow:6    // A school with fewer fighters than this signs beginners without a fee.
   };
-  const LENGTHS={1:1,2:1.6,3:2.1}; // Signing fee multiplier by contract years.
+  const LENGTHS={1:1,2:1.6,3:2.1,4:2.5,5:2.8},YEARS=Object.keys(LENGTHS).map(Number); // Signing fee multiplier by contract years.
   const isOwn=(s,f)=>f.schoolId===s.school.id;
   const own=s=>Object.values(s.fighters).filter(f=>f.status==='active'&&isOwn(s,f));
 
@@ -33,7 +39,7 @@
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
   const KINDS={carried:'Kept from last year',allotment:'The year’s purse',prizes:'Prize money',choices:'Choices you made',arena:'Home arena, paid back',wages:'Wages',overdue:'Wage limit fee the treasury could not pay',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',lenders:'Prize money for a fighter’s debt',patron:'A senator’s purse',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
-  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',bonus:'Bonuses for your stars',over:'Fee for going over the wage limit',statues:'Statues',stakes:'Challenges'}; // Bonuses and challenges are gone, but older accounts may name them.
+  const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',bonus:'Bonuses for your stars',over:'Fee for going over the wage limit',release:'Release payments the budget could not cover',statues:'Statues',stakes:'Challenges'}; // Bonuses and challenges are gone, but older accounts may name them.
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){
     s.school[Object.hasOwn(TREASURY,kind)?'treasury':'money']+=amount;
@@ -50,18 +56,27 @@
   // Budget not yet spoken for by wages up to the end of the year.
   const spare=(s,weekly=wages(s,s.school.id))=>Math.round(s.school.money-weekly*weeksLeft(s)-Math.max(0,overFee(s,weekly)*weeksLeft(s)-Math.max(0,s.school.treasury)));
 
+  /* ---- The wage limit ----
+     It rises with the stars of a school (History.ratings). school.stars are those the year began with and decide the limit
+     for the whole year; school.now are those of today, from which the next year follows. A school loses at most one star's
+     worth from one year to the next. Schools in the chase have the same limits; see limit in schools.js. */
+  const limitFor=stars=>RULES.starLimits[clamp(Math.floor(stars||0),0,5)];
+  const starsNext=h=>Math.max(h.now??h.stars??0,(h.stars??0)-1);
+  const limit=s=>limitFor(s.school.stars),nextLimit=s=>limitFor(starsNext(s.school));
   /* ---- Over the wage limit ----
      s.school.over: {years: how many years in a row before this one, paid: whether a fee was due this year}. */
   const overRate=(s,years=s.school.over?.years||0)=>RULES.over.first+RULES.over.step*years;
-  const overFee=(s,weekly=wages(s,s.school.id),rate=overRate(s))=>Math.max(0,weekly-RULES.wageLimit)*rate;
+  const overFee=(s,weekly=wages(s,s.school.id),rate=overRate(s),most=limit(s))=>Math.max(0,weekly-most)*rate;
+  // What a contract pays in a year. then: {from: year, wage} is a step up agreed at the start, for a diva.
+  const wageIn=(c,year)=>c.then&&year>=c.then.from?c.then.wage:c.wage;
   // Those with a contract for next year, or whose last season goes on.
-  const nextWages=s=>own(s).filter(f=>f.contract&&(f.contract.until>P.yearOf(s.week)||f.retireWeek!==null)).reduce((a,f)=>a+f.contract.wage,0);
+  const nextWages=s=>own(s).filter(f=>f.contract&&(f.contract.until>P.yearOf(s.week)||f.retireWeek!==null)).reduce((a,f)=>a+wageIn(f.contract,P.yearOf(s.week)+1),0);
   /* What it takes to go over: {fee a week now, next: a week next year, rate, nextRate, need, have}. need has to be in
      the treasury: the fee for the rest of the year and, once renewal talks are open, for the whole next year too. Next
      year's budget comes out of the treasury first, so then it does not count. */
   function overPlan(s,weekly=wages(s,s.school.id),coming=nextWages(s)){
     const left=weeksLeft(s),planning=P.weekOfYear(s.week)>P.YEAR_WEEKS-RULES.renewWeeks,rate=overRate(s),fee=overFee(s,weekly);
-    const nextRate=overRate(s,s.school.over?.paid||fee&&left?(s.school.over?.years||0)+1:0),next=planning?overFee(s,coming,nextRate):0;
+    const nextRate=overRate(s,s.school.over?.paid||fee&&left?(s.school.over?.years||0)+1:0),next=planning?overFee(s,coming,nextRate,nextLimit(s)):0;
     return {fee,next,rate,nextRate,planning,need:fee*left+next*P.YEAR_WEEKS,have:Math.max(0,Math.round(s.school.treasury-(planning?nextBudget(s):0)))};
   }
   // Pays the fee of the week that is ending. What the treasury cannot pay comes out of the budget. Returns that part.
@@ -78,6 +93,7 @@
     const budget=nextBudget(s);
     if(s.school.over?.paid)s.school.over={years:s.school.over.years+1,paid:false};else delete s.school.over;
     s.books.lastYear=s.books.year;s.books.year={};
+    for(const f of own(s))if(f.contract?.then&&P.yearOf(s.week)>=f.contract.then.from){f.contract.wage=f.contract.then.wage;delete f.contract.then;}
     if(kept)s.books.year.carried=kept;
     // Patrons make up the difference when a poor school cannot fund the smallest budget.
     pay(s,'funding',-Math.min(budget,s.school.treasury));pay(s,'allotment',budget);
@@ -197,19 +213,22 @@
   const wages=(s,id)=>Object.values(s.fighters).reduce((a,f)=>a+(f.status==='active'&&f.schoolId===id&&f.contract?f.contract.wage:0),0);
   // What success adds to a wage. Titles, defenses and tournament wins all raise Elo, so winners cost more to keep.
   const asks=f=>({fame:1+f.popularity/200,standing:1+clamp((merit(f)-70)/450,0,.5)});
-  // The going weekly wage. Better, better known and higher ranked fighters ask for more.
-  function wage(f){
+  // The going weekly wage. Better, better known and higher ranked fighters ask for more. home: without the part for their fame.
+  function wage(f,home=false){
     const {fame,standing}=asks(f);
-    return Math.max(2,Math.round(4*Math.exp((E.overall(f)-60)*.075)*fame*standing));
+    return Math.max(2,Math.round(4*Math.exp((E.overall(f)-60)*.075)*(home?1:fame)*standing));
   }
+  /* Fighters the player raised do not charge the school for their fame. They came before anybody knew them and have
+     never left, and lose it for the next contract when the player refuses them a raise. */
+  const raised=(s,f)=>isOwn(s,f)&&!!f.signed&&Math.max(f.signed[0],f.signed[2]||0)<=RULES.raised&&!f.contract?.refused&&!f.moves.some(m=>m.type==='left'&&m.schoolId===s.school.id);
   // Reputation a school needs before this fighter listens.
   const wanted=f=>Math.round(clamp((E.overall(f)-70)*3-(f.age>=33?10:0),0,75));
   const refusal=(f,home)=>home.reputation<wanted(f)?'Wants a school with a reputation of '+wanted(f)+' or more.':'';
   const inTalks=(s,f)=>isOwn(s,f)&&f.contract?.until===P.yearOf(s.week)&&P.weekOfYear(s.week)>P.YEAR_WEEKS-RULES.renewWeeks;
   const hidden=(f,t)=>f.hiddenTraits.includes(t);
   // Why the money is not there, next to what there is: a weekly wage against the weekly room, a year's cost against the budget.
-  function tooDear(pay,others){
-    const room=Math.max(0,RULES.wageLimit-others),most=RULES.wageLimit+RULES.over.most-others;
+  function tooDear(pay,others,limit){
+    const room=Math.max(0,limit-others),most=limit+RULES.over.most-others;
     return most<1?'There is no room for another wage. You are as far over the limit as a school may go.':'They ask '+pay+' dn a week. You have room for '+room+(most>room?', or '+most+' if you pay the fee for going over the wage limit':'')+'.';
   }
   function short(have,cost,renewing,fee){
@@ -223,7 +242,7 @@
   // want to come at all is decided in interest.js.
   function terms(s,f,years,{extra=0,envy=1,weeks=6}={}){
     const renewing=isOwn(s,f),home=s.school,year=P.yearOf(s.week),size=own(s).length;
-    let pay=wage(f);
+    let pay=wage(f,raised(s,f));
     if(renewing&&hidden(f,'loyal'))pay=Math.max(2,Math.round(pay*.8));
     if(renewing&&hidden(f,'ambitious')&&home.reputation<60)pay=Math.round(pay*1.2);
     const mood=renewing?Mood.renewal(f):{pay:1,error:''};
@@ -235,7 +254,7 @@
     // A new deal signed late in the year does not count the few weeks left as a whole year.
     const until=renewing?year+years:year+years-(P.weekOfYear(s.week)<=P.YEAR_WEEKS/2?1:0);
     const total=wages(s,home.id)-(renewing?f.contract?.wage||0:0)+pay;
-    const over=overPlan(s,total,nextWages(s)-(renewing&&f.contract?.until>year?f.contract.wage:0)+(until>year?pay:0)),most=RULES.wageLimit+RULES.over.most,due=over.fee||over.next;
+    const over=overPlan(s,total,nextWages(s)-(renewing&&f.contract?.until>year?wageIn(f.contract,year+1):0)+(until>year?pay:0)),most=limit(s)+RULES.over.most,due=over.fee||over.next;
     let error='';
     if(f.status!=='active')error='This fighter has retired.';
     else if(f.retireWeek!==null)error='This fighter is about to retire.';
@@ -244,16 +263,37 @@
     else if(!renewing&&f.schoolId)error='Under contract with another school.';
     else if(renewing&&hidden(f,'restless')&&years>1)error='Will only agree to one year at a time.';
     else if(renewing&&hidden(f,'ambitious')&&refusal(f,home))error=refusal(f,home);
-    else if(total>most)error=tooDear(pay,total-pay);
+    else if(total>most)error=tooDear(pay,total-pay,limit(s));
     else if(due&&over.need>over.have)error='Over the wage limit. The fee takes '+over.need.toLocaleString('en-US')+' dn from the treasury'+(over.planning?' to the end of next year, and '+over.have.toLocaleString('en-US')+' dn is left after next year’s budget.':' to the end of the year, and it holds '+over.have.toLocaleString('en-US')+' dn.');
     else if((fee>0||renewing)&&spare(s,total)<fee)error=short(spare(s),spare(s)-spare(s,total)+fee,renewing,fee);
     return {years,wage:pay,usual,fee,until,over,error};
   }
-  // Letting somebody go costs a few weeks of wages; somebody who was overpaid is owed half of what is left.
+  // Everything still to be paid on a contract. A last season ends it early.
+  function owed(s,c,last=false){
+    const year=P.yearOf(s.week);let sum=c.wage*weeksLeft(s);
+    for(let y=year+1;y<=c.until&&!last;y++)sum+=wageIn(c,y)*P.YEAR_WEEKS;
+    return sum;
+  }
+  // Letting somebody go costs part of what is left, so a long contract is a bet.
   function severance(s,f){
     if(!f.contract)return 0;
-    const few=f.contract.wage*RULES.severanceWeeks,left=Math.max(0,f.contract.until-P.yearOf(s.week))*P.YEAR_WEEKS+weeksLeft(s);
-    return f.contract.extra?Math.max(few,Math.round(f.contract.wage*left/2)):few;
+    return Math.max(f.contract.wage*RULES.severanceWeeks,Math.round(owed(s,f.contract,f.retireWeek!==null)*RULES.severanceShare));
+  }
+  // Who pays for it: the budget as far as it goes, then the treasury. {cost, budget, treasury, error}. A few weeks of wages can always be paid.
+  function parting(s,f){
+    const cost=severance(s,f),have=Math.max(0,spare(s,wages(s,s.school.id)-(f.contract?.wage||0))),chest=Math.max(0,Math.round(s.school.treasury)),budget=Math.min(cost,have),rest=cost-budget;
+    if(cost<=(f.contract?.wage||0)*RULES.severanceWeeks||!rest)return {cost,budget:cost,treasury:0,error:''};
+    return {cost,budget,treasury:rest,error:rest>chest?'Letting them go costs '+cost.toLocaleString('en-US')+' dn, half of the wages left. Your budget and treasury can pay '+(have+chest).toLocaleString('en-US')+'.':''};
+  }
+  /* ---- Outgrowing a contract ----
+     Once a year somebody who has become worth far more than they are paid may ask for a raise; see dilemmas.js. Returns
+     {usual, wage: what would settle it, error} or null. contract.asked is the last year they did. */
+  function raise(s,f){
+    const c=f.contract,year=P.yearOf(s.week),r=RULES.raise;
+    if(!isOwn(s,f)||!c||c.then||f.path||f.retireWeek!==null||c.until<=year||c.asked===year||hidden(f,'loyal'))return null;
+    const usual=wage(f,raised(s,f));if(usual<c.wage*r.factor||usual-c.wage<r.least)return null;
+    const pay=Math.round(c.wage+(usual-c.wage)*r.meet),total=wages(s,s.school.id)-c.wage+pay,over=overPlan(s,total,nextWages(s)-c.wage+pay);
+    return {usual,wage:pay,error:total>limit(s)+RULES.over.most?tooDear(pay,total-pay,limit(s)):(over.fee||over.next)&&over.need>over.have?'Over the wage limit, and the treasury cannot pay the fee.':spare(s,total)<0?'Not enough budget left after this year’s wages.':''};
   }
   /* ---- Match income ---- */
   // Prize for beating an opponent; a draw pays half and a loss a quarter.
@@ -276,5 +316,5 @@
   }
   const patronage=s=>Math.round(8+s.school.reputation*.2);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,NEEDS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    GAINS,gain,overRate,overFee,overPlan,nextWages,payOver,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    GAINS,gain,overRate,overFee,overPlan,nextWages,payOver,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,parting,owed,raise,raised,YEARS,limit,nextLimit,limitFor,starsNext,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

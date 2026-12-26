@@ -82,12 +82,12 @@
   /* ---- Contracts ---- */
   function contracts(s){
     const list=C.talks(s).sort((a,b)=>E.overall(b)-E.overall(a)),kept=M.nextWages(s),over=M.overPlan(s);
-    const head='<div class="profile-stats">'+tile('Wages next year',kept+' of '+M.RULES.wageLimit,over.next?'fee '+coin(over.next)+' a week':'dn a week')+tile('Your budget now',coin(M.spare(s)),'pays the fees')+tile('Budget next year','about '+coin(M.nextBudget(s)))+'</div>';
+    const head='<div class="profile-stats">'+tile('Wages next year',kept+' of '+M.nextLimit(s),over.next?'fee '+coin(over.next)+' a week':'dn a week')+tile('Your budget now',coin(M.spare(s)),'pays the fees')+tile('Budget next year','about '+coin(M.nextBudget(s)))+'</div>';
     return head+(list.length?'<p>'+plural(list.length,'contract')+' ending. Whoever has no new one leaves your school.</p>':'<p class="win">Every contract is settled.</p>')+list.map(f=>{
-      const offer=Interest.bid(s,f),terms=[1,2,3].map(n=>C.terms(s,f.id,n)),shared=terms.every(t=>t.error===terms[0].error)?terms[0].error:'';
+      const offer=Interest.bid(s,f),terms=M.YEARS.map(n=>C.terms(s,f.id,n)),shared=terms.every(t=>t.error===terms[0].error)?terms[0].error:'';
       return '<article class="feast-deal"><div class="feast-who">'+face(f)+'<div>'+link(s,f.id)+'<small>'+E.CLASSES[f.loadout].name+' · Age '+f.age+' · '+total(season(s,f))+' this year</small><small>Paid '+f.contract.wage+' dn a week now</small></div><strong class="rating">'+E.overall(f)+'<span class="sr-only"> overall</span></strong></div>'+
         (offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+coin(offer.wage)+' a week.</p>':'')+(Keep?Keep.talk(s,f):'')+
-        (shared?'<p class="unmet">'+esc(shared)+'</p>':'<div class="feast-terms">'+terms.map(t=>'<button data-renew="'+esc(f.id)+'" data-years="'+t.years+'" '+(t.error?'disabled title="'+esc(t.error)+'"':'')+'><strong>'+plural(t.years,'year')+'</strong><span>Wage '+t.wage+' dn</span><span>'+(t.fee?'Fee '+coin(t.fee):'No fee')+'</span>'+(t.over.next?'<span class="gift">Over the limit: '+coin(t.over.next)+' a week from the treasury</span>':'')+'</button>').join('')+'</div>'+[...new Set(terms.filter(t=>t.error).map(t=>t.error))].map(x=>'<p class="unmet">'+esc(x)+'</p>').join(''))+
+        (shared?'<p class="unmet">'+esc(shared)+'</p>':'<div class="feast-terms">'+terms.map(t=>'<button data-renew="'+esc(f.id)+'" data-years="'+t.years+'" '+(t.error?'disabled title="'+esc(t.error)+'"':'')+'><strong>'+plural(t.years,'year')+'</strong>'+(t.years>=M.RULES.oath?'<span class="gift">An oath</span>':'')+'<span>Wage '+t.wage+' dn</span><span>'+(t.fee?'Fee '+coin(t.fee):'No fee')+'</span>'+(t.over.next?'<span class="gift">Over the limit: '+coin(t.over.next)+' a week from the treasury</span>':'')+'</button>').join('')+'</div>'+[...new Set(terms.filter(t=>t.error).map(t=>t.error))].map(x=>'<p class="unmet">'+esc(x)+'</p>').join(''))+
         (offer||shared?'<button data-bargain-with="'+esc(f.id)+'">See their contract</button>':'')+'</article>';
     }).join('');
   }

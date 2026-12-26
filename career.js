@@ -145,7 +145,7 @@
     for(const f of roster(s))W.arrived(f);
     s.start={kind,twist,who:Starts.TWISTS[twist]?.who?.(x).id||null,foe:House.foe(s,s.school)?.id||null,beaten:0,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
     if(s.term)s.term.rank=s.start.rank;
-    syncTitles(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);
+    syncTitles(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s);
     if(kind!=='ember')W.news(s,Starts.opening(s.school,Starts.TWISTS[twist]?.name),[],true);
     return s;
   }
@@ -220,7 +220,7 @@
     }
     W.generate(s);
     for(const f of everyone(s))if(f.status==='active'&&!f.schoolId&&!formerMember(s,f.id))W.place(s,f);
-    settleIn(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);return s;
+    settleIn(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s);return s;
   }
   // Version 4 to version 5 (contracts, money, reputation and rankings).
   function upgradeV4(s){
@@ -230,7 +230,7 @@
     for(const f of everyone(s))if(f.status==='active'&&!f.hiddenTraits.length)f.hiddenTraits=W.hiddenTraits(s);
     settleIn(s);
     for(let i=0;i<W.RULES.prospects;i++)W.newcomer(s,{region:s.regions[i%s.regions.length].id});
-    fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);return s;
+    fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s);return s;
   }
   const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   function check(ok){if(!ok)throw Error('Career save is not recognized.');}
@@ -256,7 +256,7 @@
       // Saves from before marks: everybody gets what they have earned so far.
       if(!everyone(s).some(f=>f.marks.length))for(const f of everyone(s))Marks.check(s,f);
       if(settleIn(s))fillOffers(s);
-      Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s); // Saves from before the supper, the Hall of Fame, the shelf and the list of those who are followed.
+      Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s); // Saves from before the supper, the Hall of Fame, the shelf and the list of those who are followed.
       return s;
     }
     const v4=storage.getItem(SAVE_V4);
@@ -346,16 +346,34 @@
     return {...t,interest,need,error:own?t.error||cold||doubt:joinError(s,id)||doubt||t.error};
   }
   function sign(s,id,years,how={}){
-    if(!Object.hasOwn({1:1,2:1,3:1},years))throw Error('Choose one, two or three years.');
+    if(!M.YEARS.includes(years))throw Error('Choose one to five years.');
     const t=terms(s,id,years,how),f=entry(s,id),own=inSchool(s,id),extra=how.extra?t.need.extra:0,forced=!own&&!!extra&&t.need.forced;if(t.error)throw Error(t.error);
     if(t.fee)M.pay(s,'fees',-t.fee);
     if(!own)join(s,id);
-    f.contract={wage:t.wage,until:t.until,...(extra?{extra}:{}),...(forced?{forced}:{}),...(own&&how.vow&&Vow.open(f)?{vow:true}:{})};f.bid=null;
+    f.contract={wage:t.wage,until:t.until,...(years>=M.RULES.oath?{oath:true}:{}),...(extra?{extra}:{}),...(forced?{forced}:{}),...(own&&how.vow&&Vow.open(f)?{vow:true}:{})};f.bid=null;
     if(forced)Mood.shift(s,f,'forced',Interest.RULES.morale-Mood.START);
     if(extra)for(const x of Interest.envious(s,f,t.wage))Mood.shift(s,x,'envy',Interest.RULES.envy.morale);
     if(how.promise&&!own)Mood.promise(s,f);
+    if(f.contract.oath)swear(s,f);
     return t;
   }
+  /* ---- Oaths ----
+     A contract of five years is sworn at the gate. Whoever breaks the oath pays for it: the player in reputation, supporters
+     and the morale of everybody else, a fighter in popularity. A sworn fighter breaks it after OATH.weeks bitter weeks.
+     contract.sour is the week in which those began. */
+  const OATH={morale:8,weeks:4,broke:{reputation:-4,fans:-8,morale:-6},fame:-20};
+  function swear(s,f){Mood.shift(s,f,'oath',OATH.morale);W.news(s,f.name+' swears an oath to your school, to the end of year '+f.contract.until+'.',[f.id],true);}
+  function oaths(s){
+    for(const f of roster(s).filter(f=>f.contract.oath&&f.retireWeek===null)){
+      const c=f.contract;
+      if(!Mood.band(f).leaves){delete c.sour;continue;}
+      if(c.sour===undefined){c.sour=s.week;W.news(s,f.name+' is bitter, and talks of breaking the oath. Lift their morale within '+OATH.weeks+' weeks, or they walk out.',[f.id],true);continue;}
+      if(s.week-c.sour<OATH.weeks||roster(s).length<2)continue;
+      dropBookings(s,f.id);W.leave(s,f,'own');f.popularity=Math.max(0,f.popularity+OATH.fame);syncTitles(s);
+      W.news(s,f.name+' breaks the oath and walks out of your school. The crowds will not forget it.',[f.id],true);
+    }
+  }
+
   function scoutError(s,id){
     const f=entry(s,id);
     if(M.known(s,f))return 'Already known.';
@@ -374,12 +392,19 @@
   function releaseError(s,id){
     if(!inSchool(s,id))return 'Not a school fighter.';
     if(entry(s,id).path?.kind==='captive')return 'Serves a sentence. You can hand over the wooden sword instead.';
-    return roster(s).length<2?'Your school needs at least one fighter.':'';
+    return roster(s).length<2?'Your school needs at least one fighter.':M.parting(s,entry(s,id)).error;
   }
   function release(s,id){
     const error=releaseError(s,id);if(error)throw Error(error);
-    dropBookings(s,id);const f=entry(s,id),cost=M.severance(s,f);if(cost)M.pay(s,'severance',-cost);
-    W.leave(s,f);syncTitles(s);fillOffers(s);
+    dropBookings(s,id);const f=entry(s,id),{budget,treasury}=M.parting(s,f),oath=f.contract.oath&&f.retireWeek===null;
+    if(budget)M.pay(s,'severance',-budget);if(treasury)M.pay(s,'release',-treasury);
+    W.leave(s,f);
+    if(oath){
+      const h=s.school,x=OATH.broke;h.reputation=clamp(h.reputation+x.reputation,0,100);h.fans=clamp(h.fans+x.fans,5,100);
+      for(const g of roster(s))Mood.shift(s,g,'oathbroke',x.morale);
+      W.news(s,'You broke the oath you shared with '+f.name+'. People talk about it everywhere.',[f.id],true);
+    }
+    syncTitles(s);fillOffers(s);
   }
   // Hands a prisoner the wooden sword before its time, or pays what a debtor still owes; see gate.js.
   const setFree=(s,id)=>Gate.setFree(s,entry(s,id));
@@ -754,10 +779,20 @@
     const lapsed=D.lapse(s,calendar);
     closeWeek(s);s.digest=W.finish(s);cupPurse(s);
     if(yearEnds(s))Fame.nominate(s);
+    standings(s);
     s.feast={step:0,lapsed,talks:yearEnds(s)&&talks(s).length>0};
+  }
+  // How many stars every school has today. turn: a new year begins, with the wage limits that go with them.
+  function standings(s,turn=false){
+    const all=History.ratings(s);
+    for(const h of [s.school,...Object.values(s.schools)]){h.now=all[h.id].stars;if(turn||h.stars===undefined)h.stars=h.stars===undefined?h.now:M.starsNext(h);}
   }
   function startWeek(s){
     const told=[],{lapsed}=s.feast,honoured=Fame.close(s);delete s.feast;
+    if(yearEnds(s)){
+      const was=M.limit(s);standings(s,true);
+      const now=M.limit(s);if(now!==was)told.push('Your school begins the year with '+s.school.stars+' star'+(s.school.stars===1?'':'s')+'. Its wage limit '+(now>was?'rises':'falls')+' from '+was+' to '+now+' dn a week.');
+    }
     W.begin(s);cupPurse(s);if(P.weekOfYear(s.week)===1)s.fair={round:1,signed:[],gone:[]};
     openWeek(s);syncTitles(s);
     if(!s.chase||P.weekOfYear(s.week)===1){
@@ -772,6 +807,7 @@
     // A later booking can become incompatible with recovery after an earlier match.
     for(const b of due(s))if(!b.tour&&!b.cup&&(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week))b.status='missed';
     for(const f of roster(s))for(const line of Mood.week(s,f))W.news(s,line,[f.id],true);
+    oaths(s);
     if(Supper.isNight(s))for(const x of Supper.gather(s))W.news(s,x.text,x.ids,true);
     Follow.week(s);summon(s);Gamble.week(s,calendar);Gate.week(s,calendar);fillOffers(s);D.pose(s,calendar);
     if(s.fair)W.fairOffers(s);
@@ -791,6 +827,7 @@
   function openWeek(s){
     s.books.lastWeek=s.books.week;s.books.week={};
     if(P.weekOfYear(s.week)===1){
+      for(const f of roster(s))if(f.contract.then?.from===P.yearOf(s.week))W.news(s,f.name+' now earns full pay: '+f.contract.then.wage+' dn a week, as agreed.',[f.id],true);
       const budget=M.newYear(s),kept=s.books.year.carried||0;
       W.news(s,'The school grants you a budget of '+budget.toLocaleString('en-US')+' dn for year '+P.yearOf(s.week)+(kept>0?', on top of '+kept.toLocaleString('en-US')+' kept from last year':'')+'.',[],true);
     }
@@ -977,5 +1014,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

@@ -22,7 +22,7 @@
   // Why nobody is affordable: the first thing in the way.
   function broke(s){
     const wages=M.wages(s,s.school.id),n=C.roster(s).length;
-    return n>=C.RULES.rosterMax?'Your school is full. Release somebody to make a place.':wages>M.RULES.wageLimit*.9?'You pay '+wages+' dn a week in wages, and the limit is '+M.RULES.wageLimit+'. Going over it takes savings in the treasury. Release somebody, or wait for a contract to end.':'Nobody fits your budget right now. Prize money adds to it, and a new budget comes every year.';
+    return n>=C.RULES.rosterMax?'Your school is full. Release somebody to make a place.':wages>M.limit(s)*.9?'You pay '+wages+' dn a week in wages, and the limit is '+M.limit(s)+'. Going over it takes savings in the treasury. Release somebody, or wait for a contract to end.':'Nobody fits your budget right now. Prize money adds to it, and a new budget comes every year.';
   }
   const top=(s,f)=>M.potential(s,f).reduce((a,b)=>a+b)/2;
   const SORTS={overall:['Best now',(s,f)=>E.overall(f)],potential:['Best later',top],price:['Lowest price',(s,f,d)=>-d.t.fee],wage:['Lowest wage',(s,f,d)=>-d.t.wage],young:['Youngest',(s,f)=>-f.age]};
@@ -60,10 +60,10 @@
     if(how==='ready')return ['good','Wants to join you',''];
     if(how==='extra')return ['ask','Asks '+t.wage+' dn a week, not '+usual.wage,worst(x)+'.'];
     if(how==='no')return ['bad','Will not come',worst(x)+'.'];
-    return ['bad',C.convinced(s,f)?'Wants to join, but you cannot sign them':'You cannot sign them',t.wage>M.RULES.wageLimit+M.RULES.over.most-M.wages(s,s.school.id)?'Their wage is too high for you, even if you pay to go over the limit.':t.error]; // The numbers stand below it.
+    return ['bad',C.convinced(s,f)?'Wants to join, but you cannot sign them':'You cannot sign them',t.wage>M.limit(s)+M.RULES.over.most-M.wages(s,s.school.id)?'Their wage is too high for you, even if you pay to go over the limit.':t.error]; // The numbers stand below it.
   }
   function card(s,f,view){
-    const d=deal(s,f,view.years),{t,how}=d,room=Math.max(0,M.RULES.wageLimit-M.wages(s,s.school.id)),over=t.error?'':t.over.fee?S.coin(t.over.fee)+' a week':t.over.next?S.coin(t.over.next)+' a week from next year':'',[tone,title,why]=verdict(s,f,d),offer=Interest.bid(s,f),known=M.known(s,f),error=C.scoutError(s,f.id);
+    const d=deal(s,f,view.years),{t,how}=d,room=Math.max(0,M.limit(s)-M.wages(s,s.school.id)),over=t.error?'':t.over.fee?S.coin(t.over.fee)+' a week':t.over.next?S.coin(t.over.next)+' a week from next year':'',[tone,title,why]=verdict(s,f,d),offer=Interest.bid(s,f),known=M.known(s,f),error=C.scoutError(s,f.id);
     const weekly=(label,n,cls='')=>'<div><small>'+label+'</small><strong'+(cls?' class="'+cls+'"':'')+'>'+S.coin(n)+'</strong><small>a week</small></div>',once=(label,value)=>'<p class="scout-once"><span>'+label+'</span><strong>'+value+'</strong></p>';
     return '<article class="scout-card" aria-label="'+esc(f.name)+'">'+
       '<div class="scout-who">'+face(f)+'<div><h3>'+esc(f.name)+'</h3><p>'+(Info?Info.role(f):E.CLASSES[f.loadout].name)+'</p><small>'+T.PLAIN[f.loadout]+' · <span class="nowrap">Age '+f.age+'</span> · '+'<span class="nowrap">'+f.record.win+'–'+f.record.loss+'</span></small></div><b class="up-ovr">'+E.overall(f)+'<small>overall</small></b></div>'+
@@ -72,7 +72,7 @@
       '<p class="muted scout-fit">'+fits(s,f)+(known&&f.hiddenTraits.length&&Info?' '+Info.traits({...f,traits:[]},true):'')+'</p>'+
       (offer?'<p class="rival-offer"><strong>'+esc(offer.home.name)+'</strong> offers '+offer.wage+' dn a week and signs them '+(offer.week>s.week?'next week':'when this round ends')+', unless you do first.</p>':'')+
       '<div class="scout-deal '+tone+'"><p class="scout-say"><strong>'+esc(title)+'</strong>'+(why?'<small>'+esc(why)+'</small>':'')+'</p>'+
-      (how==='no'?'':'<div class="scout-years" role="group" aria-label="Length of the contract">'+[1,2,3].map(n=>'<button data-years="'+n+'" aria-pressed="'+(n===view.years)+'">'+plural(n,'year')+'</button>').join('')+'</div><div class="scout-cost">'+weekly('Wage they ask',t.wage)+weekly('You have room for',room,room<t.wage?'unmet':'')+'</div>'+once('Signing fee, paid once',t.fee?S.coin(t.fee):'Free')+(over?once('Going over the wage limit, from the treasury',over):''))+'</div>'+
+      (how==='no'?'':'<div class="scout-years" role="group" aria-label="Length of the contract"><span aria-hidden="true">Years</span>'+M.YEARS.map(n=>'<button data-years="'+n+'" aria-pressed="'+(n===view.years)+'" aria-label="'+plural(n,'year')+'">'+n+'</button>').join('')+'</div>'+(view.years>=M.RULES.oath?'<p class="scout-oath">Sworn as an oath at the gate.</p>':'')+'<div class="scout-cost">'+weekly('Wage they ask',t.wage)+weekly('You have room for',room,room<t.wage?'unmet':'')+'</div>'+once('Signing fee, paid once',t.fee?S.coin(t.fee):'Free')+(over?once('Going over the wage limit, from the treasury',over):''))+'</div>'+
       '<div class="scout-acts">'+(how==='ready'?'<button class="primary" data-sign-now="'+esc(f.id)+'">Sign'+(t.fee?' for '+t.fee+' dn':'')+'</button>':how==='extra'?'<button class="primary" data-talk="'+esc(f.id)+'">Offer more</button>':'')+
       (known?'':'<button data-scout="'+esc(f.id)+'"'+(error?' disabled title="'+esc(error)+'"':'')+'>Scout</button>')+'<button data-profile="'+esc(f.id)+'">Details</button></div></article>';
   }

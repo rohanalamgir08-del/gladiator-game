@@ -178,7 +178,7 @@
     stays:{
       title:'“Remaining is my decision”',
       text:(s,x,f)=>f.name+' has packed, walked to the gate, and come back. '+(x.kind==='captive'?'“The empire brought me here. Remaining is my decision.”':'“I came for the money. I have the money. And I am still up before sunrise.”'),
-      options(s,x,f){return [...[1,2,3].map(n=>{const t=remain(s,f,n);return {label:'Sign them for '+plural(n,'year'),effect:dn(t.wage)+' a week, less than they could get elsewhere, and nothing to sign. Until the end of year '+t.until+'.',error:t.error,run(){f.contract={wage:t.wage,until:t.until};feel(s,f,'free',10);Life.add(f,s.week,'remains',null);if(x.kind==='captive')Keep.keep(s,f,'rudis');s.gate.now=null;tell(s,f.name+' is free to go, and stays.',f);return f.name+' unpacks.';}};}),
+      options(s,x,f){return [...[1,2,3,M.RULES.oath].map(n=>{const t=remain(s,f,n),oath=n>=M.RULES.oath;return {label:'Sign them for '+plural(n,'year'),effect:dn(t.wage)+' a week, less than they could get elsewhere, and nothing to sign. Until the end of year '+t.until+(oath?', sworn as an oath':'')+'.',error:t.error,run(){f.contract={wage:t.wage,until:t.until,...(oath?{oath}:{})};feel(s,f,'free',10);Life.add(f,s.week,'remains',null);if(x.kind==='captive')Keep.keep(s,f,'rudis');s.gate.now=null;tell(s,f.name+' is free to go, and stays.',f);return f.name+' unpacks.';}};}),
         {label:'Thank them, and let them go',effect:'They are for hire, and any school can sign them.',run(s2,cal){s.gate.now=null;gone(s,cal,f,'road');return f.name+' picks up the bag again.';}}];}
     },
     goes:{

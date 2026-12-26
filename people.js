@@ -51,6 +51,8 @@
      battlePlan   the plan the player last sent this fighter in with. Offered again, never used by itself; see PACES in engine.js
      contract     {wage per week, until: last year it covers}, or null when unattached. extra is the part of the
                   wage above the usual one, and forced marks somebody whom only money brought to the player
+                  then: {from: year, wage} is a step up agreed at the start; oath marks five sworn years, and sour the week
+                  in which its bitter weeks began; asked is the last year they wanted a raise, and refused that they got none
      hiddenTraits traits from HIDDEN, seen only once scouted
      scouted      the player knows this fighter's exact potential and hidden trait
      morale       0 to 100 for the player's fighters, null for everybody else; see morale.js

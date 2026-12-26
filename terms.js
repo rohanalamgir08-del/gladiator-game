@@ -46,7 +46,7 @@
     budget:{name:'Budget',text:'The money you may use this year. It pays wages, signings and upgrades. Prize money adds to it.',page:'money'},
     spend:{name:'To spend',text:'Your budget, without the wages you still owe this year.',page:'money'},
     treasury:{name:'School treasury',text:'What the school itself owns. Crowds and patrons fill it, and your budget comes out of it every year. It also pays the fee when your wages go over the limit.',page:'money'},
-    wages:{name:'Wages',text:'What you pay every week, and the limit. You can go a little over it, for a fee from the treasury that rises every year.',page:'money'},
+    wages:{name:'Wages',text:'What you pay every week, and the limit. The limit rises with the stars of your school. You can go a little over it, for a fee from the treasury that rises every year.',page:'money'},
     ready:{name:'Ready',text:'How many of your fighters can fight this week. The others are resting after a match.',page:'basics'},
     confidence:{name:'Confidence',text:'How sure a fighter is of winning, from 0 to 100. Results move it at once, and it settles again by itself. It makes attacks a little more or less accurate and changes how fast they improve.',page:'morale'},
     morale:{name:'Morale',text:'How a fighter of yours feels about your school, from 0 to 100. High morale helps a little in a match and makes them cheaper to keep. Somebody bitter will not renew.',page:'morale'},

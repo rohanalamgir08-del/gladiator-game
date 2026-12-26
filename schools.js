@@ -67,7 +67,7 @@
   // The most a rival pays in weekly wages. Close together, so that a poor school can keep a good fighter.
   /* ---- The chase ----
      At the start of a year the leading school gets followers: the next best rivals. They spend to the full wage
-     limit, look for new people more often and want the best, and go after the leader's stars and matches.
+     limit, which rises with their stars like the player's, look for new people more often and want the best, and go after the leader's stars and matches.
      Whoever leads is chased, the player or not. s.chase: {year, leader: school id, ids: the schools after it} */
   const CHASE={schools:3};
   function chase(s){
@@ -80,7 +80,7 @@
   const hunted=s=>s.chase?.leader===s.school.id;
   const chasers=s=>(s.chase?.ids||[]).map(id=>s.schools[id]).filter(Boolean);
   const chasing=(s,h)=>!!h&&!!s.chase?.ids.includes(h.id);
-  const limit=(s,h)=>isOwn(s,h)||chasing(s,h)?M.RULES.wageLimit:LIMITS[(h.wealth||3)-1];
+  const limit=(s,h)=>isOwn(s,h)?M.limit(s):chasing(s,h)?M.limitFor(h.stars):LIMITS[(h.wealth||3)-1];
   const PUBLIC=[[72,'Loved'],[58,'Liked'],[42,'Respected'],[30,'Disliked'],[0,'Hated']];
   const standing=h=>PUBLIC.find(([from])=>h.fans>=from)[1];
   const warmth=h=>D.CHARACTER[h.id]?.warmth??50;

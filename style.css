@@ -101,7 +101,7 @@ button.portrait{padding:0;box-shadow:none;cursor:zoom-in}button.portrait:hover:n
 .history-row{display:grid;grid-template-columns:54px 1fr auto;gap:10px;border-top:1px solid var(--edge);padding:7px 0}
 .result-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:10px 0}.result-table th,.result-table td{padding:5px 4px;border-bottom:1px solid var(--edge);text-align:center;overflow-wrap:anywhere}.result-table th:first-child{text-align:left;width:36%}.total th,.total td{border-top:2px solid var(--strong)}.rounds td{white-space:nowrap}
 .opportunity{background:var(--inset);border:2px solid var(--edge);padding:12px;min-width:0}.opportunity label{display:block;margin-top:6px}.opportunity .fighter-top{margin:4px 0}.booking-actions{display:flex;flex-wrap:wrap;gap:8px}.booking-actions button{flex:1}
-.terms,.facilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.term{background:var(--inset);border:2px solid var(--edge);padding:10px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.term strong{color:var(--gold);font-size:22px}.term small{color:var(--muted)}.term button{margin-top:auto;padding:6px 4px}.facilities button{width:100%}.facilities p{margin:6px 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:10px 0}.facilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.term{background:var(--inset);border:2px solid var(--edge);padding:10px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.term strong{color:var(--gold);font-size:22px}.term small{color:var(--muted)}.term button{margin-top:auto;padding:6px 4px}.facilities button{width:100%}.facilities p{margin:6px 0}
 .tree-mastery{display:flex;gap:4px;margin-top:6px}.tree-mastery i{height:10px;width:18px;background:var(--off)}.tree-mastery .filled{background:var(--paint)}
 .meter{height:12px;background:var(--off);overflow:hidden}.meter i{display:block;height:100%;background:var(--paint);transition:width .2s}
 @media(max-width:850px){.facilities{grid-template-columns:1fr}}
@@ -393,7 +393,7 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 .feast-laurels .link{font-size:22px}.feast-laurels small{color:var(--muted);margin-left:8px}.feast-laurels p{margin:0}.feast-award{font:17px/1.1 var(--title);text-transform:uppercase;color:var(--gold);word-spacing:.12em}.feast-crest{flex:none;min-width:64px;display:grid;place-items:center}
 .feast-farewell{border-top:2px solid var(--edge);padding:14px 0;display:grid;gap:4px 16px}.feast-freed{display:flex;justify-content:center;align-items:end;gap:10px}.feast-farewell .big{width:150px;height:176px;background-size:154px 179px;background-position:50% 0}.feast-farewell h3{font-size:26px}
 .feast-deal{background:var(--inset);border:2px solid var(--edge);padding:10px;margin-bottom:10px}.feast-who{display:flex;align-items:center;gap:10px}.feast-who>div{flex:1;min-width:0}.feast-who .link{font-size:22px}.feast-who small{display:block;color:var(--muted)}.feast-who .rating{color:var(--gold);font-size:32px}
-.feast-terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.feast-terms button{padding:6px 4px 9px}.feast-terms :is(strong,span){display:block}.feast-deal>p{margin:8px 0}
+.feast-terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-top:8px}.feast-terms button{padding:6px 4px 9px}.feast-terms :is(strong,span){display:block}.feast-deal>p{margin:8px 0}
 @media(min-width:620px){.feast-laurels{grid-template-columns:1fr 1fr;grid-auto-flow:dense}.feast-laurels .first{grid-column:1/-1}.feast-farewell{grid-template-columns:220px 1fr}.feast-foot .feast-skip{flex-basis:auto}}
 .fighter-card .fighter-identity>.stars{display:flex;flex-wrap:wrap;column-gap:10px;align-items:center}.fighter-card .stars b{font-weight:400;color:var(--gold);white-space:nowrap}.fighter-card .class-label span{white-space:nowrap}
 
@@ -564,3 +564,13 @@ button.mark:hover:not(:disabled){color:#9c2318}.mark:focus-visible{outline-color
 .report-row .helmed,.letter .helmed{background-size:72px 84px}
 .try-helmet,.try-helmet:hover:not(:disabled){display:block;width:100%;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}.try-helmet span{display:block;padding:0 4px 8px;color:var(--gold)}
 @media(min-width:700px){.plate .helmed{background-size:96px 112px}}
+
+/* Long contracts and what a school may pay. */
+.scout-years>span{align-self:center;margin-right:4px}.scout-oath{margin:-2px 0 8px;color:var(--gold)}
+.oath-note{border-left:4px solid var(--gold);padding:2px 12px;margin:10px 0}
+.signed.oath{background:linear-gradient(#0b0509,#3b1c12)}.signed.oath .portrait{margin-bottom:8px}.oath-words{color:var(--gold);font-size:24px;line-height:1.2}
+.witnesses{display:flex;justify-content:center;gap:4px;margin-top:12px}.signed .witnesses .portrait{width:48px;height:48px;margin:0;border-width:2px;border-color:var(--edge);background-size:72px 84px;background-position:50% -9px;animation:none;filter:brightness(.75)}
+.star-limits{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;list-style:none;margin:10px 0 4px;padding:0;text-align:center}.star-limits li{background:var(--inset);border:2px solid var(--edge);padding:3px 2px 5px;color:var(--muted);line-height:1.1}.star-limits li>span{display:block}.star-limits i{font:14px/1 system-ui,sans-serif}.star-limits strong{font-size:22px;font-weight:400}.star-limits .had{color:var(--text,inherit)}.star-limits .now{border-color:var(--gold);color:var(--gold)}
+@media(max-width:700px){.terms{grid-template-columns:1fr;gap:6px}.term{display:grid;grid-template-columns:auto 1fr auto;gap:0 12px;padding:6px 8px}.term>:is(strong,small,.gift){grid-column:1/span 2}.term button{grid-column:3;grid-row:1/span 5;align-self:center;margin:0;padding:8px 9px}}
+/* A box to tick beside its text; .choice alone is a pair of buttons. */
+label.choice{display:flex}

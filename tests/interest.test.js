@@ -48,7 +48,7 @@ test('somebody who came for the money renews only once won over, and is dear to 
   assert.equal(M.severance(s,f),Math.round(f.contract.wage*(2*P.YEAR_WEEKS+M.weeksLeft(s))/2));
   f.contract.until=P.yearOf(s.week);s.week=20;assert.match(C.terms(s,f.id,1).error,/only for the money/);
   f.morale=R.wonOver;assert.equal(C.terms(s,f.id,1).error,'');C.sign(s,f.id,1);assert(!f.contract.forced&&!f.contract.extra);
-  assert.equal(M.severance(s,f),f.contract.wage*M.RULES.severanceWeeks);
+  assert.equal(M.severance(s,f),Math.round(f.contract.wage*((f.contract.until-P.yearOf(s.week))*P.YEAR_WEEKS+M.weeksLeft(s))/2));
 });
 test('a promise of a match counts, and is kept in the save',()=>{
   const {s,f}=scene(78,'play'),plain=C.terms(s,f.id,1).interest.total;

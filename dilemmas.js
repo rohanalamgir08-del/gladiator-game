@@ -140,6 +140,20 @@
       {label:'Keep it inside the school',effect:list('supporters +'+Vow.RULES.cheer+' if it is kept'),run(){f.vow.asked=true;return f.name+' has sworn to '+Vow.short(s,f)+'.';}}
     ]
   };
+  // Somebody of the player's has become worth far more than the contract pays. At most once a year for each.
+  const RAISE={morale:8,refused:-8,ambitious:-13};
+  const PAY={
+    title:'Worth more than this',
+    find(s){const f=own(s).map(f=>[f,M.raise(s,f)]).filter(([,r])=>r).sort((a,b)=>b[1].usual-b[0].contract.wage-a[1].usual+a[0].contract.wage)[0]?.[0];return f?{fighterId:f.id}:null;},
+    text(s,d,f){const r=M.raise(s,f);return f.name+' earns '+dn(f.contract.wage)+' a week, to the end of year '+f.contract.until+'. Somebody of '+E.overall(f)+' overall with their name could ask for '+dn(r.usual)+' today, and '+first(f)+' knows it.';},
+    options(s,d,f){
+      const r=M.raise(s,f),no=hidden(f,'ambitious')?RAISE.ambitious:RAISE.refused,done=()=>{f.contract.asked=P.yearOf(s.week);};
+      return [
+        {label:'Pay '+dn(r.wage)+' a week',effect:list(feel(f,RAISE.morale),'for the rest of the contract','they will remember it'),error:r.error,run(){done();f.contract.wage=r.wage;delete f.contract.refused;Mood.shift(s,f,'raise',RAISE.morale);return f.name+' now earns '+dn(r.wage)+' a week.';}},
+        {label:'A contract is a contract',effect:list(feel(f,no),M.raised(s,f)?'you raised them, but they will charge you for their fame when it ends':'they will ask for more when it ends'),run(){done();f.contract.refused=true;Mood.shift(s,f,'noraise',no);return f.name+' nods, and says nothing.';}}
+      ];
+    }
+  };
   // The crowd has begun to call one of the player's something. Once for each, like a vow.
   const NAME={
     title:'The crowd has a name for them',
@@ -159,7 +173,7 @@
       {label:'Let them fight on',effect:'Any win ends it.'+(Can.settled(f)?'':' If it has to pass by itself, potential '+signed(slump.late)+'.'),run(){return f.name+' will fight through it.';}}
     ]
   };
-  const kindOf=kind=>kind==='slump'?SLUMP:kind==='vow'?VOW:kind==='name'?NAME:Object.hasOwn(KINDS,kind)?KINDS[kind]:null;
+  const kindOf=kind=>kind==='slump'?SLUMP:kind==='vow'?VOW:kind==='name'?NAME:kind==='raise'?PAY:Object.hasOwn(KINDS,kind)?KINDS[kind]:null;
   const start=()=>({now:null,last:0,recent:[]});
   // The open dilemma ready to show, or null. One about somebody who has since left is dropped.
   function current(s,cal){
@@ -169,7 +183,7 @@
     const k=kindOf(d.kind),person=id=>Object.hasOwn(s.fighters,id||'')?s.fighters[id]:null,f=person(d.fighterId),g=person(d.otherId);
     const gone=d.fighterId&&!own(s).includes(f)||d.otherId&&(d.kind==='quarrel'?!own(s).includes(g):g?.status!=='active');
     const offer=d.offerId&&s.offers.find(o=>o.id===d.offerId);
-    if(!k||gone||d.kind==='slump'&&!Spirit.inSlump(f)||d.kind==='vow'&&!Vow.open(f)||d.kind==='name'&&f.nick||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
+    if(!k||gone||d.kind==='slump'&&!Spirit.inSlump(f)||d.kind==='vow'&&!Vow.open(f)||d.kind==='name'&&f.nick||d.kind==='raise'&&!M.raise(s,f)||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
     return {kind:d.kind,title:k.title,text:k.text(s,d,f,g),people:[f,g].filter(Boolean).map(x=>x.id),options:k.options(s,d,f,g,cal)};
   }
   function answer(s,index,cal){
@@ -197,7 +211,7 @@
     if(Gamble.due(s,cal)){x.now={kind:'gamble',week:s.week};return;} // Its weeks are its own; see gamble.js.
     if(Gate.due(s,cal)){x.now={kind:'gate',week:s.week};return;}
     if(s.week<RULES.first||x.last&&s.week-x.last<RULES.gap)return;
-    for(const [kind,k] of [['vow',VOW],['name',NAME]]){const found=k.find(s);if(found){Object.assign(x,{now:{kind,...found},last:s.week});return;}}
+    for(const [kind,k] of [['vow',VOW],['name',NAME],['raise',PAY]]){const found=k.find(s);if(found){Object.assign(x,{now:{kind,...found},last:s.week});return;}}
     if(W.random(s)>=RULES.chance)return;
     const kinds=Object.keys(KINDS).filter(k=>!x.recent.includes(k));
     while(kinds.length){
@@ -206,5 +220,5 @@
       Object.assign(x,{now:{kind,...found},last:s.week,recent:[kind,...x.recent].slice(0,RULES.unlike)});return;
     }
   }
-  return {RULES,UNFIT,KINDS,VOW,NAME,SLUMP,start,current,answer,lapse,pose};
+  return {RULES,UNFIT,KINDS,VOW,NAME,PAY,SLUMP,start,current,answer,lapse,pose};
 });
