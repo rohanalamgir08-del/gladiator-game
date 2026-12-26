@@ -20,7 +20,7 @@ test('the established schools and their stories hold together',()=>{
 });
 test('newcomers differ in age, background and build, and builds change how they fight',()=>{
   const people=all(BASE).filter(f=>f.background);assert(people.length>300);
-  assert(new Set(people.map(f=>f.background)).size===Object.keys(D.BACKGROUNDS).length);assert(people.some(f=>f.debut>=25)&&people.every(f=>f.debut>=18&&f.debut<=27));
+  assert.deepEqual([...new Set(people.map(f=>f.background))].sort(),Object.keys(D.BACKGROUNDS).filter(k=>D.BACKGROUNDS[k].share!==0).sort());assert(people.some(f=>f.debut>=25)&&people.every(f=>f.debut>=18&&f.debut<=27));
   for(const f of people){assert(E.BUILDS[f.loadout][f.build],f.name);assert(D.REGIONS.find(r=>r.id===f.region).towns.includes(f.from));}
   for(const [k,builds] of Object.entries(E.BUILDS)){assert(Object.keys(builds).length>=3,k);for(const b of Object.values(builds))for(const a of [...b.up,...b.down])assert(E.ATTRS[a],a);}
 });
