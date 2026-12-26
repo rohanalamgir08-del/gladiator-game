@@ -541,7 +541,7 @@ function portraitURL(f,scale=1,helm=''){
 }
 // Whether this class wears a helmet, and the picture of somebody dressed for a match.
 const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
-const helmed=(f,helm='down')=>'<span class="portrait helmed" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm)+')" aria-hidden="true"></span>';
+const helmed=(f,helm='down')=>'<span class="portrait helmed" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm==='up'&&!hasHelmet(f)?'':helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
 return {portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();

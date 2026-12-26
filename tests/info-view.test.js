@@ -15,3 +15,8 @@ test('inside a card that is a button, nothing else is a button, and hidden trait
   assert(!I.role(f,true).includes('<button'));assert.equal(I.role(f).match(/<button/g).length,2);
   assert(!I.traits(f,false).includes('Loyal'));assert(I.traits(f,true).includes('Loyal'));
 });
+test('a page says which tag is the personality and which are fighting traits',()=>{
+  const f={...E.ROSTER[0],traits:['patient','quick'],hiddenTraits:['loyal']},html=I.nature(f,true);
+  assert.match(html,/Personality<\/small><div><button[^>]*data-info="temper:/);assert.match(html,/Fighting traits<\/small><div><button[^>]*data-info="trait:patient"/);
+  assert.match(html,/Hidden trait<\/small>/);assert(!I.nature(f,false).includes('Hidden trait'));
+});

@@ -53,7 +53,7 @@ function notes(a){
   return [Belt.tag(save,a)&&say('',Belt.tag(save,a)),
     a.retireWeek!==null?say('loss',P.lastYear(a)===P.yearOf(save.week)?'Last season':'Retires after next year'):M.inTalks(save,a)&&say('loss','Contract ends this year'),a.turn&&say(a.turn[0]==='slump'?'loss':'win',Spirit.TURNS[a.turn[0]].name),Mood.band(a).tone==='low'&&say('loss',S.morale(a)),
     a.path&&a.path.kind!=='heir'&&C.inSchool(save,a.id)&&say('',a.path.kind==='captive'?a.path.done+' of '+a.path.need+' matches to freedom':S.coin(Gate.left(a))+' of debt left'),
-    rest>0?say('muted','Resting, back '+weeksUntil(rest)):up&&say('muted','Fights '+(up.week===save.week?'this week':weeksUntil(up.week-save.week))),ready&&say('win',ready+' upgrade'+(ready===1?'':'s')+' ready')].filter(Boolean).slice(0,2).join('');
+    rest>0?say('muted','Resting, back '+weeksUntil(rest)):up&&say('muted','Fights '+(up.week===save.week?'this week':weeksUntil(up.week-save.week))),ready?say('win',ready+' upgrade'+(ready===1?'':'s')+' ready'):T.worth(a)&&say('win','XP to spend')].filter(Boolean).slice(0,2).join('');
 }
 // Parts of a page folded away stay as the player left them for the rest of the visit.
 // Those marked data-wide start open where there is room for them.
@@ -64,7 +64,7 @@ function top(a,extra='',peek=false){
   const face='class="portrait" style="background-image:url('+Art.portraitURL(a)+')"';
   return '<div class="fighter-top">'+(peek?Art.helmed(a):'<button type="button" '+face+' data-zoom aria-label="A closer look at '+esc(a.name)+'"></button>')+'<div class="fighter-identity">'+(peek?'<button type="button" class="link fighter-name" data-peek="'+esc(a.id)+'">'+esc(a.name)+'</button>':'<div class="fighter-name">'+esc(a.name)+'</div>')+Page.nick(a)+'<div class="class-label">'+Info.role(a)+' · <span class="nowrap">Age '+a.age+'</span></div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+Info.term('overall','OVR')+'</small></div></div>';
 }
-const traits=a=>Info.temper(a)+' '+Info.traits(a,M.known(save,a));
+const traits=a=>Info.nature(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
 /* ---- Getting around: five parts, some with pages of their own ---- */
 const VIEWS=['homeView','wallView','tableView','courtView','feastView','rosterView','calendarView','eventsView','mapView','titlesView','toursView','cupView','profileView','trainingView','schoolView','careersView','marketView','ranksView','worldView'];
@@ -260,6 +260,7 @@ function renderHome(){
   $('weekStrip').innerHTML=H.strip(save);renderDigest();
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   on('[data-place]',b=>lookInto({place:b.dataset.place,open:true}));
+  on('[data-spend]',b=>{notice();openTraining(b.dataset.spend);});
   on('[data-week]',()=>lookInto({place:null,open:true}));
   on('[data-profile]',b=>openProfile(b.dataset.profile));
   on('[data-to]',b=>{notice();if(b.dataset.group)marketView={...Scouts.start(),group:b.dataset.group};visit(b.dataset.to);});
@@ -765,7 +766,7 @@ function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+r
 /* ---- Live playback ----
    One exchange becomes a few cards, shown one at a time. An ordinary card stays as long as it takes to read. Before a
    big blow everything holds its breath, the blow lands slowly, and then there is time to take it in. A higher speed
-   hurries the small things, and the big ones much less. */
+   hurries the big ones much less; what it does to the small ones is in QUICK. */
 const HOLD={plain:1000,edge:1300,story:1600,score:1300,hurt:1900,big:2600,down:3400,bell:1600,end:2200,finish:3200};
 const READ={score:[450,13],edge:[600,13],story:[700,13],plain:[400,10]}; // Milliseconds, and more for each letter, up to HOLD.
 const LULL={big:450,down:650,finish:650},SLOWLY=.55; // The breath before a blow, and how fast the drawing then moves.
@@ -784,11 +785,11 @@ function setViewing(change){
   showViewing();
 }
 function showViewing(){
-  $('speed').textContent='Speed: '+viewing.speed+'×';$('feed').dataset.feed=viewing.feed;countHidden();
+  $('speed').textContent='Speed: '+viewing.speed+'×';$('feed').dataset.feed=viewing.feed;$('feed').dataset.speed=viewing.speed;countHidden();
 }
 // Says what the feed shows, and how many lines that leaves out so far.
 function countHidden(){
-  const hidden=[...$('feed').children].filter(p=>p.dataset.quiet?.split(' ').includes(viewing.feed)).length;
+  const hidden=[...$('feed').children].filter(p=>p.dataset.quiet?.split(' ').includes(viewing.feed)||viewing.feed==='play'&&p.dataset.gone?.split(' ').includes(String(viewing.speed))).length;
   $('feedMode').textContent=FEEDS[viewing.feed][0]+(hidden?' (+'+hidden+')':'')+' ▾';
 }
 // The feed follows the newest line, unless the viewer has scrolled up to read.
@@ -797,9 +798,16 @@ function toNewest(){$('feed').scrollTop=$('feed').scrollHeight;following=true;$(
 const viewing=loadViewing();
 // A signature, or a mastered move that did something special, is always worth showing.
 const visible=(line,feed=viewing.feed)=>FEEDS[feed][1].includes(FeedView.tier(line))||!!line.sign||!!line.star&&line.tone==='edge';
+/* Play by play at a higher speed leaves out small exchanges, so that the rest stays readable. pace is how fast that rest
+   goes, set so that a match takes about as long as it would with everything hurried; mastered moves always stay. The other two feeds show what
+   they always do, only faster: Highlights has little to leave out, and All actions means all. */
+const QUICK={1.5:{pace:1.2,gone:['score']},2:{pace:1.4,gone:['score','edge']},4:{pace:2.2,gone:['score','edge','story']}};
+const gone=(line,speed=viewing.speed)=>!line.star&&!line.sign&&!!QUICK[speed]?.gone.includes(FeedView.tier(line));
+const watched=line=>visible(line)&&!(viewing.feed==='play'&&gone(line)),pace=()=>viewing.feed==='play'&&QUICK[viewing.speed]?.pace||viewing.speed;
 function feedLine(line,stamp=''){
   const {text,detail,star,sign}=line,p=document.createElement('p');p.className='say '+FeedView.tier(line);
   p.dataset.quiet=Object.keys(FEEDS).filter(k=>!visible(line,k)).join(' ');
+  p.dataset.gone=SPEEDS.filter(n=>gone(line,n)).join(' ');
   if(stamp){const time=document.createElement('span');time.className='stamp';time.textContent=stamp;p.append(time,' ');}
   if(star||sign){const b=document.createElement('b');b.className=sign?'sig':'star';b.textContent=sign||'★ Mastered '+star;p.append(b,' ');}
   tellApart(p,text);
@@ -823,7 +831,7 @@ function showCard({line,stamp,left,round,meters},quiet){
   const box=feedLine(line,stamp);$('feed').append(box);
   if(quiet)return;
   countHidden();if(following)toNewest();
-  if(visible(line))FeedView.arrive(box,FeedView.tier(line),$('arena'));
+  if(watched(line))FeedView.arrive(box,FeedView.tier(line),$('arena'));
   showClock(left,round);
   if(line.loss){
     shown[line.loss.fighter].condition=Math.max(0,shown[line.loss.fighter].condition-line.loss.amount);
@@ -833,7 +841,7 @@ function showCard({line,stamp,left,round,meters},quiet){
   }
   if(meters)shown=meters.map(m=>({...m}));
   // Cards the viewer has switched off are too short to act out.
-  arenaView.play(visible(line)?line.act:null,visible(line)?line.loss:null,FeedView.tier(line) in LULL?SLOWLY*Math.sqrt(viewing.speed):viewing.speed,shown);
+  arenaView.play(watched(line)?line.act:null,watched(line)?line.loss:null,FeedView.tier(line) in LULL?SLOWLY*Math.sqrt(pace()):pace(),shown);
   updateMeters();
 }
 function tick(){
@@ -852,10 +860,10 @@ function tick(){
   if(lull&&!hushed){hushed=heavy=true;$('arenaScene').classList.add('hush');hold=lull;return schedule();}
   hushed=false;$('arenaScene').classList.remove('hush');queue.shift();showCard(next);
   // Cards the viewer has switched off take almost no time.
-  heavy=weighty(next.line);hold=visible(next.line)?stay(next.line):60;schedule();
+  heavy=weighty(next.line);hold=watched(next.line)?stay(next.line):60;schedule();
 }
 let hushed=false,heavy=false; // Whether a blow is about to land, and whether what is on now deserves its time at any speed.
-function schedule(){clearTimeout(timer);if(!paused&&!inCorner)timer=setTimeout(tick,hold/(heavy?Math.sqrt(viewing.speed):viewing.speed));}
+function schedule(){clearTimeout(timer);if(!paused&&!inCorner)timer=setTimeout(tick,hold/(heavy?Math.sqrt(pace()):pace()));}
 function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hidden=false;$('arena').classList.add('live');toNewest();$('pause').disabled=$('speed').disabled=false;}
 function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;

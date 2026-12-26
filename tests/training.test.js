@@ -80,3 +80,11 @@ test('every square shows its price, and an attribute at its limit says why',()=>
   const s=C.fresh(1),f=C.roster(s)[0],show=x=>V.render(C.roster(s).map(r=>s.fighters[r.id]||r),{...V.start(),fighter:f.id,...x});
   f.xp=0;assert.match(show({branch:'body'}),/class="up-cost[^"]*">[\d,]+ XP</);assert.match(show({}),/<small>[\d,]+ XP</);assert(!/undefined|NaN/.test(show({})));
 });
+test('a fighter with much XP is marked even when no technique can be bought, and a single cheap point marks nobody',()=>{
+  const s=fresh(),f=C.fighter(s,C.roster(s)[0].id);f.auto=false;
+  const marked=()=>V.strip([f],null).includes('<i></i>');
+  for(const t of [...E.TECHNIQUES[f.loadout],...Object.values(E.MOVES[f.loadout].trees).flat()])f.techniques[t.id]=3; // Nothing left to learn.
+  f.potential=99;f.xp=576;assert.equal(V.ready(f),0);assert(V.worth(f)&&marked());
+  f.xp=Math.min(...E.trainedBy(f).map(k=>cost(f,'skill',k)));assert(!V.worth(f)&&!marked());
+  f.xp=5000;f.auto=true;assert(!V.worth(f));
+});

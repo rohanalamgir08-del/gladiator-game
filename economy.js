@@ -207,6 +207,15 @@
   const refusal=(f,home)=>home.reputation<wanted(f)?'Wants a school with a reputation of '+wanted(f)+' or more.':'';
   const inTalks=(s,f)=>isOwn(s,f)&&f.contract?.until===P.yearOf(s.week)&&P.weekOfYear(s.week)>P.YEAR_WEEKS-RULES.renewWeeks;
   const hidden=(f,t)=>f.hiddenTraits.includes(t);
+  // Why the money is not there, next to what there is: a weekly wage against the weekly room, a year's cost against the budget.
+  function tooDear(pay,others){
+    const room=Math.max(0,RULES.wageLimit-others),most=RULES.wageLimit+RULES.over.most-others;
+    return most<1?'There is no room for another wage. You are as far over the limit as a school may go.':'They ask '+pay+' dn a week. You have room for '+room+(most>room?', or '+most+' if you pay the fee for going over the wage limit':'')+'.';
+  }
+  function short(have,cost,renewing,fee){
+    const dn=n=>n.toLocaleString('en-US')+' dn';
+    return have<1?'Your budget is already spoken for by this year’s wages.':(renewing?'Renewing takes '+dn(cost)+' this year':(fee?'The signing fee and their':'Their')+' wages to the end of the year come to '+dn(cost))+'. You have '+dn(have)+' to spend.';
+  }
   /* Terms for the player: {years, wage, fee, until, error}. The price uses only what the
      player can see, so it never gives away hidden potential. Loyal, ambitious and restless
      show themselves at renewal, and so does morale. */
@@ -235,9 +244,9 @@
     else if(!renewing&&f.schoolId)error='Under contract with another school.';
     else if(renewing&&hidden(f,'restless')&&years>1)error='Will only agree to one year at a time.';
     else if(renewing&&hidden(f,'ambitious')&&refusal(f,home))error=refusal(f,home);
-    else if(total>most)error='Wages of '+total+' dn a week are too much. Even with a fee, '+most+' is the most.';
+    else if(total>most)error=tooDear(pay,total-pay);
     else if(due&&over.need>over.have)error='Over the wage limit. The fee takes '+over.need.toLocaleString('en-US')+' dn from the treasury'+(over.planning?' to the end of next year, and '+over.have.toLocaleString('en-US')+' dn is left after next year’s budget.':' to the end of the year, and it holds '+over.have.toLocaleString('en-US')+' dn.');
-    else if((fee>0||renewing)&&spare(s,total)<fee)error='Not enough budget for '+(fee?'the fee and ':'')+'this year’s wages.';
+    else if((fee>0||renewing)&&spare(s,total)<fee)error=short(spare(s),spare(s)-spare(s,total)+fee,renewing,fee);
     return {years,wage:pay,usual,fee,until,over,error};
   }
   // Letting somebody go costs a few weeks of wages; somebody who was overpaid is owed half of what is left.

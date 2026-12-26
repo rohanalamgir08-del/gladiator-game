@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Temper,Info,Page,Wall,Supper,Road){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Temper,Info,Page,Wall,Supper,Road,T){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -93,12 +93,17 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     const due=C.due(s);
     const now=Cup.waiting(s);
     const choice=dilemma(s),gate=s.dilemmas.now?.kind==='gate'; // Nobody is kept waiting outside.
-    return (gate?choice:'')+Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+(gate?'':choice)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+goTo('calendarView','Open this week’s matches','primary')+(due.length>1?'<p class="muted">And '+plural(due.length-1,'more match').replace('matchs','matches')+' this week.</p>':''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+voice(s)+Events.short(s)+S.aim(s);
+    return (gate?choice:'')+Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+(gate?'':choice)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+goTo('calendarView','Open this week’s matches','primary')+(due.length>1?'<p class="muted">And '+plural(due.length-1,'more match').replace('matchs','matches')+' this week.</p>':''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+unspent(s)+voice(s)+Events.short(s)+S.aim(s);
+  }
+  // Who has XP worth spending, the most first. A tap opens their upgrades.
+  function unspent(s){
+    const list=C.roster(s).map(x=>C.fighter(s,x.id)).filter(T.worth).sort((a,b)=>b.xp-a.xp);
+    return list.length?'<div class="unspent" role="group" aria-label="XP to spend"><span class="unspent-title">XP to spend</span><div>'+list.map(f=>'<button data-spend="'+esc(f.id)+'">'+face(f)+'<span>'+esc(f.name.split(' ')[0])+'<b>'+f.xp.toLocaleString('en-US')+' XP</b></span></button>').join('')+'</div></div>':'';
   }
   // Under the scene on a phone: one line, which opens the panel, and one large button.
   function strip(s){
     const [b]=C.due(s),name=id=>'<span data-name="'+esc(id)+'">'+esc(C.fighter(s,id).name.split(' ')[0])+'</span>';
-    return '<button data-week><small>'+(C.dilemma(s)?.step==='knock'?'<b class="unmet">Somebody at the gate</b>':Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.called(s).length?'<b class="unmet">A summons</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?goTo('calendarView','To the matches','primary'):Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
+    return unspent(s)+'<button data-week><small>'+(C.dilemma(s)?.step==='knock'?'<b class="unmet">Somebody at the gate</b>':Cup.waiting(s)?'<b class="unmet">Schools Cup tie</b>':Belt.open(s)?'<b class="unmet">Title match offered</b>':C.called(s).length?'<b class="unmet">A summons</b>':C.dilemma(s)?'<b class="unmet">1 choice to make</b>':'This week')+'</small>'+(b?name(b.fighterId)+' v '+name(b.opponentId):time(s)==='night'?'Matches done':'No match booked')+' <span aria-hidden="true">›</span></button>'+(b?goTo('calendarView','To the matches','primary'):Cup.waiting(s)?goTo('cupView','Name your team','primary'):goTo('calendarView','Choose a match','primary'));
   }
   // What can be done in each building hangs on its sign: [number, word, class]. The words need a wide screen.
   function news(s,k){
@@ -136,4 +141,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,Temper,InfoView,FighterView,WallView,SupperView,RoadView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,Temper,InfoView,FighterView,WallView,SupperView,RoadView,TrainingView);

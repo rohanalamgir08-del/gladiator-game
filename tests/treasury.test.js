@@ -78,7 +78,7 @@ test('the fee rises every year in a row, and a whole year within the limit reset
 test('a contract over the limit needs the fee in the treasury, and has a ceiling whatever it holds',()=>{
   const s=paying(wageLimit-1),f=agent(s),t=C.terms(s,f.id,1);assert(t.over.fee>0,'goes over');assert.equal(t.over.need,t.over.fee*M.weeksLeft(s));
   s.school.treasury=t.over.need-1;assert.match(C.terms(s,f.id,1).error,/Over the wage limit/);s.school.treasury=t.over.need;assert.equal(C.terms(s,f.id,1).error,'');
-  const full=paying(wageLimit+over.most,1e6);assert.match(C.terms(full,f.id,1).error,/is the most/);
+  const full=paying(wageLimit+over.most,1e6);assert.match(C.terms(full,f.id,1).error,/no room for another wage/);
 });
 test('in renewal season next year counts too, after the budget has been set aside',()=>{
   const s=paying(wageLimit+10);s.week=P.YEAR_WEEKS;const x=M.overPlan(s);assert(x.planning);
