@@ -215,7 +215,8 @@
   }
   // Pick something worth working towards. Fighters save up for it, so costly techniques get bought.
   function newGoal(s,f){
-    const options=[],add=(weight,kind,key)=>{if(!P.quote(f,kind,key).error)options.push([weight,kind,key]);};
+    // Points past a soft cap are for those who have nothing else left to learn.
+    const usual=[],dear=[],add=(weight,kind,key)=>{if(P.quote(f,kind,key).error)return;const n=T.steepness(f,kind,key);(n>1?dear:usual).push([weight/n,kind,key]);};
     for(const t of E.TECHNIQUES[f.loadout])add(2,'technique',t.id);
     f.plan.forEach((k,i)=>{
       const tree=E.treeOf(f,k),taken=tree.filter(t=>E.level(f,t)>0),keen=1/(i+1);
@@ -228,7 +229,7 @@
     });
     const suits=[...E.CLASSES[f.loadout].lean,...(E.buildOf(f)?.up||[])];
     add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));
-    if(!options.length)return null;
+    const options=usual.length?usual:dear;if(!options.length)return null;
     let x=random(s)*options.reduce((a,o)=>a+o[0],0);
     return (options.find(o=>(x-=o[0])<0)||options[0]).slice(1);
   }

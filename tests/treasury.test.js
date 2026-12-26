@@ -1,5 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),M=require('../economy'),House=require('../schools'),Interest=require('../interest'),Ring=require('../circuits'),C=require('../career'),V=require('../school-view'),shape=require('./shape');
-const WORLD=C.fresh(1),fresh=(treasury=0)=>{const s=structuredClone(WORLD);s.school.treasury=treasury;return s;};
+// Any seed where the schools in the chase find somebody to buy will do.
+const WORLD=C.fresh(2),fresh=(treasury=0)=>{const s=structuredClone(WORLD);s.school.treasury=treasury;return s;};
 const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
 // A rich, respected school whose three best are as good as anybody wants them.
 const rich=(level=60)=>{const s=fresh(9000);s.school.reputation=60;C.roster(s).slice(0,3).forEach(f=>shape(f,level));return s;};

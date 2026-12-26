@@ -7,8 +7,11 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,D){
   'use strict';
   const RULES={
-    bodyMargin:3,           // Attributes stop growing when overall is this close to potential. Craft covers the rest.
-    skillMargin:7,          // Skills can pass potential by this much.
+    bodyMargin:3,           // Attributes stop growing by themselves when overall is this close to potential. Craft covers the rest.
+    skillMargin:7,          // One skill or attribute can pass potential by this much at the usual price.
+    /* The soft caps begin at those two margins: from there each further point costs first times as much, and twice as
+       much again for every body points of overall, or for every one points of an attribute and skill points of a skill. most is how far past potential the hard caps are. */
+    steep:{first:2,body:2,one:4,skill:2,most:{body:5,skill:12}},
     maxDiscount:50
   };
   // Prices before discounts. One point of a skill or attribute doubles in price every 14 points.
@@ -71,14 +74,24 @@
   /* Overall that attributes can still add. They stop a little short of potential; skills and techniques make up
      the difference, and years of learning them can carry a fighter a little past it. */
   const room=f=>f.potential-RULES.bodyMargin-E.settled(f);
-  const skillCap=f=>Math.min(E.RULES.trainingCap,f.potential+RULES.skillMargin);
+  // The hard caps: the overall at which attributes can no longer be trained, and the most a skill can reach.
+  const bodyCap=f=>Math.min(E.RULES.trainingCap,f.potential+RULES.steep.most.body);
+  const skillCap=f=>Math.min(E.RULES.trainingCap,f.potential+RULES.steep.most.skill);
+  // How far one number alone is past its soft cap, in steps that each double the price. Below 0 it is not there yet.
+  const ahead=(f,kind,key)=>((kind==='skill'?f.skills:f.attrs)[key]-f.potential-RULES.skillMargin)/RULES.steep[kind==='skill'?'skill':'one'];
+  // How many times the usual price the next point costs: 1 up to the soft cap, then more with every point.
+  function steepness(f,kind,key){
+    if(kind==='technique')return 1;
+    const {first,body}=RULES.steep,alone=ahead(f,kind,key),over=kind==='attribute'?Math.max(alone,-room(f)/body):alone;
+    return over<0?1:first*2**over;
+  }
   const price=(base,change)=>Math.max(2,Math.round(base*(1+change/100)));
   const mastered=f=>Object.values(f.techniques).filter(n=>n===3).length;
   const rise=f=>RISE_MASTERY[Math.min(RISE_MASTERY.length-1,mastered(f))];
   const pointPrice=(kind,value)=>POINT[kind]*2**((value-70)/RISE);
   // The price of the next step whether or not it is open yet; null when there is none.
   function cost(f,kind,key){
-    if(kind!=='technique')return price(pointPrice(kind,(kind==='skill'?f.skills:f.attrs)[key]),percent(f,kind,key));
+    if(kind!=='technique')return price(pointPrice(kind,(kind==='skill'?f.skills:f.attrs)[key])*steepness(f,kind,key),percent(f,kind,key));
     const t=E.technique(f,key),n=E.level(f,t);
     return n>=3?null:price(STAGES[tier(t)][n]*(n===2?rise(f):1),percent(f,kind,key));
   }
@@ -87,7 +100,7 @@
     if(kind==='skill'&&Object.hasOwn(f.skills,key)&&!E.trainedBy(f).includes(key))return {error:'This class does not train that skill.'};
     if(kind==='attribute'&&Object.hasOwn(f.attrs,key)){
       if(f.attrs[key]>=E.RULES.trainingCap)return {error:'Already at the maximum.'};
-      if(room(f)<=0)return {error:'Fully grown. A body grows only as far as potential ('+Math.round(f.potential)+') allows, so no attribute can be trained now. It opens again if potential rises or age wears the body down. Skills and techniques can still raise overall.',grown:true};
+      if(E.settled(f)>=bodyCap(f))return {error:'As far as this body goes. With a potential of '+Math.round(f.potential)+', attributes cannot be trained past '+bodyCap(f)+' overall. It opens again if potential rises or age wears the body down. Skills and techniques can still raise overall.'};
     }else if(kind==='skill'&&Object.hasOwn(f.skills,key)){
       if(f.skills[key]>=skillCap(f))return {error:'At its limit. With a potential of '+Math.round(f.potential)+', a skill stops at '+Math.floor(skillCap(f))+'. It opens again if potential rises.'};
     }else{
@@ -155,5 +168,5 @@
     return {cost:steps.reduce((a,s)=>a+s.cost,0),steps};
   }
   const goalError=f=>chosenGoal(f)?route(f,f.goal[1],f.goal[2]).error||'':'';
-  return {RULES,TRAIT_NATURE,PERCENT,boldness,talent,strengths,percent,mastered,rise,status,room,skillCap,learnMoves,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
+  return {RULES,TRAIT_NATURE,PERCENT,boldness,talent,strengths,percent,mastered,rise,status,room,bodyCap,skillCap,steepness,learnMoves,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
 });

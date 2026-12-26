@@ -45,7 +45,7 @@ test('a goal lists the whole way, matches what is really paid, and clears when r
   f.xp+=1;assert.match(C.trainGoal(s,'oren'),/Lunging Thrust learned, goal reached/);assert.equal(f.xp,0);assert.equal(f.goal,null);
   C.setGoal(s,'oren','lunge');assert.equal(f.goal[2],2);C.setGoal(s,'oren',null);assert.equal(f.goal,null);
   assert.throws(()=>C.setGoal(s,'oren','jab'));assert.throws(()=>C.setGoal(s,'oren','netcast'));
-  f.skills.shield=60;f.potential=55;assert.match(T.route(f,'pin',1).error,/stops at 62/);
+  f.skills.shield=60;f.potential=55;assert.match(T.route(f,'pin',1).error,/stops at 67/);
 });
 test('train all serves every goal that has enough XP and nobody else',()=>{
   const s=fresh();for(const f of C.roster(s))f.xp=100;C.setGoal(s,'tavia','stepsting');C.setGoal(s,'lyra','outofreach');
@@ -79,4 +79,9 @@ test('every training screen shows real prices and escapes names',()=>{
 test('every square shows its price, and an attribute at its limit says why',()=>{
   const s=C.fresh(1),f=C.roster(s)[0],show=x=>V.render(C.roster(s).map(r=>s.fighters[r.id]||r),{...V.start(),fighter:f.id,...x});
   f.xp=0;assert.match(show({branch:'body'}),/class="up-cost[^"]*">[\d,]+ XP</);assert.match(show({}),/<small>[\d,]+ XP</);assert(!/undefined|NaN/.test(show({})));
+  // Close to potential the panel warns and still sells; past the hard cap it only explains.
+  const node='attribute:power',at=n=>{f.potential=E.overall(f)+n;return show({branch:'body',node});},wait=s.fighters[f.id];assert.equal(wait,f);
+  assert(!at(9).includes('Harder from here'));
+  const near=at(1);assert.match(near,/Harder from here/);assert.match(near,/up-node steep/);assert(near.includes('data-train="'+node+'"'));assert(near.includes('stops at '+T.bodyCap(f)+' overall'));
+  const end=at(-6);assert.match(end,/As far as this body goes/);assert(!end.includes('data-train="'+node+'"')&&!end.includes('Harder from here'));
 });

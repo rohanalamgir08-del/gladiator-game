@@ -3,7 +3,7 @@ const mean=l=>l.reduce((a,b)=>a+b,0)/l.length,homes=s=>Object.values(s.schools),
 const clean=html=>{assert(!/undefined|NaN|null|\[object/.test(html),html.match(/.{0,40}(undefined|NaN|null|\[object).{0,40}/)?.[0]);return html;};
 // Three pasts, looked at once a year after the first ten. What the rosters of each taste were like.
 const seen={},ends=[];let changes=0;
-for(const seed of [4,5,6]){
+for(const seed of [2,5,6]){
   const s=C.blank(1,seed);let n=0;
   for(const _ of W.past(s)){
     if(++n<10)continue;

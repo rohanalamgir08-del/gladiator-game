@@ -69,7 +69,10 @@
   // Something this fighter can buy now and where it is, {branch, node}, or null: a technique if there is one.
   function offer(f){
     for(const k of branches(f)){const t=list(f,k).find(t=>affordable(f,'technique',t.id));if(t)return {branch:boardOf(f,t.id),node:'technique:'+t.id};}
-    const k=Object.keys(f.attrs).find(k=>affordable(f,'attribute',k)),b=branches(f).find(k=>affordable(f,'skill',k));
+    // What still has the usual price comes before what is past its soft cap.
+    const find=(kind,keys)=>{const can=keys.filter(k=>affordable(f,kind,k));return can.find(k=>T.steepness(f,kind,k)===1)||can[0];};
+    let k=find('attribute',Object.keys(f.attrs));const b=find('skill',branches(f));
+    if(k&&b&&T.steepness(f,'attribute',k)>1&&T.steepness(f,'skill',b)===1)k=null;
     return k?{branch:'body',node:'attribute:'+k}:b?{branch:boardOf(f,b),node:'skill:'+b}:null;
   }
   // Fills in what the player has not chosen: the first weapon, and something that can be bought there.
@@ -84,6 +87,13 @@
   // What the next point costs, on its square. Greyed at the limit, green when there is enough XP.
   const tag=(f,k)=>{const n=T.cost(f,'attribute',k);return full(f,k)?'<span class="up-cost">At limit</span>':'<span class="up-cost'+(n<=f.xp?' can':' short')+'">'+xp(n)+'</span>';};
   const full=(f,k)=>!!T.quote(f,'attribute',k).error;
+  // Past the soft cap, where every point costs more: said on the panel, and shown in another color on the board.
+  const steep=(f,kind,key)=>T.steepness(f,kind,key)>1&&!T.quote(f,kind,key).error;
+  function harder(f,kind,key){
+    if(!steep(f,kind,key))return '';
+    const n=T.steepness(f,kind,key),body=kind==='attribute'&&T.room(f)<=0;
+    return '<p class="up-steep"><b>Harder from here.</b> '+(body?'The body is close to what a potential of '+Math.round(f.potential)+' allows, so every attribute':(kind==='skill'?'This skill':label(f,key))+' is well past a potential of '+Math.round(f.potential)+', so a point')+' costs '+(n<10?n.toFixed(1).replace('.0',''):Math.round(n))+' times as much, and the price keeps climbing. '+(body?'Training stops at '+T.bodyCap(f)+' overall.':kind==='skill'?'It stops at '+T.skillCap(f)+'.':'A weaker attribute gives more for the same XP.')+'</p>';
+  }
   /* ---- One board at a time ---- */
   const HIGH=104,GAP=30;
   function moveBoard(f,{branch,node}){
@@ -97,7 +107,7 @@
     }
     const high=top(rows)+HIGH,square=([k,[x,y]])=>{
       const where=' style="grid-area:'+y+'/'+x+'"';
-      if(isSkill(k)){const n=E.proficiency(f,k),id='skill:'+k;return '<button class="mv skill'+(affordable(f,'skill',k)?' can':'')+'"'+where+' data-node="'+id+'" aria-pressed="'+(id===node)+'">'+icon(k,26)+'<span>'+(BRIEF[k]||label(f,k))+'</span><b>'+n+'</b><u class="mv-bar"><i style="width:'+n+'%"></i></u></button>';}
+      if(isSkill(k)){const n=E.proficiency(f,k),id='skill:'+k;return '<button class="mv skill'+(affordable(f,'skill',k)?' can':'')+(steep(f,'skill',k)?' steep':'')+'"'+where+' data-node="'+id+'" aria-pressed="'+(id===node)+'">'+icon(k,26)+'<span>'+(BRIEF[k]||label(f,k))+'</span><b>'+n+'</b><u class="mv-bar"><i style="width:'+n+'%"></i></u></button>';}
       const t=E.technique(f,k),s=T.status(f,t),n=s.level,id='technique:'+k,shut=!n&&!s.open,can=affordable(f,'technique',k);
       return '<button class="mv l'+n+(shut?' shut':'')+(can?' can':'')+(f.signature?.move===k?' sig':'')+'"'+where+' data-node="'+id+'" aria-pressed="'+(id===node)+'">'+icon(shut?'lock':t.icon,26)+'<span>'+esc(t.name)+'</span><small>'+(isGoal(f,t)?'Goal':n===3?'★ Mastered':xp(T.cost(f,'technique',k)))+'</small>'+pips(n)+'<span class="sr-only">'+(shut?'Locked':E.LEVELS[n])+'</span></button>';
     };
@@ -106,7 +116,7 @@
   function board(f,{branch,node}){
     if(branch!=='body')return moveBoard(f,{branch,node});
     const on=n=>n===node;
-    return '<div class="up-body">'+Object.keys(E.ATTRS).map(k=>'<button class="up-node'+(affordable(f,'attribute',k)?' ready':'')+(full(f,k)?' locked':'')+'" data-node="attribute:'+k+'" aria-pressed="'+on('attribute:'+k)+'"><span class="up-disc">'+icon(k,36)+(full(f,k)?icon('lock',16,'up-lock'):'')+tag(f,k)+'</span><span>'+label(f,k)+'</span><b>'+f.attrs[k]+'</b></button>').join('')+'</div>';
+    return '<div class="up-body">'+Object.keys(E.ATTRS).map(k=>'<button class="up-node'+(affordable(f,'attribute',k)?' ready':'')+(full(f,k)?' locked':steep(f,'attribute',k)?' steep':'')+'" data-node="attribute:'+k+'" aria-pressed="'+on('attribute:'+k)+'"><span class="up-disc">'+icon(k,36)+(full(f,k)?icon('lock',16,'up-lock'):'')+tag(f,k)+'</span><span>'+label(f,k)+'</span><b>'+f.attrs[k]+'</b></button>').join('')+'</div>';
   }
   function buyButton(f,node,verb){
     const q=T.quote(f,...node.split(':'));
@@ -138,7 +148,7 @@
     if(x.kind!=='technique'){
       const next=x.kind==='skill'?opens(f,x.key):[],[n,cost]=x.kind==='skill'&&!q.error?several(f,x.key):[0,0];
       return box(kind((x.kind==='skill'?'Skill · ':'')+(x.kind==='skill'?E.proficiency(f,x.key):f.attrs[x.key])),'<p>'+esc(x.text)+' Every point helps.</p>'+(next.length?'<ul class="up-opens">'+next.map(([need,what])=>'<li><b>'+need+'</b> '+esc(what)+'</li>').join('')+'</ul>':'')+
-        (q.error?'<p class="up-why">'+esc(q.error)+'</p>':cheaper+'<div class="up-buy">'+buyButton(f,node,x.verb)+(n>1?'<button data-train="'+node+'" data-times="'+n+'"'+(cost>f.xp?' disabled':'')+'><span>+'+n+'</span><span>'+xp(cost)+'</span></button>':'')+'</div>'));
+        (q.error?'<p class="up-why">'+esc(q.error)+'</p>':(harder(f,x.kind,x.key)||cheaper)+'<div class="up-buy">'+buyButton(f,node,x.verb)+(n>1?'<button data-train="'+node+'" data-times="'+n+'"'+(cost>f.xp?' disabled':'')+'><span>+'+n+'</span><span>'+xp(cost)+'</span></button>':'')+'</div>'));
     }
     const t=E.technique(f,x.key),s=T.status(f,t),l=s.level,sets=branches(f).flatMap(k=>list(f,k)).filter(y=>y.needs===t.id).map(y=>y.name);
     const text=(!l?'<p class="up-says">“'+esc(t.says)+'”</p>':'')+'<p>'+esc(x.text)+(l<3&&often(t,l)?' '+often(t,l):'')+'</p>'+
