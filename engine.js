@@ -177,14 +177,15 @@
   const treeOf=(f,skill)=>D.MOVES[f.loadout].trees[skill]||[];
   // The general disciplines that suit each class, best first. They count for more, and the first costs less.
   const FOCUS={bulwark:['defense','conditioning','control'],vanguard:['footwork','awareness','conditioning'],thraex:['awareness','footwork','defense'],secutor:['conditioning','control','footwork'],dimachaerus:['control','footwork','awareness'],hoplomachus:['defense','control','awareness']};
-  /* Overall: how good a fighter is now. Half is the body: the seven attributes, where the two the class lives on
-     count double. The other half is craft: the skills of the class and those that suit it, a little of the rest, and
-     points for every stage of a move, above all of the two attacks a fighter knows best. The shares follow what each was worth in simulated matches between
-     fighters of generated worlds. start is taken off, so that craft runs on the same scale as the body.
+  /* Overall: how good a fighter is now. Almost two thirds are the body: the seven attributes, where the two the class
+     lives on count one and a half times. The rest is craft: the skills of the class, those that suit it and the others, and
+     points for every stage of a move, above all of the two attacks a fighter knows best. The shares follow what each was
+     worth in 60,000 simulated matches between fighters whose numbers were changed at random, so that no way of spending
+     XP looks better than it fights. start is taken off, so that craft runs on the same scale as the body.
      The match itself never reads overall. */
-  const RATING={own:.4,focus:.4,rest:.2,attack:3,move:.52,start:13};
-  const attributes=Object.keys(ATTRS),BODY=attributes.length+2;
-  function body(f){const {lean}=CLASSES[f.loadout];let n=0;for(const k of attributes)n+=f.attrs[k]*(lean.includes(k)?2:1);return n/BODY;}
+  const RATING={body:.64,lean:1.5,own:.27,focus:.43,rest:.3,attack:4.5,move:1.14,start:19.2,from:76,slope:.83};
+  const attributes=Object.keys(ATTRS),BODY=attributes.length+2*(RATING.lean-1);
+  function body(f){const {lean}=CLASSES[f.loadout];let n=0;for(const k of attributes)n+=f.attrs[k]*(lean.includes(k)?RATING.lean:1);return n/BODY;}
   const ALL=Object.fromEntries(Object.entries(D.MOVES).map(([c,{base,trees}])=>[c,[...base,...Object.values(trees).flat()]]));
   const average=f=>{let n=0;for(const k of attributes)n+=f.attrs[k];return n/attributes.length;};
   function craft(f){
@@ -195,7 +196,9 @@
     return n+(best+next)*(RATING.attack-RATING.move);
   }
   // Overall before rounding, and the same without what a turning point adds or takes for now.
-  const settled=f=>clamp((body(f)+craft(f))/2,0,99);
+  /* The best are good at everything at once, moves above all, so above from the scale runs slower. That changes no order:
+     two fighters with the same overall are still as good as each other. */
+  const settled=f=>{const n=body(f)*RATING.body+craft(f)*(1-RATING.body);return clamp(n>RATING.from?RATING.from+(n-RATING.from)*RATING.slope:n,0,99);};
   const rating=f=>clamp(settled(f)+turnBy(f),0,99);
   const overall=f=>Math.round(rating(f));
   const focusFor=f=>[...FOCUS[f.loadout],...UNIVERSAL.filter(k=>!FOCUS[f.loadout].includes(k))];

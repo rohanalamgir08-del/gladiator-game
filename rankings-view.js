@@ -50,7 +50,7 @@
   }
 
   // How it works, for the Guide.
-  const rules=()=>'<p>Elo shows how well a fighter has done. Overall shows how good they are: half of it is the body, and half the skills and techniques of their class.</p><ul><li>Everybody starts at '+M.START_RATING.toLocaleString('en-US')+'. A good contender has about 1,900, a champion about 2,200, and the very best reach 2,600.</li><li>Wins raise it and losses lower it. Beating somebody stronger is worth more, and so are titles and tournaments.</li><li>It slips when a fighter rests for long, and a little at the end of every year.</li><li>The top fighters get the title shots.</li><li>A school’s Elo is the average of its '+M.TEAM+' best fighters.</li></ul>';
+  const rules=()=>'<p>Elo shows how well a fighter has done. Overall shows how good they are: about two thirds of it is the body, and one third the skills and techniques of their class.</p><ul><li>Everybody starts at '+M.START_RATING.toLocaleString('en-US')+'. A good contender has about 1,900, a champion about 2,200, and the very best reach 2,600.</li><li>Wins raise it and losses lower it. Beating somebody stronger is worth more, and so are titles and tournaments.</li><li>It slips when a fighter rests for long, and a little at the end of every year.</li><li>The top fighters get the title shots.</li><li>A school’s Elo is the average of its '+M.TEAM+' best fighters.</li></ul>';
   const about='<button class="link" data-guide="numbers">What is Elo?</button>';
   function render(s,view){
     const tab=Object.hasOwn(TABS,view.tab)?view.tab:'fighters',body={fighters,schools,yours}[tab](s,view);

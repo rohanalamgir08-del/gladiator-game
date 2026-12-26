@@ -262,7 +262,7 @@
   function abilities(f){
     const more=k=>{const n=E.proficiency(f,k)-f.skills[k];return n>0?' <small>+'+n+'</small>':'';};
     const known=E.knownTechniques(f);
-    return section('Attributes','<p class="muted">Overall '+E.overall(f)+' is half body ('+Math.round(E.body(f))+', these attributes) and half craft ('+Math.min(99,Math.round(E.craft(f)))+', their skills and techniques).'+(E.turnBy(f)?' '+Spirit.TURNS[f.turn[0]].name+': '+(E.turnBy(f)<0?'−':'+')+Math.abs(E.turnBy(f))+' overall for now.':'')+'</p><div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(Info.term(k),v)).join('')+'</div>')+
+    return section('Attributes','<p class="muted">Overall '+E.overall(f)+' is about two thirds body ('+Math.round(E.body(f))+', these attributes) and one third craft ('+Math.min(99,Math.round(E.craft(f)))+', their skills and techniques).'+(E.turnBy(f)?' '+Spirit.TURNS[f.turn[0]].name+': '+(E.turnBy(f)<0?'−':'+')+Math.abs(E.turnBy(f))+' overall for now.':'')+'</p><div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(Info.term(k),v)).join('')+'</div>')+
       section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(Info.term(k),v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
   }
 
