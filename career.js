@@ -96,7 +96,7 @@
       fresh.forEach((f,i)=>{f.rating=next[i];});
     }
     for(const f of people){M.estimateLine(f);f.peakElo=Math.max(f.peakElo??f.rating,f.rating);} // Saves from before the present scale can hold a peak from the old one.
-    s.elo=1;s.craft=1;
+    s.elo=1;s.craft=2;
     for(const f of people)if(f.status==='active'&&!f.schoolId)f.freeSince??=s.week;
     const signed=people.filter(f=>f.status==='active'&&f.schoolId&&!f.contract),mine=signed.filter(f=>f.schoolId===s.school.id);
     for(const f of signed)f.contract={wage:M.wage(f),until:year+W.between(s,0,2)};
@@ -254,6 +254,8 @@
       check(Fame.sound(s)&&Gamble.sound(s)&&Gate.sound(s)&&Keep.sound(s)&&Follow.sound(s));
       // Saves from when overall left out skills and techniques.
       if(!s.craft)for(const f of everyone(s))P.revalue(f);
+      // Saves from version 84 and before.
+      else if(s.craft<2)for(const f of everyone(s))P.rescale(f);
       // Saves from before Elo had its present scale.
       if(!s.elo)for(const f of everyone(s))M.widen(f);
       // Saves from before marks: everybody gets what they have earned so far.

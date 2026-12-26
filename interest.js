@@ -78,7 +78,8 @@
     if(x.total>=RULES.signs)return {extra:0,forced:false,error:''};
     if(x.base<RULES.hopeless)return {extra:0,forced:true,error:'No wage would bring them here.'};
     const offer=home===s.school?bid(s,f):null,beyond=offer?beats(s,f,offer,wage):0;
-    const w=Math.ceil(wage*(1+beyond+(RULES.signs-x.base)/(RULES.money*(x.most==='money'?RULES.double:1)))-1e-9);
+    let w=Math.ceil(wage*(1+beyond+(RULES.signs-x.base)/(RULES.money*(x.most==='money'?RULES.double:1)))-1e-9);
+    if(w-1>wage&&of(s,f,home,{...options,extra:(w-1-wage)/wage}).total>=RULES.signs)w--; // Interest is rounded, so a little less can be enough.
     if(w>wage*(1+RULES.mostExtra))return {extra:0,forced:x.base<RULES.signs,error:'Would ask for more than twice the usual wage.'};
     return {extra:(w-wage)/wage,forced:x.base<RULES.signs,error:''};
   }

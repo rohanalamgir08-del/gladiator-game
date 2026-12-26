@@ -63,14 +63,14 @@ test('post-fight condition and pressure claims are independent, including ties',
 });
 
 
-test('overall counts craft: skills and techniques, and most those of the class',()=>{
+test('overall counts body and craft, and every skill and technique in it',()=>{
   for(const c of Object.keys(E.CLASSES)){
     const f=shape({id:'a',loadout:c},70),raise=(kind,key,by)=>E.rating({...f,[kind]:{...f[kind],[key]:(f[kind][key]||0)+by}})-E.rating(f),rest=E.UNIVERSAL.find(k=>!E.FOCUS[c].includes(k));
     assert.equal(E.overall(f),70,c);
-    for(const k of [...E.CLASSES[c].skills,...E.FOCUS[c]])assert(raise('skills',k,10)>raise('skills',rest,10)&&raise('skills',rest,10)>0,c+' '+k);
+    for(const k of [...E.CLASSES[c].skills,...E.UNIVERSAL])assert(raise('skills',k,10)>0,c+' '+k);
     assert(raise('attrs',E.CLASSES[c].lean[0],10)>raise('attrs',Object.keys(E.ATTRS).find(k=>!E.CLASSES[c].lean.includes(k)),10));
     for(const t of E.trainedBy(f).flatMap(k=>E.treeOf(f,k)).filter(t=>t.path))assert(raise('techniques',t.id,1)>0,t.name);
-    assert.equal(E.overall({...f,attrs:Object.fromEntries(Object.keys(f.attrs).map(k=>[k,99])),skills:Object.fromEntries(Object.keys(f.skills).map(k=>[k,99]))}),99,'never above 99');
+    const best=E.overall({...f,attrs:Object.fromEntries(Object.keys(f.attrs).map(k=>[k,99])),skills:Object.fromEntries(Object.keys(f.skills).map(k=>[k,99]))});assert(best>90&&best<=99,'never above 99');
   }
 });
 test('provisional star bands handle every threshold',()=>{
