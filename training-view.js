@@ -59,6 +59,10 @@
   const boardOf=(f,key)=>Object.keys(BOARDS[f.loadout]).find(b=>Object.hasOwn(BOARDS[f.loadout][b].at,key));
   const affordable=(f,kind,key)=>{const q=T.quote(f,kind,key);return !q.error&&q.cost<=f.xp;};
   const ready=f=>branches(f).flatMap(k=>list(f,k)).filter(t=>affordable(f,'technique',t.id)).length;
+  /* Whether there is something worth buying: a technique, or five points at once of a skill or an attribute (or all that are left). A single
+     cheap point does not count, or everybody would be marked after every match, nor does anything past a soft cap, where the
+     price climbs (steepness, once development.js has it). Auto-train spends by itself. */
+  const worth=f=>!f.auto&&(ready(f)>0||[...branches(f).map(k=>['skill',k]),...Object.keys(f.attrs).map(k=>['attribute',k])].some(([kind,k])=>{const [n,cost]=several(f,kind,k);return n>0&&cost<=f.xp&&!(T.steepness?.(f,kind,k)>1);}));
   const isGoal=(f,t)=>T.chosenGoal(f)&&f.goal[1]===t.id;
   const label=(f,k)=>k==='polearm'?(f.loadout==='vanguard'?'Trident':'Spear'):SHORT[k]||E.ATTRS[k]||E.DISCIPLINES[k];
   const pips=n=>'<span class="pips" aria-hidden="true">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>';
@@ -123,9 +127,9 @@
     return '<button class="primary" data-train="'+node+'"'+(q.cost>f.xp?' disabled':'')+'><span>'+verb+'</span><span>'+xp(q.cost)+'</span></button>';
   }
   // Five points at once, or as many as potential allows: [points, cost].
-  function several(f,skill){
-    const x={...f,skills:{...f.skills}};let n=0,cost=0;
-    for(;n<5;n++){const q=T.quote(x,'skill',skill);if(q.error)break;cost+=q.cost;x.skills[skill]++;}
+  function several(f,kind,key){
+    const x={...f,skills:{...f.skills},attrs:{...f.attrs}};let n=0,cost=0;
+    for(;n<5;n++){const q=T.quote(x,kind,key);if(q.error)break;cost+=q.cost;(kind==='skill'?x.skills:x.attrs)[key]++;}
     return [n,cost];
   }
   // How much oftener an attack gets through than when it was first learned: "about 1.3 times as often".
@@ -146,7 +150,7 @@
     const x=describe(f,node),cheaper=T.percent(f,x.kind,x.key)<0?'<p class="discount">Cheaper for '+esc(f.name.split(' ')[0])+'</p>':'',q=T.quote(f,x.kind,x.key);
     const box=(tag,more)=>'<section class="up-panel" aria-label="Details"><div class="up-title"><h3>'+esc(x.name)+'</h3>'+tag+(x.kind!=='attribute'?'<button class="up-close" data-node="" aria-label="Close">✕</button>':'')+'</div>'+more+'</section>';
     if(x.kind!=='technique'){
-      const next=x.kind==='skill'?opens(f,x.key):[],[n,cost]=x.kind==='skill'&&!q.error?several(f,x.key):[0,0];
+      const next=x.kind==='skill'?opens(f,x.key):[],[n,cost]=x.kind==='skill'&&!q.error?several(f,'skill',x.key):[0,0];
       return box(kind((x.kind==='skill'?'Skill · ':'')+(x.kind==='skill'?E.proficiency(f,x.key):f.attrs[x.key])),'<p>'+esc(x.text)+' Every point helps.</p>'+(next.length?'<ul class="up-opens">'+next.map(([need,what])=>'<li><b>'+need+'</b> '+esc(what)+'</li>').join('')+'</ul>':'')+
         (q.error?'<p class="up-why">'+esc(q.error)+'</p>':(harder(f,x.kind,x.key)||cheaper)+'<div class="up-buy">'+buyButton(f,node,x.verb)+(n>1?'<button data-train="'+node+'" data-times="'+n+'"'+(cost>f.xp?' disabled':'')+'><span>+'+n+'</span><span>'+xp(cost)+'</span></button>':'')+'</div>'));
     }
@@ -195,14 +199,14 @@
     }).join('')+'</div>';
   }
   // The one tab for upgrades at the top of a fighter's page, with how many techniques are ready.
-  const tabs=(f,current)=>{const n=ready(f);return '<button data-tab="upgrades" aria-pressed="'+!!current+'">Upgrades'+(n?' <b>'+n+'<span class="sr-only"> ready</span></b>':'')+'</button>';};
-  // The faces at the top: tap one to go to that fighter. A green mark means something can be learned.
-  const strip=(fighters,id)=>fighters.map(f=>'<button data-open="'+esc(f.id)+'" aria-pressed="'+(f.id===id)+'" aria-label="'+esc(f.name)+(ready(f)?', upgrade ready':'')+'">'+face(f)+(ready(f)?'<i></i>':'')+'</button>').join('');
+  const tabs=(f,current)=>{const n=ready(f);return '<button data-tab="upgrades" aria-pressed="'+!!current+'">Upgrades'+(n?' <b>'+n+'<span class="sr-only"> ready</span></b>':worth(f)?' <i class="xp-dot"><span class="sr-only">XP to spend</span></i>':'')+'</button>';};
+  // The faces at the top: tap one to go to that fighter. A green mark means there is something worth buying.
+  const strip=(fighters,id)=>fighters.map(f=>'<button data-open="'+esc(f.id)+'" aria-pressed="'+(f.id===id)+'" aria-label="'+esc(f.name)+(worth(f)?', XP to spend':'')+'">'+face(f)+(worth(f)?'<i></i>':'')+'</button>').join('');
   const page=(f,view)=>tree(f,view)+goalBox(f);
   // fighters: the player's roster. view: as made by start().
   function render(fighters,view){
     const f=fighters.find(x=>x.id===view.fighter);
     return f?page(f,view):roster(fighters);
   }
-  return {start,offer,PLAIN,icon,columns,goalStatus,ready,tabs,strip,render};
+  return {start,offer,PLAIN,icon,columns,goalStatus,ready,worth,tabs,strip,render};
 });

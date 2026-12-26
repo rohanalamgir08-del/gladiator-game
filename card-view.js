@@ -18,7 +18,7 @@
   const order=(s,list)=>[...list].sort((a,b)=>big(a)-big(b)||(a.circuit>=0?a.circuit:0)-(b.circuit>=0?b.circuit:0)||E.overall(s.fighters[a.fighterId])-E.overall(s.fighters[b.fighterId]));
 
   /* Seconds a match takes to watch at 1×, measured over some 400 matches of simulated careers: the big blows, which a
-     higher speed hurries less, and what each feed shows besides; between two matches; and to read what a messenger says. */
+     higher speed hurries less, and what each feed shows besides (hurried or, in Play by play, partly left out); between two matches; and to read what a messenger says. */
   const BLOWS=24,REST={highlights:10,play:30,all:50},BETWEEN=6,STORY=10;
   const seconds=(watched,told,viewing)=>watched*(BLOWS/Math.sqrt(viewing.speed)+REST[viewing.feed]/viewing.speed+BETWEEN)+told*STORY;
   const about=n=>n<45?'under a minute':n<90?'about a minute':'about '+Math.round(n/60)+' minutes';
@@ -42,7 +42,7 @@
       (due.length?'<button class="primary" data-start-card>'+(going.length?'Set out for '+[...new Set(going.map(b=>esc(b.venue)))].join(' and '):'Stay home and wait for news')+'<small>'+matches(due.length)+' · '+about(seconds(going.length,due.length-going.length,viewing))+'</small></button>':'')+'</div>'+
       '<details class="watching" data-keep="watching"'+(open?' open':'')+'><summary>'+viewing.speed+'× · '+settings.feeds.find(([k])=>k===viewing.feed)[1]+' · Corner breaks: '+CORNERS[viewing.corner].toLowerCase()+'</summary>'+
         choice('speed','Match speed',settings.speeds.map(n=>[n,n+'×']),viewing.speed)+choice('feed','Commentary',settings.feeds,viewing.feed)+choice('corner','Stop at corner breaks',Object.entries(CORNERS),viewing.corner)+
-        '<p class="muted">A higher speed hurries the small exchanges. Big blows keep most of their time.</p><p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
+        '<p class="muted">In Play by play, a higher speed leaves out small exchanges, so the rest stays easy to follow. Big blows keep most of their time.</p><p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
   }
 
   /* ---- Between two matches ---- */
