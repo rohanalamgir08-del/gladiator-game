@@ -15,7 +15,7 @@ test('results move confidence at once, surprises and youth more, and it settles 
 test('losing on without confidence starts a slump, which costs overall but no attributes, prices or proven potential',()=>{
   const f=young(),was=E.overall(f),price=T.cost(f,'attribute','power'),room=T.room(f);let w=1,x;while(!x&&w<12)x=fight(f,'loss',0,w++);
   assert.equal(x.kind,'slump');assert.equal(E.overall(f),was-3);assert.equal(T.cost(f,'attribute','power'),price);assert.equal(T.room(f),room);
-  const m=E.createMatch(f,young({id:'t-2'}));assert.equal(m.sides[0].fighter.attrs.power,f.attrs.power-6);assert.equal(E.overall(m.sides[0].fighter),E.overall(f));
+  const m=E.createMatch(f,young({id:'t-2'}));assert.equal(m.sides[0].fighter.attrs.power,f.attrs.power-5);assert(Math.abs(E.rating(m.sides[0].fighter)-E.rating(f))<.5);
   assert.equal(fight(f,'win',0,w).kind,'back');assert.equal(E.overall(f),was);assert(S.of(f)>=S.RULES.slump.after);
   const low=young({potential:E.overall(young()),turn:['slump',9]});assert.equal(Can.move(low,1,-1,'longSlump'),0);
 });

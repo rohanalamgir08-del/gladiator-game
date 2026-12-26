@@ -44,3 +44,9 @@ test('asking only those who still fight gives the same terms',()=>{
   for(const f of C.market(s))assert.deepEqual(C.terms(now,f.id,2,{extra:true}),C.terms(s,f.id,2,{extra:true}));
   assert.equal(now.fighters[C.retired(s)[0].id].name,C.retired(s)[0].name);
 });
+test('a career from before overall got its present shares keeps everybody’s room to grow',()=>{
+  const s=fresh();s.craft=1;for(const f of C.roster(s))f.potential=E.former(f)+5;
+  const t=C.open(C.pack(s));let moved=0;
+  for(const f of C.roster(t)){assert.equal(f.potential-E.overall(f),5,f.name);if(E.overall(f)!==E.former(f))moved++;assert.deepEqual(f.attrs,s.fighters[f.id].attrs);}
+  assert(moved>0);assert.deepEqual(C.open(C.pack(t)).fighters,t.fighters,'only once');
+});
