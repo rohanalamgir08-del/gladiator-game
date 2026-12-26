@@ -61,8 +61,8 @@
   const ready=f=>branches(f).flatMap(k=>list(f,k)).filter(t=>affordable(f,'technique',t.id)).length;
   /* Whether there is something worth buying: a technique, or five points at once of a skill or an attribute (or all that are left). A single
      cheap point does not count, or everybody would be marked after every match, nor does anything past a soft cap, where the
-     price climbs (steepness, once development.js has it). Auto-train spends by itself. */
-  const worth=f=>!f.auto&&(ready(f)>0||[...branches(f).map(k=>['skill',k]),...Object.keys(f.attrs).map(k=>['attribute',k])].some(([kind,k])=>{const [n,cost]=several(f,kind,k);return n>0&&cost<=f.xp&&!(T.steepness?.(f,kind,k)>1);}));
+     price climbs (steepness). Auto-train spends by itself. */
+  const worth=f=>!f.auto&&(ready(f)>0||[...branches(f).map(k=>['skill',k]),...Object.keys(f.attrs).map(k=>['attribute',k])].some(([kind,k])=>{const [n,cost]=several(f,kind,k);return n>0&&cost<=f.xp&&!(T.steepness(f,kind,k)>1);}));
   const isGoal=(f,t)=>T.chosenGoal(f)&&f.goal[1]===t.id;
   const label=(f,k)=>k==='polearm'?(f.loadout==='vanguard'?'Trident':'Spear'):SHORT[k]||E.ATTRS[k]||E.DISCIPLINES[k];
   const pips=n=>'<span class="pips" aria-hidden="true">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>';

@@ -155,6 +155,7 @@ test('a signing that does not fit says what is asked next to what there is',()=>
   const s=fresh(),f=s.fighters[agent(s,97,{age:27})],ask=M.wage(f),mine=M.wages(s,s.school.id);s.school.money=1e6;s.school.reputation=100;
   s.fighters[C.roster(s)[0].id].contract.wage+=M.RULES.wageLimit-mine-5; // Five a week are left.
   assert.match(C.terms(s,f.id,1).error,new RegExp('They ask '+ask+' dn a week\\. You have room for 5, or 45 if you pay the fee'));
+  for(const x of C.roster(s))if(E.overall(x)<=70)shape(s.fighters[x.id],45); // Nobody of their level in the way, so only money can stop them.
   const other=s.fighters[agent(s,60,{age:27})];s.school.money=M.spare({...s,school:{...s.school,money:0}})*-1+30;
   const t=C.terms(s,other.id,1),[,cost,have]=t.error.match(/come to ([\d,]+) dn\. You have ([\d,]+) dn to spend\.$/);
   assert.equal(Number(have),30);assert.equal(Number(cost.replace(',','')),t.fee+t.wage*M.weeksLeft(s));
