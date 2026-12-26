@@ -4,8 +4,7 @@ const world=C.pack(C.fresh(5));
 const fresh=()=>C.open(world);
 // A world in which somebody of this kind has just knocked.
 function knocked(kind,{truth=0}={}){
-  const s=fresh();s.week+=12;s.gamble={last:0,count:1,before:kind==='secret'?'diva':'secret',now:null};
-  for(let i=0;i<60&&!s.gamble.now;i++){s.week=13+i%3;s.seed=i*7919;G.week(s,cal(s));}
+  const s=fresh();s.week+=12;s.gamble=G.start();G.knock(s,cal(),kind);
   assert.equal(s.gamble.now?.kind,kind);s.gamble.now.truth=truth;s.dilemmas.now={kind:'gamble',week:s.week};return s;
 }
 const cal=()=>({full:()=>false,playing:()=>false,join:C.join,tidy(){},eligibility:C.eligibility,book:C.book});
@@ -66,9 +65,14 @@ test('A bitter diva walks out',()=>{
   const s=knocked('diva'),f=star(s);pick(s,'Sign them for 1');assert.equal(R.of(f),'villain');f.morale=5;G.week(s,cal());
   assert.equal(f.schoolId,null);assert.equal(s.gamble.now.end,'walked');
 });
-test('A week without a knock uses none of the randomness of the save, and a story survives saving',()=>{
-  const s=fresh(),seed=s.seed;G.week(s,cal());assert.equal(s.seed,seed);
+test('A story survives saving',()=>{
   const t=knocked('diva');assert.deepEqual(C.open(C.pack(t)).gamble,t.gamble);
+});
+test('A diva is always one of the best, and a fallen fighter can be a legend past their best or an ordinary one',()=>{
+  const sorts=new Set(),base=fresh();
+  for(let i=1;i<=30;i++){const s=structuredClone(base);s.seed=i*7919;s.gamble=G.start();
+    if(G.knock(s,cal(),i%3?'secret':'diva')){const f=star(s);if(i%3)sorts.add(G.sort(f));else assert.ok(E.overall(f)>=G.RULES.overall.diva[0]);}}
+  assert.ok(sorts.size>=2,[...sorts].join());
 });
 test('Kinds of fame follow from a career',()=>{
   const f=C.fighter(fresh(),'tavia');f.popularity=5;assert.equal(R.of(f),'unknown');
@@ -76,18 +80,4 @@ test('Kinds of fame follow from a career',()=>{
   f.tale='cult';assert.equal(R.of(f),'cult');
   for(const k of R.TALES)assert.ok(R.KINDS[k]);
   for(const x of Object.values(R.KINDS))assert.ok(x.name&&x.text&&x.shouts.length&&x.seats>=1&&x.seats<=1.2);
-});
-test('The first knock of a career can come in any week of its time, and does not wait for luck after it',()=>{
-  const weeks=new Set(),[from,to]=G.RULES.first,base=fresh();
-  for(let i=1;i<=40;i++){
-    const s=structuredClone(base);s.seed=i*7919;s.gamble=G.start();
-    for(s.week=1;!s.gamble.now&&s.week<60;s.week++)G.week(s,cal());
-    assert.ok(s.gamble.now,'seed '+i);assert.ok(s.gamble.now.since>=from,'not in week '+s.gamble.now.since);weeks.add(s.gamble.now.since);
-  }
-  assert.ok(weeks.size>=8,'spread over '+weeks.size+' weeks');assert.ok(Math.min(...weeks)<to/2&&Math.max(...weeks)>to/2);
-});
-test('A school with nobody above it still gets its first story, but not a second one that way',()=>{
-  const s=fresh(),best=Math.max(...C.roster(s).map(E.overall));
-  const none={...cal(),playing:(s,id)=>E.overall(s.fighters[id])>best};
-  for(const count of [0,1]){const w=structuredClone(s);w.gamble={...G.start(),count};for(let i=0;i<40&&!w.gamble.now;i++){w.week=31+i%12;w.seed=i*7919;G.week(w,none);}assert.equal(!!w.gamble.now,!count);}
 });

@@ -90,7 +90,12 @@
     hunter:{name:'Hunter',share:{Vardania:24,any:6},ages:[19,24],up:['speed'],skills:['awareness','footwork'],traits:['patient','adaptive'],hidden:['late','hardy'],line:'Lived off the woods above {town}, and still moves as if something might hear.'},
     performer:{name:'Performer',share:{Sareth:24,any:7},ages:[18,23],up:['speed'],skills:['footwork'],traits:['showman','impulsive'],hidden:['restless','ambitious'],line:'Danced and tumbled for coins in the squares of {town} before trying it with a blade.'},
     scholar:{name:'Scholar',share:{Thessara:18,any:4},ages:[20,25],up:['iq'],skills:['awareness','defense'],traits:['adaptive','patient'],hidden:['late'],line:'Came from {town} to study the arena, and concluded that one learns more from inside.'},
-    dockhand:{name:'Dockhand',share:{Sareth:16,any:6},ages:[19,24],up:['resilience'],skills:['conditioning','control'],traits:['steady','driven'],hidden:['loyal'],line:'Loaded ships at {town}, and settled so many disputes there that somebody began to sell seats.'}
+    dockhand:{name:'Dockhand',share:{Sareth:16,any:6},ages:[19,24],up:['resilience'],skills:['conditioning','control'],traits:['steady','driven'],hidden:['loyal'],line:'Loaded ships at {town}, and settled so many disputes there that somebody began to sell seats.'},
+    // Only for those who knock at the player's gate; see gate.js. {was} is what they did before.
+    captive:{name:'Prisoner of war',share:0,ages:[21,29],up:['endurance'],skills:['defense'],traits:['steady','driven','veteran'],hidden:['hardy'],line:'Was a {was} beyond the border until the war came. The magistrate of {town} passed the sentence.'},
+    debtor:{name:'Debtor',share:0,ages:[24,33],up:['iq'],skills:['conditioning'],traits:['driven','patient'],hidden:['hardy'],line:'Was a {was} in {town}, until one bad winter took everything.'},
+    stranger:{name:'Stranger',share:0,ages:[23,30],up:['dexterity'],skills:['footwork'],traits:['showman','impulsive'],hidden:['restless'],line:'Came by way of {town}, and claims to have been a {was} in the east.'},
+    heir:{name:'Senator’s child',share:0,ages:[18,21],up:['iq'],skills:['control'],traits:['driven','patient'],hidden:['late'],line:'Grew up in a villa above {town}, as a {was}, and had never carried anything heavier than a scroll.'}
   };
   // Attributes that suit each class, used for newcomers and by rival trainers.
   /* The character of every school, which follows from its story: its taste (see TASTES in schools.js), and

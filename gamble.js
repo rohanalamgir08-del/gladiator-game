@@ -1,8 +1,9 @@
-/* Gamble recruits: somebody far too good for the player's school knocks at the gate, for a reason. Two kinds, one at
-   a time and years apart. Small schools see them more often, and gain the most.
-   secret  a fighter whom people accuse of having sold a match they really lost. Whether they did is decided when they
-           knock, and hidden. They arrive in a slump.
-   diva    a star whom nobody can stand. Asks for something every few weeks, and what pleases them usually costs
+/* Gamble recruits: a fighter with a name knocks at the gate, for a reason. Two long stories, one at a time. gate.js
+   decides when somebody knocks, and who. Small schools gain the most.
+   secret  a fallen fighter: a legend past their best, somebody still among the best, or an ordinary one. People accuse
+           them of having sold a match they really lost. Whether they did is decided when they knock, and hidden.
+           They arrive in a slump.
+   diva    a star whom nobody can stand, and always one of the best. Asks for something every few weeks, and what pleases them usually costs
            morale at the table. Bitter enough, they walk out.
    Both are real people from the world, with their own past. Their questions are asked through dilemmas.js.
    save.gamble  {last, count, now}: the week the last story ended, how many there were, and the story being told or null:
@@ -16,9 +17,8 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,House,Life,Temper,Belt){
   'use strict';
   const RULES={
-    first:[6,30],                      // The first knock comes at a random moment between these weeks of a career, or as soon after as it can.
-    gap:48,chance:[.06,.3],            // Weeks between two, and the weekly chance after that for the best and the last school.
-    overall:[74,91],above:1,near:-8,oldest:33, // Whom it can be: how good, how much better than the player's best at least, or for a first knock if nobody is, and how old.
+    overall:{secret:[66,91],diva:[82,94]},oldest:{secret:36,diva:33}, // How good they are, and how old at most.
+    faded:{age:31,below:4},rare:82,    // A legend past their best is this old and this far below it. From here somebody is still among the best.
     pay:{secret:.5,trial:.25,diva:.5},weeks:3, // Part of the usual wage, and how many weeks of it signing costs.
     trust:{open:2,trial:0,front:-1,alone:1,burn:2,read:-2},
     ledger:{after:7,matches:2,least:60,most:160,wages:6},
@@ -47,9 +47,9 @@
 
   /* ---- Who knocks ---- */
   const holds=(s,f)=>Belt.KEYS.some(k=>s.titles[k].holder===f.id||[s.titles[k].bout?.a,s.titles[k].bout?.b].includes(f.id));
-  function able(s,cal,above=RULES.above){
-    const best=Math.max(0,...own(s).map(E.overall)),[lo,hi]=RULES.overall;
-    return Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId!==s.school.id&&f.retireWeek===null&&f.age<=RULES.oldest&&E.overall(f)>=Math.max(lo,best+above)&&E.overall(f)<=hi&&
+  function able(s,cal,kind){
+    const [lo,hi]=RULES.overall[kind];
+    return Object.values(s.fighters).filter(f=>f.status==='active'&&f.schoolId!==s.school.id&&f.retireWeek===null&&f.age<=RULES.oldest[kind]&&E.overall(f)>=lo&&E.overall(f)<=hi&&
       !holds(s,f)&&!f.moves.some(m=>m.schoolId===s.school.id)&&!s.bookings.some(b=>b.status==='booked'&&[b.fighterId,b.opponentId].includes(f.id))&&!cal.playing(s,f.id));
   }
   // The match people say was sold: the last one that cost a title, or else their latest defeat.
@@ -60,31 +60,27 @@
   }
   // Whoever has nowhere else to go comes cheap, even while another school still holds the contract it is about to end.
   const terms=(s,f,part,years=1)=>M.terms(s,{...f,schoolId:null},years,{extra:part-1,weeks:RULES.weeks});
-  // From 0 to 1. Reads the randomness of the save without using any, so that a week without a knock leaves the world as it was.
-  function fate(s){let n=Math.imul((s.seed|0)^Math.imul(s.week,2654435761),2246822507);n=Math.imul(n^n>>>13,3266489909);return ((n^n>>>16)>>>0)/4294967296;}
-  // Everybody who could knock now, at a price the player can pay. 
-  function candidates(s,kind,cal,above){
-    const part=kind==='secret'?RULES.pay.trial:RULES.pay.diva,people=able(s,cal,above).filter(f=>(kind==='diva'?PROUD.includes(Temper.of(f)):sold(s,f)&&!f.turn)&&!terms(s,f,part).error);
+  // Which of the three sorts of fallen fighter this one is.
+  const sort=f=>f.age>=RULES.faded.age&&f.peak-E.overall(f)>=RULES.faded.below?'faded':E.overall(f)>=RULES.rare?'rare':'plain';
+  // Everybody who could knock now, at a price the player can pay.
+  function candidates(s,kind,cal){
+    const part=kind==='secret'?RULES.pay.trial:RULES.pay.diva,people=able(s,cal,kind).filter(f=>(kind==='diva'?PROUD.includes(Temper.of(f)):sold(s,f)&&!f.turn)&&!terms(s,f,part).error);
     if(kind==='diva')return people;
-    // Best of all somebody whose full offer the player can pay too, and a former champion.
-    const narrow=(list,test)=>{const some=list.filter(test);return some.length?some:list;};
-    return narrow(narrow(people,f=>!terms(s,f,RULES.pay.secret,2).error),f=>sold(s,f).title);
+    // Best of all somebody whose full offer the player can pay too.
+    const some=people.filter(f=>!terms(s,f,RULES.pay.secret,2).error);return some.length?some:people;
   }
-  // The first of a career is as likely in any week of its time as in any other. After that it takes luck, and small schools have more of it.
-  const chance=(s,x)=>x.count?share(s,RULES.chance):s.week<RULES.first[0]?0:1/Math.max(1,RULES.first[1]-s.week+1);
-  function knock(s,cal){
-    const x=s.gamble??=start();
-    if(x.now||x.last&&s.week-x.last<RULES.gap||cal.full(s)||s.fair||P.weekOfYear(s.week)>P.YEAR_WEEKS-3||fate(s)>=chance(s,x))return;
-    // The two kinds take turns, unless only one of them can be found.
-    const turn=x.before==='secret'||!x.before&&W.random(s)<.5?['diva','secret']:['secret','diva'],find=above=>turn.map(kind=>({kind,people:candidates(s,kind,cal,above)})).find(c=>c.people.length);
-    // A strong school may have nobody above it, but every career gets its first story.
-    const found=find()||!x.count&&find(RULES.near);if(!found)return;
-    const {kind,people}=found,f=people[Math.floor(W.random(s)*people.length)],match=kind==='secret'?sold(s,f):null,from=f.schoolId;
+  // Brings one of them to the gate. Returns whether there was anybody.
+  function knock(s,cal,kind){
+    const x=s.gamble??=start();let people=candidates(s,kind,cal);if(x.now||!people.length)return false;
+    // Each sort of fallen fighter is as likely as the others, whatever their number, and former champions come first.
+    if(kind==='secret'){const sorts=[...new Set(people.map(sort))],one=sorts[Math.floor(W.random(s)*sorts.length)];people=people.filter(f=>sort(f)===one);const champions=people.filter(f=>sold(s,f).title);if(champions.length)people=champions;}
+    const f=people[Math.floor(W.random(s)*people.length)],match=kind==='secret'?sold(s,f):null,from=f.schoolId;
     if(from)W.leave(s,f,kind==='secret'?'scandal':'temper');
-    f.bid=null;x.count++;x.before=kind;
+    f.bid=null;x.count++;
     x.now={kind,id:f.id,foe:match?.foe||null,title:match?.title||null,truth:kind==='secret'&&W.random(s)<.5?1:0,trust:0,step:'knock',next:s.week,since:s.week,from,asked:[]};
     if(kind==='secret'){f.tale='hated';Life.add(f,s.week,'accused',match.foe);}
     W.news(s,f.name+(kind==='secret'?' is accused of having sold the match against '+s.fighters[match.foe].name:' has quarrelled with everybody')+(from?', and '+W.school(s,from).name+' throws them out.':'.'),[f.id],false);
+    return true;
   }
   // Turned away. Somebody else takes the chance.
   function refuse(s){
@@ -160,10 +156,15 @@
     for(const g of foes.filter(free)){const o=when(g);if(o)return [o,g];}
     return null;
   }
+  const SORTS={
+    faded:f=>' The older ones still remember them at '+f.peak+'. Today it is '+E.overall(f)+'.',
+    rare:()=>' Without that you could never sign them.',
+    plain:()=>' They were never the best of their time, and nobody will tell you otherwise.'
+  };
   const SECRET={
     knock:{
       title:'A knock at night',
-      text(s,x,f){const foe=s.fighters[x.foe];return f.name+' ('+E.overall(f)+') stands at the gate. They lost '+(x.title?'the title of '+Belt.champion(x.title):'a match')+' to '+foe.name+', and people say they were paid for it. '+(x.from?W.school(s,x.from).name+' threw them out, and every':'Every')+' other gate is shut.'+(mates(s,f).every(m=>E.overall(m)<E.overall(f))?' Without that you could never sign them.':'');},
+      text(s,x,f){const foe=s.fighters[x.foe];return f.name+' ('+E.overall(f)+') stands at the gate. They lost '+(x.title?'the title of '+Belt.champion(x.title):'a match')+' to '+foe.name+', and people say they were paid for it. '+(x.from?W.school(s,x.from).name+' threw them out, and every':'Every')+' other gate is shut.'+SORTS[sort(f)](f);},
       options(s,x,f,cal){
         const open=terms(s,f,RULES.pay.secret,2),trial=terms(s,f,RULES.pay.trial),deal=t=>dn(t.fee)+' to sign, '+dn(t.wage)+' a week until the end of year '+t.until;
         return [
@@ -305,7 +306,7 @@
   /* ---- What goes on meanwhile ---- */
   // At the start of a week, before anything is asked.
   function week(s,cal){
-    const x=current(s);if(!x){knock(s,cal);return;}
+    const x=current(s);if(!x)return;
     if(x.step==='end')return;
     const f=person(s);
     if(x.step==='knock'){if(f.schoolId!==s.school.id)close(s);return;}
@@ -324,5 +325,5 @@
     return true;
   }
   const sound=s=>!s.gamble||typeof s.gamble==='object'&&(s.gamble.now===null||Object.hasOwn(s.fighters,s.gamble.now?.id)&&(!s.gamble.now.foe||Object.hasOwn(s.fighters,s.gamble.now.foe)));
-  return {RULES,ASKS,SECRET,ENDS,start,current,small,able,candidates,week,due,question,afterMatch,sound};
+  return {RULES,ASKS,SECRET,ENDS,start,current,small,able,candidates,sort,knock,week,due,question,afterMatch,sound};
 });

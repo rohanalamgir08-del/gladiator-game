@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),require('./report.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,root.Report,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,Report,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),require('./report.js'),require('./gate.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,root.Report,root.Gate,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,Report,Gate,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,8 +22,21 @@
     const retired=f.status==='retired',belt=Belt.tag(s,f);
     return '<section class="sheet">'+(belt?'<p>'+belt+'</p>':'')+
       '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires at the end of year '+P.lastYear(f):'')+'</p>')+
-      tiles([[Info.term('potential'),retired?Math.max(f.potential,f.peak):S.potential(s,f)],[Info.term('peak'),f.peak],[Info.term('circuit'),Ring.LEVELS[Ring.reached(f)].name],[Info.term('popularity'),f.popularity]])+(retired?'':fame(s,f))+
+      tiles([[Info.term('potential'),retired?Math.max(f.potential,f.peak):S.potential(s,f)],[Info.term('peak'),f.peak],[Info.term('circuit'),Ring.LEVELS[Ring.reached(f)].name],[Info.term('popularity'),f.popularity]])+sword(s,f)+(retired?'':fame(s,f))+
       (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
+  }
+
+  // The distinction of whoever has earned their freedom.
+  const sword=(s,f)=>f.sword?'<p class="fame gold"><strong>The wooden sword</strong> Earned in year '+P.yearOf(f.sword[0])+', after '+plural(f.sword[2],'match','matches')+' for '+esc(V.schoolName(s,f.sword[1]))+'.</p>':'';
+  /* ---- The way to freedom, for the player's own; see gate.js ---- */
+  function path(s,f){
+    const p=f.path;if(!p||f.schoolId!==s.school.id)return '';
+    if(p.kind==='heir')return section('A senator’s child','<p>'+(p.pay?'The senator pays '+S.coin(p.pay)+' a week, as long as things go well.':'The senator does not pay any more.')+'</p>');
+    const captive=p.kind==='captive',lean=Gate.lean(s,f),r=Gate.release(s,f);
+    return section(captive?'The way to freedom':'The debt','<p class="nerve-now"><strong>'+(captive?p.done+' of '+plural(p.need,'match','matches'):number(p.done)+' of '+S.coin(p.need)+' paid')+'</strong><span class="muted">'+(captive?Gate.left(f)+' to go':number(Gate.left(f))+' left')+'</span></p><div class="nerve" aria-hidden="true"><b style="width:'+Math.round(Gate.share(f)*100)+'%"></b></div>'+
+      '<p>'+(captive?'Then they get the wooden sword and are free. A title frees them at once, and the sentence ends in year '+P.yearOf(p.by)+' at the latest.':'Their prize money goes to the lenders until it is paid. Then they decide whether to go on.')+(p.wager?' The next match decides a bet: a win forgives half of the rest, anything else adds half as much again.':'')+'</p>'+
+      '<p class="fame '+lean.tone+'"><strong>'+lean.name+'</strong> '+lean.text+'</p>'+
+      '<button data-set-free'+(r.error?' disabled':'')+'>'+(captive?'Hand over the sword now':'Pay the rest · '+S.coin(r.cost))+'</button><p class="'+(r.error?'unmet':'muted')+'">'+(r.error?esc(r.error):'Free before their time, they are likelier to stay. They may still go.')+'</p>','path');
   }
 
   // What the crowd makes of them, in words; see renown.js.
@@ -262,5 +275,5 @@
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
   const career=(s,f)=>life(s,f)+marks(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
-  return {fame,spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
+  return {path,fame,spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });

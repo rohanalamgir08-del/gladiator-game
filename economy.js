@@ -32,7 +32,7 @@
      The treasury is the school's own wealth: crowds and patrons fill it. Each year the school
      hands the player a budget from it. Prize money goes straight into the budget. The most a
      year can bring depends on reputation, so wealth alone never makes choices free. */
-  const KINDS={carried:'Kept from last year',allotment:'The year’s purse',prizes:'Prize money',choices:'Choices you made',arena:'Home arena, paid back',wages:'Wages',overdue:'Wage limit fee the treasury could not pay',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
+  const KINDS={carried:'Kept from last year',allotment:'The year’s purse',prizes:'Prize money',choices:'Choices you made',arena:'Home arena, paid back',wages:'Wages',overdue:'Wage limit fee the treasury could not pay',fees:'Signing fees',severance:'Release payments',building:'Facility upgrades',lenders:'Prize money for a fighter’s debt',patron:'A senator’s purse',relief:'Debt settled by a patron',returned:'Unspent, returned to the school'};
   const TREASURY={crowd:'Crowd takings',patrons:'Patrons',unspent:'Returned budget',funding:'Budget handed to you',bonus:'Bonuses for your stars',over:'Fee for going over the wage limit',statues:'Statues',stakes:'Challenges'}; // Bonuses and challenges are gone, but older accounts may name them.
   const newBooks=()=>({week:{},lastWeek:{},year:{},lastYear:{}});
   function pay(s,kind,amount){

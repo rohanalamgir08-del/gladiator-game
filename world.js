@@ -70,7 +70,7 @@
     f.moves.push({week:s.week,type:'joined',schoolId:home.id});if(isOwn(s,f)){arrived(f);Follow.drop(s,f.id);}
   }
   // why is a key of PARTINGS in schools.js, when it was the school that decided.
-  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);Follow.add(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=f.summons=null;f.moraleLog=[];}
+  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);Follow.add(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=f.summons=f.path=null;f.moraleLog=[];}
   /* ---- Vows: vow.js has the rules, and here is what they do to the player's school ---- */
   const cheer=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);};
   // Looks at the vow of one fighter and tells what became of it. Returns the answer of Vow.check.
@@ -145,13 +145,13 @@
   const share=(b,region)=>typeof b.share==='number'?b.share:b.share[region]??b.share.any;
   // Somebody at the start of a career. home is a school, or just {region} for somebody on the market.
   // The background decides when they start; those who start late have less time, but know more already.
-  // gift is the potential of somebody known to be gifted. Without it, luck decides.
-  function newcomer(s,home,age,gift){
+  // gift is the potential of somebody known to be gifted. Without it, luck decides. given is a background of gate.js.
+  function newcomer(s,home,age,gift,given){
     const region=D.REGIONS.find(r=>r.id===home.region),favoured=[...s.regions.find(r=>r.id===home.region).classes,...(home.favours?[home.favours]:[])],bent=House.bent(home);
-    let background=weighted(s,Object.fromEntries(Object.entries(D.BACKGROUNDS).map(([k,b])=>[k,share(b,region.id)])));
+    let background=given||weighted(s,Object.fromEntries(Object.entries(D.BACKGROUNDS).map(([k,b])=>[k,share(b,region.id)])));
     age??=between(s,...D.BACKGROUNDS[background].ages);
     // Children of the arena grew up in it, and often take up the family trade.
-    const kin=relative(s,region,age);if(kin&&age<=20)background='arenaborn';
+    const kin=given?null:relative(s,region,age);if(kin&&age<=20)background='arenaborn';
     const past=D.BACKGROUNDS[background],loadout=kin&&random(s)<.5?kin.f.loadout:bent.loadout&&random(s)<.6?bent.loadout:random(s)<.4?choose(s,favoured):choose(s,Object.keys(E.CLASSES)),builds=Object.keys(E.BUILDS[loadout]),suited=bent.up?builds.filter(k=>E.BUILDS[loadout][k].up.some(x=>bent.up.includes(x))):[],build=choose(s,suited.length&&random(s)<.7?suited:builds),{up,down}=E.BUILDS[loadout][build],late=Math.max(0,age-21);
     const lean=[...E.CLASSES[loadout].lean,...region.lean,...past.up],shape=Object.keys(E.ATTRS).map(k=>lean.filter(x=>x===k).length*3+(up.includes(k)?6:down.includes(k)?-6:0));
     const {promise}=RULES,potential=gift??clamp(Math.round(promise.mean+(home.level||3)+region.promise-late*.5+bell(s)*promise.spread),promise.least,promise.most);
