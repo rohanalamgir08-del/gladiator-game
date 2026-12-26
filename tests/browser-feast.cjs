@@ -15,7 +15,7 @@ function career(){
   const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,size+'-'+name+'.png'),fullPage:!process.env.FOLD});};
   const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(Career.SAVE))),title=()=>page.locator('.feast-head h2').textContent(),next=()=>page.locator('[data-feast=next]').click();
   const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nothing is wider than the screen');
-  await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await page.evaluate(t=>localStorage.setItem(Career.SAVE,t),text);await page.reload();
+  await openView.later(page);await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await page.evaluate(t=>localStorage.setItem(Career.SAVE,t),text);await page.reload();
   const week=(await save()).week;await page.locator('#advance').click();
   assert.equal(await title(),'Your year');assert(await page.locator('#gamenav').isHidden());await fits();await shot('1-year');
   await next();assert.equal(await title(),'The laurels');assert(await page.locator('.feast-laurels li').count()>=5);await fits();await shot('2-laurels');

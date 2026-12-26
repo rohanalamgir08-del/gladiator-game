@@ -18,5 +18,8 @@ module.exports.event=event;
 module.exports.enter=async(page,id,fighter)=>{await event(page,id);await page.locator('[data-book="'+id+'"][data-with="'+fighter+'"]').click();};
 // Goes through the steps that close a year, letting everybody leave whose contract ends.
 module.exports.closeYear=async page=>{while(await page.locator('#feastView').isVisible())await page.locator('[data-feast=next]').click();};
+// Whoever knocks at the gate opens a scene of their own when the week turns. A test about something else answers later.
+const polite=new WeakSet();
+module.exports.later=async page=>{if(!polite.has(page)){polite.add(page);await page.addLocatorHandler(page.locator('#visit[open] .visit-later'),b=>b.click());}};
 // A new career at the School of the Ember, without going through the start screen.
-module.exports.begin=async(page,seed=1)=>{await page.evaluate(seed=>localStorage.setItem(Career.SAVE,JSON.stringify(Career.fresh(seed))),seed);await page.reload();const go=page.locator('[data-menu=resume]');if(await go.count())await go.click();};
+module.exports.begin=async(page,seed=1,visitors=false)=>{if(!visitors)await module.exports.later(page);await page.evaluate(seed=>localStorage.setItem(Career.SAVE,JSON.stringify(Career.fresh(seed))),seed);await page.reload();const go=page.locator('[data-menu=resume]');if(await go.count())await go.click();};

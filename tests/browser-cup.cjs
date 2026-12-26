@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const shot=async(name,sel)=>{if(process.env.SHOTS){if(sel)await page.locator(sel).first().evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-90));await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')});}};
  const text=sel=>page.locator(sel).first().textContent(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
  const fits=async view=>{for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}await page.setViewportSize({width:390,height:844});};
- await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+ await openView.later(page);await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // An underdog: second in its region, a week before the schools are named.
  await page.evaluate(()=>{const s=Career.fresh(3);s.dilemmas.last=1e6;for(const f of Career.roster(s)){f.contract.until=320;for(const k in f.attrs)f.attrs[k]=Math.min(95,f.attrs[k]+10);}for(const h of SchoolsCup.standings(s,s.school.region).filter(h=>h!==s.school).slice(1))h.reputation=5;s.school.reputation=30;localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();
  await openView(page,'cupView');assert.match(await text('#schoolsCup .tour-lead'),/week 2, next week[^]*in line for a place/);assert.equal(await page.locator('.regions section').count(),4);await fits('cupView');await openView(page,'cupView');await shot('k-ahead');await shot('k-regions','.board');

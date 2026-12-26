@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')});};
- await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+ await openView.later(page);await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // A career saved by the previous version, with a fighter about to turn 40.
  await page.evaluate(()=>{
   const career=Arena,empty=()=>({win:0,loss:0,draw:0}),s={version:3,week:23,nextId:1,school:{id:'ember',name:'School of the Ember',record:{win:9,loss:4,draw:0}},fighters:{},offers:[],offerCursor:0,bookings:[],history:[],legacyImported:false};
