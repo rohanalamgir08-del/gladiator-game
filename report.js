@@ -2,9 +2,9 @@
    Every reason is one of the numbers grow in people.js really multiplies, so the report cannot say anything else than
    what happens. Changes nothing and uses no browser. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./people.js'),require('./potential.js'),require('./spirit.js'));
-  else root.Report=factory(root.People,root.Potential,root.Spirit);
-})(typeof globalThis!=='undefined'?globalThis:this,function(P,Can,Spirit){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'),require('./people.js'),require('./potential.js'),require('./spirit.js'));
+  else root.Report=factory(root.Arena,root.Development,root.People,root.Potential,root.Spirit);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,T,P,Can,Spirit){
   'use strict';
   const RULES={
     usual:1.8,      // The yearly rate from 24 to 26, which a fighter's age is measured against.
@@ -34,7 +34,7 @@
   function growth(f){
     const speed=P.speed(f),say=(name,tone,reasons,tip='')=>({name,tone,reasons,tip});
     if(P.rateFor(f)<0)return speed?say('Fading','low',[{up:false,text:'Age '+f.age+': the body wears down'}],'Skills and techniques do not fade, and can make up for some of it.'):say('Holding off the years','good',[{up:true,text:Spirit.TURNS.second.name}]);
-    if(!speed)return say('Fully grown','even',[{up:false,text:'At the limit of their potential'}],Can.settled(f)?'Skills and techniques can still raise overall.':'Skills and techniques can still raise overall, and beating stronger opponents the limit.');
+    if(!speed)return say('Fully grown','even',[{up:false,text:'At the limit of their potential'}],'They no longer improve by themselves. '+(E.settled(f)<T.bodyCap(f)?'XP can still raise attributes, but each point costs more and more.':'Skills and techniques can still raise overall.')+(Can.settled(f)?'':' Beating stronger opponents raises the limit.'));
     const weight=n=>Math.abs(Math.log(n)),reasons=parts(f).filter(([n,text])=>text&&weight(n)>=RULES.counts).sort((a,b)=>weight(b[0])-weight(a[0])).slice(0,RULES.most).map(([n,text])=>({up:n>1,text}));
     return speed>=RULES.fast?say('Growing fast','good',reasons):speed>=RULES.slow?say('Growing steadily','good',reasons,reasons.length?'':'An ordinary year: nothing stands out.'):say('Growing slowly','even',reasons);
   }

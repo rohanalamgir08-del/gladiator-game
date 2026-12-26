@@ -49,13 +49,20 @@ test('a booked opponent is still available when the week comes',()=>{
   }
   for(const b of s.bookings.filter(b=>b.status==='missed'))assert(s.history.some(h=>h.fighterId===b.fighterId),'only the player’s own recovery causes a miss');
 });
-test('potential limits training and growth; skills may pass it a little',()=>{
+test('potential slows growth and training: past a soft cap prices climb, and a hard cap ends it',()=>{
   const f=structuredClone(WORLD.fighters.cassian);f.xp=1e6;f.age=20;f.potential=E.overall(f)+T.RULES.bodyMargin+1;
   for(let i=0;i<200;i++)P.grow(f,()=>.01);
-  while(!P.quote(f,'attribute','speed').error)P.train(f,'attribute','speed');
-  assert(E.overall(f)<=f.potential);assert.throws(()=>P.train(f,'attribute','speed'),/potential/);
-  while(!P.quote(f,'skill','sword').error)P.train(f,'skill','sword');
-  assert.equal(f.skills.sword,Math.min(99,f.potential+T.RULES.skillMargin));assert.throws(()=>P.train(f,'skill','sword'),/limit/);
+  while(P.room(f)>0){const low=Object.keys(f.attrs).reduce((a,k)=>f.attrs[k]<f.attrs[a]?k:a);assert.equal(T.steepness(f,'attribute',low),1);P.train(f,'attribute',low);}
+  const weak={...f,attrs:Object.fromEntries(Object.keys(f.attrs).map(k=>[k,k==='speed'?85:40])),potential:70};assert(P.room(weak)>0);assert.equal(T.steepness(weak,'attribute','speed'),8,'one number alone can get steep');assert.equal(T.steepness(weak,'attribute','iq'),1);
+  assert.deepEqual(P.grow(f,()=>.99),{},'grown as far as nature goes');assert(T.steepness(f,'attribute','speed')>=2);
+  for(const [kind,key,all] of [['attribute','speed',f.attrs],['skill','sword',f.skills]]){
+    const usual=x=>T.cost({...x,potential:99},kind,key);let was=0,steep=0;
+    while(!P.quote(f,kind,key).error&&all[key]<99){const n=T.steepness(f,kind,key);assert(n===1||n>=2&&n>was);if(n>1){steep++;assert(T.cost(f,kind,key)>1.9*usual(f));}was=n;P.train(f,kind,key);}
+    assert(steep>3,kind);
+  }
+  for(const k of Object.keys(f.attrs))while(f.attrs[k]<99&&!P.quote(f,'attribute',k).error)P.train(f,'attribute',k);
+  assert(E.settled(f)>=T.bodyCap(f)&&E.settled(f)<T.bodyCap(f)+.3);assert.throws(()=>P.train(f,'attribute','iq'),/potential/);
+  assert.equal(f.skills.sword,Math.min(99,f.potential+T.RULES.steep.most.skill));assert.throws(()=>P.train(f,'skill','sword'),/limit/);
 });
 test('the young improve, veterans fade, and Combat IQ lasts',()=>{
   const year=age=>{const f=structuredClone(WORLD.fighters.tavia);f.age=age;const was=E.overall(f),iq=f.attrs.iq;let k=1;const rng=()=>{k=(Math.imul(k,1664525)+1013904223)>>>0;return k/4294967296;};for(let i=0;i<P.YEAR_WEEKS*2;i++)P.grow(f,rng);return [E.overall(f)-was,f.attrs.iq-iq];};
