@@ -46,7 +46,8 @@
   }
   // A career on the rise carries a fighter along, and one that has stalled holds them back.
   const lift=f=>Math.max(RULES.slowest,Math.min(RULES.fastest,RULES.lift**(f.potential-f.born)));
-  const pace=f=>STYLES[style(f)].pace(f.age,(f.age+Math.floor(born(f)/20))%2===0)*lift(f)*Spirit.pace(f);
+  const stylePace=f=>STYLES[style(f)].pace(f.age,(f.age+Math.floor(born(f)/20))%2===0);
+  const pace=f=>stylePace(f)*lift(f)*Spirit.pace(f);
 
   /* ---- What moves potential ----
      Everything adds up in f.sway, by reason. A whole point either way moves potential and starts the count again. */
@@ -101,5 +102,5 @@
   }
   // 1 when the next point is likely to be a gain, -1 when a loss, 0 when nothing much is happening.
   const trend=f=>{const n=settled(f)?0:total(f);return n>=RULES.trend?1:n<=-RULES.trend?-1:0;};
-  return {RULES,LEAPS,RARE,REASONS,STYLES,style,pace,settled,push,move,best,leap,afterMatch,week,total,trend};
+  return {RULES,LEAPS,RARE,REASONS,STYLES,style,stylePace,lift,pace,settled,push,move,best,leap,afterMatch,week,total,trend};
 });

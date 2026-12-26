@@ -67,7 +67,8 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - school-view.js: School screen, contract panel and star display.
 - rankings-view.js: Rankings screen.
 - world-view.js: World screen.
-- fighter-view.js: a fighter’s Profile: Elo over time, honours, rivals, fight history, how matches end, abilities, seasons and background.
+- report.js: the development report on a fighter's page: whether they are growing and the few reasons that matter most, from the same numbers `grow` in people.js uses.
+- fighter-view.js: a fighter’s Profile: development, Elo over time, honours, rivals, fight history, how matches end, abilities, seasons and background.
 - history.js: what the records say about schools, legends and years, and what kind of school each one is today. history-view.js: the History pages, school stories and where a fighter comes from.
 - schools.js: the character of a school: taste, purse, supporters, ambition and grudges, and how they decide whom it signs, keeps and meets.
 - laurels.js: what counts towards the awards of a year and who wins them. feast-view.js: the steps that close a year.
@@ -162,6 +163,7 @@ All of these numbers are first guesses, tuned by simulation:
 - **Your choice in a slump** (`SLUMP` in dilemmas.js): rest for 6 weeks, gamble on an opponent 3 or more stronger, or fight on. In simulated careers none of them left a fighter better off after two years than no slump at all, so they add no power creep.
 - In twelve simulated worlds of 50 years, 23% of careers of 15 or more matches had a slump and 33% a breakthrough, and 5% of rookies fell into a slump within their first 8 matches.
 - A fighter whose potential has risen also grows faster, and one whose potential has fallen grows slower (`lift`), from 0.75 to 1.5 times the usual pace. Four ways to grow (`STYLES`) follow from the id: steady growth, early risers, slow starters, and those who grow in leaps. A scout sees which.
+- **The development report** (report.js, shown by `growth` in fighter-view.js) names up to three of these factors: age, room left below potential, the way of growing, how far potential has moved, a turning point and confidence. Multiplied together they are exactly `speed` in people.js, which a test checks, so a new factor in growth needs a line there too. Only scouted fighters and your own have one.
 - In the same worlds, 1.8% of those who began with a potential of 65 to 69 reached 85, 9% of those at 70 to 74, and 27% of those at 90 or more never reached 90.
 - Nothing sets how many fighters reach 90. In twelve simulated worlds 5.6 were there at a time (4.1 without the rule that nobody good is stranded): 4.3 at 90 to 93, 1.0 at 94 to 96 and 0.2 above, with 13 at 85 to 89 and 21 at 80 to 84. Single years had from one to twelve, so there are weak eras (three or fewer in 17% of years) and golden ones (eight or more in 20%).
 - From 31 each birthday carries a rising chance of a last season (4% at 31, 24% at 34, 65% at 37, certain at 40), higher after a steep decline, lower in good form. They fight until the year ends (`lastDay` in people.js); with less than six weeks to go, until the end of the next. Fighters who lose heavily may stop from 25.

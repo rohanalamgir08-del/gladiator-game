@@ -6,7 +6,7 @@ test('how a fighter was on joining the player is kept, once, and shown next to t
   const s=fresh(),f=s.fighters[C.roster(s)[0].id];assert.deepEqual(f.signed,[E.overall(f),f.potential,f.peak]);
   assert(C.rivals(s).every(x=>!x.signed));
   const was=[...f.signed];f.potential+=9;f.peak=was[1]+6;C.release(s,f.id);C.join(s,f.id);assert.deepEqual(f.signed,was);
-  const html=F.growth(s,f);assert(html.includes('On joining you'));assert(html.includes('Career peak'));assert(!/undefined|NaN|null/.test(html));
+  const html=F.growth(s,f);assert(html.includes('On joining'));assert(html.includes('Career peak'));assert(!/undefined|NaN|null/.test(html));
 });
 test('the greatest surprise is the one who went furthest past what they promised',()=>{
   const s=fresh(),[a,b]=C.roster(s).map(f=>s.fighters[f.id]);assert.equal(Fame.greatestSurprise(s),null);

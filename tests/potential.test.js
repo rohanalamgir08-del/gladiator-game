@@ -71,7 +71,7 @@ test('a save keeps it all, and older careers start from the potential they had',
 test('the player is told when it moves, and the page says why without giving away an unscouted fighter',()=>{
   const s=fresh(),f=s.fighters[C.roster(s)[0].id];Object.assign(f,{age:21,readyWeek:s.week-30,born:80,potential:80,sway:{idle:-.95}});
   W.step(s);assert.equal(f.potential,79);assert(s.news.some(n=>n.own&&n.text.includes('potential falls to 79: too long without a match')));
-  assert.match(F.growth(s,f),/1 point less/);
+  assert.match(F.growth(s,f),/Too long without a match/);
   const x=C.market(s).find(x=>!M.known(s,x)),html=F.growth(s,x);assert(!html.includes(Can.STYLES[Can.style(x)].name));assert.match(html,/A scout can tell/);
   C.scout(s,x.id);assert(F.growth(s,s.fighters[x.id]).includes(Can.STYLES[Can.style(x)].name)||x.age>=31);
 });

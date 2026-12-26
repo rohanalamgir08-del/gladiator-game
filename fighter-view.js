@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),require('./report.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,root.Report,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,Report,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -105,25 +105,32 @@
     return kinds.length?'<div class="marked">'+face(f)+'<ul class="marks">'+list.map(m=>mark(s,m)).join('')+'</ul></div>':'';
   }
 
-  /* ---- Potential: where it began, where it is heading and why ---- */
-  /* How far they have come: from their first day with the player, or else from the start of their career, to the best
-     they have been. Only numbers the player may see. */
+  /* ---- Development: whether they are growing, and why ---- */
+  /* How far they have come: from their first day with the player, or else from the start of their career, to today and
+     to the best they have been. Only numbers the player may see. */
   function journey(s,f){
     const first=f.signed;if(!first&&f.status!=='retired'&&!M.known(s,f))return '';
-    const most=Can.best(f),row=(name,a,b)=>'<tr><th scope="row">'+name+'</th><td>'+a+'</td><td><strong>'+b+'</strong></td></tr>',beyond=Fame.surprise(f);
-    return '<table class="result-table journey"><thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col">'+(first?'On joining you':'At the start')+'</th><th scope="col">Career peak</th></tr></thead><tbody>'+row('Overall',first?first[0]:'–',f.peak)+row('Potential',first?first[1]:f.born,most)+'</tbody></table>'+
+    const retired=f.status==='retired',now=M.potential(s,f)[1],row=(name,a,b,c)=>'<tr><th scope="row">'+name+'</th><td>'+a+'</td>'+(retired?'':'<td><strong>'+b+'</strong></td>')+'<td>'+c+'</td></tr>',beyond=Fame.surprise(f);
+    return '<table class="result-table journey"><thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col">'+(first?'On joining':'At the start')+'</th>'+(retired?'':'<th scope="col">Now</th>')+'<th scope="col">Career peak</th></tr></thead><tbody>'+row('Overall',first?first[0]:'–',E.overall(f),f.peak)+row('Potential',first?first[1]:f.born,now,Math.max(now,Can.best(f)))+'</tbody></table>'+
       (beyond>0?'<p class="win">'+plural(beyond,'point')+' better than anybody expected on that day.</p>':'');
   }
-  const HEADING={'1':['win','On the rise'],'0':['','Holding steady'],'-1':['loss','Slipping']};
+  // Overall against the end of the last year with a match.
+  function lately(s,f){
+    const last=[...f.seasons].reverse().find(x=>x[0]!==null&&x[0]<P.yearOf(s.week));if(!last)return '';
+    const by=E.overall(f)-last[4];return by?(by>0?'+':'−')+Math.abs(by)+' since last year':'';
+  }
+  const HEADING={'1':['win','Potential is rising'],'0':['','Potential is steady'],'-1':['loss','Potential is slipping']};
+  // Why somebody is growing or stalling, in a few words; see report.js.
   function growth(s,f){
-    const now=M.potential(s,f)[1],style=Can.STYLES[Can.style(f)];
-    if(f.status==='retired')return section('Potential',journey(s,f));
-    if(!M.known(s,f))return section('Potential','<p>Could reach '+S.potential(s,f)+' overall.</p>'+journey(s,f)+'<p class="muted">A scout can tell the exact number, how they grow and where they are heading.</p>');
-    const by=now-f.born,settled=Can.settled(f),[tone,word]=HEADING[Can.trend(f)],pushes=Object.entries(f.sway||{}).filter(([,n])=>Math.abs(n)>=.1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2);
-    return section('Potential','<p>Could reach <strong>'+now+'</strong> overall'+(by?', <span class="'+(by>0?'win':'loss')+'">'+plural(Math.abs(by),'point')+' '+(by>0?'more':'less')+'</span> than at the start':', the same as at the start')+'.</p>'+journey(s,f)+
-      (settled?'<p>Settled. It no longer moves at this age.</p>':'<p><strong class="'+tone+'">'+word+'.</strong>'+(pushes.length?' <span class="muted">Lately: '+pushes.map(([k])=>Can.REASONS[k].toLowerCase()).join(', ')+'.</span>':'')+'</p><p><strong>'+style.name+'.</strong> <span class="muted">'+style.desc+'</span></p>')+
-      (f.turns.length?'<ul class="mood-log">'+f.turns.map(([week,n,why])=>'<li><span>'+Can.REASONS[why]+' <small>'+V.when(week)+'</small></span><strong class="'+(n>0?'win':'loss')+'">'+(n>0?'+':'−')+Math.abs(n)+'</strong></li>').join('')+'</ul>':'')+
-      (settled?'':'<details class="unfold"><summary>What moves it</summary><p>Doing better than expected raises it: beating stronger opponents, winning even matches, a breakthrough and high morale. Losing to weaker opponents, a slump that drags on, low morale and more than '+Can.RULES.patience+' weeks without a match lower it. It counts most while they are young, more in bigger arenas, and stops at about '+Can.RULES.settled+'.</p><p>There is no fixed limit, but every point further from the start is harder, and so are the last ones before 99. Winning back what was lost is easier than passing a best.</p><p>A fighter whose potential has risen also grows faster, and one whose potential has fallen grows slower.</p></details>'));
+    if(f.status==='retired')return section('Development',journey(s,f));
+    if(!M.known(s,f))return section('Development','<p>Could reach '+S.potential(s,f)+' overall.</p><p class="muted">A scout can tell the exact number, how they grow and where they are heading.</p>');
+    const r=Report.growth(f),style=Can.STYLES[Can.style(f)],settled=Can.settled(f),[tone,word]=HEADING[Can.trend(f)],pushes=Report.pushes(f);
+    return section('Development','<p class="nerve-now"><strong class="'+r.tone+'">'+r.name+'</strong><span class="muted">'+lately(s,f)+'</span></p>'+
+      '<ul class="factors">'+r.reasons.map(x=>'<li class="'+(x.up?'up':'down')+'"><span class="sr-only">'+(x.up?'Helps: ':'Holds back: ')+'</span>'+x.text+'</li>').join('')+'</ul>'+(r.tip?'<p class="muted">'+r.tip+'</p>':'')+
+      (settled?'<p class="muted">Potential no longer moves at this age.</p>':'<p><strong class="'+tone+'">'+word+'.</strong>'+(pushes.length?' <span class="muted">'+pushes.map(k=>Can.REASONS[k]).join('. ')+'.</span>':'')+'</p>')+journey(s,f)+
+      '<details class="unfold"><summary>More about their growth</summary>'+(settled?'':'<p><strong>'+style.name+'.</strong> '+style.desc+'</p>')+
+      (f.turns.length?'<p>What moved their potential:</p><ul class="mood-log">'+f.turns.map(([week,n,why])=>'<li><span>'+Can.REASONS[why]+' <small>'+V.when(week)+'</small></span><strong class="'+(n>0?'win':'loss')+'">'+(n>0?'+':'−')+Math.abs(n)+'</strong></li>').join('')+'</ul>':'')+
+      (settled?'<p>Potential settles at about '+Can.RULES.settled+'.</p>':'<p>Doing better than expected raises potential: beating stronger opponents, winning even matches, a breakthrough and high morale. Losing to weaker opponents, a slump that drags on, low morale and more than '+Can.RULES.patience+' weeks without a match lower it. It counts most while they are young, more in bigger arenas, and stops at about '+Can.RULES.settled+'.</p><p>There is no fixed limit, but every point further from the start is harder, and so are the last ones before 99. Winning back what was lost is easier than passing a best.</p>')+'</details>');
   }
 
   const story=(s,f)=>section('Background',HV.origins(s,f)+'<p class="muted">'+E.CLASSES[f.loadout].name+': '+E.CLASSES[f.loadout].equipment+'. '+E.CLASSES[f.loadout].desc+'</p>');
@@ -254,6 +261,6 @@
     const list=Laurels.won(s,f.id).reverse();
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
-  const career=(s,f)=>life(s,f)+marks(s,f)+growth(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
+  const career=(s,f)=>life(s,f)+marks(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
   return {fame,spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });
