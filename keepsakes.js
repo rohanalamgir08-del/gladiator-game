@@ -40,12 +40,14 @@
     spared:{thing:'pot',n:1,name:'A pot of salve',because:'You let them heal, though a patron offered money.',says:'Somebody offered you money for me. You told them to wait.'},
     coin:{thing:'coin',n:1,name:'A coin, never spent',because:'You paid them a bonus.',says:'I could have spent it. I look at it instead.'},
     purse:{thing:'purse',n:-1,name:'An empty purse',because:'You refused them a bonus.',says:'I asked what I was worth to you. You told me.'},
+    raise:{thing:'coin',n:1,name:'A new coin',because:'You raised their pay in the middle of a contract.',says:'You did not have to pay me more. You did.'},
+    noraise:{thing:'purse',n:-2,name:'A purse with a hole',because:'You refused them a raise they had earned.',says:'I got better, and my pay did not.'},
     vow:{thing:'tablet',n:2,name:'A clay tablet',because:'They kept their vow in your school.',says:'I swore it here, and I kept it here.'},
     hurt:{thing:'shards',n:-2,name:'A cracked tablet',because:'You got in the way of their vow.',says:'You knew what I had sworn.'},
     refusal:{thing:'scroll',n:-1,name:'A torn challenge',because:'You turned down a challenge for them.',says:'You said no for me. The whole square laughed.',later:{n:1,says:'I was angry that you said no. I would have lost.'}}
   };
   // Changes of morale that leave something behind, by reason (REASONS in morale.js).
-  const FROM={kept:'kept',broken:'broken',leave:'home',noleave:'missed',backed:'backed',blamed:'blamed',drills:'drills',friendLeft:'cup',unfit:'unfit',spared:'spared',bonus:'coin',nobonus:'purse',vowKept:'vow',vowHurt:'hurt',vowBroken:'hurt',backdown:'refusal'};
+  const FROM={kept:'kept',broken:'broken',leave:'home',noleave:'missed',backed:'backed',blamed:'blamed',drills:'drills',friendLeft:'cup',unfit:'unfit',spared:'spared',bonus:'coin',nobonus:'purse',raise:'raise',noraise:'noraise',vowKept:'vow',vowHurt:'hurt',vowBroken:'hurt',backdown:'refusal'};
   const first=f=>f.name.split(' ')[0];
   /* A memory as it looks today: {kind, thing, name, n, because, says, week, turned, about}. */
   function read(s,[week,kind,id]){

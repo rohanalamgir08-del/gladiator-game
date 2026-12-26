@@ -43,7 +43,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Release with a second look, then sign back.
  await page.locator('#profileSelect').selectOption('tavia');await page.locator('#membership summary').click();await page.locator('#askRelease').click();
  await page.locator('#keepFighter').click();await page.locator('#askRelease').click();await page.locator('#confirmRelease').click();
- assert(await page.locator('#fighterTabs').isHidden());await page.reload();
+ assert(await page.locator('#fighterTabs').isHidden());
+ // The release took what there was to spend.
+ await page.evaluate(()=>{const s=Career.load(localStorage);s.school.money+=2000;Career.persist(s,localStorage);});await page.reload();
  assert.equal(await page.locator('#roster .fighter-card').count(),7);
  await openView(page,'worldView');await page.locator('[data-world-tab=fighters]').click();
  assert.equal(await page.locator('[data-world-tab=fighters]').getAttribute('aria-pressed'),'true');for(;await page.locator('#world [data-more]').count();)await page.locator('#world [data-more]').click();

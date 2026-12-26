@@ -28,6 +28,9 @@
   const inSchool=(s,id)=>{const f=entry(s,id);return f.status==='active'&&f.schoolId===s.school.id;};
   const roster=s=>everyone(s).filter(f=>inSchool(s,f.id));
   const rivals=s=>everyone(s).filter(f=>f.status==='active'&&f.schoolId!==s.school.id);
+  /* The same career with only those who still fight in its list. Retired people can still be looked up by id. In an
+     old career they are nine in ten, and questions asked about everybody for hire need not go past them every time. */
+  const today=s=>({...s,fighters:Object.assign(Object.create(s.fighters),Object.fromEntries(Object.entries(s.fighters).filter(([,f])=>f.status==='active')))});
   const retired=s=>everyone(s).filter(f=>f.status==='retired');
 
   /* ---- Saves ---- */
@@ -145,7 +148,7 @@
     for(const f of roster(s))W.arrived(f);
     s.start={kind,twist,who:Starts.TWISTS[twist]?.who?.(x).id||null,foe:House.foe(s,s.school)?.id||null,beaten:0,week:s.week,reputation:Math.round(s.school.reputation),rank:M.schoolRank(s,s.school),kept:0,done:null};
     if(s.term)s.term.rank=s.start.rank;
-    syncTitles(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);
+    syncTitles(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s);
     if(kind!=='ember')W.news(s,Starts.opening(s.school,Starts.TWISTS[twist]?.name),[],true);
     return s;
   }
@@ -220,7 +223,7 @@
     }
     W.generate(s);
     for(const f of everyone(s))if(f.status==='active'&&!f.schoolId&&!formerMember(s,f.id))W.place(s,f);
-    settleIn(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);return s;
+    settleIn(s);fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s);return s;
   }
   // Version 4 to version 5 (contracts, money, reputation and rankings).
   function upgradeV4(s){
@@ -230,7 +233,7 @@
     for(const f of everyone(s))if(f.status==='active'&&!f.hiddenTraits.length)f.hiddenTraits=W.hiddenTraits(s);
     settleIn(s);
     for(let i=0;i<W.RULES.prospects;i++)W.newcomer(s,{region:s.regions[i%s.regions.length].id});
-    fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);return s;
+    fillOffers(s);Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s);return s;
   }
   const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   function check(ok){if(!ok)throw Error('Career save is not recognized.');}
@@ -256,7 +259,7 @@
       // Saves from before marks: everybody gets what they have earned so far.
       if(!everyone(s).some(f=>f.marks.length))for(const f of everyone(s))Marks.check(s,f);
       if(settleIn(s))fillOffers(s);
-      Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s); // Saves from before the supper, the Hall of Fame, the shelf and the list of those who are followed.
+      Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s); // Saves from before the supper, the Hall of Fame, the shelf and the list of those who are followed.
       return s;
     }
     const v4=storage.getItem(SAVE_V4);
@@ -290,13 +293,35 @@
       check(isObject(f)&&f.id===id&&Object.hasOwn(E.CLASSES,f.loadout)&&(isObject(f.attrs)||Array.isArray(f.attrs)));
       s.fighters[id]=normalize(f);
     }
+    check(s.bookings.every(b=>b.fight===undefined||isObject(b.fight)&&Number.isInteger(b.fight.seed)&&Number.isInteger(b.fight.round)&&isObject(b.fight.plans)));
+    s.history=s.history.map(h=>unfoldRow(h,s.fighters));s.history.slice(RULES.detailedHistory).forEach(trim);
     check([...s.offers.map(o=>o.opponentId),...s.bookings.flatMap(b=>[b.fighterId,b.opponentId])].every(id=>Object.hasOwn(s.fighters,id)));
   }
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
   const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','high','signed','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','keeps','marks','nick','uses','signature','summons','climb','tale','path','sword','was'];
-  const pack=s=>JSON.stringify({...s,fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active')P.foldNumbers(x);return [id,x];}))});
+  /* A match in the history, as a list: these values in this order, then anything else it has. How it ended and the names
+     follow from the rest, so they are written down only where they do not. Rows from the oldest careers stay as they are. */
+  const ROW=['id','week','fighterId','opponentId','outcome','method','round','time','turns','venue','circuit','region'];
+  function foldRow(h,people){
+    if(!ROW.every(k=>h[k]!==undefined))return h;
+    const {fighter,opponent,reason,...rest}=h;
+    if(fighter!==people[h.fighterId]?.name)rest.fighter=fighter;
+    if(opponent!==people[h.opponentId]?.name)rest.opponent=opponent;
+    if(reason!==E.METHODS[h.method])rest.reason=reason;
+    for(const k of ROW)delete rest[k];
+    const list=ROW.map(k=>h[k]);if(Object.keys(rest).length)list.push(rest);
+    return list;
+  }
+  function unfoldRow(x,people){
+    if(!Array.isArray(x))return x;
+    const h=Object.fromEntries(ROW.map((k,i)=>[k,x[i]]));
+    return {...h,fighter:people[h.fighterId]?.name??'Somebody',opponent:people[h.opponentId]?.name??'Somebody',reason:E.METHODS[h.method],...x[ROW.length]};
+  }
+  // Older matches keep their result only.
+  function trim(h){delete h.stats;delete h.cards;}
+  const pack=s=>JSON.stringify({...s,history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).
@@ -346,16 +371,34 @@
     return {...t,interest,need,error:own?t.error||cold||doubt:joinError(s,id)||doubt||t.error};
   }
   function sign(s,id,years,how={}){
-    if(!Object.hasOwn({1:1,2:1,3:1},years))throw Error('Choose one, two or three years.');
+    if(!M.YEARS.includes(years))throw Error('Choose one to five years.');
     const t=terms(s,id,years,how),f=entry(s,id),own=inSchool(s,id),extra=how.extra?t.need.extra:0,forced=!own&&!!extra&&t.need.forced;if(t.error)throw Error(t.error);
     if(t.fee)M.pay(s,'fees',-t.fee);
     if(!own)join(s,id);
-    f.contract={wage:t.wage,until:t.until,...(extra?{extra}:{}),...(forced?{forced}:{}),...(own&&how.vow&&Vow.open(f)?{vow:true}:{})};f.bid=null;
+    f.contract={wage:t.wage,until:t.until,...(years>=M.RULES.oath?{oath:true}:{}),...(extra?{extra}:{}),...(forced?{forced}:{}),...(own&&how.vow&&Vow.open(f)?{vow:true}:{})};f.bid=null;
     if(forced)Mood.shift(s,f,'forced',Interest.RULES.morale-Mood.START);
     if(extra)for(const x of Interest.envious(s,f,t.wage))Mood.shift(s,x,'envy',Interest.RULES.envy.morale);
     if(how.promise&&!own)Mood.promise(s,f);
+    if(f.contract.oath)swear(s,f);
     return t;
   }
+  /* ---- Oaths ----
+     A contract of five years is sworn at the gate. Whoever breaks the oath pays for it: the player in reputation, supporters
+     and the morale of everybody else, a fighter in popularity. A sworn fighter breaks it after OATH.weeks bitter weeks.
+     contract.sour is the week in which those began. */
+  const OATH={morale:8,weeks:4,broke:{reputation:-4,fans:-8,morale:-6},fame:-20};
+  function swear(s,f){Mood.shift(s,f,'oath',OATH.morale);W.news(s,f.name+' swears an oath to your school, to the end of year '+f.contract.until+'.',[f.id],true);}
+  function oaths(s){
+    for(const f of roster(s).filter(f=>f.contract.oath&&f.retireWeek===null)){
+      const c=f.contract;
+      if(!Mood.band(f).leaves){delete c.sour;continue;}
+      if(c.sour===undefined){c.sour=s.week;W.news(s,f.name+' is bitter, and talks of breaking the oath. Lift their morale within '+OATH.weeks+' weeks, or they walk out.',[f.id],true);continue;}
+      if(s.week-c.sour<OATH.weeks||roster(s).length<2)continue;
+      dropBookings(s,f.id);W.leave(s,f,'own');f.popularity=Math.max(0,f.popularity+OATH.fame);syncTitles(s);
+      W.news(s,f.name+' breaks the oath and walks out of your school. The crowds will not forget it.',[f.id],true);
+    }
+  }
+
   function scoutError(s,id){
     const f=entry(s,id);
     if(M.known(s,f))return 'Already known.';
@@ -374,12 +417,19 @@
   function releaseError(s,id){
     if(!inSchool(s,id))return 'Not a school fighter.';
     if(entry(s,id).path?.kind==='captive')return 'Serves a sentence. You can hand over the wooden sword instead.';
-    return roster(s).length<2?'Your school needs at least one fighter.':'';
+    return roster(s).length<2?'Your school needs at least one fighter.':M.parting(s,entry(s,id)).error;
   }
   function release(s,id){
     const error=releaseError(s,id);if(error)throw Error(error);
-    dropBookings(s,id);const f=entry(s,id),cost=M.severance(s,f);if(cost)M.pay(s,'severance',-cost);
-    W.leave(s,f);syncTitles(s);fillOffers(s);
+    dropBookings(s,id);const f=entry(s,id),{budget,treasury}=M.parting(s,f),oath=f.contract.oath&&f.retireWeek===null;
+    if(budget)M.pay(s,'severance',-budget);if(treasury)M.pay(s,'release',-treasury);
+    W.leave(s,f);
+    if(oath){
+      const h=s.school,x=OATH.broke;h.reputation=clamp(h.reputation+x.reputation,0,100);h.fans=clamp(h.fans+x.fans,5,100);
+      for(const g of roster(s))Mood.shift(s,g,'oathbroke',x.morale);
+      W.news(s,'You broke the oath you shared with '+f.name+'. People talk about it everywhere.',[f.id],true);
+    }
+    syncTitles(s);fillOffers(s);
   }
   // Hands a prisoner the wooden sword before its time, or pays what a debtor still owes; see gate.js.
   const setFree=(s,id)=>Gate.setFree(s,entry(s,id));
@@ -615,8 +665,18 @@
     const offer=b.swapped&&s.offers.find(o=>o.id===b.id);
     if(offer&&!s.offers.some(o=>o.week===b.week&&o.opponentId===b.swapped))offer.opponentId=b.swapped;
   }
+  /* Once a match has begun, its seed and every plan given are written on the booking (fight), so leaving halfway or
+     loading the page again leads back to the same match; see catchUp in engine.js. word: only word of it has come. */
+  function beginFight(s,id,plan,{seed=anySeed(),word=false}={}){
+    const b=s.bookings.find(b=>b.id===id&&active(b));if(!b)throw Error('No pending booking.');
+    b.fight={seed,round:1,plans:plan?{1:plan}:{},...(word?{word}:{})};return b.fight;
+  }
+  // A new round begins. plan is undefined when nobody was asked for one.
+  function fightRound(b,round,plan){if(!b?.fight)return;b.fight.round=round;if(plan!==undefined)b.fight.plans[round]=plan;}
+  const begunFight=s=>s.bookings.find(b=>active(b)&&b.week===s.week&&b.fight&&!b.fight.word);
   function cancel(s,id){
     const i=s.bookings.findIndex(b=>b.id===id&&active(b));if(i<0)throw Error('No pending booking.');
+    if(s.bookings[i].fight)throw Error('This match has begun, so it has to be fought to the end.');
     if(s.bookings[i].cup)throw Error('A Cup match cannot be called off once the teams are named.');
     if(s.bookings[i].title)return refuseTitle(s,s.bookings[i].title);
     if(s.bookings[i].tour)return withdraw(s,Tour.isOwn(s,s.bookings[i].opponentId)?s.bookings[i].opponentId:s.bookings[i].fighterId);
@@ -754,10 +814,20 @@
     const lapsed=D.lapse(s,calendar);
     closeWeek(s);s.digest=W.finish(s);cupPurse(s);
     if(yearEnds(s))Fame.nominate(s);
+    standings(s);
     s.feast={step:0,lapsed,talks:yearEnds(s)&&talks(s).length>0};
+  }
+  // How many stars every school has today. turn: a new year begins, with the wage limits that go with them.
+  function standings(s,turn=false){
+    const all=History.ratings(s);
+    for(const h of [s.school,...Object.values(s.schools)]){h.now=all[h.id].stars;if(turn||h.stars===undefined)h.stars=h.stars===undefined?h.now:M.starsNext(h);}
   }
   function startWeek(s){
     const told=[],{lapsed}=s.feast,honoured=Fame.close(s);delete s.feast;
+    if(yearEnds(s)){
+      const was=M.limit(s);standings(s,true);
+      const now=M.limit(s);if(now!==was)told.push('Your school begins the year with '+s.school.stars+' star'+(s.school.stars===1?'':'s')+'. Its wage limit '+(now>was?'rises':'falls')+' from '+was+' to '+now+' dn a week.');
+    }
     W.begin(s);cupPurse(s);if(P.weekOfYear(s.week)===1)s.fair={round:1,signed:[],gone:[]};
     openWeek(s);syncTitles(s);
     if(!s.chase||P.weekOfYear(s.week)===1){
@@ -772,6 +842,7 @@
     // A later booking can become incompatible with recovery after an earlier match.
     for(const b of due(s))if(!b.tour&&!b.cup&&(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week))b.status='missed';
     for(const f of roster(s))for(const line of Mood.week(s,f))W.news(s,line,[f.id],true);
+    oaths(s);
     if(Supper.isNight(s))for(const x of Supper.gather(s))W.news(s,x.text,x.ids,true);
     Follow.week(s);summon(s);Gamble.week(s,calendar);Gate.week(s,calendar);fillOffers(s);D.pose(s,calendar);
     if(s.fair)W.fairOffers(s);
@@ -791,6 +862,7 @@
   function openWeek(s){
     s.books.lastWeek=s.books.week;s.books.week={};
     if(P.weekOfYear(s.week)===1){
+      for(const f of roster(s))if(f.contract.then?.from===P.yearOf(s.week))W.news(s,f.name+' now earns full pay: '+f.contract.then.wage+' dn a week, as agreed.',[f.id],true);
       const budget=M.newYear(s),kept=s.books.year.carried||0;
       W.news(s,'The school grants you a budget of '+budget.toLocaleString('en-US')+' dn for year '+P.yearOf(s.week)+(kept>0?', on top of '+kept.toLocaleString('en-US')+' kept from last year':'')+'.',[],true);
     }
@@ -860,10 +932,10 @@
     const now=P.grudge(own,rival.id),grew=now>P.grudge({met:{[rival.id]:met}},rival.id)?now:0;
     if(grew)W.news(s,own.name+' and '+rival.name+' are now '+P.GRUDGES[grew].toLowerCase()+'.',[own.id,rival.id],true);
     [own,rival].forEach((f,i)=>{if(inSchool(s,f.id))tallyMoves(f,match.sides[i].stats.techniques);});
-    b.status='completed';b.outcome=outcome;if(b.tour)syncTours(s);if(b.cup)syncCup(s);
+    b.status='completed';b.outcome=outcome;delete b.fight;if(b.tour)syncTours(s);if(b.cup)syncCup(s);
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),...(b.qualifier?{qualifier:true}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};
     s.history.unshift(row);
-    if(s.history[RULES.detailedHistory])delete s.history[RULES.detailedHistory].stats; // Older matches keep their result only.
+    if(s.history[RULES.detailedHistory])trim(s.history[RULES.detailedHistory]);
     const turned=own.turn?.[0]||null;
     return {way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
@@ -977,5 +1049,5 @@
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

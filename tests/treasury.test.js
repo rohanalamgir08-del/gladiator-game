@@ -26,7 +26,7 @@ test('whoever leads when a year begins is chased by the next three schools',()=>
 });
 test('a school in the chase buys a better fighter, never one of yours, within the wage limit',()=>{
   const s=rich();s.school.reputation=99;House.chase(s);const mine=C.roster(s).map(f=>f.id).sort();let n=0;
-  for(const h of House.chasers(s)){const x=W.strengthen(s,h);if(!x)continue;n++;assert(x.ids.every(id=>s.fighters[id].schoolId===h.id));assert(M.wages(s,h.id)<=M.RULES.wageLimit);}
+  for(const h of House.chasers(s)){const x=W.strengthen(s,h);if(!x)continue;n++;assert(x.ids.every(id=>s.fighters[id].schoolId===h.id));assert(M.wages(s,h.id)<=M.limitFor(h.stars));}
   assert(n);assert.deepEqual(C.roster(s).map(f=>f.id).sort(),mine);
 });
 
@@ -63,7 +63,7 @@ test('a star is kept by matching the offer, and the old bonus is gone',()=>{
 /* ---- Over the wage limit ---- */
 // A school that pays this much a week, all under contract for years.
 function paying(total,treasury=20000){
-  const s=fresh(treasury),list=C.roster(s);s.school.money=9000;s.school.reputation=60;for(const f of list)f.contract={wage:1,until:P.yearOf(s.week)+9};list[0].contract.wage+=total-list.length;return s;
+  const s=fresh(treasury),list=C.roster(s);s.school.stars=s.school.now=1;s.school.money=9000;s.school.reputation=60;for(const f of list)f.contract={wage:1,until:P.yearOf(s.week)+9};list[0].contract.wage+=total-list.length;return s;
 }
 const agent=s=>{const f=C.market(s).find(f=>!C.terms(s,f.id,1).error);assert(f);return f;},{over,wageLimit}=M.RULES;
 test('each dn over the limit costs a fee from the treasury every week, and nothing within it',()=>{

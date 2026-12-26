@@ -13,10 +13,30 @@ const BUILD=document.currentScript.src.split('?v=')[1]||'';
 let mapView=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---- Storing the career being played ----
-   It is in localStorage, which an iPhone limits to about 2.5 million characters, some forty years of play. A career
+   It is in localStorage, which an iPhone limits to about 2.5 million characters, some twenty busy years. A career
    that no longer fits goes to IndexedDB instead and leaves localStorage, so whatever is in localStorage is current. */
 let storing=0,stashed=false,failed=false;
+/* Only one tab plays at a time. Every store leaves the name of its tab, so any other tab sees that the career has moved
+   on without it, stops saving and says so. */
+const OPEN='bronze-banner-open',TAB=Math.random().toString(36).slice(2,10);
+let holding=false,elsewhere=false,writes=0;
+function claim(){try{localStorage.setItem(OPEN,TAB+' '+ ++writes);holding=true;}catch{holding=false;}}
+const others=text=>!!text&&text.split(' ')[0]!==TAB;
+function standAside(){
+  if(elsewhere)return;
+  elsewhere=true;if(match&&!match.done&&!paused)$('pause').click();clearTimeout(timer);$('elsewhere').showModal();
+}
+// Whether another tab has taken over. A tab that was asleep may have missed the message, so look before every store.
+function moved(){
+  if(!elsewhere&&holding)try{if(others(localStorage.getItem(OPEN)))standAside();}catch{}
+  return elsewhere;
+}
+addEventListener('storage',e=>{if(e.key===OPEN&&others(e.newValue))standAside();});
+$('elsewhere').addEventListener('cancel',e=>e.preventDefault());
+$('elsewhere').querySelector('button').onclick=()=>location.reload();
 async function store(s){
+  if(moved())return;
+  claim();
   const text=C.pack(s),mine=++storing;
   try{localStorage.setItem(C.SAVE,text);}
   catch{
@@ -27,6 +47,7 @@ async function store(s){
   if(stashed){stashed=false;Backup.unstash().catch(()=>{});}
 }
 function persist(){
+  if(moved())return;
   if(!canSave){$('saveStatus').textContent=storageWarning||'Progress is session only.';return;}
   store(save).then(()=>{failed=false;$('saveStatus').textContent='Progress saved on this browser.';},()=>{
     $('saveStatus').textContent='Could not save; storage may be full or blocked.';
@@ -280,7 +301,7 @@ function renderHall(){
   $('yearLine').innerHTML='<span>'+esc(save.school.name)+' · </span>Year '+P.yearOf(save.week)+' · '+yearLeft(P.YEAR_WEEKS-P.weekOfYear(save.week));
   $('weekNote').textContent=tie?'Your Schools Cup tie is this week. Finish it before next week.':due?due+' booked match'+(due===1?'':'es')+' to complete or cancel before next week.':'No match is waiting. Find one above, or move to the next week.';
   $('advance').disabled=due>0||tie;$('advance').title=tie?'Finish your Schools Cup tie first':due?'Finish this week’s matches first':'';
-  $('summary').innerHTML=[['spend',S.coin(M.spare(save))],['wages',M.wages(save,save.school.id)+' / '+M.RULES.wageLimit],['supporters',S.mood(save.school.fans)],['ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('');
+  $('summary').innerHTML=[['spend',S.coin(M.spare(save))],['wages',M.wages(save,save.school.id)+' / '+M.limit(save)],['supporters',S.mood(save.school.fans)],['ready',roster.filter(a=>C.readyWeek(save,a.id)<=save.week).length+' of '+roster.length]].map(([k,v])=>'<div class="metric"><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('');
   $('rosterCount').textContent=C.places(save);
   $('roster').innerHTML=roster.map(base=>{const a=f(base.id);
     return '<button class="fighter-card" data-profile="'+a.id+'">'+'<span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><span class="fighter-identity"><span class="fighter-name">'+esc(a.name)+'</span>'+Page.nick(a)+'<span class="class-label">'+E.CLASSES[a.loadout].name+' · <span>Age '+a.age+'</span></span><span class="record">'+record(a.id).replaceAll(' · ',' ')+'</span><span class="stars"><span>'+S.stars(save,a)+'</span><b>'+a.xp.toLocaleString('en-US')+' XP</b></span>'+notes(a)+'</span><span class="card-side"><strong class="rating">'+E.overall(a)+'<span class="sr-only"> overall</span></strong>'+R.levelBadge(a)+'</span></button>';
@@ -533,7 +554,7 @@ function renderMembership(a,own){
   if(own){
     const error=C.releaseError(save,a.id),pending=save.bookings.some(b=>b.status==='booked'&&b.fighterId===a.id);
     html+=releasing
-      ?'<p>Release '+esc(a.name)+'? This costs '+S.coin(M.severance(save,a))+'. They will be for hire, any school can sign them, and they keep their record and development.'+(Vow.open(a)?.kind==='home'?' <strong class="loss">They have sworn never to leave your school.</strong> The others lose '+-Vow.RULES.left+' morale and supporters '+-Vow.RULES.leftFans+'.':'')+SupperView.warning(save,a)+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
+      ?'<p>Release '+esc(a.name)+'? '+S.parting(save,a)+' They will be for hire, any school can sign them, and they keep their record and development.'+(Vow.open(a)?.kind==='home'?' <strong class="loss">They have sworn never to leave your school.</strong> The others lose '+-Vow.RULES.left+' morale and supporters '+-Vow.RULES.leftFans+'.':'')+SupperView.warning(save,a)+(pending?' Matches booked with them will be cancelled.':'')+'</p><div class="booking-actions"><button id="confirmRelease" class="primary">Release '+esc(a.name)+'</button><button id="keepFighter">Keep</button></div>'
       :'<button id="askRelease" '+(error?'disabled':'')+'>Release from school</button>'+(error?'<p class="muted">'+esc(error)+'</p>':'');
   }
   box.dataset.fighter=a.id;box.innerHTML='<details class="deal"'+(open?' open':'')+'><summary><strong>'+(own?'Contract and morale':'Contract')+'</strong><small>'+S.contractLine(save,a)+'</small>'+(own?S.morale(a):'')+'</summary>'+html+'</details>';
@@ -593,6 +614,7 @@ function enter(s){
   mapView=R.start(save);fights=Fights.start();worldView=V.start();ranksView=Ranks.start();marketView=Scouts.start();training=T.start();tourView={open:null,key:null,round:null};titleView={open:null};cupView=Cup.start();
   court=Stones.start();ceremony={picking:null,fresh:false};home={place:null,open:false};cameFrom='rosterView';releasing=false;bargain={};warnedSkip=false;newYear=null;match=null;view=s.feast||s.fair?'feastView':'homeView';$('signs').dataset.levels='';
   $('start').replaceChildren();$('careers').replaceChildren();screen('hall');renderHall();persist();notice();window.scrollTo(0,0);
+  const left=C.begunFight(save);if(left)startMatch(left.id,false);
 }
 const newUid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 const weekLine=week=>'Year '+P.yearOf(week)+', week '+P.weekOfYear(week);
@@ -852,7 +874,7 @@ function tick(){
       // Only somebody in the corner is asked, not whoever was called in to see the end.
       const stop=C.wasThere(save,booking())?viewing.corner:'never',call=stop==='never'?null:PlanView.calls(match,Card.big(booking()));
       if(call||stop==='always')return cornerBreak(call);
-      restedRound=match.round;
+      restedRound=match.round;C.fightRound(booking(),match.round+1);persist();
     }
     nextExchange();
   }
@@ -869,7 +891,7 @@ function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
   const fighter=match.sides[0].fighter;
   PlanView.mount($('corner'),{fighter,plan:match.sides[0].plan,...options,onGo:plan=>{
-    E.setPlan(match,0,plan);if(!match.turn){C.travel(save,booking());C.setBattlePlan(save,fighter.id,plan);persist();}closeCorner();options.then();
+    E.setPlan(match,0,plan);if(match.turn){C.fightRound(booking(),match.round+1,plan);}else{C.travel(save,booking());C.setBattlePlan(save,fighter.id,plan);begin(plan);}persist();closeCorner();options.then();
   }});
   $('arena').classList.remove('live');$('corner').hidden=false;$('corner').focus({preventScroll:true});
 }
@@ -908,11 +930,22 @@ function leaveArena(){
 // at once: with the plan already given, as on the fight card.
 function startMatch(id,instant,fair=false,atOnce=false){
   if(match&&!match.done)return;
-  try{match=begun(save.bookings.find(b=>b.id===id));}catch(err){notice(err.message);return;}
+  try{match=begun(save.bookings.find(b=>b.id===id));}catch(err){delete save.bookings.find(b=>b.id===id)?.fight;notice(err.message);return;}
   // Every match begins with the fighter's own judgement. The plan of last time is only offered.
-  bookingId=id;found=fair;const at=booking();
+  bookingId=id;found=fair;const at=booking();if(at.fight)return goOn(at);
   enterArena((at.qualifier?'Qualifying match · ':'')+(at.cup||at.tour?Ring.where(at,at.cup?Cup.label(at):Tour.label(at)):Ring.where(at)));
-  if(instant)skip();else if(atOnce){C.travel(save,booking());persist();watchOn();}else beforeMatch();
+  if(instant)skip();else if(atOnce){C.travel(save,booking());begin(match.sides[0].plan);persist();watchOn();}else beforeMatch();
+}
+// The match is on. From here every blow follows from the seed, so loading the page again does not undo it.
+function begin(plan){match.rng=E.seeded(C.beginFight(save,bookingId,plan).seed);}
+// Back to a match that was left halfway, at the start of the round it was in.
+function goOn(b){
+  const tape=[],round=b.fight.round;delete b.fight.word;
+  enterArena(Ring.where(b));E.catchUp(match,b.fight,m=>tape.push(...exchange(m,narrator)));
+  for(const c of tape)showCard(c,true);
+  $('feed').append(feedLine({text:'You left during this match. It goes on from '+(round>1?'the start of round '+round:'the first blow')+'.',tone:'bell'}));
+  restedRound=match.rounds.length;shown=gauges(match);updateMeters();if(tape.length)showClock(tape.at(-1).left);
+  persist();watchOn();
 }
 /* Before a match that could cost something bigger, ask. then() goes on. Whoever has said yes is not asked again about
    the same match week for the same reasons, and nobody is while the tutorial leads the way to a first match. */
@@ -1056,7 +1089,8 @@ const gauges=m=>m.sides.map(s=>Object.fromEntries(METERS.map(k=>[k,s[k]])));
 // Fights a match out of sight, as far as the moment somebody should hear about. tape: every line of it, to watch it back.
 function send(b){
   let m;try{m=begun(b);}catch(err){notice(err.message);return null;}
-  const x={id:b.id,match:m,start:gauges(m),tape:[],call:null,narrator:Commentary.create(m,Math.random,Ring.editor(b).name),about:Messenger.about(save,b)};
+  const x={id:b.id,match:m,seed:Math.floor(Math.random()*4294967296)|0,start:gauges(m),tape:[],call:null,narrator:Commentary.create(m,Math.random,Ring.editor(b).name),about:Messenger.about(save,b)};
+  if(b.fight)E.catchUp(m,b.fight,m=>x.tape.push(...exchange(m,x.narrator)));else m.rng=E.seeded(x.seed);
   while(!m.done&&!x.call){x.tape.push(...exchange(m,x.narrator));x.call=Messenger.urgent(m,x.about);}
   card.far.set(b.id,x);return x;
 }
@@ -1078,10 +1112,12 @@ function nextOnCard(){
 }
 function showWord(b){
   const box=$('card'),x=card.far.get(b.id);screen('card');box.innerHTML=Card.word(save,b,x.call.text);
+  if(!b.fight){C.beginFight(save,b.id,x.match.sides[0].plan,{seed:x.seed,word:true});persist();}
   box.querySelector('[data-word=no]').onclick=()=>{if(resolveFar(b))nextOnCard();else leaveCard();};
   box.querySelector('[data-word=yes]').onclick=()=>{
     match=x.match;bookingId=b.id;found=false;enterArena(Ring.where(b));narrator=x.narrator;restedRound=match.rounds.length;
     for(const c of x.tape)showCard(c,true);
+    delete b.fight.word;C.fightRound(b,match.rounds.length+1);persist();
     shown=gauges(match);updateMeters();showClock(x.tape.at(-1).left);watchOn();
   };
   box.querySelector('h1').focus({preventScroll:true});

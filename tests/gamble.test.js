@@ -81,3 +81,12 @@ test('Kinds of fame follow from a career',()=>{
   for(const k of R.TALES)assert.ok(R.KINDS[k]);
   for(const x of Object.values(R.KINDS))assert.ok(x.name&&x.text&&x.shouts.length&&x.seats>=1&&x.seats<=1.2);
 });
+test('A diva nobody threw out, asking for the best, does not stop the career',()=>{
+  const s=knocked('diva'),x=s.gamble.now;pick(s,'Sign them for 1');Object.assign(x,{from:null,step:'ask',ask:null,asked:Object.keys(G.ASKS),next:s.week});
+  s.week+=1;G.week(s,{...cal(),full:()=>true});if(G.due)G.due(s,cal());
+  // Careers that stopped here before have somebody without a school as the opponent.
+  for(const foe of [null,Object.values(s.fighters).find(f=>f.status==='active'&&!f.schoolId&&f.id!==x.id).id]){
+    Object.assign(x,{step:'rematch',foe,late:s.week+20});s.dilemmas.now={kind:'gamble',week:s.week};
+    const d=C.dilemma(s);assert.ok(d);assert.ok(!d.text.includes('threw them out'));
+  }
+});

@@ -51,7 +51,7 @@ test('somebody who has not recovered begins a round tired, and it still goes ahe
 });
 test('releasing or retiring an entrant never leaves a match nobody can finish',()=>{
   const s=drawn();C.retire(s,'cassian');assert.equal(booking(s,'cassian'),undefined);assert(s.tours.now.every(t=>!t.field.includes('cassian')||!T.alive(t,'cassian')));until(s,17);assert(s.tours.now.every(t=>t.winner));
-  const u=drawn();C.release(u,'cassian');assert.equal(booking(u,'cassian'),undefined);until(u,17);assert(u.tours.now.every(t=>t.winner));
+  const u=drawn();u.school.treasury=9000;C.release(u,'cassian');assert.equal(booking(u,'cassian'),undefined);until(u,17);assert(u.tours.now.every(t=>t.winner));
 });
 test('teammates can meet, and one of them goes through',()=>{
   const s=drawn();const t=T.find(s,'cassian'),b=t.rounds[0].find(b=>[b.a,b.b].includes('cassian')),other=b.a==='cassian'?b.b:b.a;

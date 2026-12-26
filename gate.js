@@ -54,7 +54,7 @@
   const own=s=>M.own(s),mates=(s,f)=>own(s).filter(x=>x!==f),roll=(s,[lo,hi])=>lo+Math.floor(W.random(s)*(hi-lo+1)),pick=(s,all)=>all[Math.floor(W.random(s)*all.length)];
   // The middle and the low end come up more often than the high end.
   const uneven=(s,range)=>Math.round(range[0]+(range[1]-range[0])*(W.random(s)*.6+W.random(s)*W.random(s)*.4));
-  const feel=(s,f,reason,n)=>Mood.shift(s,f,reason,n),table=(s,f,n)=>{for(const x of mates(s,f))feel(s,x,n>0?'company':'sour',n);};
+  const feel=(s,f,reason,n)=>Mood.shift(s,f,reason,n),table=(s,f,n)=>{for(const x of mates(s,f))feel(s,x,n>0?'company':'disliked',n);};
   const fans=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);},fame=(f,n)=>{f.popularity=Math.min(100,f.popularity+n);};
   const tell=(s,text,f,mine=true)=>W.news(s,text,[f.id],mine),short=(s,n)=>M.spare(s)<n?'Not enough budget left after this year’s wages.':'';
   const spend=(s,n)=>M.pay(s,'choices',-n);
@@ -178,7 +178,7 @@
     stays:{
       title:'“Remaining is my decision”',
       text:(s,x,f)=>f.name+' has packed, walked to the gate, and come back. '+(x.kind==='captive'?'“The empire brought me here. Remaining is my decision.”':'“I came for the money. I have the money. And I am still up before sunrise.”'),
-      options(s,x,f){return [...[1,2,3].map(n=>{const t=remain(s,f,n);return {label:'Sign them for '+plural(n,'year'),effect:dn(t.wage)+' a week, less than they could get elsewhere, and nothing to sign. Until the end of year '+t.until+'.',error:t.error,run(){f.contract={wage:t.wage,until:t.until};feel(s,f,'free',10);Life.add(f,s.week,'remains',null);if(x.kind==='captive')Keep.keep(s,f,'rudis');s.gate.now=null;tell(s,f.name+' is free to go, and stays.',f);return f.name+' unpacks.';}};}),
+      options(s,x,f){return [...[1,2,3,M.RULES.oath].map(n=>{const t=remain(s,f,n),oath=n>=M.RULES.oath;return {label:'Sign them for '+plural(n,'year'),effect:dn(t.wage)+' a week, less than they could get elsewhere, and nothing to sign. Until the end of year '+t.until+(oath?', sworn as an oath':'')+'.',error:t.error,run(){f.contract={wage:t.wage,until:t.until,...(oath?{oath}:{})};feel(s,f,'free',10);Life.add(f,s.week,'remains',null);if(x.kind==='captive')Keep.keep(s,f,'rudis');s.gate.now=null;tell(s,f.name+' is free to go, and stays.',f);return f.name+' unpacks.';}};}),
         {label:'Thank them, and let them go',effect:'They are for hire, and any school can sign them.',run(s2,cal){s.gate.now=null;gone(s,cal,f,'road');return f.name+' picks up the bag again.';}}];}
     },
     goes:{

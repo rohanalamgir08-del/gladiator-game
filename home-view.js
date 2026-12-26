@@ -43,7 +43,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   const place=(s,k)=>'<h2>'+PLACES[k]+'</h2>'+(facility(k)?building(s,k):INSIDE[k](s))+(k==='training'?goTo('trainingView','Train your fighters'):k==='road'?goTo('calendarView','Choose a match'):'');
 
   // Free agents who would sign today, best first.
-  const signable=s=>C.market(s).filter(f=>!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a));
+  const signable=s=>{const now=C.today(s);return C.fullError(s)?[]:C.market(now).filter(f=>!C.terms(now,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a));};
 
   /* ---- This week ---- */
   function bout(s,b){

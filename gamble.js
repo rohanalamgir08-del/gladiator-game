@@ -19,7 +19,7 @@
   const RULES={
     overall:{secret:[66,91],diva:[82,94]},oldest:{secret:36,diva:33}, // How good they are, and how old at most.
     faded:{age:31,below:4},rare:82,    // A legend past their best is this old and this far below it. From here somebody is still among the best.
-    pay:{secret:.5,trial:.25,diva:.5},weeks:3, // Part of the usual wage, and how many weeks of it signing costs.
+    pay:{secret:.5,trial:.25,diva:.5},weeks:3,half:2, // Part of the usual wage, how many weeks of it signing costs, and for how many years a diva takes half.
     trust:{open:2,trial:0,front:-1,alone:1,burn:2,read:-2},
     ledger:{after:7,matches:2,least:60,most:160,wages:6},
     rematch:{after:3,wait:10,other:4,sure:7}, // Weeks before it, weeks to find a date, when anybody else will do, and confidence for each trust.
@@ -60,6 +60,8 @@
   }
   // Whoever has nowhere else to go comes cheap, even while another school still holds the contract it is about to end.
   const terms=(s,f,part,years=1)=>M.terms(s,{...f,schoolId:null},years,{extra:part-1,weeks:RULES.weeks});
+  // From when a diva with a longer contract gets the usual wage: {from: year, wage}.
+  const full=(t,years)=>({from:t.until-years+RULES.half+1,wage:t.usual});
   // Which of the three sorts of fallen fighter this one is.
   const sort=f=>f.age>=RULES.faded.age&&f.peak-E.overall(f)>=RULES.faded.below?'faded':E.overall(f)>=RULES.rare?'rare':'plain';
   // Everybody who could knock now, at a price the player can pay.
@@ -91,6 +93,7 @@
   function admit(s,cal,part,years,trust){
     const x=current(s),f=person(s),t=terms(s,f,part,years);
     if(t.fee)M.pay(s,'fees',-t.fee);cal.join(s,f.id,years,t.wage);f.contract.until=t.until;
+    if(x.kind==='diva'&&years>RULES.half)f.contract.then=full(t,years);
     Object.assign(x,{trust,step:x.kind==='secret'?'supper':'ask',next:s.week+2,since:s.week});
     if(x.kind==='secret'){f.confidence=8;f.turn=['slump',s.week+20,null];Life.add(f,s.week,'slump',null);fans(s,-3);}
     else{f.tale='villain';table(s,f,-3);}
@@ -261,15 +264,15 @@
     title:'The one nobody can stand',
     text:(s,x,f)=>f.name+' ('+E.overall(f)+') stands at the gate with eleven trunks. '+(x.from?W.school(s,x.from).name+' has just thrown them out':'Nobody will have them')+'. They are brilliant, and impossible to live with. Expect a demand every few weeks, and a sulk after every easy match.',
     options(s,x,f,cal){
-      const deal=years=>{const t=terms(s,f,RULES.pay.diva,years);return {label:'Sign them for '+(years===1?'1 year':years+' years'),effect:list(dn(t.fee)+' to sign',dn(t.wage)+' a week, half their usual pay',years>1?'at least until year '+t.until:'until the end of year '+t.until,'everybody else’s morale −3'),error:t.error,run:()=>admit(s,cal,RULES.pay.diva,years,0)};};
-      return [deal(1),deal(2),{label:'Leave it shut',effect:'A quiet supper tonight.',run:()=>refuse(s)}];
+      const deal=years=>{const t=terms(s,f,RULES.pay.diva,years),later=years>RULES.half?full(t,years):null;return {label:'Sign them for '+(years===1?'1 year':years+' years'),effect:list(dn(t.fee)+' to sign',dn(t.wage)+' a week, half their usual pay',later?'the full '+dn(later.wage)+' a week from year '+later.from:'','until the end of year '+t.until,'everybody else’s morale −3'),error:t.error,run:()=>admit(s,cal,RULES.pay.diva,years,0)};};
+      return [deal(1),deal(2),deal(4),{label:'Leave it shut',effect:'A quiet supper tonight.',run:()=>refuse(s)}];
     }
   };
 
   // The same choice as the disgraced one gets, without the silver.
   const BIG={
     title:'The match everybody wants',
-    text(s,x,f,cal){const [o,g]=rematch(s,cal)||[];return g?'“I want '+g.name+',” says '+f.name+'. '+(g.id===x.foe?'It is the best '+W.school(s,x.from).name+' has, and that is who threw them out.':'“Everybody says that one is good.”')+' Overall '+E.overall(g)+' against '+E.overall(f)+', in week '+o.week+'.':'No date suits both of them yet.';},
+    text(s,x,f,cal){const [o,g]=rematch(s,cal)||[];return g?'“I want '+g.name+',” says '+f.name+'. '+(x.from&&g.id===x.foe?'It is the best '+W.school(s,x.from).name+' has, and that is who threw them out.':'“Everybody says that one is good.”')+' Overall '+E.overall(g)+' against '+E.overall(f)+', in week '+o.week+'.':'No date suits both of them yet.';},
     options:(s,x,f,cal)=>{const [book,,rest]=SECRET.rematch.options(s,x,f,cal);return [book,{...rest,label:'Not this time',effect:'No match. The story ends here.',run(){finish(s,'quiet');return first(f)+' says they never wanted it anyway.';}}];}
   };
 
@@ -282,7 +285,7 @@
     if(x.step==='ask'){
       if(x.ask||x.asked.filter(k=>k!=='choose').length<RULES.asks&&prepare(s))return true;
       // Enough asked for. Now they want the best of the school that threw them out.
-      x.foe=W.members(s,x.from).filter(g=>g.retireWeek===null&&E.overall(g)<=E.overall(f)+6).sort((a,b)=>E.overall(b)-E.overall(a))[0]?.id||null;x.step='rematch';x.late=s.week+RULES.rematch.wait;
+      x.foe=(x.from?W.members(s,x.from):[]).filter(g=>g.retireWeek===null&&E.overall(g)<=E.overall(f)+6).sort((a,b)=>E.overall(b)-E.overall(a))[0]?.id||null;x.step='rematch';x.late=s.week+RULES.rematch.wait;
     }
     if(x.step==='ledger')return f.recent.filter(r=>r[0]>=x.since).length>=RULES.ledger.matches;
     if(x.step==='rematch'){if(rematch(s,cal))return true;if(s.week>=x.late){finish(s,'quiet');return true;}}

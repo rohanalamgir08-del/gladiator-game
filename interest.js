@@ -37,6 +37,8 @@
   // The open offer of a rival school, or null: {home, wage, week}. It is settled when that week begins.
   function bid(s,f){const home=f.bid&&f.status==='active'&&Object.hasOwn(s.schools,f.bid.schoolId)?s.schools[f.bid.schoolId]:null;return home?{home,wage:f.bid.wage,week:f.bid.week}:null;}
 
+  // What a rival's offer is worth to them. Somebody the player raised does not ask for their fame at home, and does not hold it against the school.
+  const beats=(s,f,offer,wage)=>((M.raised(s,f)?offer.wage/M.asks(f).fame:offer.wage)-wage)/wage;
   const count=(n,word)=>n+' '+word+(n===1?'':'s');
   function reputation(f,home){
     const {short,over,least,most}=RULES.reputation,want=M.wanted(f),gap=home.reputation-want;
@@ -61,7 +63,7 @@
      {total, base (without money), reasons: [{key, name, n, text, most}]} */
   function of(s,f,home,{extra=0,promise=false,wage=M.wage(f)}={}){
     const most=cares(f),offer=home===s.school?bid(s,f):null,mates=Object.values(s.fighters).filter(x=>x.status==='active'&&x.schoolId===home.id&&x!==f&&x.id!==f.id);
-    const beyond=offer?(offer.wage-wage)/wage:0,pay=[(extra-beyond)*RULES.money,offer?offer.home.name+' offers '+offer.wage+' dn a week':extra>0?'More than the usual wage':'The usual wage'];
+    const beyond=offer?beats(s,f,offer,wage):0,pay=[(extra-beyond)*RULES.money,offer?offer.home.name+' offers '+offer.wage+' dn a week'+(M.raised(s,f)?', but you raised them':''):extra>0?'More than the usual wage':'The usual wage'];
     const parts={money:pay,reputation:reputation(f,home),play:play(f,mates,promise),rivals:rivals(s,f,home,mates)};
     // Whoever has lived in the player's school remembers how it was.
     if(home===s.school&&f.keeps.length)parts.keeps=[Keep.draw(s,f),Keep.speaks(s,f).because.slice(0,-1)];
@@ -75,7 +77,7 @@
     const wage=options.wage??M.wage(f),x=of(s,f,home,{...options,extra:0});
     if(x.total>=RULES.signs)return {extra:0,forced:false,error:''};
     if(x.base<RULES.hopeless)return {extra:0,forced:true,error:'No wage would bring them here.'};
-    const offer=home===s.school?bid(s,f):null,beyond=offer?(offer.wage-wage)/wage:0;
+    const offer=home===s.school?bid(s,f):null,beyond=offer?beats(s,f,offer,wage):0;
     const w=Math.ceil(wage*(1+beyond+(RULES.signs-x.base)/(RULES.money*(x.most==='money'?RULES.double:1)))-1e-9);
     if(w>wage*(1+RULES.mostExtra))return {extra:0,forced:x.base<RULES.signs,error:'Would ask for more than twice the usual wage.'};
     return {extra:(w-wage)/wage,forced:x.base<RULES.signs,error:''};

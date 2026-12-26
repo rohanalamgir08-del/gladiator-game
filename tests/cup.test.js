@@ -63,7 +63,7 @@ test('tired fighters may be picked, and those with a title match may not',()=>{
   const t=regional();t.titles.bulwark.bout={week:5,a:'cassian',b:C.rivals(t)[0].id,vacant:false,answer:'later',moved:0,at:{}};assert.match(K.barred(t,t.fighters.cassian),/title match/);assert(!K.suggest(t,'ember').includes('cassian'));
 });
 test('somebody who leaves during a tie leaves an empty place, and nothing gets stuck',()=>{
-  const s=regional(),team=K.suggest(s,'ember');C.sendTeam(s,team);const {tie:t}=C.cupTie(s);C.release(s,team[0]);assert.equal(t.bouts[0].winner,1);assert.equal(bout(s).fighterId,team[1]);C.retire(s,team[1]);assert.equal(t.bouts.length,2);clear(s);assert(t.winner);C.advance(s);
+  const s=regional(),team=K.suggest(s,'ember');C.sendTeam(s,team);const {tie:t}=C.cupTie(s);s.school.treasury=9000;C.release(s,team[0]);assert.equal(t.bouts[0].winner,1);assert.equal(bout(s).fighterId,team[1]);C.retire(s,team[1]);assert.equal(t.bouts.length,2);clear(s);assert(t.winner);C.advance(s);
 });
 test('a tie nobody looked at is fought by the five strongest when the week ends',()=>{
   const s=regional();C.advance(s);const t=s.cup.now.rounds[0].find(t=>[t.a,t.b].includes('ember'));assert(t.winner);assert.equal(s.week,6);assert(s.history.some(h=>h.cup));assert.equal(s.cup.owed,undefined);

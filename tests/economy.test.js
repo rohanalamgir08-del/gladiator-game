@@ -16,7 +16,7 @@ test('signing charges the fee once, sets the wage, and costs more for more years
   const s=fresh(),id=agent(s,68,{age:21}),[one,two,three]=[1,2,3].map(n=>C.terms(s,id,n)),money=s.school.money;
   assert(one.fee>0&&two.fee>one.fee&&three.fee>two.fee);assert.equal(one.wage,three.wage);assert.deepEqual([one.until,three.until],[300,302]);
   C.sign(s,id,2);assert.equal(s.school.money,money-two.fee);assert.deepEqual(s.fighters[id].contract,{wage:two.wage,until:two.until});assert(C.inSchool(s,id)&&s.fighters[id].scouted);
-  assert.throws(()=>C.sign(s,id,1),/Talks open/);assert.throws(()=>C.sign(s,agent(s,60),4),/Choose/);assert.throws(()=>C.sign(s,Object.keys(s.schools).map(h=>W.members(s,h)[0].id)[0],1),/another school/);
+  assert.throws(()=>C.sign(s,id,1),/Talks open/);assert.throws(()=>C.sign(s,agent(s,60),6),/Choose/);assert.throws(()=>C.sign(s,Object.keys(s.schools).map(h=>W.members(s,h)[0].id)[0],1),/another school/);
 });
 test('stars cost far more than prospects and want a respected school',()=>{
   const s=fresh(),prospect=agent(s,56,{age:19,potential:92}),star=agent(s,86,{popularity:70});
@@ -97,7 +97,7 @@ test('rankings reward results and strong opposition; reputation follows',()=>{
 test('nobody gets stuck: debt is settled, trainees fill an empty school, beginners sign for nothing',()=>{
   const s=fresh();s.school.money=-400;const dear=C.roster(s).sort((a,b)=>b.contract.wage-a.contract.wage)[0].id;C.advance(s);
   assert.equal(s.school.money,0);assert(!C.inSchool(s,dear));assert(s.news.some(n=>n.own&&n.text.includes('patron')));
-  while(C.roster(s).length>1)C.release(s,C.roster(s)[0].id);s.school.money=-20;
+  s.school.treasury=9000;while(C.roster(s).length>1)C.release(s,C.roster(s)[0].id);s.school.money=-20;
   const id=agent(s,54,{age:19});assert.equal(C.terms(s,id,1).fee,0);C.sign(s,id,1);
   C.advance(s);assert(C.roster(s).length>=W.RULES.playerFloor);assert(C.roster(s).every(f=>f.contract));
   for(let i=0;i<72;i++){C.advance(s);assert(s.school.money>=-M.RULES.debtLimit);assert(C.roster(s).length>=W.RULES.playerFloor);}
@@ -105,7 +105,7 @@ test('nobody gets stuck: debt is settled, trainees fill an empty school, beginne
 test('rival schools sign, renew and lose fighters within the same wage limit',()=>{
   const s=fresh();toWeek(s,49);
   for(const h of Object.values(s.schools)){// Somebody hired for 1 dn so that a school can fill its places may come on top.
-    assert(M.wages(s,h.id)-W.members(s,h.id).filter(f=>f.contract.wage===1).length<=M.RULES.wageLimit,h.name);assert(W.members(s,h.id).length<=h.size+1,h.name);}
+    assert(M.wages(s,h.id)-W.members(s,h.id).filter(f=>f.contract.wage===1).length<=M.RULES.starLimits[5],h.name);assert(W.members(s,h.id).length<=h.size+1,h.name);}
   const moved=Object.values(s.fighters).filter(f=>f.moves.filter(m=>m.type==='joined').length>1);assert(moved.length>=5);
   assert(C.market(s).length>=5&&C.market(s).length<=50);
 });
@@ -146,13 +146,13 @@ test('ten years of ordinary management stays solvent without running away',()=>{
       for(const b of C.due(s)){played++;if(C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),rng))).outcome==='win')wins++;}
       for(const f of C.roster(s))while(!P.quote(f,'attribute','iq').error&&P.quote(f,'attribute','iq').cost<=f.xp)C.train(s,f.id,'attribute','iq');
       C.advance(s);if(s.books.lastWeek.relief)rescued++;
-      assert(M.wages(s,'ember')<=M.RULES.wageLimit);
+      assert(M.wages(s,'ember')<=M.limit(s)+M.RULES.over.most);
     }
     assert(rescued<=1,'rescued '+rescued);assert(s.school.money<6000,'money '+s.school.money);assert(wins/played<.85,'wins '+wins/played);
   }
 });
 test('a signing that does not fit says what is asked next to what there is',()=>{
-  const s=fresh(),f=s.fighters[agent(s,97,{age:27})],ask=M.wage(f),mine=M.wages(s,s.school.id);s.school.money=1e6;s.school.reputation=100;
+  const s=fresh(),f=s.fighters[agent(s,97,{age:27})],ask=M.wage(f),mine=M.wages(s,s.school.id);s.school.stars=1;s.school.money=1e6;s.school.reputation=100;
   s.fighters[C.roster(s)[0].id].contract.wage+=M.RULES.wageLimit-mine-5; // Five a week are left.
   assert.match(C.terms(s,f.id,1).error,new RegExp('They ask '+ask+' dn a week\\. You have room for 5, or 45 if you pay the fee'));
   for(const x of C.roster(s))if(E.overall(x)<=70)shape(s.fighters[x.id],45); // Nobody of their level in the way, so only money can stop them.

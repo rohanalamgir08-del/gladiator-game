@@ -49,7 +49,7 @@ test('free agency goes round by round: offers are open, the player comes first, 
     for(const f of open)assert(f===taken||f.schoolId||f.bid?.week!==s.week||s.fair,'no offer outlives its round');
   }
   assert(taken&&C.inSchool(s,taken.id));assert(rivals>0);assert(!s.fair);assert(C.market(s).length<start&&C.market(s).length>5);assert(C.roster(s).length>=W.RULES.playerFloor);assert.throws(()=>C.nextRound(s),/over/);
-  for(const h of Object.values(s.schools))assert(M.wages(s,h.id)<=M.RULES.wageLimit);
+  for(const h of Object.values(s.schools))assert(M.wages(s,h.id)<=M.RULES.starLimits[5]);
   C.closeYear(all);C.openYear(all);while(all.fair)C.nextRound(all);const once=last();C.advance(once);assert.deepEqual(all,once);
 });
 test('every step reads well for several schools and years',()=>{

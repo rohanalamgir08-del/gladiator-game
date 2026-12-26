@@ -40,7 +40,8 @@
       ready:['Put me where people can see me.','Who is the best one left? Them.','I did not come here to practise.'],
       waiting:['You have a champion sitting on a bench.'],resting:['I am resting. Do not call it hiding.'],
       unhappy:['I expected more from this school.'],happy:['This school is starting to deserve me.'],
-      talks:['My contract is ending. I should not have to mention it.'],last:['One last year. I leave standing up.'],fresh:['Remember my name. It saves time later.']
+      talks:['My contract is ending. I should not have to mention it.'],last:['One last year. I leave standing up.'],fresh:['Remember my name. It saves time later.'],
+      oath:['I swear it, louder than anybody before me.']
     },
     humble:{
       win:['The training did that. I only turned up.','They fought well. I was lucky twice.','Thank you for the chance.'],
@@ -50,7 +51,8 @@
       ready:['Whatever the school needs.','I swept the yard. Is there anything else?','I am ready if you want me.'],
       waiting:['Others need the matches more. But I am here.'],resting:['It is healing. Please do not worry.'],
       unhappy:['It is nothing. Really.'],happy:['I never had a home like this.'],
-      talks:['If you want me to stay, I would like to.'],last:['One more year, and then I will miss this.'],fresh:['Where may I put my things?']
+      talks:['If you want me to stay, I would like to.'],last:['One more year, and then I will miss this.'],fresh:['Where may I put my things?'],
+      oath:['I swear it. Nobody ever asked me for so long.']
     },
     eager:{
       win:['Did you see that? Did you see it?','Again! Can I go again?','I did the thing you showed me!'],
@@ -60,7 +62,8 @@
       ready:['Is it today? Is it my turn?','I learned a new trick. Want to see?','I could not sleep. When do I fight?'],
       waiting:['I have counted every tile on this roof.'],resting:['I feel fine! Mostly. Ow.'],
       unhappy:['Did I do something wrong?'],happy:['This is the best place in the world!'],
-      talks:['You are keeping me, yes? Yes?'],last:['Only one year left? Then book me every week!'],fresh:['I am here! Where do I start?']
+      talks:['You are keeping me, yes? Yes?'],last:['Only one year left? Then book me every week!'],fresh:['I am here! Where do I start?'],
+      oath:['I swear it! All of it! Do we start now?']
     },
     dry:{
       win:['Well. That happened.','I have had worse afternoons.','They fell over. I stood near them.'],
@@ -70,7 +73,8 @@
       ready:['I am as ready as I get.','The soup is worse than last year.','Wake me when it matters.'],
       waiting:['I may take up gardening.'],resting:['Everything that can bend, bends.'],
       unhappy:['I have packed. It did not take long.'],happy:['I have no complaints. Write that down.'],
-      talks:['My contract ends soon. So does the wine.'],last:['One more year. Then I sit down.'],fresh:['Another school. The beds look the same.']
+      talks:['My contract ends soon. So does the wine.'],last:['One more year. Then I sit down.'],fresh:['Another school. The beds look the same.'],
+      oath:['I swear it. Five years. I will need a better bed.']
     },
     boastful:{
       win:['And that was with my eyes half closed!','They will sing about this one. I have started.','I let them have the first round. For the crowd.'],
@@ -80,7 +84,8 @@
       ready:['Did I tell you about my third match?','Find me somebody big. It looks better.','They ask for me by name, you know.'],
       waiting:['The people are asking where I am!'],resting:['Any other fighter would be dead.'],
       unhappy:['I have had better offers. Many.'],happy:['A great school, with a greater fighter in it!'],
-      talks:['Everybody wants me. You go first.'],last:['One last year. They will need a bigger arena.'],fresh:['You are lucky. I nearly chose somebody else.']
+      talks:['Everybody wants me. You go first.'],last:['One last year. They will need a bigger arena.'],fresh:['You are lucky. I nearly chose somebody else.'],
+      oath:['I swear it. One day they will carve that on the gate.']
     },
     wary:{
       win:['It went too well. I do not like it.','I watched their feet. They never watched mine.','Good. Now we check the armor.'],
@@ -90,7 +95,8 @@
       ready:['Who is it, and what do they want?','I checked the gate. Twice.','I am ready. I am always ready.'],
       waiting:['No match for weeks. What are you not telling me?'],resting:['I sleep with one eye open. It heals slower.'],
       unhappy:['I knew it would come to this.'],happy:['I have stopped locking my door here.'],
-      talks:['Let me read the contract. All of it.'],last:['One more year. Nobody surprises me now.'],fresh:['Which door is the way out?']
+      talks:['Let me read the contract. All of it.'],last:['One more year. Nobody surprises me now.'],fresh:['Which door is the way out?'],
+      oath:['I swear it. I do not say that often, or twice.']
     },
     gentle:{
       win:['Is the other one all right?','I held back at the end. I hope you do not mind.','I gave them my water afterwards.'],
@@ -100,7 +106,8 @@
       ready:['I fed the cat. She has a name now.','The young ones are doing well.','I am ready. Is everybody else?'],
       waiting:['I do miss the arena a little.'],resting:['The surgeon has cold hands and a warm heart.'],
       unhappy:['I do not sing in the mornings any more.'],happy:['Listen. The whole barracks is laughing.'],
-      talks:['I would hate to say goodbye to them all.'],last:['One more year. Who will feed the cat?'],fresh:['What are everybody’s names?']
+      talks:['I would hate to say goodbye to them all.'],last:['One more year. Who will feed the cat?'],fresh:['What are everybody’s names?'],
+      oath:['I swear it. And I will look after the others, too.']
     },
     fiery:{
       win:['Next!','That is what happens. Tell them.','I am not finished. Who else?'],
@@ -110,7 +117,8 @@
       ready:['Give me somebody to hit.','If the cook hums that song again, I swear.','I am up. Why is nobody else up?'],
       waiting:['I will fight the wall if you do not find me somebody!'],resting:['I can stand. I can fight. Open the door.'],
       unhappy:['You and I are going to have words.'],happy:['For this school I would walk through fire.'],
-      talks:['Sign me or do not. But decide!'],last:['One more year, and I will use all of it.'],fresh:['Who here thinks they can beat me?']
+      talks:['Sign me or do not. But decide!'],last:['One more year, and I will use all of it.'],fresh:['Who here thinks they can beat me?'],
+      oath:['I swear it, by blood and sand. Now let anybody try me!']
     }
   };
   const EVENTS=Object.keys(LINES.proud);

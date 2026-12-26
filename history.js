@@ -74,6 +74,12 @@
     const all=homes(s).filter(h=>h!==s.school||h.facilities).map(h=>[h.id,score(s,h)]).sort((a,b)=>b[1].score-a[1].score);
     return Object.fromEntries(all.map(([id,r],i)=>[id,{...r,stars:LADDER[Math.min(Math.round(i/M.size(s)),LADDER.length-1)]}]));
   }
+  /* Where the player's school stands by stars: {place, of, stars, next: the next whole star or null, needs: the worst
+     place that has it}. */
+  function standingOf(s){
+    const all=Object.entries(ratings(s)),{stars}=Object.fromEntries(all)[s.school.id],next=Math.floor(stars)<5?Math.floor(stars)+1:null;
+    return {place:all.findIndex(([id])=>id===s.school.id)+1,of:all.length,stars,next,needs:next&&all.filter(([,r])=>r.stars>=next).length};
+  }
   /* Up to three fighters worth knowing before anybody else, and why: champions, the best, the most promising,
      and a former champion. Somebody far above the rest carries the school. */
   const CARRIES=10,AHEAD=5,PROMISING=80,CONTENDER=80;
@@ -151,5 +157,5 @@
     }
     return out;
   }
-  return {PARTS,LADDER,ratings,notables,situation,standing,RULES,nearTop,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
+  return {PARTS,LADDER,ratings,standingOf,notables,situation,standing,RULES,nearTop,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });

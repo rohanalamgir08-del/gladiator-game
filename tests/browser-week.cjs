@@ -23,17 +23,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  for(let i=0;i<2;i++){
   assert.match(await text('#card'),/You are in the corner/);await shot('corner'+i);await fits('before a match');await page.locator('[data-card-go]').click();
   assert.equal((await save()).trips.to.length,i+1);await page.clock.runFor(4000);assert(await page.locator('#feed .say').count()>1);
-  // Leaving halfway: the match was not finished, and it can still be gone to.
-  if(!i){await page.reload();await page.locator('[data-menu=resume]').click();await openView(page,'calendarView');assert.equal((await save()).bookings.filter(b=>b.status==='completed').length,0);assert.match(await text('.ways-note'),/one more match/);
-   for(const id of go)if(await page.locator('[data-go-to="'+id+'"]').getAttribute('aria-pressed')!=='true')await page.locator('[data-go-to="'+id+'"]').click();
+  // Leaving halfway: the player comes back to the same match, and to the rest of the week after it.
+  if(!i){await page.reload();await page.locator('[data-menu=resume]').click();assert.match(await text('#feed .say:last-child'),/You left during this match/);const kept=(await save()).bookings.find(b=>b.fight);assert(kept);await page.locator('#skip').click();assert.equal((await save()).history[0][0],kept.id);await page.locator('#back').click();assert.equal((await save()).bookings.filter(b=>b.status==='completed').length,1);assert.match(await text('.ways-note'),/one more match/);
+   for(const id of go)if(id!==kept.id&&await page.locator('[data-go-to="'+id+'"]').getAttribute('aria-pressed')!=='true')await page.locator('[data-go-to="'+id+'"]').click();
    await page.evaluate(()=>{Messenger.urgent=m=>m.turn===6&&!m.done?{weight:1,text:'Word from the road.'}:null;});
-   await page.locator('[data-start-card]').click();await page.locator('[data-card-go]').click();}
+   await page.locator('[data-start-card]').click();continue;} // The other one is next.
   await page.locator('#skip').click();await page.clock.runFor(1600);
  }
  // Word of one match, which is seen from there to its end without a break.
  assert.match(await text('#card h1'),/Word from the road/);await shot('word');await fits('with word of a match');await page.locator('[data-word=yes]').click();assert(await page.locator('#feed .say').count()>3);
  for(let i=0;i<400&&await page.locator('#card').isHidden();i++){assert(await page.locator('#corner').isHidden());await page.clock.runFor(1000);}
- const report=await text('#card');assert.match(report,/The messengers ride in[^]*What you saw[^]*What you heard/);assert.equal(await page.locator('.report-row').count(),3);assert.equal(await page.locator('.letter').count(),rows-3);
+ const report=await text('#card');assert.match(report,/The messengers ride in[^]*What you saw[^]*What you heard/);assert.equal(await page.locator('.report-row').count(),2);assert.equal(await page.locator('.letter').count(),rows-3);
  await page.clock.runFor(3000);await shot('report');await fits('in the report');
  const done=await save();assert.equal(done.bookings.filter(b=>b.status==='completed').length,rows);assert.equal(done.trips.to.length,2);
  // Watching one back changes nothing and comes back to the report.

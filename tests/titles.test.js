@@ -63,7 +63,7 @@ test('no answer means yes, and the match waits for a recovering fighter',()=>{
 });
 test('titles follow the fighter to another school, and end with a career',()=>{
   const s=fresh(),t=s.titles.bulwark;star(s);Object.assign(t,{holder:'cassian',since:-3,defenses:0,bout:null});B.arrange(s,'bulwark',4);C.acceptTitle(s,'bulwark');
-  C.release(s,'cassian');assert.equal(t.holder,'cassian');assert.equal(t.bout.answer,'');assert(!s.bookings.some(b=>b.title));
+  s.school.treasury=9000;C.release(s,'cassian');assert.equal(t.holder,'cassian');assert.equal(t.bout.answer,'');assert(!s.bookings.some(b=>b.title));
   C.join(s,'cassian');assert.equal(t.bout.answer,'asked');C.retire(s,'cassian');assert.equal(t.holder,null);assert.equal(t.bout,null);assert.equal(t.reigns[0][5],'retired');consistent(s);
 });
 test('two fighters of the same school can meet for a title, and only there',()=>{
