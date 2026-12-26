@@ -275,7 +275,7 @@ function renderHome(){
   document.querySelectorAll('#signs .sign').forEach(b=>b.setAttribute('aria-pressed',b.dataset.place===home.place));
   $('scene').setAttribute('aria-label','Your gladiator school, '+{day:'by day',dusk:'at dusk',night:'at night'}[H.time(save)]);
   $('homePanel').classList.toggle('open',home.open);$('homePanel').classList.toggle('inside',!!home.place);
-  $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save);
+  $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save,met);
   $('homeName').textContent=save.school.name;
   document.body.classList.toggle('to-do',H.time(save)!=='night');
   $('weekStrip').innerHTML=H.strip(save);renderDigest();
@@ -288,7 +288,15 @@ function renderHome(){
   on('[data-match]',b=>goFight(b.dataset.match,false));
   on('[data-upgrade]',b=>upgrade(b.dataset.upgrade));
   wireTitles(box);
+  on('[data-visit]',visitGate);
   on('[data-decide]',b=>{action(()=>C.decide(save,Number(b.dataset.decide)));$('homePanel').focus({preventScroll:true});if(C.dilemma(save))$('homePanel').scrollTop=0;});
+}
+/* ---- Somebody at the gate: gate-view.js tells the scene ---- */
+let met=null; // The visitor the player has opened the gate to, who is not introduced twice.
+const knocking=()=>{const d=C.dilemma(save);return d?.step==='knock'?d.people[0]:null;};
+function visitGate(){
+  const id=knocking();if(!id)return;notice();
+  GateView.open($('visit'),save,{seen:met===id,met:()=>{met=id;renderHome();},decide:i=>{const said=C.decide(save,i);persist();renderHall();return said;}});
 }
 const upgrade=key=>action(()=>{C.upgradeFacility(save,key);return M.FACILITIES[key].name+' is now level '+M.level(save,key)+'.';});
 const yearLeft=n=>n?n+' week'+(n===1?'':'s')+' left':'last week';
@@ -1158,13 +1166,13 @@ $('fighterBack').onclick=goBack;
 $('fighterHead').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>stepFighter(Number(b.dataset.step)));
 $('homeClose').onclick=()=>lookInto({place:null,open:false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view==='homeView'&&home.open)lookInto({place:null,open:false});});
-$('advance').onclick=()=>action(()=>{
+$('advance').onclick=()=>{action(()=>{
   // The last week of a year ends with the ceremony, which goes on to the next.
   if(C.yearEnds(save)){C.closeYear(save);warnedSkip=false;view='feastView';window.scrollTo(0,0);return;}
   // The panel at the school then shows what happened.
   Object.assign(tourView,{key:null,round:null});cupView.round=null; // A new week opens on the tournament that matters now.
   C.advance(save);keepWeek(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
-});
+});if(view==='homeView'&&!save.lesson?.step&&knocking()!==met)visitGate();};
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
 $('speed').onclick=()=>{setViewing({speed:SPEEDS[(SPEEDS.indexOf(viewing.speed)+1)%SPEEDS.length]});schedule();};
 $('skip').onclick=skip;

@@ -34,7 +34,7 @@ No server or account is needed. Download ZIP from GitHub, extract, open index.ht
 ```
 node --test tests/*.test.js
 ```
-Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-menu.cjs`, `node tests/browser-week.cjs`, `node tests/browser-leave.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-treasury.cjs`, `node tests/browser-tower.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs` `node tests/browser-cup.cjs` and `node tests/browser-backup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
+Optional browser smoke test: if Playwright and its Chromium browser are installed, run `node tests/browser-start.cjs`, `node tests/browser-menu.cjs`, `node tests/browser-week.cjs`, `node tests/browser-leave.cjs`, `node tests/browser-smoke.cjs`, `node tests/browser-trees.cjs`, `node tests/browser-economy.cjs`, `node tests/browser-treasury.cjs`, `node tests/browser-tower.cjs`, `node tests/browser-world.cjs`, `node tests/browser-plan.cjs`, `node tests/browser-morale.cjs`, `node tests/browser-map.cjs`, `node tests/browser-titles.cjs`, `node tests/browser-tournaments.cjs`, `node tests/browser-gate.cjs`, `node tests/browser-cup.cjs` and `node tests/browser-backup.cjs` (set CHROMIUM_PATH for an alternate Chromium binary). The standard unit tests have no dependencies.
 GitHub Pages serves main, root; commit and push to main, wait for the Pages workflow in Actions, then open the URL. All asset paths are relative.
 
 ## Code
@@ -61,6 +61,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - reasons.js: the short reasons to pick an opponent (old meetings, former teammates, winning runs, what a win would bring) and how close a fighter is to a tournament place. The estimates of wins and places are for the reader and change nothing.
 - fights-view.js: the week by week match page and the list of opponents. events-view.js: what is ahead, on the school page and under Big events.
 - map-view.js: the map page. map-art.js: the map drawing, from the first look demo.
+- gate-lines.js / gate-art.js / gate-view.js: a knock as a scene over the whole screen. gate-lines.js turns the open knock into a visit (`script`): lines for each kind, picked by the id of the visitor, with a line for every former life in `Gate.TRADES`. gate-art.js dresses people and draws the gate from the front and the street from the side. gate-view.js plays it: the hatch, the questions, the choice, and then the ending with two of the player's own fighters. The answer is saved before the ending. A new kind of visitor needs an entry in `GateLines.KINDS`. The scene opens by itself when the week turns, and from the school page.
 - gate.js: who knocks at the gate and why, the way to freedom and the wooden sword. Its questions are asked through dilemmas.js, like those of gamble.js.
 - dilemmas.js: the occasional choices, one entry per kind.
 - economy.js: budget and treasury, facilities, what a mismatch pays, rankings, reputation, contract terms and what the player can see of potential.

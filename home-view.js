@@ -1,6 +1,6 @@
 /* The school grounds: a drawn scene whose buildings are buttons, and the panel beside it.
    Builds HTML and draws the scene; game.js wires the buttons. */
-const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Temper,Info,Page,Wall,Supper,Road,T){
+const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Temper,Info,Page,Wall,Supper,Road,T,Gate){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -50,8 +50,8 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     const side=id=>{const f=C.fighter(s,id);return '<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button><small>'+E.CLASSES[f.loadout].name+' · '+E.overall(f)+'</small><small>Age '+f.age+'</small></div>';};
     return '<div class="bout">'+side(b.fighterId)+'<span>against</span>'+side(b.opponentId)+'</div>';
   }
-  // A knock at the gate is worth a picture, and so is the day it pays off.
-  const staged=d=>!!A&&(['knock','stays','goes','sword'].includes(d.step)||d.end==='won'),pictures=new Map();
+  // Whoever stays or goes is worth a picture, and so is the day it pays off. A knock has a scene of its own: gate-view.js.
+  const staged=d=>!!A&&(['stays','goes','sword'].includes(d.step)||d.end==='won'),pictures=new Map();
   // Somebody alone on the sand, lifting a sword made of wood.
   function ceremony(f){
     const {figure,RAMP}=A.kit,p=A.arenaBack(180,84,'day'),x=90,y=78,[hx,hy]=A.POSE.win.hw;
@@ -61,13 +61,14 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   }
   function stage(s,d){
     if(!staged(d))return '';
-    const f=C.fighter(s,d.people[0]),won=d.end==='won',free=d.step==='sword',time=['stays','goes'].includes(d.step)?'day':d.kind==='gate'?'dusk':'night',key=won?'won:'+f.id:free?'free:'+f.id:'gate:'+time;
-    if(!pictures.has(key))pictures.set(key,(won?A.arena(180,84,'day',[f],['win']):free?ceremony(f):A.gate(180,84,time)).to(document.createElement('canvas')).toDataURL());
+    const f=C.fighter(s,d.people[0]),won=d.end==='won',free=d.step==='sword',key=won?'won:'+f.id:free?'free:'+f.id:'gate';
+    if(!pictures.has(key))pictures.set(key,(won?A.arena(180,84,'day',[f],['win']):free?ceremony(f):A.gate(180,84,'day')).to(document.createElement('canvas')).toDataURL());
     return '<div class="stage" style="background-image:url('+pictures.get(key)+')">'+(won||free?'':'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>')+'</div>';
   }
   // The choice of the week, if there is one. Every answer says what it does.
-  function dilemma(s){
+  function dilemma(s,met){
     const d=C.dilemma(s);if(!d)return '';
+    if(d.step==='knock')return Gate.card(s,met===d.people[0]);
     return '<section class="dilemma" aria-label="Decision"><h2>'+esc(d.title)+'</h2>'+stage(s,d)+'<div class="dilemma-text">'+(d.people.length&&!staged(d)?face(C.fighter(s,d.people[0])):'')+'<p>'+esc(d.text)+'</p></div>'+(d.facts?'<div class="profile-stats gate-facts">'+d.facts.map(([k,v])=>'<div><span>'+k+'</span><strong>'+esc(v)+'</strong></div>').join('')+'</div>':'')+(d.kind==='vow'?Page.tablet(s,s.fighters[d.people[0]]):d.kind==='gamble'?Page.fame(s,s.fighters[d.people[0]]):'')+
       d.options.map((o,i)=>'<button data-decide="'+i+'"'+(o.error?' disabled':'')+'><strong>'+esc(o.label)+'</strong><small>'+esc(o.effect)+'</small>'+(o.error?'<small class="unmet">'+esc(o.error)+'</small>':'')+'</button>').join('')+
       (d.end?'':'<p class="muted">No answer by next week means “'+esc(d.options[d.options.length-1].label)+'”.</p>')+'</section>';
@@ -89,10 +90,11 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
   }
   // One voice a week: the street wall or the barracks, in turn.
   const voice=s=>s.week%2&&Wall.teaser(s)||overheard(s)||Wall.teaser(s);
-  function week(s){
+  // met: the visitor the player has already opened the gate to.
+  function week(s,met){
     const due=C.due(s);
     const now=Cup.waiting(s);
-    const choice=dilemma(s),gate=s.dilemmas.now?.kind==='gate'; // Nobody is kept waiting outside.
+    const choice=dilemma(s,met),gate=C.dilemma(s)?.step==='knock'||s.dilemmas.now?.kind==='gate'; // Nobody is kept waiting outside.
     return (gate?choice:'')+Road.letters(s)+Belt.offers(s)+(now?Cup.note(s):'')+(gate?'':choice)+Supper.invite(s)+'<h2>This week</h2>'+(due.length?bout(s,due[0])+goTo('calendarView','Open this week’s matches','primary')+(due.length>1?'<p class="muted">And '+plural(due.length-1,'more match').replace('matchs','matches')+' this week.</p>':''):'<p>'+(time(s)==='night'?'This week’s matches are done.':'No match is booked for this week.')+'</p>'+goTo('calendarView','Choose a match',now?'':'primary'))+tasks(s)+unspent(s)+voice(s)+Events.short(s)+S.aim(s);
   }
   // Who has XP worth spending, the most first. A tap opens their upgrades.
@@ -141,4 +143,4 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     return {redraw:draw,run(on){clearInterval(timer);timer=on?setInterval(tick,240):null;if(on)draw();}};
   }
   return {signable,place,week,strip,signs,time,fightTime,scene};
-})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,Temper,InfoView,FighterView,WallView,SupperView,RoadView,TrainingView);
+})(Arena,Economy,Career,SchoolView,Art,Morale,TitleView,CupView,EventsView,Interest,Starts,IconArt,Temper,InfoView,FighterView,WallView,SupperView,RoadView,TrainingView,GateView);

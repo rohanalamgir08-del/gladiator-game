@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
  const shot=async(name,sel)=>{if(process.env.SHOTS){if(sel)await page.locator(sel).first().evaluate(e=>window.scrollBy(0,e.getBoundingClientRect().top-120));await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.SHOTS,name+'.png')});}};
  const text=sel=>page.locator(sel).first().textContent(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
- await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+ await openView.later(page);await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
  // Two strong fighters on the Grand circuit, a week before the draw.
  await page.evaluate(()=>{const s=Career.fresh(1);s.dilemmas.last=1e6;for(const [id,level] of [['cassian',95],['tavia',80],['maro',70]]){const f=s.fighters[id];for(const k in f.attrs)f.attrs[k]=level;Object.assign(f,{circuit:2,rating:2400+level,recent:[[1,Career.rivals(s)[0].id,'win']]});f.record.win=20;f.seasons=[[299,20,0,0,level]];f.contract.until=320;}while(s.week<7){for(const b of Career.due(s))Career.complete(s,b.id,Arena.run(Arena.createMatch(...Career.matchup(s,b.id))));Career.advance(s);}localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();
  await openView(page,'toursView');assert.match(await text('#toursView .tour-lead'),/The draw · week 8, next week[^]*in line for a place[^]*Find matches/);assert.match(await text('#toursView .season .next'),/Draw[^]*next week/);

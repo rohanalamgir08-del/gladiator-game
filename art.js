@@ -127,14 +127,14 @@ function portrait(F,S=1){
   if(F.wrap){p.poly([[24,82],[72,82],[74,98],[22,98]],cl,{t:(x,y)=>.62-(x-26)*.008+.13*Math.sin(y*1.7+x*.1)});p.cap(24,82,72,82,1.4,1.4,cl,{add:.2});}
   // Baldric
   const strap=(a,b)=>{p.poly([[a,72],[a+8,71],[b+8,112],[b,112]],le,{t:x=>.62});for(let i=0;i<5;i++)p.ell(lerp(a+4,b+4,(i*9+4)/40),76+i*9,1.7,1.7,me,{...METAL,line:0,add:.2});};
-  if(!F.wrap)strap(26,60);
+  if(!F.wrap&&k!=='Home')strap(26,60);
   // Segmented sword-arm guard, or the net fighter's tall shoulder plate
   if(k==='Retiarius'){
     p.poly([[70,58],[78,50],[92,54],[95,74],[91,94],[73,90],[69,74]],me,{t:(x,y)=>.95-Math.abs(x-79)*.035-(y-52)*.007});
     p.cap(71,60,78,52,1.2,1.2,me,{add:.3});p.cap(78,52,91,55,1.2,1.2,me,{add:.3});p.ell(82,72,6.5,6.5,me,METAL);p.ell(82,72,3,3,cl);
     const N=RAMP.cream;for(let i=0;i<7;i++){p.cap(8+i*5.2,76+i*1.2,3+i*5.4,112,.65,.65,N,{line:0,amb:.4});p.cap(5+i*1.3,80+i*5.2,40-i*.6,82+i*5.6,.65,.65,N,{line:0,amb:.3});}
     for(let i=0;i<5;i++)p.ell(9+i*7.5,77+i*1.6,1.7,1.7,ir,{line:0});
-  }else{
+  }else if(k!=='Home'){
     for(let i=0;i<5;i++)p.cap(66+i*1.1,76+i*7.6,90+i*.3,80+i*7.4,5.4,5.6,me,METAL);
     p.ell(78,75,14,8.5,me,METAL);p.ell(78,74,4.4,3.6,cl);
   }
@@ -147,7 +147,7 @@ function portrait(F,S=1){
   if(!F.helm&&!BARE.includes(k)){p.s=S*.5;p.ox=104;p.oy=142;helmet(p,F);p.s=S;p.ox=p.oy=0;} // The helmet waits under the arm.
   return p;
 }
-const BARE=['Retiarius','Dimachaerus'];
+const BARE=['Retiarius','Dimachaerus','Home']; // 'Home' wears and carries nothing: gate-art.js dresses them.
 function head(p,F){
   const hair=RAMP[F.hair],sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],st=F.style,w=14.6+F.jaw*.35;
   // Behind the face
@@ -543,5 +543,5 @@ function portraitURL(f,scale=1,helm=''){
 const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
 const helmed=(f,helm='down')=>'<span class="portrait helmed" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm==='up'&&!hasHelmet(f)?'':helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
-return {portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
+return {portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();
