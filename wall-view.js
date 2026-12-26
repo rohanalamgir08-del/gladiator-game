@@ -1,6 +1,6 @@
 /* The street wall as a page: a drawn street whose marks are buttons, the newest next to the gate and the older ones
    further along. What it says comes from wall.js. mount(box,...) draws it; meetings(...) is every match two have had. */
-const WallView=(function(E,P,W,Ring,Titles,Marks,A,Icon){
+const WallView=(function(E,P,W,Ring,Titles,Marks,A,Icon,Follow){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const named=(f,text=f.name)=>'<span data-name="'+esc(f.id)+'">'+esc(text)+'</span>',first=f=>named(f,f.name.split(' ')[0]),many=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -9,7 +9,7 @@ const WallView=(function(E,P,W,Ring,Titles,Marks,A,Icon){
   const strokes=n=>'<span class="strokes" aria-hidden="true">'+Array.from({length:Math.ceil(n/5)},(_,i)=>{const k=Math.min(5,n-i*5);return '<span class="'+(k===5?'five':'')+'">'+'<i></i>'.repeat(Math.min(4,k))+'</span>';}).join('')+'</span>';
   // One mark: [html, classes, id of the page it opens or null, width in units].
   const SAYS={
-    bill:(s,x,f,g)=>['<span>'+(x.over?'':x.week===s.week?'This week':'Week '+P.weekOfYear(x.week))+(x.title?(x.over?'':' · ')+esc(Titles.name(x.title)):'')+'</span>'+(x.number>1?'<span class="big">Meeting '+W.roman(x.number)+'</span>':'')+'<span class="vs">'+face(f)+face(g)+'</span>'+named(f)+'<br>against<br>'+named(g)+(x.number>1?'<span class="big">'+score(x.score)+'</span>':'')+(x.over?'<span class="over">'+esc(x.over)+'!</span>':''),'painted bill',118],
+    bill:(s,x,f,g)=>['<span>'+(x.over?'':x.week===s.week?'This week':'Week '+P.weekOfYear(x.week))+(x.once&&!x.over?' · Once yours':'')+(x.title?(x.over?'':' · ')+esc(Titles.name(x.title)):'')+'</span>'+(x.number>1?'<span class="big">Meeting '+W.roman(x.number)+'</span>':'')+'<span class="vs">'+face(f)+face(g)+'</span>'+named(f)+'<br>against<br>'+named(g)+(x.number>1?'<span class="big">'+score(x.score)+'</span>':'')+(x.over?'<span class="over">'+esc(x.over)+'!</span>':''),'painted bill',118],
     scrawl:(s,x,f,g)=>[esc(x.text)+'<small>'+named(g)+(Marks.nick(g)?' '+esc(Marks.nick(g)):'')+'</small>'+(x.struck?'<b class="answer">no.</b>':''),x.struck?'struck':'',118],
     run:(s,x,f,g)=>[first(f)+' <small>won in a row</small>'+strokes(x.n)+(g?x.broken?'<s>'+named(g)+' '+x.most+'</s><small>nobody ever won more</small>':'<small>'+named(g)+' '+x.most+(x.close?'. '+(x.most-x.n+1)+' more!':'. beat that!')+'</small>':''),'',116],
     wins:(s,x,f,g)=>[x.n+' wins<small>'+(x.broken?'nobody ever won more than '+named(f):named(g)+' won '+x.most+(x.n===x.most?'. one more, '+first(f)+'!':'. '+many(x.most-x.n+1,'more win')+', '+first(f)+'!'))+'</small>',x.broken?'painted':'',112],
@@ -17,6 +17,7 @@ const WallView=(function(E,P,W,Ring,Titles,Marks,A,Icon){
     vow:(s,x,f,g)=>['I will beat '+first(g)+'.<small>'+named(f)+' swore it</small>','',104],
     hunt:(s,x,f,g)=>[first(f)+', I am coming.<small>'+named(g)+' has sworn it</small>','',104],
     farewell:(s,x,f)=>[face(f)+named(f)+(Marks.nick(f)?'<br>'+esc(Marks.nick(f)):'')+'<br>free, after '+many(f.record.win,'win'),'painted free',104],
+    away:(s,x,f)=>[named(f)+'<br>'+esc(x.text)+(x.once?'<small>and once lived behind this gate</small>':''),'painted',122],
     child:(s,x,f,g)=>['that '+named(g)+' raised me. watch.<small>'+named(f)+'</small>','',112],
     idle:(s,x)=>[esc(x.text),'',110]
   };
@@ -78,7 +79,7 @@ const WallView=(function(E,P,W,Ring,Titles,Marks,A,Icon){
   }
   // What a rival makes of a match that has just ended, or ''.
   function reply(s,f,g,outcome){
-    return outcome!=='draw'&&P.grudge(f,g.id)>=W.RULES.heat?'<p class="on-wall">'+esc(W.voice(g,outcome==='win'?'lost':'won',f))+'<small>'+esc(g.name)+', on the wall outside your school</small></p>':'';
+    return outcome!=='draw'&&(P.grudge(f,g.id)>=W.RULES.heat||Follow.former(s,g))?'<p class="on-wall">'+esc(W.word(s,g,outcome==='win'?'lost':'won',f))+'<small>'+esc(g.name)+', on the wall outside your school</small></p>':'';
   }
   return {mount,meetings,teaser,reply};
-})(Arena,People,Wall,Circuits,Titles,Marks,Art,IconArt);
+})(Arena,People,Wall,Circuits,Titles,Marks,Art,IconArt,Follow);

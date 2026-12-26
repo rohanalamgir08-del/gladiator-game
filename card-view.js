@@ -46,10 +46,11 @@
   }
 
   /* ---- Between two matches ---- */
-  function between(s,b,{record,odds}){
+  // word: what an opponent who once was in the school has to say.
+  function between(s,b,{record,odds,word=''}){
     const f=C.fighter(s,b.fighterId),x=C.fighter(s,b.opponentId);
     const side=(f,who)=>'<div class="faceoff-side"><small class="who">'+who+'</small>'+face(f)+'<b class="ovr">'+E.overall(f)+'</b><strong>'+name(f)+'</strong><span>'+E.CLASSES[f.loadout].name+'</span><small>'+record(f.id)+'</small></div>';
-    return '<div class="panel search-panel between"><h1 tabindex="-1">'+esc(b.venue)+'</h1><p class="muted">You are in the corner · '+what(b)+'</p><div class="faceoff">'+side(f,'You')+'<span class="vs">VS</span>'+side(x,'Foe')+'</div><p>'+odds+'</p>'+
+    return '<div class="panel search-panel between"><h1 tabindex="-1">'+esc(b.venue)+'</h1><p class="muted">You are in the corner · '+what(b)+'</p><div class="faceoff">'+side(f,'You')+'<span class="vs">VS</span>'+side(x,'Foe')+'</div>'+(word?'<p class="on-wall">'+esc(word)+'<small>'+esc(x.name)+', who once was yours</small></p>':'')+'<p>'+odds+'</p>'+
       '<button class="primary go" data-card-go>Send them in</button><div class="between-acts"><button data-card-plan>Choose a plan</button><button data-card-skip>Skip this match</button></div><button class="link" data-card-leave>Stop here</button></div>';
   }
   // A runner with news of a match that is not over yet.
