@@ -105,8 +105,11 @@ function features(f){
   return {...F,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
     band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0,...worn(f,seed)};
 }
+// F.helm: '' for the bare face, 'down' for the closed helmet of the arena, 'up' for its visor pushed over the brow. With
+// one of the last two everything stands lower, so that the crest has room; classes without a helmet keep their face.
+const ROOM=13;
 function portrait(F,S=1){
-  const p=new Px(96*S,112*S,S),sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron,k=F.cls;
+  const p=new Px(96*S,112*S,S),room=F.helm?ROOM:0,sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron,k=F.cls;p.oy=room;
   // Behind the body
   if(k==='Retiarius'){p.cap(11,20,17,112,1.7,1.7,RAMP.wood);for(const x of[4,10.6,17]){p.cap(x,4,x+(x-10.6)*-.05,20,1.5,1.5,me,METAL);p.poly([[x-3,7],[x,-1],[x+3,7]],me,{t:.8});}p.cap(4,20,17.5,20,1.6,1.6,me,METAL);}
   if(k==='Hoplomachus'){p.cap(10,16,15,112,1.7,1.7,RAMP.wood);p.poly([[5,17],[9.5,0],[14.5,17],[10,21]],ir,{t:x=>x<9.8?.9:.5});}
@@ -139,8 +142,9 @@ function portrait(F,S=1){
   if(k==='Murmillo'||k==='Secutor'){p.poly([[-2,84],[12,79],[28,84],[29,114],[-2,114]],cl,{t:(x,y)=>.8-Math.abs(x-9)*.024});p.cap(-1,84,12,79.5,1.5,1.5,me,{...METAL,add:.1});p.cap(12,79.5,28,84,1.5,1.5,me,{...METAL,add:.1});p.cap(28,84,29,114,1.4,1.4,me,METAL);p.ell(12,102,8,8,me,METAL);p.poly([[12,84],[15,91],[12,94],[9,91]],RAMP.gold,{t:.8});}
   if(k==='Thraex'||k==='Hoplomachus'){p.ell(12,106,19,19,cl,{amb:.42});p.ell(12,106,14,14,me,METAL);p.ell(12,106,5,5,cl);}
   if(k==='Thraex')p.poly([[86,112],[88,76],[80,58],[71,50],[84,52],[93,66],[94,112]],ir,{t:x=>x>88?.92:.55});
+  if(F.helm&&!BARE.includes(k)){if(F.helm==='up')visorUp(p,F);else helmet(p,F);return p;}
   head(p,F);wear(p,F);
-  if(!BARE.includes(k)){p.s=S*.5;p.ox=104;p.oy=142;helmet(p,F);p.s=S;p.ox=p.oy=0;} // The helmet waits under the arm.
+  if(!F.helm&&!BARE.includes(k)){p.s=S*.5;p.ox=104;p.oy=142;helmet(p,F);p.s=S;p.ox=p.oy=0;} // The helmet waits under the arm.
   return p;
 }
 const BARE=['Retiarius','Dimachaerus'];
@@ -202,6 +206,23 @@ function helmet(p,F){
     p.cap(48,40,48,66,1.6,1.4,me,{...METAL,add:.1});for(let i=0;i<3;i++)for(const s of[-1,1])p.cap(48+s*4.5,57+i*3,48+s*(11-i*1.5),55.6+i*3,.6,.6,RAMP.hair1,{line:0,amb:0,k:0});
     p.ell(48,36,k==='Thraex'?27:31,6.4,me,{...METAL,add:.03});p.ell(48,33.4,20,6,me,{...METAL,clip:(x,y)=>y<35});
     p.poly([[41,34],[48,23],[55,34]],RAMP.gold,{t:x=>x<48?.95:.6});
+  }
+}
+// The helmet with its face plate pushed up, and the face under it.
+function visorUp(p,F){
+  const me=RAMP[F.metal],dark=RAMP.hair1,smooth=F.cls==='Secutor',lift=smooth?9:8;
+  p.oy-=lift;helmet(p,F);p.oy+=lift; // The crest and the back of the dome. The rest is drawn over.
+  p.ell(48,62,smooth?25:23,7,me,{...METAL,add:-.1});p.ell(48,43,20.5,21,me,{...METAL,add:-.22});p.cap(48,55,48,61,9,9.4,RAMP[F.skin],{amb:.2});
+  head(p,F);wear(p,F);
+  for(const s of[-1,1]){p.poly([[48+s*22,30],[48+s*14.6,30],[48+s*15.4,44],[48+s*13,54],[48+s*17,62],[48+s*21.4,56]],me,{t:x=>.8-(x-26)*.011});p.ell(48+s*18.2,36,2.6,2.6,RAMP.gold,METAL);}
+  if(smooth){
+    p.ell(48,23,21,18,me,{...METAL,clip:(x,y)=>y<32});p.cap(28,31.4,68,31.4,1.6,1.6,RAMP.gold,METAL);p.poly([[45,10],[43.5,-6],[48,-11],[52.5,-6],[51,10]],me,{t:x=>x<47.6?.92:.45});
+    p.ell(48,17,17.5,11.5,me,{...METAL,add:.08});p.cap(48,6,48,28,1.3,1.3,me,{add:.14});
+    for(const s of[-1,1]){p.ell(48+s*7.6,18,3.9,2.5,dark,{amb:0,k:0});for(let i=0;i<3;i++)p.ell(48+s*(4+i*1.6),11.4-i*1.6,.8,.7,dark,{line:0,amb:0,k:0});}
+  }else{
+    p.ell(48,26,20.5,18,me,{...METAL,clip:(x,y)=>y<31});p.ell(48,29,F.cls==='Thraex'?27:31,5.6,me,{...METAL,add:.03});p.ell(48,20.5,18.4,9.4,me,{...METAL,add:.06});
+    for(const s of[-1,1]){const x=48+s*8.4;p.ell(x,21,7,5.4,dark,{amb:.02,k:.1});for(let i=-1;i<2;i++){p.cap(x+i*3.6,16.4,x+i*3.6,25.6,.6,.6,me,{line:0,add:.2});p.cap(x-6,21+i*3,x+6,21+i*3,.6,.6,me,{line:0,add:.1});}}
+    p.cap(48,12,48,29,1.4,1.4,me,{...METAL,add:.1});
   }
 }
 
@@ -512,12 +533,15 @@ function wear(p,F){
 
 /* ---- What the rest of the game uses ---- */
 const portraits=new Map();
-// A portrait as an image address. Each one is drawn once. scale: dots per unit, more for a closer look.
-function portraitURL(f,scale=1){
-  const F=features(f),key=scale+JSON.stringify(F);
+// A portrait as an image address. Each one is drawn once. scale: dots per unit, more for a closer look. helm: see portrait.
+function portraitURL(f,scale=1,helm=''){
+  const F=features(f);if(helm)F.helm=helm;const key=scale+JSON.stringify(F);
   if(!portraits.has(key))portraits.set(key,portrait(F,scale).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
+// Whether this class wears a helmet, and the picture of somebody dressed for a match.
+const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
+const helmed=(f,helm='down')=>'<span class="portrait helmed" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
-return {portraitURL,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
+return {portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();

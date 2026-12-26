@@ -5,11 +5,11 @@ const SearchView=(function(E,T,A){
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Milliseconds each passing face stays, about two and a half seconds together, and how long the opponent is shown.
   const STEPS=[90,90,90,90,90,90,100,120,150,190,240,300,370,450],FOUND=2200,STILL=1500;
-  const face=f=>'background-image:url('+A.portraitURL(f)+')';
+  const face=f=>'background-image:url('+A.portraitURL(f,2,'down')+')';
   /* passed: the rivals who go by. record(id) is a line of wins and losses. then() goes on to the match. */
   function mount(box,{fighter,foe,passed,record,then}){
-    const card=(f,who)=>'<div class="faceoff-side"><small class="who">'+who+'</small><span class="portrait" style="'+face(f)+'" aria-hidden="true"></span><b class="ovr">'+E.overall(f)+'</b><strong>'+esc(f.name)+'</strong><span>'+E.CLASSES[f.loadout].name+'</span><small>'+T.PLAIN[f.loadout]+'</small><small>'+record(f.id)+'</small></div>';
-    box.innerHTML='<div class="panel search-panel"><h1 role="status" tabindex="-1">Finding a fight<i aria-hidden="true"></i></h1><div class="faceoff">'+card(fighter,'You')+'<span class="vs">VS</span><div class="faceoff-side seeking" aria-hidden="true"><small class="who">Foe</small><span class="portrait"></span><strong>?</strong></div></div><button data-skip>Skip</button></div>';
+    const card=(f,who)=>'<div class="faceoff-side"><small class="who">'+who+'</small>'+A.helmed(f)+'<b class="ovr">'+E.overall(f)+'</b><strong>'+esc(f.name)+'</strong><span>'+E.CLASSES[f.loadout].name+'</span><small>'+T.PLAIN[f.loadout]+'</small><small>'+record(f.id)+'</small></div>';
+    box.innerHTML='<div class="panel search-panel"><h1 role="status" tabindex="-1">Finding a fight<i aria-hidden="true"></i></h1><div class="faceoff">'+card(fighter,'You')+'<span class="vs">VS</span><div class="faceoff-side seeking" aria-hidden="true"><small class="who">Foe</small><span class="portrait helmed"></span><strong>?</strong></div></div><button data-skip>Skip</button></div>';
     const seat=box.querySelector('.seeking'),title=box.querySelector('h1'),button=box.querySelector('[data-skip]');let timer;
     // A timer that outlives the screen does nothing.
     const after=(ms,fn)=>{clearTimeout(timer);timer=setTimeout(()=>{if(title.isConnected)fn();},ms);};

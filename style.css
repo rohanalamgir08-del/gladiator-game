@@ -552,3 +552,11 @@ button.mark:hover:not(:disabled){color:#9c2318}.mark:focus-visible{outline-color
 
 /* Who knocks at the gate, and the way to freedom: gate.js. */
 .gate-facts{grid-template-columns:3fr 5fr 2fr;margin:0 0 10px}.way-note{margin:10px 0;padding:8px 12px;border-left:4px solid var(--gold);background:var(--inset,#2a1823)}
+
+/* Dressed for a match: the picture leaves room for the crest, so it is shown from its top. */
+.portrait.helmed{background-size:72px 84px;background-position:50% 0}.fight-card .bout .helmed{background-size:104px 121px;background-position:50% 0}.plate .helmed{background-size:72px 84px}.bill .helmed{background-size:77px 90px;background-position:0 0}
+.faceoff-side .helmed{background-size:144px 168px,auto;background-position:50% 100%}.title-offer .bout .helmed{width:100%;height:120px;background-size:108px 126px;border:0}
+.winner .portrait{width:144px;height:158px;margin:8px auto;background-size:144px 168px;border:3px solid var(--strong)}.winner.win .portrait{border-color:var(--gold)}
+.report-row .helmed,.letter .helmed{background-size:72px 84px}
+.try-helmet,.try-helmet:hover:not(:disabled){display:block;width:100%;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}.try-helmet span{display:block;padding:0 4px 8px;color:var(--gold)}
+@media(min-width:700px){.plate .helmed{background-size:96px 112px}}

@@ -62,7 +62,7 @@ function wireFolds(box){box.querySelectorAll('[data-fold]').forEach(d=>{d.open=f
 // extra: more lines under the name. peek: in the arena, where a tap opens the small profile.
 function top(a,extra='',peek=false){
   const face='class="portrait" style="background-image:url('+Art.portraitURL(a)+')"';
-  return '<div class="fighter-top">'+(peek?'<span '+face+' data-who="'+esc(a.id)+'" aria-hidden="true"></span>':'<button type="button" '+face+' data-zoom aria-label="A closer look at '+esc(a.name)+'"></button>')+'<div class="fighter-identity">'+(peek?'<button type="button" class="link fighter-name" data-peek="'+esc(a.id)+'">'+esc(a.name)+'</button>':'<div class="fighter-name">'+esc(a.name)+'</div>')+Page.nick(a)+'<div class="class-label">'+Info.role(a)+' · <span class="nowrap">Age '+a.age+'</span></div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+Info.term('overall','OVR')+'</small></div></div>';
+  return '<div class="fighter-top">'+(peek?Art.helmed(a):'<button type="button" '+face+' data-zoom aria-label="A closer look at '+esc(a.name)+'"></button>')+'<div class="fighter-identity">'+(peek?'<button type="button" class="link fighter-name" data-peek="'+esc(a.id)+'">'+esc(a.name)+'</button>':'<div class="fighter-name">'+esc(a.name)+'</div>')+Page.nick(a)+'<div class="class-label">'+Info.role(a)+' · <span class="nowrap">Age '+a.age+'</span></div><div class="stars">'+S.stars(save,a)+'</div>'+extra+'</div><div class="rating">'+E.overall(a)+'<small>'+Info.term('overall','OVR')+'</small></div></div>';
 }
 const traits=a=>Info.temper(a)+' '+Info.traits(a,M.known(save,a));
 function stats(a){return '<div class="profile-stats">'+Object.entries(a.attrs).map(([k,v])=>'<div><span>'+Info.term(k)+'</span><strong>'+v+'</strong></div>').join('')+'</div>';}
@@ -134,11 +134,13 @@ function openProfile(id){
   leaveFor();
   selected=id;releasing=false;bargain={};training.fighter=null;view='profileView';renderHall();window.scrollTo(0,0);
 }
-// The portrait on its own, as large as the screen allows. A click anywhere puts it away.
-function zoom(a){
-  const box=$('zoom');
-  box.innerHTML='<button type="button" class="panel-close" aria-label="Close">X</button><img src="'+Art.portraitURL(a,3)+'" alt=""><h2>'+esc(a.name)+'</h2>'+Page.nick(a)+'<p>'+Temper.TEMPERS[Temper.of(a)].name+' · Age '+a.age+'</p>';
-  box.setAttribute('aria-label',a.name);box.onclick=()=>box.close();box.showModal();
+// The portrait on its own, as large as the screen allows. A click on the picture puts the helmet on and off; one anywhere else puts it away.
+function zoom(a,on=false){
+  const box=$('zoom'),has=Art.hasHelmet(a),picture='<img src="'+Art.portraitURL(a,3,on?'down':'')+'" alt="">';
+  box.innerHTML='<button type="button" class="panel-close" aria-label="Close">X</button>'+(has?'<button type="button" class="try-helmet">'+picture+'<span>'+(on?'Tap to take the helmet off':'Tap to put the helmet on')+'</span></button>':picture)+'<h2>'+esc(a.name)+'</h2>'+Page.nick(a)+'<p>'+Temper.TEMPERS[Temper.of(a)].name+' · Age '+a.age+'</p>';
+  box.setAttribute('aria-label',a.name);box.onclick=()=>box.close();
+  const turn=box.querySelector('.try-helmet');if(turn)turn.onclick=e=>{e.stopPropagation();zoom(a,!on);box.querySelector('.try-helmet').focus();};
+  if(!box.open)box.showModal();
 }
 /* ---- The street wall outside ---- */
 const renderWall=()=>WallView.mount($('wallView'),save,{profile:openProfile,meetings:(a,b)=>showMeetings(f(a),f(b))});
@@ -989,7 +991,7 @@ const FACTS=[['Clean hits','landed'],['Heavy blows','significant'],['Attempts','
 function numbers([a,b]){
   return '<table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+FACTS.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h3>What stood out</h3><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
 }
-const headline=(outcome,crown)=>'<p class="outcome '+outcome+'">'+(crown?'Champion':{win:'You won',loss:'You lost',draw:'A draw'}[outcome])+'</p><p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title '+(crown?'crown':outcome)+'">'+(match.winner===null?'A draw':esc(match.sides[match.winner].fighter.name)+' wins')+'</h2>'+verdict();
+const headline=(outcome,crown)=>'<p class="outcome '+outcome+'">'+(crown?'Champion':{win:'You won',loss:'You lost',draw:'A draw'}[outcome])+'</p>'+(match.winner===null?'':'<div class="winner '+outcome+'">'+Art.helmed(match.sides[match.winner].fighter,'up')+'</div>')+'<p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title '+(crown?'crown':outcome)+'">'+(match.winner===null?'A draw':esc(match.sides[match.winner].fighter.name)+' wins')+'</h2>'+verdict();
 const endPoses=()=>match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(match.method)?i===match.winner?'win':match.method==='knockout'?'down':'hurt':i===match.winner?'palm':'rest');
 function finishMatch(){
   if(replay)return endReplay();
@@ -1006,7 +1008,7 @@ function settle(tape=null){
   const [a,b]=match.sides,at=booking(),me=f(a.fighter.id),near=C.wasThere(save,at);
   persist();
   const html=headline(outcome,outcome==='win'&&(honour?.champion===a.fighter.id||!!tour?.won||!!cup?.over&&cup.won&&cup.round===2))+rewards(earned,income,C.readyWeek(save,a.fighter.id)-save.week,seats)+(way?'<p class="way-note">'+esc(way)+'</p>':'')+(trained?'<p class="win">'+esc(trained)+'</p>':'')+(vow?'<div class="vow-end">'+Page.tablet(save,f(a.fighter.id))+(vow==='kept'?'<p>'+esc(a.fighter.name)+' keeps the vow. Morale +'+Vow.RULES.kept+', popularity +'+Vow.RULES.fame+', and the supporters cheer.</p>':'<p>'+esc(a.fighter.name)+' was stopped. The vow is over.</p>')+'</div>':'')+Page.turned(save,f(a.fighter.id),turned)+signReady(f(a.fighter.id))+Page.marked(save,f(a.fighter.id),marks)+KeepView.fresh(save,me,keeps)+Page.voice(save,f(a.fighter.id),true)+WallView.reply(save,f(a.fighter.id),f(b.fighter.id),outcome)+told(outcome)+(honour?Belt.result(save,save.bookings.find(x=>x.id===bookingId),honour):'')+(tour?Tour.result(save,save.bookings.find(x=>x.id===bookingId),tour,income.purse):'')+(cup?Cup.result(save,cup):'')+RoadView.result(f(a.fighter.id),{promoted,fell},save.bookings.find(x=>x.id===bookingId))+(moved?'<p class="'+(moved>0?'win':'loss')+'">'+esc(a.fighter.name)+'’s potential '+(moved>0?'rises':'falls')+' to '+M.potential(save,f(a.fighter.id))[1]+'.</p>':'')+(grew?'<p class="grudge"><strong>'+P.GRUDGES[grew]+'</strong> '+esc(a.fighter.name)+' and '+esc(b.fighter.name)+' will draw a bigger crowd next time.</p>':'')+'<div class="folds">'+fold('moments','Key moments',keyMoments())+fold('rounds','Round by round',roundTable())+fold('numbers','All the numbers',numbers(match.sides))+'</div>';
-  if(card)card.done.push({name:me.name,label:Card.name(me),foe:b.fighter.name,face:Card.face(me),venue:at.venue,outcome,how:E.ending(E.summary(match)),xp:earned,coins:income.prize+income.crowd+(income.patron||0),rest:Math.max(0,C.readyWeek(save,me.id)-save.week),html,tape,
+  if(card)card.done.push({name:me.name,label:Card.name(me),foe:b.fighter.name,face:Card.face(me,outcome==='win'?'up':''),venue:at.venue,outcome,how:E.ending(E.summary(match)),xp:earned,coins:income.prize+income.crowd+(income.patron||0),rest:Math.max(0,C.readyWeek(save,me.id)-save.week),html,tape,
     story:tape?Messenger.tell(match,tape.about,toldLately):null,quote:near||tape?recall(me,at,outcome,near):'',
     notes:[honour?.champion===me.id&&['gold','Champion'],tour?.won&&['gold','Wins the tournament'],promoted!==null&&['win','Reaches '+Ring.LEVELS[promoted].place],fell&&['loss','Drops to '+Ring.LEVELS[Ring.reached(me)].place],turned&&[turned==='slump'?'loss':'win',Spirit.TURNS[turned]?.name||'Out of the slump'],vow&&[vow==='kept'?'win':'loss',vow==='kept'?'Keeps a vow':'A vow is broken'],moved&&[moved>0?'win':'loss','Potential '+(moved>0?'rises':'falls')],grew>1&&['','Now '+P.GRUDGES[grew].toLowerCase()],keeps.length&&['','Will remember this'],near&&['gold','Glad you came']].filter(Boolean)});
   return {html};

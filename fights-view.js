@@ -36,7 +36,7 @@
   /* ---- One booked match ---- */
   function card(s,b){
     const sides=[b.fighterId,b.opponentId].map(id=>C.fighter(s,id)),now=b.week===s.week,waiting=b.status==='booked',heat=waiting?C.grudge(s,b):0,tired=waiting&&Tour.tired(s,b);
-    const side=f=>'<div>'+face(f)+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>'+(Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'')+'<small>'+T.PLAIN[f.loadout]+'<br>Age '+f.age+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
+    const side=f=>'<div>'+(A?A.helmed(f):'')+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>'+(Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'')+'<small>'+T.PLAIN[f.loadout]+'<br>Age '+f.age+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
     const result='<p class="stake">'+(b.status==='completed'?'<strong class="'+b.outcome+'">'+{win:'Won',loss:'Lost',draw:'Drew'}[b.outcome]+'</strong>':'Missed, still recovering. No loss is recorded.')+'</p>';
     return '<article class="fight-card"><p class="where"><span>'+(b.title||b.tour||b.cup?Ring.level(b).name:esc(Ring.where(b)))+'</span><span>'+esc(b.region)+'</span></p>'+(b.qualifier?'<p class="belt">Qualifying match</p>':'')+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+'<div class="bout">'+side(sides[0])+'<span>VS</span>'+side(sides[1])+'</div>'+
       (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1],'win',sides[0])+' dn</span></div>'+why(s,b)+Info.editor(Ring.editor(b))+easy(b,...sides)+(heat?heatLine(heat):'')+(waiting?vowLine(s,...sides):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':worn(sides[0],b.week)?'<p class="unmet">'+worn(sides[0],b.week)+'</p>':'')+
