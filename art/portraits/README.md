@@ -24,9 +24,11 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `only` | Keeps a piece from being chosen on its own, as for an older face. |
 | `keep` | Circles `[x, y, radius]` that keep their own colour, such as a brooch. |
 | `darker` | Above 1 makes the middle colours darker, for a piece that was painted very light. |
+| `wide` | Head only: 1 or 2 for a jaw that is wider than the picture. |
+| `thick` | Head only: 1 for heavier brows. |
 | `brows`, `eyes`, `lips` | Boxes `[left, top, right, bottom]` on a head. They come from the frame; give them here only when a face differs. |
 
 Everybody ranks all pieces by a number of their own and wears the highest, so a new piece changes only those who get it.
 
 ## Not drawn yet
-Scars, helmets, class gear, what marks leave (patch, laurel, ribbon and so on) and the bodies in the scenes at the gate are still drawn by code in `art.js`, on top of the pieces where there are any.
+Helmets, class gear, scars, what marks leave (patch, laurel, ribbon and so on; two at most are shown) and the bodies in the scenes at the gate are still drawn by code in `art.js`, on top of the pieces where there are any.

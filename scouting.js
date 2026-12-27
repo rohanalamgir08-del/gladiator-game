@@ -3,9 +3,9 @@
    scouts make of a pairing, which is blurred by how little they know. Never a chance in numbers.
    Reads a save and the engine, changes nothing. The HTML has no buttons of its own. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./manner.js'),require('./titles.js'),require('./economy.js'));
-  else root.Scouting=factory(root.Arena,root.People,root.Circuits,root.Manner,root.Titles,root.Economy);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,Manner,Belt,M){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./manner.js'),require('./titles.js'),require('./economy.js'),require('./career.js'));
+  else root.Scouting=factory(root.Arena,root.People,root.Circuits,root.Manner,root.Titles,root.Economy,root.Career);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,Manner,Belt,M,C){
   'use strict';
   const S=E.Styles,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const first=f=>f.name.split(' ')[0],names=(a,b)=>first(a)===first(b)?[a.name,b.name]:[first(a),first(b)],clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),top=list=>list.indexOf(Math.max(...list));
@@ -98,10 +98,10 @@
   const HINTS=[[{distance:'far'},'Staying far away will be important.'],[{distance:'middle'},'Middle distance is where to fight this.'],[{distance:'close'},'Getting close would help.'],[{tempo:'press'},'Pressing from the start would help.'],[{tempo:'wait'},'Patience will pay.']];
   function hints(a,b){const base=E.lean(a,b);return HINTS.map(([plan,text])=>({plan,text,by:E.lean(a,b,plan)-base})).sort((x,y)=>y.by-x.by);}
   // How likely a is to win, as the scouts see it. The less they know, the further off they can be. Never shown as a number.
-  const BOOK=.27; // What knowing the other better is worth; measured.
-  function odds(s,a,b){
+  function odds(s,a,b,e){
     const [,,blur]=confidence(Math.min(known(s,a),known(s,b)));
-    return clamp(chance(E.lean(a,b)-(E.suits(a,b)-suits(s,a,b))*.123+(S.studied(a,b)-S.studied(b,a))*BOOK)+(S.hash(a.id+b.id)-.5)*2*blur,.02,.98);
+    const p=clamp(C.likely(s,a,b,e),.01,.99); // How it really goes, and for people they have hardly seen without what suits them.
+    return clamp(chance(Math.log(p/(1-p))-(E.suits(a,b)-suits(s,a,b))*.123)+(S.hash(a.id+b.id)-.5)*2*blur,.02,.98);
   }
   // How well somebody can play f in the training yard, in words. n: from alike in styles.js.
   const LIKENESS=[[.75,'almost exactly like'],[.5,'a lot like'],[.25,'a little like'],[0,'nothing like']];
@@ -115,8 +115,8 @@
     return P.meetings(a,b.id)>=2?'They know each other’s habits by now.':mine-theirs>=.3?B+' knows little about '+A+', and may be in for a surprise.':theirs-mine>=.3?B+' has had plenty of chances to study '+A+', and is much less known.':'';
   }
   // A few sentences for the player about a, one of theirs, against b.
-  function matchup(s,a,b){
-    const n=Math.min(known(s,a),known(s,b)),p=odds(s,a,b),[A,B]=names(a,b),gap=E.overall(b)-E.overall(a),out=[];
+  function matchup(s,a,b,e){
+    const n=Math.min(known(s,a),known(s,b)),p=odds(s,a,b,e),[A,B]=names(a,b),gap=E.overall(b)-E.overall(a),out=[];
     out.push(p>.62?(gap>=2?A+' could cause '+B+' considerable trouble.':A+' should have the better of it.'):p>.45?(gap>=4?B+' is the better fighter, but does not like people who fight like '+A+'.':'This could go either way.'):p>.3?B+' should have the better of it, but '+A+' has a way in.':p>.14?'A hard match for '+A+'. It would take a very good day.':'The scouts see no way through for '+A+'.');
     if(n>=4){
       const [x,y]=[E.prepared(a),E.prepared(b)],mine=S.leading(x,y,x.near)[2],theirs=S.leading(y,x,y.near)[2];
@@ -175,9 +175,9 @@
   /* ---- HTML ---- */
   const list=(title,lines)=>lines.length?'<h4>'+title+'</h4><ul class="scout-says">'+lines.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'';
   // The report on somebody. against: one of the player's own, to end with how they would suit each other.
-  function report(s,f,against=null){
+  function report(s,f,against=null,e=undefined){
     const n=known(s,f),[,name]=confidence(n),own=isOwn(s,f);
-    return '<div class="scouting">'+(against?'<p class="style-name"><strong>'+E.Styles.title(Manner.code(against))+'</strong> <span>against</span> <strong>'+E.Styles.title(Manner.code(f)).toLowerCase()+'</strong></p>':'')+list('How they fight',tendencies(s,f))+list('What their record says',record(s,f))+(against?'<h4>'+esc(first(against))+' against '+esc(first(f))+'</h4><p>'+matchup(s,against,f).map(esc).join(' ')+'</p>':'')+(own?'':'<p class="muted">Scouting confidence: '+name+(name==='Low'?'. Few people have watched them.':'')+'</p>')+'</div>';
+    return '<div class="scouting">'+(against?'<p class="style-name"><strong>'+E.Styles.title(Manner.code(against))+'</strong> <span>against</span> <strong>'+E.Styles.title(Manner.code(f)).toLowerCase()+'</strong></p>':'')+list('How they fight',tendencies(s,f))+list('What their record says',record(s,f))+(against?'<h4>'+esc(first(against))+' against '+esc(first(f))+'</h4><p>'+matchup(s,against,f,e).map(esc).join(' ')+'</p>':'')+(own?'':'<p class="muted">Scouting confidence: '+name+(name==='Low'?'. Few people have watched them.':'')+'</p>')+'</div>';
   }
   // The section on the page of whoever is worth beating, or ''. face: draws somebody.
   function trouble(s,f,face=()=>''){

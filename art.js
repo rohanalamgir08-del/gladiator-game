@@ -114,12 +114,20 @@ function features(f){
 /* The drawn pieces for a face, or null where there are none yet (portrait-art.js says how they are put together). The look
    stays what it was: the same kind of hair, beard, skin and cloth as far as there is a piece for it. Family share the head,
    how it is built and the colours. */
-const TONES={skin1:['tan','pale'],skin2:['olive','tan'],skin3:['dark','deep']},DYES={hair1:'brown',hair2:'red',hair3:'grey',hair4:'black',hair5:'blond'},WOOLS={gold:'ochre',teal:'green'};
+const TONES={skin1:['tan','fair','pale'],skin2:['olive','bronze','tan'],skin3:['dark','deep']},DYES={hair1:'brown',hair2:'red',hair3:'grey',hair4:'black',hair5:'blond'},WOOLS={gold:'ochre',teal:'green'};
+// What somebody wears of all they have earned: the first two of these. Their page tells of the rest.
+const SHOWN=['laurel','patch','torque','ribbon','paint','ink','tablet','streak'];
 function recipe(f,F){
   const frame=smooth(f)?'woman':'man';if(!PortraitArt.ready(frame))return null;
-  const blood=f.kin?.id||f.id,from=seedOf(blood),pick=(list,n)=>list[Math.floor(hash(from,n,17)*list.length)],piece=PortraitArt.piece;
-  return {head:PortraitArt.head(frame,blood,F.lines>1),cloth:piece('cloth',frame,f.id),hair:F.style==='shaved'&&frame==='man'?'':piece('hair',frame,f.id,F.style),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
-    skin:pick(TONES[F.skin],20),dye:DYES[F.hair],wool:WOOLS[F.cloth]||F.cloth,tall:pick([-2,-1,0,1,2,3],21),jaw:pick([-2,-1,0,1,2],22)};
+  const blood=f.kin?.id||f.id,pick=(list,n,from=seedOf(blood))=>list[Math.floor(hash(from,n,17)*list.length)],{piece,head,trait}=PortraitArt,seed=seedOf(f.id),she=frame==='woman';
+  const face=head(frame,blood,F.lines>1),shown=SHOWN.filter(k=>F.worn?.split(' ').includes(k)).slice(0,2),own=(list,n)=>pick(list,n,seed);
+  // Wounds: a place for each, none under a patch.
+  const free=PortraitArt.SCARS.map((_,i)=>i).filter(i=>!shown.includes('patch')||![0,2,8].includes(i)),first=Math.floor(hash(seed,26,17)*free.length);
+  const scars=(F.scars||[]).map((_,i)=>free[(first+i*(1+Math.floor(hash(seed,27,17)*(free.length-1))))%free.length]);
+  return {head:face,cloth:piece('cloth',frame,f.id),hair:F.style==='shaved'&&!she?'':piece('hair',frame,f.id,F.style),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
+    skin:pick(TONES[F.skin],20),dye:DYES[F.hair],wool:WOOLS[F.cloth]||F.cloth,tall:pick([-2,-1,0,1,2,3],21),jaw:pick(she?[-3,-2,-1,-1]:[-2,-1,0,1,2],22)+trait(face,'wide'),
+    // Brows are their own, whoever they are related to.
+    thick:Math.min(1,own(she?[-1,0,0]:[-1,0,0,1],23)+trait(face,'thick')),lift:own([-1,0,0,1],24),faint:own([-1,0,1,2],25),shown,scars,who:f.id};
 }
 // F.helm: '' for the bare face, 'down' for the closed helmet of the arena, 'up' for its visor pushed over the brow. With
 // one of the last two everything stands lower, so that the crest has room; classes without a helmet keep their face.
@@ -169,22 +177,39 @@ function body(p,F){
 }
 /* ---- Portraits from drawn pieces ----
    A piece is 112 by 130 pixels. At two pixels to a unit its face is exactly as large as a drawn one, so FRAME, the units
-   at the top left of a piece, lets the two be mixed: marks are drawn on faces made of pieces, and faces drawn by code are
-   shown in the same frame. */
+   at the top left of a piece, lets a face of pieces stand on a drawn body, and shows faces drawn by code in the same frame. */
 const FRAME={w:56,h:65,x:20.25,y:14.45};
-for(const [k,v] of Object.entries(PortraitArt.SKIN))RAMP[k]=[0,.2,.42,.62,.82,1].map(t=>v[Math.round(t*(v.length-1))]); // For scars and closed eyes.
-const pieces=F=>PortraitArt.make({...F.art,brow:F.brow,smile:F.smile,paint:F.worn?.includes('paint'),streak:F.worn?.includes('streak')});
+for(const [k,v] of Object.entries(PortraitArt.SKIN))RAMP[k]=[0,.2,.42,.62,.82,1].map(t=>v[Math.round(t*(v.length-1))]); // For bodies and closed eyes.
+/* What is worn with a face made of pieces, in the pixels of a piece, in the few muted tones and the dark outline they have. */
+const GILT='#2e130c #5e2a14 #96511f #c98635 #e8b75c #f8dd96'.split(' ').map(hex),HIDE='#170c0c #2c1814 #48291d #67402b #84583a #a37a52'.split(' ').map(hex),SASH='#24060a #4a0c12 #741820 #9c2a2c #be4a40 #d87860'.split(' ').map(hex);
+const FLAT={dither:0};
+const ADORN={
+  // On the cloth, under beard and hair.
+  torque(p){for(let i=0;i<=20;i++){const q=i/20*2-1,x=55.5+q*21,y=100+(1-q*q)*10;p.ell(x,y,2.7,2.7,GILT,{...FLAT,amb:i%2?.2:.42,rot:q});}for(const k of[-1,1])p.ell(55.5+k*21.5,99,3.4,3.4,GILT,{...FLAT,spec:1.4});},
+  tablet(p){for(const k of[-1,1])p.cap(55.5+k*17,99,55.5+k*2,115,.7,.7,HIDE,{...FLAT,line:0,amb:.3});p.poly([[50,114],[61,114],[61,124],[55.5,128],[50,124]],GILT,{...FLAT,t:(x,y)=>x<52.5?.75:y>122?.35:.52});for(const y of[117.5,120.5])p.cap(53,y,58,y,.4,.4,GILT,{line:0,amb:.1,k:0,dither:0});},
+  // The tattoo lets the skin through.
+  ink(p){const c=RAMP.blue,o={...FLAT,line:0,a:.55,t:.2};for(const [a,b] of[[[36,102],[42,100]],[[42,100],[48,102]],[[48,102],[47,110]],[[47,110],[42,114]],[[42,114],[37,110]],[[37,110],[36,102]]])p.cap(...a,...b,.6,.6,c,{...FLAT,line:0,a:.55,amb:.2,k:0});p.poly([[42,103],[45,108],[42,111],[39,108]],c,o);}
+};
+const ON_TOP={
+  laurel(p){for(const k of[-1,1])for(let i=0;i<6;i++){const a=.22+i*.225,x=55.5+k*Math.cos(a)*33,y=50-Math.sin(a)*27,dir=Math.atan2(-Math.cos(a)*27,-k*Math.sin(a)*33);for(const side of[-1,1]){const t=dir+side*.62,u=Math.cos(t),v=Math.sin(t);p.poly([[x,y],[x+u*4-v*2.9,y+v*4+u*2.9],[x+u*11,y+v*11],[x+u*4+v*2.9,y+v*4-u*2.9]],GILT,{...FLAT,t:side*k<0?.82:.58});}}p.ell(55.5,23,3,3,GILT,{...FLAT,spec:1.4});},
+  patch(p){p.cap(29,33,62,49,.9,.9,HIDE,{...FLAT,amb:.25});p.cap(77,54,84,59,.9,.9,HIDE,{...FLAT,amb:.2});p.poly([[60,47],[78,47.5],[79,54],[75,61],[69,63],[63,60],[60,54]],HIDE,{...FLAT,t:(x,y)=>.62-(x-60)*.012-(y-47)*.014});for(let i=0;i<5;i++)p.cap(63+i*3,49.6,63.6+i*3,49.6,.4,.4,HIDE,{line:0,amb:.8,k:0,dither:0});},
+  ribbon(p){p.poly([[84,38],[87,40],[90,50],[88,60],[85.5,56],[85,48]],SASH,{...FLAT,t:(x,y)=>y<48?.62:.42});p.poly([[82,39],[85,41],[84,52],[86,64],[82.5,62],[81,51]],SASH,{...FLAT,t:(x,y)=>x<83?.66:.45});p.ell(84,37,4,3.2,SASH,{...FLAT,rot:.5});}
+};
+// A face with everything on it.
+function made(F){
+  const {shown}=F.art;
+  const m=PortraitArt.make({...F.art,brow:F.brow,smile:F.smile,paint:shown.includes('paint'),streak:shown.includes('streak')},d=>{const p=new Px(PortraitArt.W,PortraitArt.H);p.d=d;for(const k of shown)ADORN[k]?.(p);});
+  const p=new Px(m.w,m.h);p.d.set(m.d);for(const k of shown)ON_TOP[k]?.(p);return p;
+}
 // The portrait itself, face and shoulders.
 function framed(F){
-  const p=new Px(FRAME.w*2,FRAME.h*2,2);p.ox=-FRAME.x;p.oy=-FRAME.y;
-  if(!F.art)return body(p,{...F,framed:true});
-  p.d.set(pieces(F).d);wear(p,{...F,skin:F.art.skin,framed:true});return p;
+  if(F.art)return made(F);
+  const p=new Px(FRAME.w*2,FRAME.h*2,2);p.ox=-FRAME.x;p.oy=-FRAME.y;return body(p,{...F,framed:true});
 }
 // Only the head and the neck of the pieces, on the body of a whole portrait at two pixels to a unit.
 function bare(p,F){
-  const {w,h,d}=pieces({...F,art:{...F.art,cloth:''}}),X=Math.round(FRAME.x*2),Y=Math.round((FRAME.y+p.oy)*2);
+  const {w,h,d}=made({...F,art:{...F.art,cloth:''}}),X=Math.round(FRAME.x*2),Y=Math.round((FRAME.y+p.oy)*2);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]&&y<104)p.set(X+x,Y+y,[d[i],d[i+1],d[i+2]]);}
-  wear(p,{...F,skin:F.art.skin});
 }
 const BARE=['Retiarius','Dimachaerus','Home']; // 'Home' wears and carries nothing: gate-art.js dresses them.
 function head(p,F){
@@ -548,7 +573,7 @@ function scar(p,F,place){
     p.poly([...steps.map(q=>side(from,q)),...steps.map(q=>side(to,1-q))],sk,{line:0,dither:0,t});};
   slash(-wide*1.1,wide*1.25,.62); // Whole skin around it: no hair grows on a scar.
   slash(-wide*1.25,-wide*.3,1);slash(-wide*.5,wide*.75,.16);
-  if(!place&&!F.art)eye(p,F,1);
+  if(!place)eye(p,F,1);
 }
 function eye(p,F,s){
   const x=48+s*6.6;p.ell(x,41.2,3.8,2.3,RAMP.cream,{line:0,add:.25});p.ell(x+.6,41.2,1.75,2.2,RAMP[F.eyes],{line:0,amb:F.eyes==='hair1'?0:.22,k:.1});p.cap(x-3.6,39.6,x+3.6,39.6,.7,.7,RAMP[F.skin],{line:0,amb:0,k:.1});
@@ -560,18 +585,16 @@ const WEAR={
   torque(p){const gold=RAMP.gold;for(let i=0;i<=14;i++){const q=i/14;p.ell(36.5+q*23,64+Math.sin(q*Math.PI)*8.5,2.4,2.2,gold,{amb:i%2?.28:.5});}for(const x of[36.5,59.5])p.ell(x,63.8,3.2,3.2,gold,{amb:.5});},
   tablet(p){for(const x of[39,57])p.cap(x,64,48,75,.8,.8,RAMP.leather,{line:0});p.poly([[43,74],[53,74],[53,85],[48,88],[43,85]],RAMP.bronze,{t:(x,y)=>.9-(y-74)*.03});for(const y of[77,79.5,82])p.cap(45.4,y,50.6,y,.45,.45,RAMP.hair1,{line:0,amb:0,k:.1});},
   laurel(p){for(const s of[-1,1])for(let i=0;i<6;i++){const x=48+s*(2+i*2.9),y=27.5+i*i*.12-i*.2;p.ell(x+s*1.4,y-2.4,3.1,1.5,RAMP.gold,{rot:s*-.8,amb:.5});p.ell(x+s*1.7,y+1.5,2.9,1.4,RAMP.gold,{rot:s*.55,amb:.36});}p.ell(48,28,2.2,2.2,RAMP.red,{amb:.5});},
-  patch(p,F){if(F.art){p.cap(38,31.5,61.5,45.5,.7,.7,RAMP.hair1,{line:0});p.poly([[49.4,38],[60.4,38.4],[60,43.6],[56,46.6],[52.4,45.6],[49.6,42.4]],RAMP.leather,{t:(x,y)=>.42-(y-38)*.03});return;}
-    p.cap(37,30.5,62.5,46.5,.95,.95,RAMP.hair1,{line:0});p.ell(54.8,41.2,6.2,5.6,RAMP.leather,{amb:.2});p.ell(54.8,41.2,1.1,1.1,RAMP.gold,{line:0,amb:.6});},
+  patch(p){p.cap(37,30.5,62.5,46.5,.95,.95,RAMP.hair1,{line:0});p.ell(54.8,41.2,6.2,5.6,RAMP.leather,{amb:.2});p.ell(54.8,41.2,1.1,1.1,RAMP.gold,{line:0,amb:.6});},
   ribbon(p){const c=RAMP.red;p.cap(60,20,70,27,2.2,1.2,c,{amb:.5});p.cap(60,20,69.5,17,2.2,1.2,c,{amb:.5});p.cap(60.5,21,65,36,1.7,.9,c,{amb:.42});p.ell(60,20,3,3,c,{add:.15});}
 };
 function wear(p,F){
   if(!F.scars)return;
-  if(F.worn.includes('paint')&&!F.art)WEAR.paint(p,F);
+  if(F.worn.includes('paint'))WEAR.paint(p,F);
   for(const x of F.scars)scar(p,F,x);
-  for(const k of Object.keys(WEAR))if(k!=='paint'&&!(k==='streak'&&F.art)&&F.worn.includes(k)){
+  for(const k of Object.keys(WEAR))if(k!=='paint'&&F.worn.includes(k)){
     // In the frame the chest is cut off, so what is worn there is drawn smaller: the ink on the neck, the tablet higher up.
-    // The drawn hair lies closer to the head, so the ribbon does too.
-    const kept=[p.s,p.ox,p.oy],place=F.framed&&{ink:[1,7.5,23.5],tablet:[1.4,-8.4,6.7]}[k]||F.art&&k==='ribbon'&&[p.s,p.ox-3.5,p.oy+6.5];
+    const kept=[p.s,p.ox,p.oy],place=F.framed&&{ink:[1,7.5,23.5],tablet:[1.4,-8.4,6.7]}[k];
     if(place)[p.s,p.ox,p.oy]=place;WEAR[k](p,F);[p.s,p.ox,p.oy]=kept;
   }
 }

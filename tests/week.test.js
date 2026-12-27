@@ -32,7 +32,7 @@ const PLAIN={chance:.5,big:false,grudge:0,slide:0,streak:0,temper:'dry'};
 test('everybody free gets a turn when there are not enough places, whoever is weaker too',()=>{
   const s=career(),n={},random=dice(9);
   for(let w=0;w<10;w++){
-    const {booked,over}=C.bookAll(s);assert.equal(C.due(s).length,booked);for(const f of over)assert(!C.fairest(s,f.id),f.name);
+    const {made,over}=C.bookAll(s);assert.equal(C.due(s).length,made.length);for(const f of over)assert(!C.fairest(s,f.id),f.name);
     for(const b of C.due(s)){const m=E.createMatch(...C.matchup(s,b.id),random);E.run(m);C.complete(s,b.id,m);n[b.fighterId]=(n[b.fighterId]||0)+1;}
     C.advance(s);
   }

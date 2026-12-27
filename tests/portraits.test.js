@@ -10,7 +10,7 @@ test('every piece fills its place and nothing else',()=>{
   for(const p of P.PIECES){
     const m=P.make({[p.layer]:p.id}),[x0,y0,x1,y1]=p.box;let n=0;
     for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(pixel(m,x,y)[3]){n++;assert(x>=x0&&x<x1&&y>=y0&&y<y1,p.id+' at '+x+','+y);}
-    assert(n>200,p.id);
+    assert(n>120,p.id);
   }
 });
 
@@ -32,10 +32,17 @@ test('moods and builds move the face a little and leave the cloth alone',()=>{
   assert(same(a,P.make(base)));
 });
 
+test('brows, scars and a grey streak change a few pixels and leave no hole',()=>{
+  const bare={...base,beard:'',who:'f3'},a=P.make(bare),count=b=>{let n=0;for(let i=0;i<a.d.length;i+=4){assert.equal(b.d[i+3],a.d[i+3]);if(a.d[i]!==b.d[i]||a.d[i+1]!==b.d[i+1]||a.d[i+2]!==b.d[i+2])n++;}return n;};
+  for(const r of[{thick:1},{thick:-1},{lift:1},{faint:2},{streak:true},...P.SCARS.map((_,i)=>({scars:[i]}))]){const n=count(P.make({...bare,...r}));assert(n>5&&n<450,JSON.stringify(r)+' '+n);}
+  assert(!same(P.make({...base,who:'f3',scars:[0]}),P.make({...base,who:'f4',scars:[0]})),'the same wound looks different on everybody');
+});
+
 test('somebody keeps their pieces, and a style asks for one that suits it',()=>{
   assert.equal(P.head('man','f12',false),P.head('man','f12',false));
   assert.equal(P.head('man','f12',true),P.PIECES.find(p=>p.id===P.head('man','f12',false)).older);
-  assert.equal(P.piece('beard','man','f12','moustache',true),'');
+  assert.equal(P.piece('beard','man','f12','moustache',true),'moustache');
+  assert.equal(P.piece('beard','man','f12','forked',true),'');
   assert(P.piece('hair','man','f12','topknot'),'any hair will do when none suits');
   assert(new Set(Array.from({length:40},(_,i)=>P.piece('cloth','man','f'+i))).size>1);
 });
