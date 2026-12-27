@@ -1,9 +1,9 @@
 /* What is ahead for the school: title matches, tournaments, the Schools Cup, contracts and farewells.
    Shown short on the school page and in full under Big events. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./career.js'),require('./title-view.js'));
-  else root.EventsView=factory(root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Career,root.TitleView,IconArt); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(P,M,B,T,K,House,C,Belt,I){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./people.js'),require('./economy.js'),require('./titles.js'),require('./tournaments.js'),require('./cup.js'),require('./schools.js'),require('./career.js'),require('./title-view.js'),require('./race.js'),require('./race-view.js'));
+  else root.EventsView=factory(root.People,root.Economy,root.Titles,root.Tournaments,root.SchoolsCup,root.Schools,root.Career,root.TitleView,root.Race,root.RaceView,IconArt); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(P,M,B,T,K,House,C,Belt,R,RV,I){
   'use strict';
   const SHORT=3; // Most shown on the school page.
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,8 +24,10 @@
       if(b.title)list.push({week:b.week,icon:'crown',title:'Title match',text,why:'The winner holds the '+B.name(b.title)+'.',to:'titlesView',go:'See the title'});
       if(b.tour)list.push({week:b.week,icon:'cup',title:'Tournament '+T.ROUNDS[b.round].toLowerCase(),text,why:'Eight fighters start the '+T.name(b.tour)+'. Only the winner of each match goes on.',to:'toursView',go:'See the bracket'});
     }
-    const tie=K.own(s);
-    if(tie)list.push({week:tie.week,icon:'banner',title:'Schools Cup '+K.ROUNDS[tie.round].toLowerCase(),text:'Against '+esc(House.find(s,K.foe(s,tie.tie)).name),why:'Five of your fighters meet five from the other school. The first school to win three goes through.',to:'cupView',go:C.cupTie(s)?'Go to the tie':'See the Cup'});
+    const tie=RV.secret(s)?null:K.own(s),next=R.nextList(s);
+    if(RV.secret(s))list.push({week:s.week,icon:'banner',title:'Selection Day',text:'The council names the eight schools',why:'Eight schools get into the Schools Cup. The council sits in the Colosseum tonight.',to:'cupView',go:'Go to the Colosseum'});
+    else if(next)list.push(P.weekOfYear(next)===R.RULES.day?{week:next,icon:'banner',title:'Selection Day',text:'The council names the eight schools',why:'Every match before that week counts for the ranking.',to:'cupView',go:'See the ranking'}:{week:next,icon:'banner',title:s.race.lists.length?'Next ranking of schools':'First ranking of schools',text:'The race for the Schools Cup',why:'The council looks at the season of every school. Eight of them get into the Cup in the end.',to:'cupView',go:'See the race'});
+    if(tie)list.push({week:tie.week,icon:'banner',title:'Schools Cup '+K.ROUNDS[tie.round].toLowerCase(),text:'Against '+esc(House.find(s,K.foe(s,tie.tie)).name),why:'The schools take turns to present a fighter, and the first to win three matches goes on.',to:'cupView',go:C.cupTie(s)?'Go to the tie':'See the Cup'});
     const talks=C.talks(s);
     if(talks.length)list.push({week:s.week+M.weeksLeft(s),icon:'scroll',title:plural(talks.length,'contract')+' ending',text:names(talks),why:'Agree new contracts before the year ends, or they may leave your school.',to:'schoolView',go:'See contracts'});
     for(const f of roster.filter(f=>f.retireWeek!==null))list.push({week:f.retireWeek-1,icon:'rudis',title:'Last matches',text:name(f.id)+' retires',why:'They can still fight until then. You may want somebody to take their place.',to:'marketView',go:'Find a fighter'});

@@ -93,7 +93,7 @@
     ['title',s=>B.asked(s).length,'Somebody wants a title match with one of yours. The winner takes the title. No answer by next week means yes.','events'],
     ['contract',s=>C.talks(s).length,'Some contracts end with this year. Agree new ones under School, then Money, or those fighters may leave.','money'],
     ['unhappy',s=>C.roster(s).some(f=>f.morale!==null&&f.morale<LOW),'One of your fighters is unhappy. Wins and matches cheer them up. Somebody bitter will not stay.','morale'],
-    ['cup',s=>Cup.own(s),'Your school is in the Schools Cup. Five of yours meet five of theirs, so keep them rested.','events'],
+    ['cup',s=>Cup.own(s)&&s.race.pick?.seen,'Your school is in the Schools Cup. Up to five of yours meet five of theirs, and there are three rounds in three weeks, so keep them rested.','events'],
     ['tour',s=>s.tours.now.some(t=>!t.winner&&t.field.some(id=>C.inSchool(s,id))),'One of your fighters is in a tournament. The matches are booked already. Keep them rested for it.','events']
   ];
   // The tip for this week, if something is new: {key, text, page}. One at a time, and none in the first two weeks.

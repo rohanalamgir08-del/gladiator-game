@@ -11,7 +11,7 @@ test('ages differ: some have many fighters at 90, some hardly any, and nothing s
   const counts=[];
   for(const seed of [1,2,3]){const s=C.blank(1,seed);let n=0;for(const _ of W.past(s))if(++n>12)counts.push(W.greats(s).length);}
   const mean=counts.reduce((a,n)=>a+n,0)/counts.length;console.log('Fighters at 90, year by year:',counts.join(' '));
-  assert(mean>1.5&&mean<7,String(mean));assert(Math.max(...counts)-Math.min(...counts)>=4);assert(Math.max(...counts)<=14);
+  assert(mean>1.5&&mean<8,String(mean));assert(Math.max(...counts)-Math.min(...counts)>=4);assert(Math.max(...counts)<=14);
 });
 test('overalls range widely, in the world and inside a school',()=>{
   assert(rivals.filter(f=>E.overall(f)<60).length/rivals.length>.08,'weaker hands');

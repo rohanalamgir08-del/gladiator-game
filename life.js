@@ -84,6 +84,13 @@
     if(RULES.runs.includes(w.streak))add(w,s.week,'run',null,w.streak);
     if(E.isEarly(m.method)&&P.endsKnown(l)&&P.endings(l,'loss').slice(0,-1).reduce((x,n)=>x+n,0)===1)add(l,s.week,'fall',w.id);
   }
+  /* A save keeps the meetings of a pair as one short text: the week in base 36, then a sign each for the winner, how it
+     ended (its place in HOW), the round and the circuit or kind of match, with - for what is not known: "-jz.0431 q1.1-2-". New ways to end go last. */
+  const HOW=['knockout','spent','umpire','yield','unanimous','majority','split','draw','majority-draw','split-draw'];
+  const sign=v=>v===null||Number.isInteger(v)&&v>=0&&v<10,mark=v=>v===null?'-':String(v),unmark=c=>c==='-'?null:/^\d$/.test(c)?Number(c):c;
+  const fold=list=>list.every(([week,w,how,round,circuit])=>Number.isInteger(week)&&sign(w)&&(how===null||HOW.includes(how))&&sign(round)&&(sign(circuit)||typeof circuit==='string'&&/^[a-z][a-z-]*$/.test(circuit)))?list.map(([week,w,how,round,circuit])=>week.toString(36)+'.'+mark(w)+mark(how===null?null:HOW.indexOf(how))+mark(round)+mark(circuit)).join(' '):list;
+  const unfold=x=>typeof x!=='string'?x:x.split(' ').filter(Boolean).map(t=>{const [week,x]=t.split('.'),[w,how,round]=x;return [parseInt(week,36),unmark(w),how==='-'?null:HOW[how],unmark(round),unmark(x.slice(3))];});
+  const foldFeuds=feuds=>Object.fromEntries(Object.entries(feuds).map(([k,l])=>[k,fold(l)])),unfoldFeuds=feuds=>Object.fromEntries(Object.entries(feuds).map(([k,l])=>[k,unfold(l)]));
   /* Whether l has just met their nemesis in w: somebody they are better than, on paper, and keep losing to. Said once for a pair,
      and written into both careers. gap: how much stronger l was. Returns how often w has won, or 0. */
   function nemesis(s,w,l,gap){
@@ -117,5 +124,5 @@
     for(const t of Tour.wins(s,x=>x.id===f.id))say((t.year-P.FIRST_YEAR+1)*P.YEAR_WEEKS,'Wins the '+Tour.name(t.key)+'.');
     return list.map((x,i)=>[x,i]).sort((a,b)=>a[0].week-b[0].week||a[1]-b[1]).map(x=>x[0]);
   }
-  return {RULES,WORDS,add,match,nemesis,meetings,forget,story};
+  return {RULES,WORDS,add,match,nemesis,meetings,forget,story,foldFeuds,unfoldFeuds};
 });

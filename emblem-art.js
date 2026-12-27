@@ -107,5 +107,7 @@ const Emblem=(()=>{
     return known.get(key);
   }
   const html=(h,size='')=>'<span class="emblem'+(size?' '+size:'')+'" style="background-image:url('+url(h)+')" aria-hidden="true"></span>';
-  return {url,html,LOOK,OWN};
+  // The main colour of a school's shield, as [r,g,b], for its banners.
+  const colour=h=>{const own=h.id==='own',look=own?OWN[h.emblem]||OWN.star:LOOK[String(h.id).replace(/^s-/,'')]||LOOK.ember,c=PAINT[look[0]][1];return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));};
+  return {url,html,colour,LOOK,OWN};
 })();

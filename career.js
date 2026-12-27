@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./fame.js'),require('./life.js'),require('./gamble.js'),require('./gate.js'),require('./renown.js'),require('./keepsakes.js'),require('./follow.js'),require('./manner.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks,root.Supper,root.Fame,root.Life,root.Gamble,root.Gate,root.Renown,root.Keepsakes,root.Follow,root.Manner);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper,Fame,Life,Gamble,Gate,Renown,Keep,Follow,Manner){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./fame.js'),require('./life.js'),require('./gamble.js'),require('./gate.js'),require('./renown.js'),require('./keepsakes.js'),require('./follow.js'),require('./manner.js'),require('./race.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks,root.Supper,root.Fame,root.Life,root.Gamble,root.Gate,root.Renown,root.Keepsakes,root.Follow,root.Manner,root.Race);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper,Fame,Life,Gamble,Gate,Renown,Keep,Follow,Manner,Race){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:10,detailedHistory:60,signature:15,signatureLength:26};
@@ -66,6 +66,11 @@
     for(const f of everyone(s))if(f.status==='active'&&f.retireWeek!==null)f.retireWeek+=P.mod(1-f.retireWeek,P.YEAR_WEEKS);
     // So does the Schools Cup, with the next naming of schools.
     s.cup??=Cup.start();
+    // Careers from before the race for the Cup: the season counts as far as it is remembered. A Cup under the old rules that is not over is dropped.
+    if(!s.race){
+      Race.resume(s);
+      if(s.cup.now&&!s.cup.now.seeds){if(!s.cup.now.winner)s.cup.now=null;s.bookings=(s.bookings||[]).filter(b=>!b.cup||b.status!=='booked');}
+    }
     // Challenges between schools were taken out of the game. A stake already paid for a coming one is returned.
     if(s.contest){
       const d=s.contest.duel,open=b=>b.duel&&b.status==='booked';delete s.contest;
@@ -254,7 +259,8 @@
       check(s.table===undefined||isObject(s.table)&&Number.isInteger(s.table.cup)&&['ties','gone'].every(k=>Array.isArray(s.table[k]))&&s.table.ties.every(t=>Array.isArray(t)&&Object.hasOwn(Supper.WHY,t[4])&&[t[0],t[1],t[5]??t[0]].every(id=>Object.hasOwn(s.fighters,id))));
       check(s.titles===undefined||isObject(s.titles)&&Belt.KEYS.every(k=>isObject(s.titles[k])&&Array.isArray(s.titles[k].reigns)&&(s.titles[k].holder===null||Object.hasOwn(s.fighters,s.titles[k].holder))));
       check(s.tours===undefined||isObject(s.tours)&&Array.isArray(s.tours.now)&&Array.isArray(s.tours.past)&&s.tours.now.every(t=>isObject(t)&&Array.isArray(t.field)&&Array.isArray(t.rounds)&&t.field.every(id=>Object.hasOwn(s.fighters,id))));
-      check(s.cup===undefined||isObject(s.cup)&&Array.isArray(s.cup.past)&&(s.cup.now===null||isObject(s.cup.now)&&Array.isArray(s.cup.now.rounds)&&s.cup.now.rounds.flat().every(t=>isObject(t)&&W.school(s,t.a)&&W.school(s,t.b)&&Array.isArray(t.bouts)&&Array.isArray(t.teams)&&t.teams.every(x=>x===null||Array.isArray(x)&&x.every(id=>id===null||Object.hasOwn(s.fighters,id))))));
+      check(s.cup===undefined||isObject(s.cup)&&Array.isArray(s.cup.past)&&(s.cup.now===null||isObject(s.cup.now)&&Array.isArray(s.cup.now.rounds)&&s.cup.now.rounds.flat().every(t=>isObject(t)&&W.school(s,t.a)&&W.school(s,t.b)&&Array.isArray(t.bouts)&&Array.isArray(t.teams)&&t.teams.every(x=>x===null||Array.isArray(x)&&x.every(id=>id===null||Object.hasOwn(s.fighters,id)))&&(t.seal===undefined||Array.isArray(t.seal)&&t.seal.every(id=>!id||Object.hasOwn(s.fighters,id))))));
+      check(s.race===undefined||isObject(s.race)&&['log','lists','past'].every(k=>Array.isArray(s.race[k]))&&s.race.log.every(m=>Array.isArray(m)&&m.length===8&&[m[1],m[2]].every(id=>Object.hasOwn(s.fighters,id))&&[m[3],m[4]].every(id=>!id||W.school(s,id)))&&s.race.lists.every(l=>isObject(l)&&Array.isArray(l.rows)&&l.rows.every(r=>W.school(s,r[0])))&&(s.race.pick===null||isObject(s.race.pick)&&Array.isArray(s.race.pick.field)&&s.race.pick.field.every(id=>W.school(s,id))));
       check(s.trips===undefined||isObject(s.trips)&&Number.isInteger(s.trips.week)&&Array.isArray(s.trips.to));
       check(Fame.sound(s)&&Gamble.sound(s)&&Gate.sound(s)&&Keep.sound(s)&&Follow.sound(s));
       check(s.plans===undefined||Array.isArray(s.plans)&&s.plans.every(isObject));if(s.plans)s.plans=s.plans.map(E.cleanPlan);
@@ -304,6 +310,7 @@
       s.fighters[id]=normalize(f);
     }
     check(s.bookings.every(b=>b.fight===undefined||isObject(b.fight)&&Number.isInteger(b.fight.seed)&&Number.isInteger(b.fight.round)&&isObject(b.fight.plans)));
+    if(s.feuds)s.feuds=Life.unfoldFeuds(s.feuds);
     s.history=s.history.map(h=>unfoldRow(h,s.fighters));s.history.slice(RULES.detailedHistory).forEach(trim);
     check([...s.offers.map(o=>o.opponentId),...s.bookings.flatMap(b=>[b.fighterId,b.opponentId])].every(id=>Object.hasOwn(s.fighters,id)));
   }
@@ -331,7 +338,7 @@
   }
   // Older matches keep their result only.
   function trim(h){delete h.stats;delete h.cards;}
-  const pack=s=>JSON.stringify({...s,history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];for(const k in PLAIN)if(x[k]===PLAIN[k])delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
+  const pack=s=>JSON.stringify({...s,...(s.feuds&&{feuds:Life.foldFeuds(s.feuds)}),history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];for(const k in PLAIN)if(x[k]===PLAIN[k])delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).
@@ -687,7 +694,7 @@
   function cancel(s,id){
     const i=s.bookings.findIndex(b=>b.id===id&&active(b));if(i<0)throw Error('No pending booking.');
     if(s.bookings[i].fight)throw Error('This match has begun, so it has to be fought to the end.');
-    if(s.bookings[i].cup)throw Error('A Cup match cannot be called off once the teams are named.');
+    if(s.bookings[i].cup)throw Error('A Cup match cannot be called off once the names are given.');
     if(s.bookings[i].title)return refuseTitle(s,s.bookings[i].title);
     if(s.bookings[i].tour)return withdraw(s,Tour.isOwn(s,s.bookings[i].opponentId)?s.bookings[i].opponentId:s.bookings[i].fighterId);
     const [b]=s.bookings.splice(i,1),f=entry(s,b.fighterId);unswap(s,b);
@@ -745,9 +752,9 @@
     const lines=Tour.withdraw(s,id);W.tell(s,lines);syncTours(s);fillOffers(s);return lines.map(x=>x.text).join(' ');
   }
   /* ---- The Schools Cup: cup.js has the rules. ---- */
-  // The next match of the player's tie is on the calendar once both teams are named, one at a time.
+  // The next match of the player's tie is on the calendar once both fighters are named, one at a time.
   function syncCup(s){
-    W.tell(s,Cup.tidy(s));cupPurse(s);
+    W.tell(s,Cup.tidy(s,()=>W.random(s)));cupPurse(s);
     const x=Cup.own(s),pair=x&&x.week===s.week?Cup.nextPair(x.tie):null,place=pair&&x.tie.bouts.length;
     s.bookings=s.bookings.filter(b=>!b.cup||!active(b)||pair&&b.week===s.week&&b.place===place&&pair.includes(b.fighterId)&&pair.includes(b.opponentId));
     if(!pair||s.bookings.some(b=>b.cup&&active(b)))return;
@@ -758,13 +765,29 @@
   function cupPurse(s){const n=s.cup.owed||0;delete s.cup.owed;return n?M.pay(s,'prizes',n):0;}
   // The tie that waits for the player this week, or null: {tie, round, week}.
   const cupTie=s=>{const x=Cup.own(s);return x&&x.week===s.week?x:null;};
-  function sendTeam(s,list){W.tell(s,Cup.send(s,list,()=>W.random(s)));syncCup(s);fillOffers(s);}
+  // Names somebody: for the seal, to present, or to answer. See asked in cup.js.
+  function cupChoose(s,id){W.tell(s,Cup.choose(s,id,()=>W.random(s)));syncCup(s);fillOffers(s);}
+  /* Unfinished business. A school that was in a vote for the last place against the player's asks for a match in week 4 of
+     the next year: one of its fighters takes the place of an opponent who was asked for one of the coming weeks. */
+  function confront(s){
+    if(P.weekOfYear(s.week)!==4)return;
+    const d=Race.disputes(s,x=>x.year===P.yearOf(s.week)-1&&[x.to,x.out].includes(s.school.id))[0],them=d&&W.school(s,d.to===s.school.id?d.out:d.to);if(!them)return;
+    const mine=roster(s),keen=rivals(s).filter(f=>f.schoolId===them.id&&!s.offers.some(o=>o.opponentId===f.id)&&!s.bookings.some(b=>active(b)&&b.opponentId===f.id)).sort((a,b)=>E.overall(b)-E.overall(a));let best=null;
+    for(const o of s.offers)if(o.week<=s.week+4&&!s.bookings.some(b=>b.id===o.id))for(const x of keen)if(Ring.open(x,o.circuit)&&x.readyWeek<=o.week)for(const f of mine)if(!eligibility(s,f.id,{...o,opponentId:x.id})){
+      const gap=Math.abs(E.overall(f)-E.overall(x))-E.overall(f)*.1;if(!best||gap<best.gap)best={gap,o,x,f};
+    }
+    if(best){best.o.opponentId=best.x.id;best.o.seat=d.year;}
+    W.news(s,'Unfinished business: '+(d.out===s.school.id?them.name+' took the last place in the Cup from your school.':them.name+' has not forgiven your school for the last place in the Cup.')+(best?' '+best.x.name+' asks for a match against '+best.f.name+' in week '+best.o.week+'.':''),best?[best.x.id]:[],true);
+  }
   function declineCup(s){const lines=Cup.decline(s);W.tell(s,lines);fillOffers(s);return lines.map(x=>x.text).join(' ');}
-  // Fights what is left of the player's tie at once. Without a team, the five strongest go.
+  // Fights what is left of the player's tie at once, with the names that look best.
   function finishTie(s){
     if(!cupTie(s))throw Error('There is no Cup tie this week.');
-    if(!cupTie(s).tie.teams[Cup.side(s,cupTie(s).tie)])sendTeam(s,Cup.suggest(s,s.school.id));
-    for(let b;b=due(s).find(b=>b.cup);)complete(s,b.id,E.run(E.createMatch(...matchup(s,b.id),()=>W.random(s),Ring.editor(b).taste)));
+    for(let x;syncCup(s),x=cupTie(s);){
+      if(Cup.asked(s)){cupChoose(s,Cup.choices(s,x.tie,Cup.side(s,x.tie))[0]);continue;}
+      const b=due(s).find(b=>b.cup);if(!b)break;
+      complete(s,b.id,E.run(E.createMatch(...matchup(s,b.id),()=>W.random(s),Ring.editor(b).taste)));
+    }
   }
 
   // A tournament or Cup match goes ahead even if somebody has not recovered: they begin it tired.
@@ -854,7 +877,7 @@
     for(const f of roster(s))for(const line of Mood.week(s,f))W.news(s,line,[f.id],true);
     oaths(s);
     if(Supper.isNight(s))for(const x of Supper.gather(s))W.news(s,x.text,x.ids,true);
-    Follow.week(s);summon(s);Gamble.week(s,calendar);Gate.week(s,calendar);fillOffers(s);D.pose(s,calendar);
+    Follow.week(s);summon(s);Gamble.week(s,calendar);Gate.week(s,calendar);fillOffers(s);confront(s);D.pose(s,calendar);
     if(s.fair)W.fairOffers(s);
   }
   // Wages, patrons and building are settled for the week that is ending.
@@ -970,7 +993,7 @@
   // One place of the player's tie. Returns the tie, whether it is over, and what it paid.
   function cupResult(s,b,match){
     const x=Cup.own(s),me=Cup.side(s,x.tie);
-    W.tell(s,Cup.record(s,x,match.winner===null?null:match.winner===0?me:1-me));
+    W.tell(s,Cup.record(s,x,match.winner===null?null:match.winner===0?me:1-me,()=>W.random(s)));
     return {tie:x.tie,round:x.round,me,over:!!x.tie.winner,won:x.tie.winner===s.school.id,purse:cupPurse(s)};
   }
   /* ---- Moves: how often each has worked, and the one that carries a name ---- */
@@ -1063,5 +1086,5 @@
   function forgetPlan(s,plan){s.plans=keptPlans(s).filter(p=>!samePlan(p,plan));if(!s.plans.length)delete s.plans;}
   function keepPlan(s,plan){if(!E.hasPlan(E.cleanPlan(plan)))return;s.plans=[...keptPlans(s).filter(p=>!samePlan(p,plan)),E.cleanPlan(plan)].slice(-KEPT);}
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {restyle,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {restyle,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,cupChoose,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
