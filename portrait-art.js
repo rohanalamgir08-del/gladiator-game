@@ -50,8 +50,9 @@
   const ready=frame=>['head','hair','cloth'].every(layer=>of(layer,frame).length>0);
   const head=(frame,who,older)=>{const id=best(of('head',frame),who);return older&&byId.get(id).older||id;};
   // A piece that suits a style. Without one: any piece, or none when strict.
-  function piece(layer,frame,who,style='',strict=false){
-    const all=of(layer,frame),fit=all.filter(p=>p.suits?.includes(style));
+  // Some come with age.
+  function piece(layer,frame,who,style='',strict=false,age=99){
+    const all=of(layer,frame).filter(p=>!(p.from>age)),fit=all.filter(p=>p.suits?.includes(style));
     return best(fit.length||strict?fit:all,who);
   }
 
@@ -97,10 +98,10 @@
     return out;
   }
   // A mood moves the brows and the corners of the mouth by a pixel or two. brow below zero: down towards the nose.
-  function express(cells,brow,smile){
+  function express(cells,brow,smile,mouth){
     const out=cells.slice(),column=(x,from,to,by)=>{for(let y=from;y<to;y++)out[y*W+x]=cells[Math.max(from-2,Math.min(to,y-by))*W+x];};
     for(let x=31;x<81;x++){const q=(Math.abs(x-MID)-3)/21,by=Math.round(-brow*(q<0?.6:.95-q*1.5));if(by)column(x,43,52,by);}
-    for(let x=42;x<70;x++){const q=Math.abs(x-MID),by=q<5?0:Math.round(-smile*(q<8?.45:.85));if(by)column(x,75,83,by);}
+    for(let x=42;x<70;x++){const q=Math.abs(x-MID),by=q<5?0:Math.round(-smile*(q<8?.45:.85));if(by)column(x,75+mouth,83+mouth,by);}
     return out;
   }
   // How a face is built: tall adds rows between the eyes and the chin, jaw makes the lower half wider. Beard and hair follow.
@@ -115,28 +116,43 @@
     }
     return out;
   }
+  // Hair that goes around the head hides a skull that is a little larger than the one it was drawn on.
+  function tuck(d,hair){
+    const clear=(x,y)=>{if(x>=0&&x<W)d[(y*W+x)*4+3]=0;},round=[];let wide=false;
+    for(let y=0;y<42&&!wide;y++){const row=hair.subarray(y*W,y*W+W);wide=row.findLastIndex(v=>v)-row.findIndex(v=>v)>45;}
+    if(!wide)return; // A topknot, or hardly any hair.
+    for(let y=0;y<42;y++){
+      const row=hair.subarray(y*W,y*W+W),from=row.findIndex(v=>v),to=row.findLastIndex(v=>v);if(from<0)continue;
+      if(to-from>45)round.push(y);
+      // Up to three pixels at the sides, and all of them above the widest part.
+      for(let k=1;k<(round.length?4:20);k++){clear(from-k,y);clear(to+k,y);}
+    }
+    if(round.length)for(let x=0;x<W;x++){let y=0;while(y<34&&!hair[y*W+x])y++;if(y<34)for(let k=1;k<4&&k<=y;k++)clear(x,y-k);}
+  }
   /* The finished portrait: {w, h, d}, with four numbers for each pixel, like a canvas has them. under(d) may draw what lies on
      the cloth, below beard and hair. */
   function make(r,under){
-    const d=new Uint8ClampedArray(W*H*4),skin=SKIN[r.skin]||SKIN.tan,dye=DYE[r.dye]||DYE.black,wool=WOOL[r.wool]||WOOL.red,tall=r.tall||0,jaw=r.jaw||0;
+    const d=new Uint8ClampedArray(W*H*4),skin=SKIN[r.skin]||SKIN.tan,dye=DYE[r.dye]||DYE.black,wool=WOOL[r.wool]||WOOL.red,tall=Math.min(r.tall||0,r.hair?byId.get(r.hair).box[1]-1:9),jaw=r.jaw||0;
     const colour=([m,t])=>m==='k'?t:m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.5),at(skin,.12+t*.2),.3+(r.faint||0)*.12); // Brows let some skin through.
     const put=(i,c)=>{d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;};
     for(const layer of['head','cloth','beard','hair']){
       if(layer==='beard')under?.(d);
       const id=r[layer];
       if(id){
-        const {cells,inks}=open(id),paints=inks.map(colour);let q=cells;
+        const {cells,inks}=open(id),paints=inks.map(colour),through=trait(id,'through');let q=cells;
         if(layer==='head'){
           q=groom(q,new Set(inks.flatMap(([m],i)=>m==='b'?[i+1]:[])),r.thick||0,r.lift||0);
-          if(r.brow||r.smile)q=express(q,r.brow||0,r.smile||0);
+          if(r.brow||r.smile)q=express(q,r.brow||0,r.smile||0,trait(id,'mouth'));
         }
         if(layer!=='cloth')q=shape(q,tall,jaw);
+        if(layer==='hair')tuck(d,q);
         for(let y=0;y<H;y++)for(let x=0;x<W;x++){
           const v=q[y*W+x];if(!v)continue;
           const [m,t]=inks[v-1],side=Math.abs(x-MID);let c=paints[v-1];
           if(r.paint&&m==='s'&&side>9&&side<25&&[0,1,2,6,7].includes(Math.round(y-61+side*.12)))c=mix(c,[138,24,34],.62); // Two strokes of red under each eye.
           if(r.streak&&layer==='hair'&&y<38&&t>.06){const off=Math.abs(x-MID-7-(y-12)*.45)/(2.3+rank(r.who||'','grey'+(y>>1))/2147483648);if(off<1)c=mix(c,at(r.dye==='grey'?DYE.black:DYE.grey,.2+t*.8),.8-off*.4);} // Grey strands; the dark gaps between them stay.
-          put((y*W+x)*4,c);
+          const i=(y*W+x)*4;if(through&&d[i+3])c=mix(c,[d[i],d[i+1],d[i+2]],through); // Skin shows through short hair.
+          put(i,c);
         }
       }
       // Old wounds go over a beard, where no hair grows on them.
@@ -148,6 +164,6 @@
     }
     return {w:W,h:H,d};
   }
-  const trait=(id,key)=>byId.get(id)?.[key]||0; // What a head brings along: wide, thick.
+  const trait=(id,key)=>byId.get(id)?.[key]||0; // What a piece brings along: wide, thick, mouth, through.
   return {W,H,SKIN,DYE,WOOL,SCARS,PIECES,trait,ready,head,piece,make};
 });

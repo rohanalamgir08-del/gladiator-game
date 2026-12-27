@@ -10,7 +10,7 @@ test('every piece fills its place and nothing else',()=>{
   for(const p of P.PIECES){
     const m=P.make({[p.layer]:p.id}),[x0,y0,x1,y1]=p.box;let n=0;
     for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(pixel(m,x,y)[3]){n++;assert(x>=x0&&x<x1&&y>=y0&&y<y1,p.id+' at '+x+','+y);}
-    assert(n>120,p.id);
+    assert(n>60,p.id);
   }
 });
 
@@ -61,4 +61,15 @@ test('a new piece changes only those who get it',()=>{
   const after=who.map(f=>P.piece('cloth','man',f));P.PIECES.pop();
   assert(after.every((id,i)=>id==='new-cloak'||id===before[i]));
   const share=after.filter(id=>id==='new-cloak').length/300;assert(share>.2&&share<.47,String(share));
+});
+
+test('some hair comes with age, a high bun is never cut off, and hair covers every head',()=>{
+  const who=Array.from({length:80},(_,i)=>'f'+i),bald=age=>who.filter(f=>P.piece('hair','man',f,'crop',false,age)==='receding').length;
+  assert.equal(bald(22),0);assert(bald(34)>8);
+  const top=m=>{for(let y=0;;y++)for(let x=0;x<m.w;x++)if(pixel(m,x,y)[3])return y;};
+  assert(top(P.make({head:'woman1',hair:'woman-high-bun',tall:3}))>=1);
+  for(const h of P.PIECES.filter(p=>p.layer==='head'&&p.frame.includes('woman'))){
+    const m=P.make({head:h.id,cloth:'woman-tunic',hair:'woman-high-bun'}),only=P.make({hair:'woman-high-bun'});
+    for(let x=25;x<87;x++)for(let y=0;y<18;y++)assert.equal(pixel(m,x,y)[3],pixel(only,x,y)[3],h.id+' shows beside the hair at '+x+','+y);
+  }
 });

@@ -74,8 +74,8 @@ function build(home=HOME){
     if(ids.has(p.id))throw new Error('Two pieces are called '+p.id);ids.add(p.id);
     if(!LAYERS.includes(p.layer))throw new Error(p.id+': the layer has to be one of '+LAYERS.join(', '));
     const frames=[p.frame].flat();for(const f of frames)if(!list.frames[f])throw new Error(p.id+': there is no frame called '+f);
-    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick}=piece;
-    out.push({id,layer,frame,suits,older,only,wide,thick,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
+    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,through,from}=piece;
+    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,through,from,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
   }
   for(const p of out)if(p.older&&!out.some(q=>q.id===p.older&&q.layer==='head'))throw new Error(p.id+': there is no head called '+p.older);
   return '/* Written by tools/build-portraits.js from art/portraits. Do not change it by hand. */\n(function(root,data){if(typeof module===\'object\'&&module.exports)module.exports=data;else root.PortraitPieces=data;})(typeof globalThis!==\'undefined\'?globalThis:this,{"size":'+

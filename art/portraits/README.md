@@ -22,6 +22,9 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `suits` | Hair: `bun braids crop curls long shaved topknot`. Beard: `full short moustache`. Hair that suits nobody's style is still used when a style has no piece; a beard is not. `shaved` means no hair for a man. |
 | `older` | Head only: the id of the same person's face from the age of 33. |
 | `only` | Keeps a piece from being chosen on its own, as for an older face. |
+| `from` | The age from which it is worn, as for a receding hairline. |
+| `through` | How much skin shows through, 0 to 1, for stubble and very short hair. |
+| `mouth` | Head only: how many rows the mouth sits lower (or, below 0, higher) than on the first man. |
 | `keep` | Circles `[x, y, radius]` that keep their own colour, such as a brooch. |
 | `darker` | Above 1 makes the middle colours darker, for a piece that was painted very light. |
 | `wide` | Head only: 1 or 2 for a jaw that is wider than the picture. |

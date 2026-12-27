@@ -124,7 +124,7 @@ function recipe(f,F){
   // Wounds: a place for each, none under a patch.
   const free=PortraitArt.SCARS.map((_,i)=>i).filter(i=>!shown.includes('patch')||![0,2,8].includes(i)),first=Math.floor(hash(seed,26,17)*free.length);
   const scars=(F.scars||[]).map((_,i)=>free[(first+i*(1+Math.floor(hash(seed,27,17)*(free.length-1))))%free.length]);
-  return {head:face,cloth:piece('cloth',frame,f.id),hair:F.style==='shaved'&&!she?'':piece('hair',frame,f.id,F.style),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
+  return {head:face,cloth:piece('cloth',frame,f.id),hair:F.style==='shaved'&&!she?'':piece('hair',frame,f.id,F.style,false,f.age||20),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
     skin:pick(TONES[F.skin],20),dye:DYES[F.hair],wool:WOOLS[F.cloth]||F.cloth,tall:pick([-2,-1,0,1,2,3],21),jaw:pick(she?[-3,-2,-1,-1]:[-2,-1,0,1,2],22)+trait(face,'wide'),
     // Brows are their own, whoever they are related to.
     thick:Math.min(1,own(she?[-1,0,0]:[-1,0,0,1],23)+trait(face,'thick')),lift:own([-1,0,0,1],24),faint:own([-1,0,1,2],25),shown,scars,who:f.id};
