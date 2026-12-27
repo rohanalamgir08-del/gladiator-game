@@ -33,12 +33,12 @@ test('turning back from Fight Now leaves the calendar as it was, whoever was bro
 });
 test('Fight Now looks for somebody new after a recent meeting, except between bitter rivals',()=>{
   const s=structuredClone(world);s.week=5;for(const o of s.offers)o.week+=4;
-  const first=C.fairest(s,'cassian').opponentId,f=s.fighters.cassian,met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};s.fighters[id].met={cassian:[record[1],record[0],record[2]]};};
-  met(0,first,[1,0,0]);const next=C.fairest(s,'cassian');assert.notEqual(next.opponentId,first);assert(next.gap<=.13);
-  met(1,first,[1,0,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);
-  met(1,first,[2,1,0]);assert.equal(C.fairest(s,'cassian').opponentId,first);         // Bitter rivals.
-  met(0,first,[2,1,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);      // But not twice in a row.
-  f.recent=[[s.week-5,first,'win']];assert.equal(C.fairest(s,'cassian').opponentId,first); // Long enough ago.
+  const first=C.fairest(s,'tavia').opponentId,f=s.fighters.tavia,met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};s.fighters[id].met={tavia:[record[1],record[0],record[2]]};};
+  met(0,first,[1,0,0]);const next=C.fairest(s,'tavia');assert.notEqual(next.opponentId,first);assert(next.gap<=.13);
+  met(1,first,[1,0,0]);assert.notEqual(C.fairest(s,'tavia').opponentId,first);
+  met(1,first,[2,1,0]);assert.equal(C.fairest(s,'tavia').opponentId,first);         // Bitter rivals.
+  met(0,first,[2,1,0]);assert.notEqual(C.fairest(s,'tavia').opponentId,first);      // But not twice in a row.
+  f.recent=[[s.week-5,first,'win']];assert.equal(C.fairest(s,'tavia').opponentId,first); // Long enough ago.
 });
 test('Fight Now keeps out of matches that are lost most of the time, whatever they look like on paper',()=>{
   const E=require('../engine'),dice=E.seeded(11),often=(a,b)=>{let n=0;for(let i=0;i<200;i++){const {winner}=E.run(E.createMatch(a,b,dice));n+=winner===0?1:winner===null?.5:0;}return n/200;};let poor=0,all=0;

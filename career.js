@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./fame.js'),require('./life.js'),require('./gamble.js'),require('./gate.js'),require('./renown.js'),require('./keepsakes.js'),require('./follow.js'),require('./manner.js'),require('./race.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks,root.Supper,root.Fame,root.Life,root.Gamble,root.Gate,root.Renown,root.Keepsakes,root.Follow,root.Manner,root.Race);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper,Fame,Life,Gamble,Gate,Renown,Keep,Follow,Manner,Race){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./fame.js'),require('./life.js'),require('./gamble.js'),require('./gate.js'),require('./renown.js'),require('./keepsakes.js'),require('./follow.js'),require('./manner.js'),require('./race.js'),require('./consent.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks,root.Supper,root.Fame,root.Life,root.Gamble,root.Gate,root.Renown,root.Keepsakes,root.Follow,root.Manner,root.Race,root.Consent);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper,Fame,Life,Gamble,Gate,Renown,Keep,Follow,Manner,Race,Consent){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:10,detailedHistory:60,signature:15,signatureLength:26};
@@ -574,6 +574,48 @@
     const offer=offers(s).find(o=>o.id===offerId),error=eligibility(s,id,offer);if(error)throw Error(error);
     const {booking,...event}=offer,b={...event,fighterId:id,status:'booked'};s.bookings.push(b);return b;
   }
+  /* ---- Who wants the match ----
+     consent.js says why somebody would rather not. Matches the player did not ask for (titles, tournaments, the Cup,
+     qualifying matches, sworn ones, dilemmas) are never refused. */
+  const CALL={weeks:6,win:{fear:[2,0],scorn:[6,1]},loss:{fear:[-6,-1],scorn:[-3,-.5]},fans:2,above:12,name:2}; // Weeks between two call outs of a school; fame of the fighter and reputation of the school after one; supporters who like to see it won; and how many points of overall a bigger name may be better, and how many times higher they rank.
+  function placesNow(s){const at=new Map(M.rankings(s).map((f,i)=>[f.id,i+1]));return id=>at.get(id)||0;}
+  const answer=(s,f,x,o,place=placesNow(s))=>Consent.answer(f,x,{place:place(f.id),foePlace:place(x.id),circuit:o.circuit,week:o.week});
+  /* Everybody on that week's calendar this fighter could meet: {willing, shy: [{offer, no, says, why}]}. Somebody always
+     says yes: when nobody would, whoever minds least does. The first of the shy is a bigger name, if there is one: somebody
+     who is not on the calendar and would come to one of its events for nothing less than a call out (star). */
+  function field(s,id,week){
+    const f=entry(s,id),place=placesNow(s),all=offers(s).filter(o=>o.week===week&&!o.booking&&!eligibility(s,id,o)).map(offer=>({offer,x:entry(s,offer.opponentId)})).map(e=>({...e,...answer(s,f,e.x,e.offer,place)}));
+    if(all.length&&all.every(e=>e.no))all.reduce((a,b)=>b.much<a.much?b:a).no=null;
+    const shy=all.filter(e=>e.no).sort((a,b)=>E.overall(b.x)-E.overall(a.x)),star=all.length&&bigger(s,f,week,place);
+    return {willing:all.filter(e=>!e.no).map(e=>e.offer),shy:[...(star?[star]:[]),...shy].map(({offer,x,no,star=false})=>({offer,no,star,says:Consent.says(f,x,no),why:Consent.why(f,x,no,{place:place(id),foePlace:place(x.id)})}))};
+  }
+  // The best ranked rival far above this fighter in the rankings who is free that week and not out of reach: {offer, x, no, star}, or null.
+  function bigger(s,f,week,place){
+    const slot=s.offers.filter(o=>o.week===week&&!s.bookings.some(b=>b.id===o.id)&&!Ring.entryError(s,f,o)).sort((a,b)=>b.circuit-a.circuit),asked=new Set(s.offers.filter(o=>o.week===week).map(o=>o.opponentId)),resting=Cup.kept(s,week);
+    for(const x of rivals(s).filter(x=>place(x.id)&&place(x.id)*CALL.name<=(place(f.id)||Consent.RULES.unranked)&&!asked.has(x.id)&&!resting.has(x.id)&&E.overall(x)>=E.overall(f)&&E.overall(x)-E.overall(f)<=CALL.above).sort((a,b)=>place(a.id)-place(b.id))){
+      const o=slot.find(o=>!eligibility(s,f.id,{...o,opponentId:x.id}));
+      if(o)return {offer:{...o,opponentId:x.id},x,no:'scorn',star:true};
+    }
+    return null;
+  }
+  // The first week in which the school may call somebody out again.
+  const callFrom=s=>s.called?s.called+CALL.weeks:0;
+  /* A public call out: they have to come. It is a grudge match for the crowd, and both the fighter's name and the
+     school's are on it. */
+  function challenge(s,id,offerId,foeId=null){
+    const o=offers(s).find(o=>o.id===offerId),x=o&&field(s,id,o.week).shy.find(e=>e.offer.id===offerId&&(!foeId||e.offer.opponentId===foeId));
+    if(!x)throw Error('There is no need to call them out.');
+    if(callFrom(s)>s.week)throw Error('Your school can call somebody out again in week '+callFrom(s)+'.');
+    const b=take(s,id,x),f=entry(s,id),g=entry(s,b.opponentId);b.challenge=true;b.called=x.no;s.called=s.week;
+    W.news(s,f.name+' calls out '+g.name+' in front of everybody. '+g.name.split(' ')[0]+' has to accept.',[id,g.id],true);return b;
+  }
+  // What a call out did to the names on it: {fame, reputation}, or null for a draw.
+  function answered(s,f,b,outcome){
+    const [fame,name]=CALL[outcome]?.[b.called]||[];if(fame===undefined)return null;
+    const was=f.popularity;f.popularity=clamp(was+fame,0,100);s.school.reputation=clamp(s.school.reputation+name,0,100);
+    if(outcome==='win')s.school.fans=clamp(s.school.fans+CALL.fans,5,100);
+    return {no:b.called,fame:f.popularity-was,reputation:name};
+  }
   /* ---- The summons ----
      A fighter of the player's who meets the marks of the next level gets a letter, and one win against somebody who
      holds that level gets them in. The match is not one of the events on the calendar: it is made for them, on the
@@ -645,19 +687,21 @@
   }
   // The same for picking somebody: whoever looks bad after a few matches is not tried any further.
   function tryOut(s,a,b,e){const first=likely(s,a,b,e,QUICK.trials);return first>=QUICK.floor&&first<=.5+QUICK.even?likely(s,a,b,e):first;}
-  // Returns {best: {offer, opponentId, gap, again, win} or null, bad: whether there were opponents, but only bad ones}.
-  function seek(s,id){
-    const f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking),list=[],tried=[];
+  /* Returns {best: {offer, opponentId, gap, again, win} or null, bad: whether there were opponents, but only bad ones}.
+     Whoever would rather not is left alone, unless nobody else is fit for it. */
+  function seek(s,id){const x=search(s,id,true);return x.best?x:search(s,id,false);}
+  function search(s,id,asking){
+    const place=placesNow(s),wants=(o,x)=>!asking||!answer(s,f,x,o,place).no,f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking),list=[],tried=[];
     const weigh=(offer,opponentId)=>{const gap=off(entry(s,opponentId)),again=metLately(s,f,opponentId);list.push({offer,opponentId,gap,score:gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb+(again?QUICK.again:0),again});};
     // The first of them that turns out even.
     const even=few=>{for(const x of few.sort((a,b)=>a.score-b.score)){if(tried.length>=QUICK.tries)return null;if(tried.includes(x))continue;x.win=tryOut(s,f,entry(s,x.opponentId),x.offer);tried.push(x);if(Math.abs(x.win-.5)<=QUICK.even)return x;}return null;};
-    for(const o of open)if(!eligibility(s,id,o))weigh(o,o.opponentId);
+    for(const o of open)if(!eligibility(s,id,o)&&wants(o,entry(s,o.opponentId)))weigh(o,o.opponentId);
     const here=even(list.filter(x=>x.gap<=QUICK.close&&!x.again));if(here)return {best:here,bad:false};
     // Whoever is on this week's calendar already, or resting for a Cup tie, is not asked.
     const asked=new Set(offers(s).filter(o=>o.week===s.week).map(o=>o.opponentId)),resting=Cup.kept(s,s.week),mine=open.filter(o=>!Ring.entryError(s,f,o)).sort((a,b)=>b.circuit-a.circuit);
     for(const x of rivals(s)){
       if(asked.has(x.id)||resting.has(x.id)||!staysUntil(x,s.week))continue;
-      const o=mine.find(o=>!eligibility(s,id,{...o,opponentId:x.id}));if(o)weigh(o,x.id);
+      const o=mine.find(o=>!eligibility(s,id,{...o,opponentId:x.id}));if(o&&wants(o,x))weigh(o,x.id);
     }
     const best=even(list)||tried.filter(x=>x.win>=QUICK.floor).sort((a,b)=>a.win-b.win)[0]||null;
     return {best,bad:!best&&list.length>0};
@@ -691,8 +735,8 @@
     return take(s,id,best);
   }
   function take(s,id,x){
-    const offer=s.offers.find(o=>o.id===x.offer.id),first=offer.opponentId;offer.opponentId=x.opponentId;
-    const b=book(s,id,offer.id);if(first!==x.opponentId)b.swapped=first;return b;
+    const foe=x.opponentId??x.offer.opponentId,offer=s.offers.find(o=>o.id===x.offer.id),first=offer.opponentId;offer.opponentId=foe;
+    const b=book(s,id,offer.id);if(first!==foe)b.swapped=first;return b;
   }
   /* A fair match for everybody who is free, except those with something bigger to lose. There are not enough places for
      all of them every week, so whoever has waited longest chooses first, and of two who waited alike the weaker one.
@@ -1007,7 +1051,7 @@
       if(s.start&&foe&&foe===s.start.foe)s.start.beaten=(s.start.beaten||0)+1;
     }
     const promoted=b.qualifier?qualify(s,own,b,outcome==='win'):null,fell=was>Ring.reached(own);Ring.review(s,[rival]);
-    const title=b.title?titleResult(s,b,match):null,both=inSchool(s,rival.id);
+    const called=b.called?answered(s,own,b,outcome):null,title=b.title?titleResult(s,b,match):null,both=inSchool(s,rival.id);
     Mood.afterMatch(s,own,outcome,heat);if(wasThere(s,b))Mood.shift(s,own,'there',Mood.RULES.there);if(both)Mood.afterMatch(s,rival,P.inverse(outcome),heat);
     if(title&&match.winner!==null){const w=[own,rival][match.winner];if(inSchool(s,w.id))Mood.shift(s,w,'title',Mood.RULES.title);}
     const tour=b.tour?tourResult(s,b,match):null;
@@ -1031,7 +1075,7 @@
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])trim(s.history[RULES.detailedHistory]);
     const turned=own.turn?.[0]||null;
-    return {helper:helper&&{id:helper.id,name:helper.name,like:match.sides[0].fighter.spar||0,xp:SPARRING.xp},way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,lesson:{part:lesson,gap},row,income,heat,seats,grew,style:Manner.code(own)!==fought?Manner.code(own):null,learned:!knew&&!!own.ways?.seen,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    return {helper:helper&&{id:helper.id,name:helper.name,like:match.sides[0].fighter.spar||0,xp:SPARRING.xp},way,called,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,lesson:{part:lesson,gap},row,income,heat,seats,grew,style:Manner.code(own)!==fought?Manner.code(own):null,learned:!knew&&!!own.ways?.seen,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   // What the fighter will remember about this match, and about where the player was; see keepsakes.js.
   function remember(s,b,f,{outcome,honour,early,risk}){
@@ -1147,5 +1191,5 @@
   function forgetPlan(s,plan){s.plans=keptPlans(s).filter(p=>!samePlan(p,plan));if(!s.plans.length)delete s.plans;}
   function keepPlan(s,plan){if(!E.hasPlan(E.cleanPlan(plan)))return;s.plans=[...keptPlans(s).filter(p=>!samePlan(p,plan)),E.cleanPlan(plan)].slice(-KEPT);}
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {likely,onlyBad,SPARRING,helpers,bigMatch,partner,sparring,spar,restyle,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,cupChoose,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {CALL,answer,placesNow,field,callFrom,challenge,likely,onlyBad,SPARRING,helpers,bigMatch,partner,sparring,spar,restyle,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,cupChoose,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
