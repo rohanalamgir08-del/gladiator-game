@@ -599,3 +599,7 @@ label.choice{display:flex}
 .visit canvas{position:absolute;left:0;bottom:0;height:100%}
 .visit .bubble{position:absolute;transform:translateX(-50%);width:max-content;max-width:min(300px,86%);padding:8px 13px 10px;background:#fff9e8;color:#2a1018;border:3px solid #0b0509;font-size:22px;line-height:1.1}.visit .bubble::after{content:'';position:absolute;left:var(--tail,50%);top:100%;margin-left:-8px;border:8px solid #0000;border-top:12px solid #fff9e8;border-bottom:0}
 .dilemma .visit-door{height:170px;padding:0;overflow:hidden;background:#0b0509}.visit-door span{display:block;height:100%;background:center 38%/200px auto no-repeat;image-rendering:pixelated}.visit-door .knocking{animation:visit-thud 2.4s steps(1) infinite}@keyframes visit-thud{0%,20%,40%{transform:translateX(3px)}10%,30%,50%{transform:none}}.dilemma .primary{text-align:center}
+.style-name{margin:0 0 4px;font-size:1.15em}.style-name strong{color:var(--gold)}
+.style-note{margin:8px 0;padding:8px 10px;border-left:3px solid var(--gold);background:var(--inset)}
+.style-line{color:var(--gold)}.style-name span{font-size:.85em}
+@media(max-height:600px){.style-line{display:none!important}}

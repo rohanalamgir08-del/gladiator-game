@@ -82,6 +82,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - techniques.js: the moves of every class as data (`MOVES`), the ways of fighting (`STYLES`), and what older techniques became (`BECAME`, `FORMER`).
 - development.js: what each training step needs and costs, natural strengths, goals.
 - styles.js: one exchange of a match: distance, who leads, which attack, which answer, what it does, and what both learn.
+- manner.js: how styles change over a career, the crossroads, and what a lesson does.
 - scouting.js: how somebody fights, in words: tendencies, record, matchup, concerns about an order, and what the corner sees.
 - commentary.js: turns the engine's event beats into varied text; its randomness is separate from the match.
 - plan-view.js: fight plan panel, before a match and between rounds.
@@ -137,6 +138,10 @@ Disciplines influence the game engine separately from attributes. Specialist add
 - **Classes** have no bonus against each other. `offsets` are small nudges that keep the six level.
 - **Matchups.** In simulated worlds the weaker fighter is the likelier winner in about one of eight pairings 5 to 6 overall apart, one of 25 at 7 to 9 and one of 100 at 10 to 12. Leading and waiting are worth the same. A match lasts about 21 exchanges, and seven of ten end early.
 - **The estimate** (`chance` in cup.js) reads overall, the matchup (`suits`), tiredness and morale. The player only sees words, blurred by how well the opponent is known. Rivals pick their Cup teams by the same estimate.
+
+**Styles that change** (manner.js). After every match, for rivals too, `fighter.ways` moves a little towards what worked: how often they lead, where they stand, how heavy they strike and which answer they trust. From 30 on, age moves it towards waiting. The name (`called` in styles.js) follows from the result and changes only after a clear difference; each change is written into the life story with its reason. Three defeats of the same kind, every seventh win in a row, or getting old bring a crossroads: a lesson makes one kind of attack land more or less often and another get through less or more, so both roads give and take. The player is asked in a dilemma, rivals choose by temper. Older careers replay the matches their own fighters remember, once (`styled`).
+
+**Tempers in the arena** (`MOMENTS` in styles.js). At most once a match, who somebody is takes over: revenge, rage, calm and so on. No temper may win more than another. The page of a fighter tells about it only after it has been seen.
 
 **Scouting** (scouting.js) turns a fighter into words: how they fight, what their record shows, and what the pairing looks like. How sure it is depends on how many matches they fought in how big arenas, past meetings, and scouting; about unknown fighters it can be wrong. How a fighter of your own behaves when hurt is only learned by seeing it.
 

@@ -4,9 +4,9 @@
    save.dilemmas is {now, last, recent}: now is {kind, week, ...ids} or null.
    cal is the calendar of career.js: {eligibility, book, backDown}. All numbers are first guesses. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./potential.js'),require('./gamble.js'),require('./gate.js'),require('./keepsakes.js'));
-  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper,root.Spirit,root.Potential,root.Gamble,root.Gate,root.Keepsakes);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper,Spirit,Can,Gamble,Gate,Keep){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./morale.js'),require('./world.js'),require('./circuits.js'),require('./schools.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./potential.js'),require('./gamble.js'),require('./gate.js'),require('./keepsakes.js'),require('./manner.js'));
+  else root.Dilemmas=factory(root.Arena,root.People,root.Economy,root.Morale,root.World,root.Circuits,root.Schools,root.Vow,root.Marks,root.Supper,root.Spirit,root.Potential,root.Gamble,root.Gate,root.Keepsakes,root.Manner);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Mood,W,Ring,House,Vow,Marks,Supper,Spirit,Can,Gamble,Gate,Keep,Manner){
   'use strict';
   const RULES={first:3,gap:4,chance:.35,unlike:3}; // Earliest week, weeks between two, weekly chance after that, and how many kinds pass before one returns.
   const UNFIT={condition:80,stamina:85};           // How a fighter sent out too soon begins.
@@ -173,7 +173,32 @@
       {label:'Let them fight on',effect:'Any win ends it.'+(Can.settled(f)?'':' If it has to pass by itself, potential '+signed(slump.late)+'.'),run(){return f.name+' will fight through it.';}}
     ]
   };
-  const kindOf=kind=>kind==='slump'?SLUMP:kind==='vow'?VOW:kind==='name'?NAME:kind==='raise'?PAY:Object.hasOwn(KINDS,kind)?KINDS[kind]:null;
+  // One of the player's has come to a crossroads in how they fight; see manner.js.
+  const HEARD=3,UNHEARD=-3; // Morale, for getting the road they would have taken and the other one.
+  const STYLE={
+    title:(s,d,f)=>({hurt:'The same defeat again',age:'The legs are going',run:'It works. What now?'}[f.ways.open]),
+    find(s){const f=own(s).find(f=>f.ways?.open);return f?{fighterId:f.id}:null;},
+    text(s,d,f){
+      const {kind,top,low}=Manner.roads(f),name=E.Styles.title(Manner.code(f)).toLowerCase();
+      return kind==='hurt'?f.name+', a '+name+', keeps losing to '+Manner.against(low)+'. It is time to decide what kind of fighter '+first(f)+' should be.':
+        kind==='age'?f.name+' is '+f.age+', and has always lived off going forward. The others are quicker now.':
+        f.name+', a '+name+', has won '+f.streak+' in a row, and has time to work on something. '+first(f)+' does most with '+Manner.WORDS[top]+', and likes '+Manner.against(low)+' least.';
+    },
+    options(s,d,f){
+      const {kind,top,low}=Manner.roads(f),would=Manner.own(f),strong=Manner.WORDS[top],mood=r=>feel(f,r===would?HEARD:UNHEARD),go=(r,text)=>()=>{
+        const x=Manner.take(f,r,s.week);W.restyle(s,f,x);
+        return text+(x?' '+first(f)+' is a '+E.Styles.title(x.to).toLowerCase()+' now.':'');
+      };
+      const weak=low==='careful'?['walks into counters less often','walks into counters more often']:low==='feet'?['gets the distance they want more often','is kept at the wrong distance more often']:['the '+Manner.against(low)+' of others get through less often','the '+Manner.against(low)+' of others get through more often'];
+      const roads=[
+        {road:'deepen',label:kind==='age'?'Keep going forward':'Get even better at '+strong,effect:list(first(f)+'’s own '+strong+' land more often',kind==='age'?'loses the fight for the distance more often':weak[1],mood('deepen')),said:first(f)+' works on '+strong+' until nobody wants to stand in front of them.'},
+        {road:'mend',label:kind==='age'?'Learn to wait':low==='careful'?'Stop walking into counters':low==='feet'?'Work on the legs':'Learn to deal with '+Manner.against(low),effect:list(kind==='age'?'starts fewer exchanges, counters more and walks into fewer counters':weak[0],first(f)+'’s own '+strong+' land less often',mood('mend')),said:kind==='age'?first(f)+' spends the mornings standing still, and learning to like it.':first(f)+' spends weeks on nothing else.'}
+      ].map(x=>({...x,run(){Mood.shift(s,f,x.road===would?'ownway':'otherway',x.road===would?HEARD:UNHEARD);return go(x.road,x.said)();}}));
+      const theirs=roads.find(x=>x.road===would);
+      return [...roads,{label:'Let '+first(f)+' decide',effect:'They would choose “'+theirs.label+'”.',run:go(would,theirs.said)}];
+    }
+  };
+  const kindOf=kind=>kind==='style'?STYLE:kind==='slump'?SLUMP:kind==='vow'?VOW:kind==='name'?NAME:kind==='raise'?PAY:Object.hasOwn(KINDS,kind)?KINDS[kind]:null;
   const start=()=>({now:null,last:0,recent:[]});
   // The open dilemma ready to show, or null. One about somebody who has since left is dropped.
   function current(s,cal){
@@ -183,8 +208,8 @@
     const k=kindOf(d.kind),person=id=>Object.hasOwn(s.fighters,id||'')?s.fighters[id]:null,f=person(d.fighterId),g=person(d.otherId);
     const gone=d.fighterId&&!own(s).includes(f)||d.otherId&&(d.kind==='quarrel'?!own(s).includes(g):g?.status!=='active');
     const offer=d.offerId&&s.offers.find(o=>o.id===d.offerId);
-    if(!k||gone||d.kind==='slump'&&!Spirit.inSlump(f)||d.kind==='vow'&&!Vow.open(f)||d.kind==='name'&&f.nick||d.kind==='raise'&&!M.raise(s,f)||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
-    return {kind:d.kind,title:k.title,text:k.text(s,d,f,g),people:[f,g].filter(Boolean).map(x=>x.id),options:k.options(s,d,f,g,cal)};
+    if(!k||gone||d.kind==='slump'&&!Spirit.inSlump(f)||d.kind==='style'&&!f.ways?.open||d.kind==='vow'&&!Vow.open(f)||d.kind==='name'&&f.nick||d.kind==='raise'&&!M.raise(s,f)||d.offerId&&!offer||d.kind==='star'&&offer.opponentId!==d.otherId||g&&d.kind==='challenge'&&g.schoolId===s.school.id)return null;
+    return {kind:d.kind,title:typeof k.title==='function'?k.title(s,d,f):k.title,text:k.text(s,d,f,g),people:[f,g].filter(Boolean).map(x=>x.id),options:k.options(s,d,f,g,cal)};
   }
   function answer(s,index,cal){
     const d=current(s,cal),option=d?.options[index];
@@ -211,7 +236,7 @@
     if(Gamble.due(s,cal)){x.now={kind:'gamble',week:s.week};return;} // Its weeks are its own; see gamble.js.
     if(Gate.due(s,cal)){x.now={kind:'gate',week:s.week};return;}
     if(s.week<RULES.first||x.last&&s.week-x.last<RULES.gap)return;
-    for(const [kind,k] of [['vow',VOW],['name',NAME],['raise',PAY]]){const found=k.find(s);if(found){Object.assign(x,{now:{kind,...found},last:s.week});return;}}
+    for(const [kind,k] of [['vow',VOW],['style',STYLE],['name',NAME],['raise',PAY]]){const found=k.find(s);if(found){Object.assign(x,{now:{kind,...found},last:s.week});return;}}
     if(W.random(s)>=RULES.chance)return;
     const kinds=Object.keys(KINDS).filter(k=>!x.recent.includes(k));
     while(kinds.length){
@@ -220,5 +245,5 @@
       Object.assign(x,{now:{kind,...found},last:s.week,recent:[kind,...x.recent].slice(0,RULES.unlike)});return;
     }
   }
-  return {RULES,UNFIT,KINDS,VOW,NAME,PAY,SLUMP,start,current,answer,lapse,pose};
+  return {RULES,UNFIT,KINDS,VOW,NAME,PAY,SLUMP,STYLE,start,current,answer,lapse,pose};
 });

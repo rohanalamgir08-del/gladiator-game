@@ -1,8 +1,8 @@
 /* Persistent career rules, independent of DOM and browser storage. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./fame.js'),require('./life.js'),require('./gamble.js'),require('./gate.js'),require('./renown.js'),require('./keepsakes.js'),require('./follow.js'));
-  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks,root.Supper,root.Fame,root.Life,root.Gamble,root.Gate,root.Renown,root.Keepsakes,root.Follow);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper,Fame,Life,Gamble,Gate,Renown,Keep,Follow){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./dilemmas.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./starts.js'),require('./history.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./laurels.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./fame.js'),require('./life.js'),require('./gamble.js'),require('./gate.js'),require('./renown.js'),require('./keepsakes.js'),require('./follow.js'),require('./manner.js'));
+  else root.Career=factory(root.Arena,root.People,root.World,root.Economy,root.Development,root.Morale,root.Dilemmas,root.Circuits,root.Titles,root.Tournaments,root.Starts,root.History,root.Schools,root.SchoolsCup,root.Interest,root.Laurels,root.Vow,root.Marks,root.Supper,root.Fame,root.Life,root.Gamble,root.Gate,root.Renown,root.Keepsakes,root.Follow,root.Manner);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,T,Mood,D,Ring,Belt,Tour,Starts,History,House,Cup,Interest,Laurels,Vow,Marks,Supper,Fame,Life,Gamble,Gate,Renown,Keep,Follow,Manner){
   'use strict';
   const SAVE='bronze-banner-career-v5', SAVE_V4='bronze-banner-career-v4', SAVE_V3='bronze-banner-career-v3', SAVE_V2='bronze-banner-career-v2', LEGACY='bronze-banner-phase1-v1';
   const RULES={horizon:4,rosterMax:10,detailedHistory:60,signature:15,signatureLength:26};
@@ -96,7 +96,7 @@
       fresh.forEach((f,i)=>{f.rating=next[i];});
     }
     for(const f of people){M.estimateLine(f);f.peakElo=Math.max(f.peakElo??f.rating,f.rating);} // Saves from before the present scale can hold a peak from the old one.
-    s.elo=1;s.craft=3;
+    s.elo=1;s.craft=3;s.styled=1;
     for(const f of people)if(f.status==='active'&&!f.schoolId)f.freeSince??=s.week;
     const signed=people.filter(f=>f.status==='active'&&f.schoolId&&!f.contract),mine=signed.filter(f=>f.schoolId===s.school.id);
     for(const f of signed)f.contract={wage:M.wage(f),until:year+W.between(s,0,2)};
@@ -237,6 +237,11 @@
   }
   const isObject=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   function check(ok){if(!ok)throw Error('Career save is not recognized.');}
+  // Saves from before styles changed: the player's own learn from the matches they still remember, and everybody else from here on.
+  function restyle(s,people=roster(s)){
+    if(s.styled)return;s.styled=1;
+    for(const f of people)if(f.recent.length&&!f.ways){for(const [week,x] of Manner.recall(f,id=>s.fighters[id]))if(x)Life.add(f,week,'style',null,x.to+x.why);}
+  }
   function load(storage){
     const raw=storage.getItem(SAVE);
     if(raw){
@@ -254,7 +259,7 @@
       check(Fame.sound(s)&&Gamble.sound(s)&&Gate.sound(s)&&Keep.sound(s)&&Follow.sound(s));
       check(s.plans===undefined||Array.isArray(s.plans)&&s.plans.every(isObject));if(s.plans)s.plans=s.plans.map(E.cleanPlan);
       // A match left halfway under the rules of before version 88 starts again: it could not go on as it began.
-      if(!(s.craft>=3))for(const b of s.bookings)delete b.fight;
+      if(!(s.craft>=3)||!s.styled)for(const b of s.bookings)delete b.fight;
       // Saves from when overall left out skills and techniques.
       if(!s.craft)for(const f of everyone(s))P.revalue(f);
       // Saves from before version 88.
@@ -265,7 +270,7 @@
       if(!everyone(s).some(f=>f.marks.length))for(const f of everyone(s))Marks.check(s,f);
       if(settleIn(s))fillOffers(s);
       Supper.settle(s);Fame.settle(s);Keep.settle(s);Follow.settle(s);if(s.school.stars===undefined)standings(s); // Saves from before the supper, the Hall of Fame, the shelf and the list of those who are followed.
-      return s;
+      restyle(s);return s;
     }
     const v4=storage.getItem(SAVE_V4);
     if(v4){const s=JSON.parse(v4);checkCareer(s,4);checkWorld(s);return upgradeV4(s);}
@@ -305,7 +310,7 @@
   // Phones allow a page little room, and most people in an old world have retired. What a fighter does not
   // have is left out, and P.normalize fills it in again.
   const unsaid=v=>v===null||v===false||Array.isArray(v)&&!v.length;
-  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','high','signed','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','keeps','marks','nick','uses','signature','summons','climb','tale','path','sword','was','heirloom'];
+  const LEFT_OUT=['build','background','from','debut','kin','schoolId','contract','freeSince','bid','retireWeek','plan','goal','battlePlan','high','signed','sway','turns','confidence','turn','morale','moraleLog','promise','hiddenTraits','auto','scouted','elos','life','vow','keeps','marks','nick','uses','signature','summons','climb','tale','path','sword','was','heirloom','ways'],PLAIN={titleWait:0,readyWeek:1,streak:0};
   /* A match in the history, as a list: these values in this order, then anything else it has. How it ended and the names
      follow from the rest, so they are written down only where they do not. Rows from the oldest careers stay as they are. */
   const ROW=['id','week','fighterId','opponentId','outcome','method','round','time','turns','venue','circuit','region'];
@@ -326,7 +331,7 @@
   }
   // Older matches keep their result only.
   function trim(h){delete h.stats;delete h.cards;}
-  const pack=s=>JSON.stringify({...s,history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
+  const pack=s=>JSON.stringify({...s,history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];for(const k in PLAIN)if(x[k]===PLAIN[k])delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).
@@ -909,7 +914,7 @@
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
     const own=entry(s,b.fighterId),heat=grudge(s,b),seats=crowdHeat(s,b),mood=s.school.fans,foe=entry(s,b.opponentId).schoolId,was=Ring.reached(own),met=[...own.met[b.opponentId]||[0,0,0]],sworn=own.vow,shelf=[...own.keeps],dared=own.turn?.[0]==='slump'&&own.turn[2]==='risk',turn=own.turn?.[0]||null,tooStrong=!b.title&&!b.tour&&!b.cup&&!b.challenge&&E.overall(entry(s,b.opponentId))-E.overall(own)>=Vow.RULES.stronger;
-    const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},could=own.potential,result=match.winner===null?'draw':match.winner===0?'win':'loss',pay=Ring.prize(b,rival,result,own),outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
+    const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},could=own.potential,fought=Manner.code(own),knew=!!own.ways?.seen,result=match.winner===null?'draw':match.winner===0?'win':'loss',pay=Ring.prize(b,rival,result,own),outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
     // The prize is the one shown on the calendar, from before the result moved the rankings.
     const income=M.matchIncome(s,own,before,outcome,seats,pay,Ring.level(b).crowd*Ring.worth(b,rival,own)*renown(s,own).seats*renown(s,rival).seats);
     [[own,outcome],[rival,P.inverse(outcome)]].forEach(([f,result])=>{f.popularity=Math.min(100,f.popularity+heat+Ring.fame(b,result));});
@@ -942,7 +947,7 @@
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])trim(s.history[RULES.detailedHistory]);
     const turned=own.turn?.[0]||null;
-    return {way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    return {way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,style:Manner.code(own)!==fought?Manner.code(own):null,learned:!knew&&!!own.ways?.seen,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   // What the fighter will remember about this match, and about where the player was; see keepsakes.js.
   function remember(s,b,f,{outcome,honour,early,risk}){
@@ -1058,5 +1063,5 @@
   function forgetPlan(s,plan){s.plans=keptPlans(s).filter(p=>!samePlan(p,plan));if(!s.plans.length)delete s.plans;}
   function keepPlan(s,plan){if(!E.hasPlan(E.cleanPlan(plan)))return;s.plans=[...keptPlans(s).filter(p=>!samePlan(p,plan)),E.cleanPlan(plan)].slice(-KEPT);}
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {restyle,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

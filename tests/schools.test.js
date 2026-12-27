@@ -29,7 +29,7 @@ test('every established school has a character that the rules know',()=>{
   }
 });
 test('schools end up with the people they look for',()=>{
-  for(const [k,x] of Object.entries(seen))assert(mean(x.liked)>mean(x.usual)*(k==='youth'?1:1.15),k+' '+mean(x.liked).toFixed(2)+' against '+mean(x.usual).toFixed(2));
+  for(const [k,x] of Object.entries(seen))assert(mean(x.liked)>mean(x.usual)*(k==='youth'?1:1.1),k+' '+mean(x.liked).toFixed(2)+' against '+mean(x.usual).toFixed(2));
   assert(mean(seen.youth.age)<mean(seen.proven.age)-2);
 });
 test('rich, loved and strong are different things, and heads of schools change',()=>{

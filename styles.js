@@ -34,6 +34,7 @@
     habit:1.3,trust:1.4,learn:1,rethink:.45,
     pays:[.88,.8,.99,.52],    // the upper hand a good answer gives
     punish:.55,               // chance that a good answer leaves the leader open
+    drill:.16,guarded:.3,stride:4,  // what a lesson in manner.js is worth: with a kind of attack, against one, and for getting the distance
     cost:1.25,technique:1.2,wade:6,sharp:1.3,center:70,
     // Slight nudges per class that keep the six level; measured, see tests/balance.js.
     offsets:{bulwark:.47,vanguard:-.53,thraex:.38,secutor:.07,dimachaerus:.03,hoplomachus:-.43}
@@ -46,8 +47,8 @@
   const ATTACKS={
     // weight: how heavy. around: gets past a shield. wide: reaches whoever steps away. point: goes through armor. safe: leaves little open.
     thrust:kind('thrust',[0,1,.8],.15,.3,.3,.75,.8),slash:kind('cut',[0,1,.85],.45,.3,.75,.45,.65),bash:kind('smash',[0,.4,1],.85,0,.2,.4,.5),
-    lunge:kind('thrust',[.8,1,.2],.4,.2,.8,.9,.15),overhead:kind('smash',[0,1,.6],.95,.1,.3,.75,.25),feint:kind('thrust',[0,1,.7],.1,.85,.5,.6,.65),check:kind('smash',[0,.5,1],.9,0,.3,.35,.25),
-    shortcut:kind('cut',[0,.9,1],.45,.5,.4,.45,.8),shove:kind('smash',[0,.3,1],.85,0,.15,.4,.6),lowcut:kind('cut',[0,1,.7],.3,.7,.4,.2,.5),cleave:kind('smash',[0,1,.7],.85,.2,.4,.6,.2),ramming:kind('smash',[.3,.9,1],.8,0,.5,.35,.2),
+    lunge:kind('thrust',[.8,1,.2],.4,.2,.8,.9,.15),overhead:kind('smash',[0,1,.6],.95,.1,.3,.75,.25),feint:kind('thrust',[0,1,.7],.1,.85,.5,.6,.65),check:kind('control',[0,.5,1],.9,0,.3,.35,.25),
+    shortcut:kind('cut',[0,.9,1],.45,.5,.4,.45,.8),shove:kind('smash',[0,.3,1],.85,0,.15,.4,.6),lowcut:kind('cut',[0,1,.7],.3,.7,.4,.2,.5),cleave:kind('smash',[0,1,.7],.85,.2,.4,.6,.2),ramming:kind('control',[.3,.9,1],.8,0,.5,.35,.2),
     jab:kind('thrust',[1,.9,.1],.1,.3,.6,.6,.85),netcast:kind('control',[1,.85,.2],.15,.9,.65,.7,.5),netlash:kind('control',[.8,1,.5],.4,.8,.7,.2,.6),longthrust:kind('thrust',[1,.6,0],.4,.2,.8,.9,.2),
     harpoon:kind('thrust',[1,1,.2],.85,.15,.55,1,.35),dragdown:kind('control',[.5,1,.9],.45,.85,.4,.25,.45),falsecast:kind('thrust',[1,.9,.1],.1,.85,.65,.6,.6),
     hookcut:kind('cut',[0,1,.7],.2,.75,.4,.2,.75),backhand:kind('cut',[.2,1,.5],.35,.3,.8,.25,.5),smallshield:kind('smash',[0,.4,1],.7,0,.2,.35,.65),overtop:kind('cut',[0,1,.7],.6,.85,.45,.6,.2),
@@ -55,10 +56,11 @@
     leftright:kind('cut',[0,1,.9],.2,.5,.5,.15,.8),crosscut:kind('cut',[0,1,.7],.5,.2,.6,.3,.5),hiltpunch:kind('smash',[0,.3,1],.7,0,.2,.5,.7),scissor:kind('cut',[0,1,.7],.85,.4,.8,.5,.25),
     spinning:kind('cut',[.2,1,.8],.55,.5,.95,.45,.4),onelies:kind('thrust',[0,1,.8],.2,.85,.5,.55,.5),
     spearthrust:kind('thrust',[1,.9,.1],.1,.2,.6,.65,.8),highthrust:kind('thrust',[.9,1,.2],.3,.6,.5,.8,.5),roundpunch:kind('smash',[0,.4,1],.8,0,.2,.4,.6),fullstretch:kind('thrust',[1,.8,0],.45,.35,.95,.85,.4),
-    spearcast:kind('thrust',[1,.6,0],.8,.25,.65,.95,.25),shieldrush:kind('smash',[.5,1,1],.9,0,.7,.5,.4),lowhigh:kind('thrust',[1,1,.2],.1,.85,.5,.6,.5),
+    spearcast:kind('thrust',[1,.6,0],.8,.25,.65,.95,.25),shieldrush:kind('control',[.5,1,1],.9,0,.7,.5,.4),lowhigh:kind('thrust',[1,1,.2],.1,.85,.5,.6,.5),
     swing:kind('smash',[.1,1,.8],.7,.1,.5,.4,.1)
   };
-  const TYPES={cut:'Cuts',thrust:'Thrusts',smash:'Smashes',control:'Nets and trips'};
+  // A takedown is meant to bring somebody down or tie them up, more than to wound them.
+  const TYPES={cut:'Cuts',thrust:'Thrusts',smash:'Smashes',control:'Takedowns'};
   // Whoever knows no heavy attack yet can still swing as hard as they can. Nobody trains it, and a real one takes its place.
   const SWING={id:'swing',name:'Wild swing',cost:11,accuracy:.01,impact:9.5,weight:8,hit:[0,0,0],exposes:true};
   /* What a class is like before anybody makes it their own: how often they lead, where they like to stand (0 far, 2 close),
@@ -85,19 +87,20 @@
 
   /* ---- Who somebody is in a fight ----
      E: engine.js, for reading skills, levels and builds. Everything here follows from a fighter's numbers, moves, traits,
-     and what makes them themselves (their id), so nothing has to be stored. */
+     what makes them themselves (their id), and how their career has changed them since (f.ways, see manner.js). */
+  const NONE=[0,0,0,0,0,0,0],KINDS=['cut','thrust','smash','control'];
   function nature(f,E){
-    const base=BASE[f.loadout],build=E.buildOf(f)?.style||{attack:1,demand:1,guard:1},own=k=>(hash(f.id+k)-.5)*2*T.spread,has=t=>E.has(f,t);
+    const base=BASE[f.loadout],build=E.buildOf(f)?.style||{attack:1,demand:1,guard:1},own=k=>(hash(f.id+k)-.5)*2*T.spread,has=t=>E.has(f,t),by=f.ways?.by||NONE;
     return {
-      lead:clamp(base.lead+(build.attack-1)*1.1-(build.guard-1)*.5+(has('driven')?.08:0)+(has('impulsive')?.12:0)-(has('patient')?.16:0)+own('lead')*.17,.05,.98),
-      near:clamp(base.near+own('near')*.4,0,2),
-      heavy:Math.log(build.demand)+own('heavy')*.4+(has('driven')?.25:0),
-      leans:base.leans.map((n,k)=>n+own('answer'+k)*.75)
+      lead:clamp(base.lead+(build.attack-1)*1.1-(build.guard-1)*.5+(has('driven')?.08:0)+(has('impulsive')?.12:0)-(has('patient')?.16:0)+own('lead')*.17+by[0]/100,.05,.98),
+      near:clamp(base.near+own('near')*.4+by[1]/100,0,2),
+      heavy:Math.log(build.demand)+own('heavy')*.4+(has('driven')?.25:0)+by[2]/100,
+      leans:base.leans.map((n,k)=>n+own('answer'+k)*.75+by[3+k]/100)
     };
   }
   function prepare(f,E){
     const c=E.CLASSES[f.loadout],a=f.attrs,skill=k=>E.proficiency(f,k),gear=(k,other)=>c.skills.includes(k)?skill(k):other,self=nature(f,E),has=t=>E.has(f,t);
-    const fx={},help=[0,0,0,0],known=[];
+    const fx={},help=[0,0,0,0],known=[],taught=k=>(f.ways?.do?.[k]||0);
     for(const t of E.knownTechniques(f)){const l=E.level(f,t);if(t.cost)known.push(t);else{fx[t.fx]={id:t.id,v:t.at[l-1],top:l===3};if(HELPS[t.fx]!==undefined)help[HELPS[t.fx]]+=l;}}
     const shield=gear('shield',48),armor=gear('armor',c.armor?60:50),main=skill(c.skills[0]),defense=skill('defense'),footwork=skill('footwork'),control=skill('control'),awareness=skill('awareness'),conditioning=skill('conditioning');
     const born=[
@@ -114,11 +117,11 @@
     const moves=known.map(t=>{
       const l=t===SWING?1:E.level(f,t),k=ATTACKS[t.id],heavy=t.cost>=10,top=l===3,beats=k.beats.slice();
       if(top&&t.slipBest)beats[0]=Math.min(1,beats[0]+(1-t.slipBest/(t.slip||1))*.6);
-      return {id:t.id,name:t.name,type:k.type,at:k.at,beats,safe:k.safe,weight:k.weight,level:l,heavy,feint:!!t.feint,flows:!!t.flows,
+      return {id:t.id,name:t.name,type:k.type,at:k.at,beats,safe:k.safe,weight:k.weight,soft:k.type==='control'&&k.weight<.6?.9:1,level:l,heavy,feint:!!t.feint,flows:!!t.flows,
         cost:Math.max(2,(t.cost+c.burden*.7-(a.endurance-60)*.05-(conditioning-60)*.045-.6*(l-1))*T.cost),
         like:Math.log(t.weight/10)+[-.4,.35,.8][l-1]*T.habit+(heavy?-.55:0)+(f.signature?.move===t.id?.3:0),
-        skill:.65*(t.skill?skill(t.skill):main)+(k.type==='thrust'?.5*a.dexterity+.04*a.speed:k.type==='cut'?.5*a.dexterity+.04*a.power:k.type==='smash'?.3*a.strength+.15*a.dexterity:.2*a.strength+.25*a.dexterity)+.12*(control-70)+.09*(a.speed-70)-9.6,
-        sure:(t.accuracy-.07)*4+[0,.35,.8][l-1]+(t.feint?.2:0),
+        skill:.65*(t.skill?skill(t.skill):main)+(k.type==='thrust'?.5*a.dexterity+.04*a.speed:k.type==='cut'?.5*a.dexterity+.04*a.power:k.type==='smash'||k.weight>.6?.3*a.strength+.15*a.dexterity:.2*a.strength+.25*a.dexterity)+.12*(control-70)+.09*(a.speed-70)-9.6,
+        sure:(t.accuracy-.07)*4+[0,.35,.8][l-1]+(t.feint?.2:0)+taught(k.type)*T.drill,
         impact:t.impact+(heavy?T.heavy+(has('driven')?1.5:0):0)+(t.feint&&fx.fool?fx.fool.v*T.extra:0),
         drain:(t.drain||0)+(top&&t.drainBest||0),topple:t.topple?t.topple[l-1]:0,nets:t.nets?t.nets[l-1]:0,holds:top&&!!t.nets,
         breaks:t.breaks?(top?t.breaks:0)+(fx.crush?.12:0):0,breaksBlocked:top&&!!t.breaksBlocked,pounces:top&&!!t.pounce,
@@ -131,7 +134,8 @@
       cls:f.loadout,temper:Temper.of(f),lead:self.lead,near:self.near,heavy:self.heavy,prefers,wit,heeds:clamp(.55+.35*wit-(has('impulsive')?.12:0),.4,.95),
       met:BASE[f.loadout].met.map(n=>n*.5+.4),moves,fx,
       answers:born.map((n,k)=>n+help[k]*T.technique+general),
-      feet:.45*footwork+.3*a.speed+.25*control+((fx.hold?2:0)+(fx.away?2:0))+(BASE[f.loadout].near>1.3?T.wade:0),
+      wary:Object.fromEntries(KINDS.map(k=>[k,taught('no-'+k)*T.guarded])),careful:taught('careful')*T.guarded,
+      feet:taught('feet')*T.stride+.45*footwork+.3*a.speed+.25*control+((fx.hold?2:0)+(fx.away?2:0))+(BASE[f.loadout].near>1.3?T.wade:0),
       speed:a.speed,guard:(defense-70)*.004,tough:a.resilience,power:a.power*.03,
       hurts:(a.power-72)*.09+(a.strength-72)*.06+c.impact*.6+(control-72)*.03,strikes:(a.dexterity-72)*.09,hide:c.armor*.6+(a.resilience-60)*.04+(armor-60)*.015,
       breath:1.6+(a.endurance-50)*.045+(conditioning-60)*.035,rest:8+a.endurance*.14+conditioning*.06,
@@ -143,17 +147,19 @@
   /* ---- The fight ---- */
   const mind=f=>MIND[f.temper]||MIND.gentle;
   // How clearly somebody thinks right now, from 0 to about 1.5.
-  const clear=s=>{const m=mind(s.f);return s.f.wit*m.open*(1-(1-m.calm)*.7*(1-s.condition/100))*(s.shame>0?.4:1);};
+  const clear=s=>{const m=mind(s.f);return s.f.wit*m.open*(1-(1-m.calm)*.7*(1-s.condition/100))*(s.shame>0?.4:1)*s.head;};
   /* What changes during a match, on top of the side engine.js keeps (condition, stamina, plan, stats and so on).
      turn: the upper hand right now, from -1 to 1, and mood the same over a longer time.
      open: the guard is down, and the next attack is likely to land. lost: cannot lead the next exchange.
      seen: which answers the opponent has given, and felt what each move has been worth.
      knows: the answer they expect. reads: the move they expect. shift: how far they have moved from their own distance. behind: they need the last round, and know it. */
   const fresh=f=>({f,turn:0,mood:0,open:false,lost:false,snared:false,bored:0,push:0,fails:0,shame:0,shift:0,seen:f.met.slice(),count:[0,0,0,0],felt:{},met:{},knows:-1,reads:'',last:'',repeat:0,
-    unanswered:0,blocked:false,waited:false,sure:false,bleed:0,saved:false,winded:0,stood:false,behind:false});
+    unanswered:0,blocked:false,waited:false,sure:false,bleed:0,saved:false,winded:0,stood:false,behind:false,lean:0,weight:0,edge:0,head:1,shown:''});
+  // Whoever is out for revenge hears no orders.
+  const heeds=s=>s.shame>0&&s.f.temper==='proud'?0:s.f.heeds;
   const NEAR={far:0,middle:1,close:2},LEAD={press:1,wait:-1};
   // Where somebody would like to stand. Orders move them, but nobody becomes a different fighter for one.
-  const wants=s=>{const own=clamp(s.f.near+s.shift,0,2),to=NEAR[s.plan?.distance];return to===undefined?own:own+clamp(to-own,-1.1,1.1)*s.f.heeds;};
+  const wants=s=>{const own=clamp(s.f.near+s.shift,0,2),to=NEAR[s.plan?.distance];return to===undefined?own:own+clamp(to-own,-1.1,1.1)*heeds(s);};
   const towards=d=>d>.5?1:d<-.5?-1:0;
   const reaches=(mv,dist,s)=>mv.at[dist]>=.15&&s.stamina>=mv.cost*.8;
   /* One exchange of a match: m has two sides and dist, idle, round and rng. Tells what happened through say(type, fighter, more).
@@ -171,9 +177,9 @@
     }
     // 2. Who leads.
     const will=(s,d)=>{
-      s.push=mind(s.f).fury*clamp((d.condition-s.condition)/50,0,1)+(last&&s.behind?.25*Math.min(1,s.f.wit):0);if(s.shame>0)s.shame--;
+      s.push=mind(s.f).fury*clamp((d.condition-s.condition)/50,0,1)+(last&&s.behind?.25*Math.min(1,s.f.wit):0)+(s.shame>0?.12:0);if(s.shame>0)s.shame--;
       if(s.lost)return 0;
-      return clamp(.25+.6*clamp(s.f.lead+(LEAD[s.plan?.tempo]||0)*s.f.heeds*.45,0,1)+s.turn*.3+s.push+s.bored*.22+s.mood*.1+(m.round===1&&s.f.fx.start?.top?.3:0)-(s.stamina<30?.35:0)-(s.snared?.3:0),.05,.97);
+      return clamp(.25+.6*clamp(s.f.lead+(LEAD[s.plan?.tempo]||0)*heeds(s)*.45+s.lean,0,1)+s.turn*.3+s.push+s.bored*.22+s.mood*.1+(m.round===1&&s.f.fx.start?.top?.3:0)-(s.stamina<30?.35:0)-(s.snared?.3:0),.05,.97);
     };
     const pa=will(a,b),pb=will(b,a),ra=rng()<pa,rb=rng()<pb;let L=-1;
     if(ra&&rb)L=rng()<chance((pa-pb)*2.2+(a.f.speed-b.f.speed)*.03)?0:1;else if(ra)L=0;else if(rb)L=1;
@@ -197,8 +203,8 @@
     const head=clear(s),worth=f.moves.map(mv=>{
       if(!reaches(mv,m.dist,s))return -1e9;
       let suits=0;for(let k=0;k<4;k++)suits+=s.seen[k]/all*(mv.beats[k]-.5);
-      return mv.like+(s.plan?.aim===mv.type?f.heeds*1.8:0)+Math.log(mv.at[m.dist])*1.8+suits*2*T.read*f.wit+(s.felt[mv.id]||0)*T.learn*head
-        +(mv.heavy?f.heavy+(d.open?.7:0)+(d.condition<30?.4:0)-(s.stamina<45?.8:0)+(s.push>.15?s.push*1.5:0):0)-(s.last===mv.id?s.repeat*.25*f.wit:0);
+      return mv.like+(s.plan?.aim===mv.type?heeds(s)*1.8:0)+Math.log(mv.at[m.dist])*1.8+suits*2*T.read*f.wit+(s.felt[mv.id]||0)*T.learn*head
+        +(mv.heavy?f.heavy+s.weight+(d.open?.7:0)+(d.condition<30?.4:0)-(s.stamina<45?.8:0)+(s.push>.15?s.push*1.5:0):0)-(s.last===mv.id?s.repeat*.25*f.wit:0);
     });
     if(worth.every(n=>n<-1e8)){ // Nothing to throw from here: catch breath, and come closer.
       s.stamina=clamp(s.stamina+f.breath+3);s.turn=0;s.stats.rests++;s.waited=true;say('rest',L);m.dist=clamp(m.dist+towards(wants(s)-m.dist),0,2);return after(m,say,out);
@@ -213,7 +219,7 @@
     // What other moves add, each in its own moment.
     const crush=d.open&&fx.crush,push=s.blocked&&fx.push,spring=s.waited&&fx.spring,salt=d.bleed>0&&fx.salt,streak=d.unanswered>0&&fx.streak,start=m.round===1&&fx.start,flourish=last&&f.signature===mv.id?T.signature:0;
     const sure=(s.sure?1.3:0)+(crush?.top?.9:0);
-    const odds=T.hit+T.answer[k]+T.offsets[f.cls]-T.offsets[g.cls]+edge(mv.skill-g.answers[k])*T.ability+(mv.beats[k]-.5)*2*T.suits+(mv.at[m.dist]-.85)*T.reach+mv.sure+sure+flourish
+    const odds=T.hit+T.answer[k]+T.offsets[f.cls]-T.offsets[g.cls]+edge(mv.skill-g.answers[k])*T.ability+(mv.beats[k]-.5)*2*T.suits+(mv.at[m.dist]-.85)*T.reach+mv.sure+sure+flourish-(g.wary[mv.type])+(k===3?f.careful:0)+s.edge-d.edge
       -((100-s.stamina)*f.tires-(100-d.stamina)*g.tires)*.009*T.tired+(d.open?T.open:0)+(s.turn-d.turn)*T.turn+(s.mood-d.mood)*.1+(s.form-d.form)*T.form-Math.min(.5,s.repeat*.15*g.wit)
       +(s.knows===k?T.known*head:0)-(d.reads===mv.id?T.known*clear(d):0)-s.push*1.2-(g.fx.away?g.fx.away.v*7:0)+(push?.top&&k===0?1.5:0)
       +(f.patient&&s.waited?.2:0)+(f.adaptive&&m.round>1?.12:0)+(f.veteran&&last?.2:0)+(f.impulsive&&m.turn<=8?.32:0);
@@ -247,8 +253,8 @@
       for(const x of helped){n+=x.v*T.extra*(x===streak?Math.min(3,d.unanswered-1)*.5:1)*(x===fx.first?.6:1);if(x!==crush)shows(s,x);else works(s,x.id);}
       if(f.patient&&waited)n+=1;
       if(mv.heavy&&g.fx.soak){n-=g.fx.soak.v;if(g.fx.soak.top)s.stamina=clamp(s.stamina-5);}
-      n*=T.force*(k===3?T.caught:k===2?.92:1)*(mv.type==='control'?.9:1)*(1-g.guard);
-      const had=d.condition,c=hurt(d,s,n),big=c>=T.significant||c>=had*.25&&c>=6;if(big)s.stats.significant++;
+      n*=T.force*(k===3?T.caught:k===2?.92:1)*mv.soft*(1-g.guard);
+      const had=d.condition,c=hurt(d,s,n),big=c>=T.significant||c>=had*.25&&c>=6;if(big){s.stats.significant++;d.stung=true;}
       d.stamina=clamp(d.stamina-mv.drain-(salt?.top?3:0)-(spring?.top?5:0)-(streak?.top&&d.unanswered>2?4:0));
       s.turn=clamp(s.turn+.35,-1,1);d.turn=clamp(d.turn-(g.steady?.18:.3),-1,1);s.mood=clamp(s.mood+.15,-1,1);d.mood=clamp(d.mood-(g.steady?.09:.15),-1,1);
       if(crush)tell(s,crush.id,{top:crush.top});
@@ -303,8 +309,27 @@
   }
   function tally(s,id){return s.stats.techniques[id]??={attempts:0,success:0};}
   function works(s,id){const u=tally(s,id);u.attempts++;u.success++;}
+  /* ---- Tempers in the arena ----
+     Everybody has one moment in which who they are takes over, at most once a match. when: whether it has come, for s
+     against d. does: what it changes for the rest of the match. Each gives something and takes something, and no temper
+     wins more than another; see tests/manner.test.js. lean: how often they lead. weight: how much they like heavy attacks.
+     edge: in every exchange. head: how clearly they think. */
+  const MOMENTS={
+    proud:{key:'revenge',when:s=>s.shame>0||s.condition<62&&s.stung,does(s){s.shame=Math.max(s.shame,6);s.weight+=.3;s.edge+=.25;}},
+    fiery:{key:'rage',when:(s,d)=>s.condition<55&&s.condition<d.condition,does(s){s.lean+=.25;s.weight+=.9;s.head*=.6;s.edge+=.1;}},
+    dry:{key:'cold',when:s=>s.condition<50,does(s){s.lean-=.1;s.head*=1.3;s.edge+=.05;}},
+    wary:{key:'guarded',when:(s,d)=>s.condition<60&&s.condition<d.condition,does(s){s.lean-=.25;s.weight-=.6;s.edge+=.12;}},
+    humble:{key:'settles',when:s=>s.mood<-.28,does(s){s.mood=0;s.turn=0;s.stamina=clamp(s.stamina+5);}},
+    boastful:{key:'plays',when:(s,d)=>s.condition-d.condition>25,does(s,d){s.edge+=.08;s.weight+=.4;d.head*=.8;}},
+    eager:{key:'rushes',when:s=>s.bored>=1,does(s){s.lean+=.2;s.edge+=.06;}},
+    gentle:{key:'spares',when:(s,d)=>d.condition<30&&s.condition>d.condition+15,does(s){s.weight-=1.2;s.edge-=.12;}}
+  };
+  function character(m,say){
+    m.sides.forEach((s,i)=>{const x=MOMENTS[s.f.temper],d=m.sides[1-i];if(!x||s.shown||!s.condition||!d.condition||!x.when(s,d))return;s.shown=x.key;x.does(s,d);say('character',i,{key:x.key});});
+  }
   // Open wounds, and the upper hand slips away by itself.
   function after(m,say,out){
+    if(!out[0]&&!out[1])character(m,say);
     m.sides.forEach((d,i)=>{
       const s=m.sides[1-i];d.turn*=.75;if(!d.bleed||m.turn%2||!d.condition||!s.condition)return;
       d.bleed--;const c=Math.min(d.condition,2);d.condition-=c;s.stats.pressure+=c;say('technique',1-i,{technique:s.f.fx.bleed.id,says:'bleeds',amount:c});
@@ -316,7 +341,7 @@
     const s=m.sides[L],d=m.sides[1-L],{rng}=m,hs=clear(s),hd=clear(d);
     s.felt[mv.id]=(s.felt[mv.id]||0)*.7+(landed?.5:k===3?-.9:-.45);
     s.count[k]++;d.met[mv.id]=(d.met[mv.id]||0)+1;s.fails=landed?0:s.fails+1;
-    if(k===3&&!landed&&mv.heavy&&mind(s.f).shame&&rng()<.5){s.shame=mind(s.f).shame;say('shame',L);}
+    if(k===3&&!landed&&mv.heavy&&mind(s.f).shame&&rng()<.5){s.shame=mind(s.f).shame;if(s.f.temper!=='proud')say('shame',L);}
     if(s.fails>=3&&rng()<hs*T.rethink){
       const now=clamp(s.f.near+s.shift,0,2),to=[now-1,now+1].filter(n=>n>=-.3&&n<=2.3).sort((x,y)=>useful(s.f,y)-useful(s.f,x))[0];s.fails=0;
       if(to!==undefined&&useful(s.f,to)>.45&&Math.abs(s.shift)<.5){s.shift=clamp(to,0,2)-s.f.near;say('rethink',L,{to:Math.round(clamp(to,0,2))});}
@@ -339,6 +364,21 @@
   }
   const breakGain=s=>s.f.rest+(s.f.fx.legs?.v||0);
 
+  /* ---- A name for it ----
+     What somebody's way of fighting would be called, from how often they lead, how heavy they strike, the answer they
+     trust and where they like to stand. A code of four digits: lead, weight, answer, distance. now: the code they have;
+     it takes a clear difference to lose it, so that nobody changes names every month. */
+  const ADJECTIVES=[['Careful','Patient','Menacing'],['Nimble','Balanced','Heavy-handed'],['Restless','Bold','Reckless']];
+  const NOUNS=[['sentry','defender','shield fighter'],['outfighter','evader','dodger'],['stalwart','bruiser','brawler'],['ambusher','counterfighter','trapper']];
+  const band=(n,low,high,was,slack)=>{if(was===0)low+=slack;if(was===1){low-=slack;high+=slack;}if(was===2)high-=slack;return n<low?0:n>high?2:1;};
+  function called(p,now=''){
+    const was=i=>now?+now[i]:-1,liked=p.prefers.map((n,k)=>n+(k===was(2)?.35:0));
+    return ''+band(p.lead,.43,.67,was(0),.04)+band(p.heavy,-.2,.42,was(1),.12)+liked.indexOf(Math.max(...liked))+band(p.near,.65,1.4,was(3),.15);
+  }
+  const title=code=>ADJECTIVES[code[0]][code[1]]+' '+NOUNS[code[2]][code[3]];
+  const PACE=['Lets the other come','Picks the moment','Goes forward from the first bell'],WEIGHT=['with quick, light attacks','','and wants every blow to hurt'],TRUST=['Trusts the block','Steps out of the way','Stands firm and takes it on the armor','Lives off counters'],SPOT=['far away','at middle distance','up close'];
+  const described=code=>PACE[code[0]]+(WEIGHT[code[1]]?(code[1]==='0'?' ':', ')+WEIGHT[code[1]]:'')+'. '+TRUST[code[2]]+', and is at home '+SPOT[code[3]]+'.';
+
   /* ---- On paper ----
      What to expect of f leading against g at distance d, worked out without a fight: [damage dealt, damage taken back, how often it lands, breath spent]. */
   const shares=u=>{let sum=0;const e=u.map(v=>{const x=Math.exp(v);sum+=x;return x;});return e.map(v=>v/sum);};
@@ -347,9 +387,9 @@
     const w=shares(f.moves.map(mv=>{const a=at(mv);if(a<.1)return -9;let suits=0;for(let k=0;k<4;k++)suits+=(seen[k]*.7+f.met[k]/all*.3)*(mv.beats[k]-.5);return mv.like+Math.log(a)*1.8+suits*2*T.read*f.wit+(mv.heavy?f.heavy:0);}));
     f.moves.forEach((mv,i)=>{
       const a=at(mv);if(a<.1||w[i]<.004)return;
-      const an=shares(g.prefers.map((p,k)=>p-(mv.beats[k]-.5)*2*T.read*g.wit*(mv.feint?.25:1)*T.spot)),full=(mv.impact+6.3+f.hurts-g.hide)*T.force*(1-g.guard)*(mv.type==='control'?.9:1);
+      const an=shares(g.prefers.map((p,k)=>p-(mv.beats[k]-.5)*2*T.read*g.wit*(mv.feint?.25:1)*T.spot)),full=(mv.impact+6.3+f.hurts-g.hide)*T.force*(1-g.guard)*mv.soft;
       for(let k=0;k<4;k++){
-        const p=lands(T.hit+T.answer[k]+T.offsets[f.cls]-T.offsets[g.cls]+edge(mv.skill-g.answers[k])*T.ability+(mv.beats[k]-.5)*2*T.suits+(a-.85)*T.reach+mv.sure),q=w[i]*an[k];
+        const p=lands(T.hit+T.answer[k]+T.offsets[f.cls]-T.offsets[g.cls]+edge(mv.skill-g.answers[k])*T.ability+(mv.beats[k]-.5)*2*T.suits+(a-.85)*T.reach+mv.sure-g.wary[mv.type]+(k===3?f.careful:0)),q=w[i]*an[k];
         out[0]+=q*(p*full*(k===3?T.caught:k===2?.92:1)+(k===2?(1-p)*full*T.graze:0));out[2]+=q*p;
         if(k===3)out[1]+=q*(1-p)*(T.counter+2+g.hurts-f.hide)*T.force;
       }
@@ -358,12 +398,12 @@
     return out;
   }
   // The same fighter with orders, as they would follow them.
-  const ordered=(f,plan)=>({...f,near:wants({f,shift:0,plan}),lead:clamp(f.lead+(LEAD[plan.tempo]||0)*f.heeds*.45,0,1),moves:plan.aim&&plan.aim!=='own'?f.moves.map(m=>m.type===plan.aim?{...m,like:m.like+f.heeds*1.8}:m):f.moves});
+  const ordered=(f,plan)=>({...f,near:wants({f,shift:0,plan,shame:0}),lead:clamp(f.lead+(LEAD[plan.tempo]||0)*f.heeds*.45,0,1),moves:plan.aim&&plan.aim!=='own'?f.moves.map(m=>m.type===plan.aim?{...m,like:m.like+f.heeds*1.8}:m):f.moves});
   // Two prepared fighters on paper: the parts that decide who is ahead.
   function paper(f,g){
     const c=chance((f.feet-g.feet)/7),lf=.25+.6*f.lead,lg=.25+.6*g.lead,first=lf/(lf+lg);let give=0,take=0,mine=0,theirs=0,spent=0,tired=0;
     for(const [d,w] of [[f.near,c],[g.near,1-c]]){const a=leading(f,g,d),b=leading(g,f,d);give+=w*(first*a[0]+(1-first)*b[1]);take+=w*(first*a[1]+(1-first)*b[0]);mine+=w*first*a[2];theirs+=w*(1-first)*b[2];spent+=w*first*a[3];tired+=w*(1-first)*b[3];}
     return [Math.log(give/take),mine-theirs,(tired-spent)/10,f.breath-g.breath,(f.tough-g.tough)/20,(f.rest-g.rest)/10];
   }
-  return {T,ANSWERS,DISTANCES,ATTACKS,TYPES,BASE,HELPS,MIND,SWING,NEAR,LEAD,hash,nature,prepare,fresh,exchange,rest,breakGain,leading,ordered,paper,useful,shares,clear};
+  return {T,ANSWERS,DISTANCES,ATTACKS,TYPES,BASE,HELPS,MIND,SWING,NEAR,LEAD,hash,nature,prepare,fresh,exchange,rest,breakGain,leading,ordered,paper,useful,shares,clear,MOMENTS,called,title,described};
 });

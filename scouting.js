@@ -3,15 +3,15 @@
    scouts make of a pairing, which is blurred by how little they know. Never a chance in numbers.
    Reads a save and the engine, changes nothing. The HTML has no buttons of its own. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'));
-  else root.Scouting=factory(root.Arena,root.People,root.Circuits);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./manner.js'));
+  else root.Scouting=factory(root.Arena,root.People,root.Circuits,root.Manner);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,Manner){
   'use strict';
   const S=E.Styles,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const first=f=>f.name.split(' ')[0],clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),top=list=>list.indexOf(Math.max(...list));
   const COUNT=['none','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'],word=n=>COUNT[n]||String(n);
   const MANY={bulwark:'Murmillos',vanguard:'Retiarii',thraex:'Thraeces',secutor:'Secutores',dimachaerus:'Dimachaeri',hoplomachus:'Hoplomachi'};
-  const WHERE=['from far away','at middle distance','up close'],TYPES={cut:'cuts',thrust:'thrusts',smash:'smashes',control:'nets and trips'};
+  const WHERE=['from far away','at middle distance','up close'],TYPES={cut:'cuts',thrust:'thrusts',smash:'smashes',control:'takedowns'};
   const isOwn=(s,f)=>f.schoolId===s.school.id&&f.status==='active';
 
   /* ---- How much is known ----
@@ -48,26 +48,30 @@
     if(seenBefore.size>400)seenBefore.clear();seenBefore.set(key,{is,out});return out;
   }
   const USUAL=[.21,.5,.29]; // Where matches are fought on average, so that what is said is what sets somebody apart.
-  const ANSWER=['Relies on blocking.','Steps away from most attacks.','Stands firm and trusts the armor.','Likes to counter.'];
   // Sentences on how somebody fights. What they do when they are losing shows only once it has happened often enough.
   function tendencies(s,f){
     const n=known(s,f),w=watched(s,f,Math.max(2,n)),own=isOwn(s,f),share=w.leads/Math.max(1,w.leads+w.met),out=[];
     if(!w.n)return out;
-    out.push(share>.55?'Starts most exchanges.':share<.45?'Lets the other come, and answers.':'Neither rushes nor waits.','Fights mostly '+WHERE[top(w.at.map((x,i)=>x/USUAL[i]))]+'.');
+    // Well known: what they really are. Hardly known: what the few who were there think they saw.
+    if(n>=4)out.push(...S.described(Manner.code(f)).split(/(?<=\.) /));
+    else out.push(share>.55?'Starts most exchanges.':share<.45?'Lets the other come, and answers.':'Neither rushes nor waits.','Fights mostly '+WHERE[top(w.at.map((x,i)=>x/USUAL[i]))]+'.');
     if(n>=4){
-      out.push(ANSWER[top(w.answers)]);
       const best=Object.entries(w.uses).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([id])=>E.techniqueName(f,id));if(best.length)out.push('Favors '+best.join(' and ')+'.');
       if(w.heavy>=6&&w.heavyCountered/w.heavy>.24)out.push('Often countered when starting a heavy attack.');else if(w.leads>=15&&w.countered/w.leads>.2)out.push('Walks into counters.');
     }
     if(n>=8){
       const t=Object.entries(w.hurt).sort((a,b)=>b[1]-a[1])[0];if(t)out.push('Takes most damage from '+TYPES[t[0]]+'.');
-      out.push(...(f.record.loss>=3?losing(f):own?['Nobody knows yet what '+first(f)+' does in a match that goes wrong.']:[]));
+      out.push(...(discovered(f,own)?losing(f):own?['Nobody knows yet what '+first(f)+' does in a match that goes wrong.']:[]));
     }
     return out;
   }
+  // What takes over once a match gets to them; see MOMENTS in styles.js. Learned by watching it happen.
+  const MOMENT={revenge:'Once shown up, wants revenge and stops hearing your orders.',rage:'Loses their head when hurt, and throws everything they have.',cold:'Gets calmer and more dangerous when hurt.',guarded:'Pulls back and guards when a match goes wrong.',settles:'Shakes off a bad spell as if nothing had happened.',plays:'Plays to the crowd when far ahead.',rushes:'Cannot stand waiting, and rushes in.',spares:'Goes easy on somebody who is badly hurt.'};
+  const moment=f=>MOMENT[S.MOMENTS[E.prepared(f).temper].key];
+  // Your own show it to you. What others do gets around once they have fought often.
+  const discovered=(f,own)=>!!f.ways?.seen||!own&&P.bouts(f)>=10;
   function losing(f){
-    const {temper,wit}=E.prepared(f),m=S.MIND[temper],out=[];
-    if(m.fury>=.25)out.push('Attacks harder when losing.');if(m.calm<=.5)out.push('Loses their head when hurt.');if(m.shame>=2)out.push('Cannot stand being shown up.');
+    const {temper,wit}=E.prepared(f),m=S.MIND[temper],out=[moment(f)];
     const learns=wit*m.open;out.push(learns>.7?'Drops what does not work, and finds something else.':learns<.35?'Keeps trying the same thing, even when it fails.':'Changes their mind slowly in a match.');
     return out;
   }
@@ -123,6 +127,9 @@
     if(n>=3&&mine[k]*2>=n)out.push(B+[' blocks most of it.',' keeps stepping away.',' takes it on the armor.',' is waiting to counter.'][k]+(k===3?' Letting them come may help.':''));else if(hits>=3&&hits>n)out.push(B+' has no answer to '+A+'.');
     if(Math.abs(where-b.f.near)<.6&&Math.abs(where-a.f.near)>.8)out.push('It is being fought '+WHERE[where]+', where '+B+' wants it.');
     else if(taken>=4)out.push(A+' is letting too much through.');
+    if(a.shown==='revenge'&&a.shame>0)out.push(A+' is out for revenge, and will not hear an order for now.');
+    else if(a.shown==='rage')out.push(A+' has lost their head.');
+    if(b.shown==='rage')out.push(B+' has lost their head. Heavy blows are coming, and openings with them.');
     return out;
   }
 
@@ -131,7 +138,7 @@
   // The report on somebody. against: one of the player's own, to end with how they would suit each other.
   function report(s,f,against=null){
     const n=known(s,f),[,name]=confidence(n),own=isOwn(s,f);
-    return '<div class="scouting">'+list('How they fight',tendencies(s,f))+list('What their record says',record(s,f))+(against?'<h4>'+esc(first(against))+' against '+esc(first(f))+'</h4><p>'+matchup(s,against,f).map(esc).join(' ')+'</p>':'')+(own?'':'<p class="muted">Scouting confidence: '+name+(name==='Low'?'. Few people have watched them.':'')+'</p>')+'</div>';
+    return '<div class="scouting">'+(against?'<p class="style-name"><strong>'+E.Styles.title(Manner.code(against))+'</strong> <span>against</span> <strong>'+E.Styles.title(Manner.code(f)).toLowerCase()+'</strong></p>':'')+list('How they fight',tendencies(s,f))+list('What their record says',record(s,f))+(against?'<h4>'+esc(first(against))+' against '+esc(first(f))+'</h4><p>'+matchup(s,against,f).map(esc).join(' ')+'</p>':'')+(own?'':'<p class="muted">Scouting confidence: '+name+(name==='Low'?'. Few people have watched them.':'')+'</p>')+'</div>';
   }
-  return {known,confidence,watched,tendencies,losing,record,suits,hints,matchup,concerns,corner,report,WHERE,TYPES};
+  return {moment,discovered,known,confidence,watched,tendencies,losing,record,suits,hints,matchup,concerns,corner,report,WHERE,TYPES};
 });

@@ -58,7 +58,7 @@
     counter:{name:'Counter',text:'Strikes back at once. Punishes slow, heavy attacks, and costs a lot when the attack was quick.',page:'match'},
     'order-tempo':{name:'Tempo',text:'Who starts the exchanges. Some are at their best when others come to them.',page:'match'},
     'order-distance':{name:'Distance',text:'Where to fight. A fighter goes some of the way towards your order, and the opponent has a say in it too.',page:'match'},
-    'order-aim':{name:'Attacks',text:'What kind of attack to prefer. Cuts reach people who step away, thrusts go through armor, smashes break a guard, and nets and trips take the legs.',page:'match'}
+    'order-aim':{name:'Attacks',text:'What kind of attack to prefer. Cuts reach people who step away, thrusts go through armor, smashes break a guard, and takedowns bring somebody down or tie them up.',page:'match'}
   };
   for(const x of Object.values(ATTRIBUTES))x.page='attributes';
   for(const x of Object.values(SKILLS))x.page='skills';

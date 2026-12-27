@@ -3,9 +3,9 @@
    the numbers in engine.js and styles.js. Trait lines are written by hand here, because their effects are
    spread over the engine, so change them together. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'),require('./world-data.js'),require('./people.js'),require('./terms.js'),require('./temper.js'));
-  else root.InfoView=factory(root.Arena,root.Development,root.WorldData,root.People,root.Terms,root.Temper);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,T,W,P,Terms,Temper){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./development.js'),require('./world-data.js'),require('./people.js'),require('./terms.js'),require('./temper.js'),require('./manner.js'));
+  else root.InfoView=factory(root.Arena,root.Development,root.WorldData,root.People,root.Terms,root.Temper,root.Manner);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,T,W,P,Terms,Temper,Manner){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const and=list=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];
@@ -63,6 +63,7 @@
   function about(key){
     const [kind,id,sub]=key.split(':');
     if(kind==='class'){const c=E.CLASSES[id];return {kind:'Class',name:c.name,desc:c.equipment+'. '+c.desc,lines:classLines(id)};}
+    if(kind==='style')return {kind:'Fighting style',name:E.Styles.title(id),desc:E.Styles.described(id),lines:[[null,'Comes from how they really fight, and changes with their matches, their training and their age']]};
     if(kind==='build'){const b=E.BUILDS[id][sub];return {kind:E.CLASSES[id].name+' build',name:b.name,desc:b.desc,lines:buildLines(b)};}
     if(kind==='taste'){const t=E.TASTES.find(t=>t.id===id);return {kind:'What this editor rewards',name:t.name,desc:'If a match lasts all three rounds, the editor who hosts the games gives a palm branch to the winner. This one looks for '+t.rewards+'.',lines:[[null,TASTE_TIPS[id]]]};}
     if(kind==='term'){const t=Terms.ALL[id];return {kind:id in Terms.ATTRIBUTES?'Attribute':id in Terms.SKILLS?'Skill':'What it means',name:t.name,desc:t.text,lines:(t.helps||[]).map(x=>[true,x])};}
@@ -71,7 +72,7 @@
     return {kind:'Fighting trait',name:E.TRAITS[id].name,desc:'',lines:traitLines(id)};
   }
   // The page of the Guide that says more.
-  const guide=key=>{const [kind,id]=key.split(':');return {class:'classes',build:'classes',taste:'match',term:Terms.ALL[id]?.page}[kind]||'morale';};
+  const guide=key=>{const [kind,id]=key.split(':');return {class:'classes',build:'classes',style:'match',taste:'match',term:Terms.ALL[id]?.page}[kind]||'morale';};
   const box=key=>{
     const x=about(key);
     return '<p class="panel-kind">'+x.kind+'</p><h3>'+esc(x.name)+'</h3>'+(x.desc?'<p>'+esc(x.desc)+'</p>':'')+
@@ -81,14 +82,14 @@
   const word=(key,cls,plain,text)=>{const tag=plain?'span':'button';return '<'+tag+(plain?'':' type="button"')+' class="info '+cls+'" data-info="'+key+'">'+esc(text||about(key).name)+'</'+tag+'>';};
   // A word from terms.js, written as text where the place needs it shorter or longer.
   const term=(id,text,plain)=>word('term:'+id,'role',plain,text);
-  const role=(f,plain)=>word('class:'+f.loadout,'role',plain)+(E.buildOf(f)?' · '+word('build:'+f.loadout+':'+f.build,'role',plain):'');
+  const role=(f,plain)=>word('class:'+f.loadout,'role',plain)+' · '+word('style:'+Manner.code(f),'role',plain);
   const temper=(f,plain)=>word('temper:'+Temper.of(f),'trait temper',plain);
   const traits=(f,known)=>[...f.traits.map(t=>word('trait:'+t,'trait')),...(known?f.hiddenTraits.map(t=>word('hidden:'+t,'trait hidden-trait')):[])].join(' ');
 
   // Everything about somebody's character on their page, each kind under its own name: who they are, and how they fight.
   function nature(f,known){
     const group=(name,tags)=>tags?'<div class="trait-group"><small>'+name+'</small><div>'+tags+'</div></div>':'';
-    return group('Personality',temper(f))+group('Fighting traits',traits({...f,hiddenTraits:[]},false))+group('Hidden trait',known&&f.hiddenTraits.length?traits({...f,traits:[]},true):'');
+    return group('Personality',temper(f))+group('Build',E.buildOf(f)?word('build:'+f.loadout+':'+f.build,'trait'):'')+group('Fighting traits',traits({...f,hiddenTraits:[]},false))+group('Hidden trait',known&&f.hiddenTraits.length?traits({...f,traits:[]},true):'');
   }
 
   // One line on who gives the verdict. ed comes from editor in circuits.js; mood is whom they seem to like so far.

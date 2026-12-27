@@ -35,7 +35,7 @@
   const ORDERS={
     tempo:{name:'Tempo',choices:{own:'Their own',press:'Attack more',wait:'Let them come'}},
     distance:{name:'Distance',choices:{own:'Their own',far:'Stay far away',middle:'Middle distance',close:'Get close'}},
-    aim:{name:'Attacks',choices:{own:'Their own',cut:'Cut',thrust:'Thrust',smash:'Smash',control:'Tie them up'}}
+    aim:{name:'Attacks',choices:{own:'Their own',cut:'Cut',thrust:'Thrust',smash:'Smash',control:'Takedowns'}}
   };
   // What the plans of before the new fights come closest to.
   const FORMER={guarded:'wait',pressing:'press',allout:'press'};
@@ -179,7 +179,7 @@
   /* What somebody brings to a match. A turning point moves every attribute while it lasts. Preparing takes a moment, so
      it is kept for as long as nothing that matters about a fighter has changed. */
   const kept=new WeakMap();
-  function mark(f){let n='';for(const k of attributes)n+=f.attrs[k]+',';for(const k in f.skills)n+=f.skills[k]+',';for(const k in f.techniques)n+=f.techniques[k];return n+(f.signature?.move||'')+turnBy(f);}
+  function mark(f){let n='';for(const k of attributes)n+=f.attrs[k]+',';for(const k in f.skills)n+=f.skills[k]+',';for(const k in f.techniques)n+=f.techniques[k];return n+(f.signature?.move||'')+turnBy(f)+(f.ways?f.ways.by+JSON.stringify(f.ways.do||0):'');}
   function prepared(f){
     const now=mark(f),old=kept.get(f);if(old?.now===now)return old.is;
     const is=Styles.prepare(shifted(f),api);kept.set(f,{now,is});return is;

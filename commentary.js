@@ -76,6 +76,14 @@
     reads:['{A} knows when {m} is coming now.','{m} again? {A} was waiting for it.'],
     rethink:['{A} stops, thinks, and tries it {d}.','This is not working, and {A} knows it. Now it is {d}.'],
     stuck:['{A} keeps trying the same thing. It keeps failing.','Another one goes wrong, and {A} changes nothing.','{A} only gets angrier.'],
+    revenge:['{A} has been shown up, and wants it back. No order from the corner reaches them now.','That one was personal. {A} has eyes for nothing but {B}.'],
+    rage:['{A} is hurt, and furious. All the care is gone.','{A} loses their head and swings at everything.'],
+    cold:['{A} is hurt, and goes very quiet. {B} should worry.','Blood on the sand, and {A} has never looked calmer.'],
+    guarded:['{A} has had enough of this, pulls back and closes the guard.','{A} stops taking risks.'],
+    settles:['A bad spell for {A}. One deep breath, and it is gone.','{A} shakes it off as if nothing had happened.'],
+    plays:['{A} raises an arm to the crowd in the middle of the fight. {B} has to watch.','{A} is enjoying this, and lets everybody see it.'],
+    rushes:['{A} cannot stand the waiting any longer, and rushes in.','Waiting is not for {A}. In they go.'],
+    spares:['{A} sees how badly {B} is hurt, and takes the weight off the next blows.','{A} could end it now, and does not want to do it cruelly.'],
     shame:['The crowd laughs, and that stings. {A} stops listening to the corner.'],
     fooled:['{B} falls for it, and the guard is wide open.'],
     opened:['The guard of {B} is knocked wide open.'],
@@ -287,6 +295,7 @@
         else if(b.type==='reads')add(say('reads',a,{m:move}),'edge');
         else if(b.type==='rethink')add(say('rethink',a,{d:FROM[b.to]}),'edge');
         else if(b.type==='stuck'){if(once('stuck'+a+event.round))add(say('stuck',a),'story');}
+        else if(b.type==='character')add(say(b.key,a),'story');
         else if(b.type==='shame'){if(once('shame'+a))add(say('shame',a),'story');}
         for(const line of lines.slice(said))line.dist=dist;
         if(b.type==='knockdown'||lines.length>said){
