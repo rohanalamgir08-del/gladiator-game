@@ -159,3 +159,20 @@ test('cheek light follows the cheekbone across skin palettes',()=>{
     }
   }
 });
+
+test('lower eyelid shadows taper and the lip seam stays darker than the lower lip',()=>{
+  for(const skin of Object.keys(P.SKIN)){
+    for(const head of ['woman11','woman13']){
+      const m=P.make({head,skin});
+      for(const x of [40,70]){
+        assert(pixel(m,x,57)[1]<pixel(m,x,59)[1],head+' '+skin);
+      }
+    }
+    for(const [head,y] of [['man20',79],['man20-glad',77],['man23',76]]){
+      const m=P.make({head,skin});
+      for(let x=51;x<=59;x++){
+        assert(pixel(m,x,y)[1]<pixel(m,x,y+1)[1],head+' '+skin+' '+x);
+      }
+    }
+  }
+});

@@ -194,7 +194,8 @@
     // Keep large planes matte. Preserve the dark outline, and group neighbouring
     // midtones into deliberate steps before applying the fighter's palette.
     const steps=dim?17:13,skinTone=t=>at(skin,Math.round(Math.min(t,.84+.55*(t-.84))*steps)/steps);
-    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.85).map(v=>v*(.5+t*.45)):m==='t'?mix(at(skin,.7),TOOTH,.8).map(v=>v*Math.min(.97,.54+t*.45)):m==='g'?mix(iris,IVORY,t):m==='p'?PUPIL:m==='e'?mix(at(skin,t),iris.map(v=>v*Math.min(1.06,.57+t*.94)),.85):m==='s'?skinTone(t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.45),at(skin,.12+t*.2),Math.min(.9,.3+(r.faint||0)*.12+t*t*.6)); // Brows let some skin through, most of all at their edges.
+    const lipTint=byId.get(r.head)?.frame.includes('man') ? .15 : .3;
+    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.85).map(v=>v*(.5+t*.45)):m==='t'?mix(at(skin,.7),TOOTH,.8).map(v=>v*Math.min(.97,.54+t*.45)):m==='g'?mix(iris,IVORY,t):m==='p'?PUPIL:m==='e'?mix(at(skin,t),iris.map(v=>v*Math.min(1.06,.57+t*.94)),.85):m==='s'?skinTone(t):m==='l'?mix(at(skin,t),[158,44,44],lipTint):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.45),at(skin,.12+t*.2),Math.min(.9,.3+(r.faint||0)*.12+t*t*.6)); // Brows let some skin through, most of all at their edges.
     const put=(i,c)=>{d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;};
     for(const layer of['head','cloth','beard','hair']){
       if(layer==='beard')under?.(d);

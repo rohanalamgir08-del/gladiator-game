@@ -126,6 +126,18 @@ function pack(piece,image,[W,H]){
   strokes(pixels,W,'b',.3);strokes(pixels,W,'l',.15);if(piece.dots)specks(pixels,W);calm(pixels,W,H,piece.smoothing);
   for(const k in lights)lights[k].sort((a,b)=>a-b);
   const range=m=>{const all=lights[LIKE[m]||m];return [part(all,.02),Math.max(part(all,.99),part(all,.02)+1)];};
+  // Taper the broad lower socket shadow into the cheek, keeping the lid edge.
+  if(piece.layer==='head'&&piece.frame.includes('woman')&&piece.iris){
+    const [left,right,,end]=piece.iris,[lo,hi]=range('s');
+    for(const p of pixels){
+      const dy=p.y-end,dx=Math.min(Math.abs(p.x-left),Math.abs(p.x-right));
+      if(p.m!=='s'||dy<0||dy>4||dx>8)continue;
+      const t=(p.l-lo)/(hi-lo);
+      if(t<=.2||t>=.72)continue;
+      const weight=[.06,.21,.39,.48,.32][dy]*Math.min(1,(9-dx)/3);
+      p.l+=(hi-lo)*(.72-t)*weight;
+    }
+  }
   // A feature is one part of a whole face, and as light as it is there.
   if(piece.zone)pixels.splice(0,Infinity,...pixels.filter(p=>piece.zone.some(z=>inside(z,p.x,p.y))));
   // A few narrow eyes and teeth are smaller than the colour classifier can
