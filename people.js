@@ -48,7 +48,7 @@
      auto         true when one of the player's fighters spends XP without being asked
      uses         for classes with real moves, once in the player's school: {move: [tries, how many worked,
                   how many had worked when it was mastered]}. signature is {move, name}, or null
-     battlePlan   the plan the player last sent this fighter in with. Offered again, never used by itself; see PACES in engine.js
+     battlePlan   the plan the player last sent this fighter in with. Offered again, never used by itself; see ORDERS in engine.js
      contract     {wage per week, until: last year it covers}, or null when unattached. extra is the part of the
                   wage above the usual one, and forced marks somebody whom only money brought to the player
                   then: {from: year, wage} is a step up agreed at the start; oath marks five sworn years, and sour the week
@@ -117,8 +117,8 @@
     for(const k of ['potential','born'])f[k]=shift(f[k]+T.RULES.bodyMargin);f.peak=shift(f.peak);for(const x of f.seasons)x[4]=shift(x[4]);
   }
   // The same for careers from before overall got its present shares. Nobody's room to grow changes.
-  function rescale(f){
-    const by=E.overall(f)-E.former(f),shift=n=>clamp(n+by,0,99);if(!by)return;
+  function rescale(f,version){
+    const by=E.overall(f)-E.former(f,version),shift=n=>clamp(n+by,0,99);if(!by)return;
     for(const k of ['potential','born','peak'])f[k]=shift(f[k]);if(f.high)f.high=shift(f.high);for(const x of f.seasons)x[4]=shift(x[4]);
   }
   // The early endings, then everything the editor decides.

@@ -138,7 +138,7 @@ function peek(id){
   const box=$('peek'),a=f(id),own=C.inSchool(save,id),live=!$('arena').hidden,wait=live&&!!match&&!match.done&&!paused&&!inCorner;
   if(wait)$('pause').click(); // A match waits meanwhile.
   box.innerHTML='<header><span class="portrait" style="background-image:url('+Art.portraitURL(a)+')" aria-hidden="true"></span><h2><span data-name="'+esc(id)+'">'+esc(a.name)+'</span><small>'+E.CLASSES[a.loadout].name+' · Age '+a.age+'</small></h2><button class="panel-close" aria-label="Close">×</button></header><div class="picker-body peek-body"><div class="peek-sum"><b class="up-ovr">'+E.overall(a)+'<small>overall</small></b><div>'+Page.nick(a)+'<div class="stars">'+S.stars(save,a)+'</div><p>'+esc(own?'Your school':V.schoolName(save,a.schoolId))+'</p><p class="muted">'+record(id)+(own&&!live?' · '+readiness(id):'')+'</p></div></div>'+
-    '<div class="trait-list">'+traits(a)+'</div>'+stats(a)+'<h3>Best skills</h3><p>'+E.trainedBy(a).map(k=>[E.DISCIPLINES[k],E.proficiency(a,k)]).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([name,n])=>name+' <b>'+n+'</b>').join(', ')+'</p>'+(live?'':'<button class="primary" data-full>Open the full page</button>')+'</div>';
+    '<div class="trait-list">'+traits(a)+'</div>'+stats(a)+Scouting.report(save,a,own?null:live?f(match.sides[0].fighter.id):null)+'<h3>Best skills</h3><p>'+E.trainedBy(a).map(k=>[E.DISCIPLINES[k],E.proficiency(a,k)]).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([name,n])=>name+' <b>'+n+'</b>').join(', ')+'</p>'+(live?'':'<button class="primary" data-full>Open the full page</button>')+'</div>';
   box.querySelector('.panel-close').onclick=()=>box.close();
   if(!live)box.querySelector('[data-full]').onclick=()=>{const {scrollY:y}=window;leaveFor();const back=cameAt;for(const d of ['peek','risk','deal','picker'])if($(d).open)$(d).close();openProfile(id);if(back)cameAt=back;};
   box.onclick=e=>{if(e.target===box)box.close();};
@@ -510,7 +510,7 @@ function renderCalendar(){
   // One more than there is time for takes the place of the first.
   again('[data-go-to]',b=>{const id=b.dataset.goTo;if(C.wasThere(save,{id,cup:id==='cup'}))return;week.chosen=true;week.picks=week.picks.includes(id)?week.picks.filter(x=>x!==id):[...week.picks,id].slice(-C.tripsLeft(save));});
   on('[data-watch]',b=>{const {watch,value}=b.dataset;setViewing({[watch]:watch==='speed'?Number(value):value});renderCalendar();box.querySelector('[data-watch='+watch+'][aria-pressed=true]').focus({preventScroll:true});});
-  box.querySelectorAll('[data-orders-for]').forEach(x=>x.onchange=()=>{week.plans[x.dataset.ordersFor]=x.value;});
+  box.querySelectorAll('[data-orders-for]').forEach(x=>x.onchange=()=>{week.plans[x.dataset.ordersFor]=x.value?JSON.parse(x.value):null;});
   on('[data-find]',b=>findMatch(b.dataset.find));
   box.querySelectorAll('[data-keep]').forEach(d=>d.ontoggle=()=>{fights[d.dataset.keep]=d.open;});
 }
@@ -780,7 +780,7 @@ const arenaView=ArenaView.create($('arenaScene'));
 const METERS=['condition','stamina','momentum'];
 // shown is what the viewer has seen so far; it catches up with the match card by card.
 function renderMeters(){
-  shown=match.sides.map(s=>Object.fromEntries(METERS.map(k=>[k,s[k]])));
+  shown=gauges(match);
   $('fighters').innerHTML=match.sides.map(s=>'<div class="combatant">'+top(s.fighter,'',true)+METERS.map(k=>'<div class="bar"><div class="meter-label"><span>'+Info.term(k)+'</span><strong data-value="'+k+'"></strong></div><div class="meter '+k+'" role="progressbar" aria-label="'+esc(s.fighter.name)+' '+k+'" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>').join('')+'</div>').join('');
   updateMeters();
 }
@@ -791,7 +791,9 @@ function updateMeters(){
     box.querySelector('[data-value='+k+']').textContent=v;bar.setAttribute('aria-valuenow',v);bar.firstElementChild.style.width=v+'%';
   }));
 }
-function showClock(left,round=match.round){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':round<E.RULES.rounds?'BREAK':'TIME');}
+// How far apart they stand decides which attacks are of use, so it is always on the screen.
+const APART=['FAR APART','MIDDLE DISTANCE','CLOSE'];
+function showClock(left,round=match.round,dist=0){$('turnCount').textContent='ROUND '+round+' OF '+E.RULES.rounds+' · '+(left?E.clock(left)+' LEFT':round<E.RULES.rounds?'BREAK':'TIME')+(left?' · '+APART[dist]:'');}
 
 /* ---- Live playback ----
    One exchange becomes a few cards, shown one at a time. An ordinary card stays as long as it takes to read. Before a
@@ -855,14 +857,14 @@ function nextExchange(){queue=exchange(match,narrator);}
 function exchange(match,narrator){
   const e=E.step(match),stamp='R'+e.round+' '+E.clock(e.left);
   const lines=narrator.narrate(e);
-  return lines.map((line,i)=>({line,stamp:line.tone==='bell'?'':stamp,left:e.left,round:e.round,meters:i===lines.length-1?e.meters:null}));
+  return lines.map((line,i)=>({line,stamp:line.tone==='bell'?'':stamp,left:e.left,round:e.round,dist:line.dist??e.dist,meters:i===lines.length-1?e.meters:null}));
 }
-function showCard({line,stamp,left,round,meters},quiet){
+function showCard({line,stamp,left,round,meters,dist},quiet){
   const box=feedLine(line,stamp);$('feed').append(box);
   if(quiet)return;
   countHidden();if(following)toNewest();
   if(watched(line))FeedView.arrive(box,FeedView.tier(line),$('arena'));
-  showClock(left,round);
+  showClock(left,round,dist);
   if(line.loss){
     shown[line.loss.fighter].condition=Math.max(0,shown[line.loss.fighter].condition-line.loss.amount);
     if(['hurt','down'].includes(line.tone)){
@@ -871,7 +873,7 @@ function showCard({line,stamp,left,round,meters},quiet){
   }
   if(meters)shown=meters.map(m=>({...m}));
   // Cards the viewer has switched off are too short to act out.
-  arenaView.play(watched(line)?line.act:null,watched(line)?line.loss:null,FeedView.tier(line) in LULL?SLOWLY*Math.sqrt(pace()):pace(),shown);
+  arenaView.play(watched(line)?line.act:null,watched(line)?line.loss:null,FeedView.tier(line) in LULL?SLOWLY*Math.sqrt(pace()):pace(),shown,dist);
   updateMeters();
 }
 function tick(){
@@ -898,28 +900,25 @@ function closeCorner(){inCorner=false;$('corner').hidden=true;$('feedPanel').hid
 function openCorner(options){
   inCorner=true;clearTimeout(timer);$('pause').disabled=$('speed').disabled=true;
   const fighter=match.sides[0].fighter;
-  PlanView.mount($('corner'),{fighter,plan:match.sides[0].plan,...options,onGo:plan=>{
+  // The plan of last time first, then those the player kept.
+  const kept=()=>[...(options.last?[{name:'Last time',plan:options.last}]:[]),...C.keptPlans(save).filter(p=>!options.last||!PlanView.same(p,options.last)).map(plan=>({plan}))];
+  PlanView.mount($('corner'),{fighter,plan:match.sides[0].plan,...options,kept:kept(),onKeep:p=>{C.keepPlan(save,p);persist();return kept();},onForget:p=>{C.forgetPlan(save,p);persist();return kept();},onGo:plan=>{
     E.setPlan(match,0,plan);if(match.turn){C.fightRound(booking(),match.round+1,plan);}else{C.travel(save,booking());C.setBattlePlan(save,fighter.id,plan);begin(plan);}persist();closeCorner();options.then();
   }});
   $('arena').classList.remove('live');$('corner').hidden=false;$('corner').focus({preventScroll:true});
-}
-// Whose style has the better of it, and why.
-function edge(a,b){
-  const good=E.BEATS[a.loadout][b.loadout],bad=E.BEATS[b.loadout][a.loadout];
-  return good?'<span class="win">Your style beats theirs.</span> '+esc(good)+'.':bad?'<span class="loss">Their style beats yours.</span> '+esc(bad)+'.':'<span class="muted">Neither style has the edge.</span>';
 }
 function beforeMatch(){
   $('feedPanel').hidden=true;$('fighters').classList.add('waiting'); // The bars are all full, so they wait for the fight.
   const [a,b]=match.sides.map(s=>s.fighter),then=()=>{found=false;$('fighters').classList.remove('waiting');showFight();arenaView.run(true);schedule();};
   const b0=booking(),stakes=found?Fights.found(save,b0):'';
   openCorner({title:found?'A fair match':'Plan the match',go:'Enter the arena',back:found?'Do not fight':card?'Back':fromCup()?'Back to the tie':fromTour()?'Back to the tournament':'Back to matches',onBack:()=>{closeCorner();if(found){C.cancel(save,bookingId);found=false;persist();}if(card)return nextOnCard();leaveArena();},then,
-    lines:stakes+grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,b0)))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><button type="button" class="link" data-peek="'+esc(b.id)+'">'+esc(b.name)+'</button> '+Page.nick(b)+' · '+Info.role(b)+' · Age '+b.age+' · '+record(b.id)+'<br>'+edge(a,b)+'</p><p>'+traits(b)+'</p>'+Info.editor(host()),last:E.hasPlan(E.cleanPlan(a.battlePlan))?a.battlePlan:null});
+    lines:stakes+grudgeLine(a.id,b.id,...[C.grudge,C.crowdHeat].map(fn=>fn(save,b0)))+(a.start?'<p class="unmet">'+esc(a.name)+' has not fully recovered, and starts with '+a.start.condition+' condition and '+a.start.stamina+' stamina.</p>':'')+'<p><button type="button" class="link" data-peek="'+esc(b.id)+'">'+esc(b.name)+'</button> '+Page.nick(b)+' · '+Info.role(b)+' · Age '+b.age+' · '+record(b.id)+'<br><b>'+E.overall(b)+' overall</b> · '+Ring.LEVELS[Ring.reached(b)].name+'</p><p>'+traits(b)+'</p>'+Scouting.report(save,f(b.id),f(a.id))+Info.editor(host()),last:E.hasPlan(E.cleanPlan(a.battlePlan))?a.battlePlan:null});
 }
 function cornerBreak(call){
   if(!match||match.done||paused)return;
   restedRound=match.round;
-  const [a,b]=match.sides,line=s=>'<li><strong data-name="'+esc(s.fighter.id)+'">'+esc(s.fighter.name)+'</strong>: '+PlanView.shape(s)+'. <span class="muted">Condition '+s.condition+', stamina '+s.stamina+' +'+E.breakGain(s)+' in the break</span></li>';
-  openCorner({title:'Corner break after round '+match.round,go:'Start round '+(match.round+1),then:()=>{showFight();schedule();},lines:(call?'<p class="call">'+esc(call.text)+'</p>':'')+'<ul>'+line(a)+line(b)+'</ul>'+Info.editor(host(),PlanView.mood(match))});
+  const [a,b]=match.sides,line=s=>'<li><strong data-name="'+esc(s.fighter.id)+'">'+esc(s.fighter.name)+'</strong>: '+PlanView.shape(s)+'. <span class="muted">Condition '+s.condition+', stamina '+Math.round(s.stamina)+' +'+E.breakGain(s)+' in the break</span></li>';
+  openCorner({title:'Corner break after round '+match.round,go:'Start round '+(match.round+1),then:()=>{showFight();schedule();},lines:(call?'<p class="call">'+esc(call.text)+'</p>':'')+'<ul>'+line(a)+line(b)+Scouting.corner(match).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+Info.editor(host(),PlanView.mood(match))});
   $('corner').scrollIntoView();
 }
 // On a phone, start at the arena: the fighters, their bars and the newest line fit on one screen.
@@ -1001,7 +1000,7 @@ function skip(){
 // The strikes that mattered most, as they were recorded.
 function keyMoments(){
   const list=E.moments(match),name=i=>esc(match.sides[i].fighter.name);
-  return list.length?'<ul class="moments">'+list.map(m=>'<li><span class="stamp">R'+m.round+' '+E.clock(m.left)+'</span> '+name(m.fighter)+(m.down?' floors ':' hurts ')+name(1-m.fighter)+' <small>'+E.techniqueName(match.sides[m.fighter].fighter,m.technique)+' · −'+m.amount+' condition</small></li>').join('')+'</ul>':'';
+  return list.length?'<ul class="moments">'+list.map(m=>'<li><span class="stamp">R'+m.round+' '+E.clock(m.left)+'</span> '+name(m.fighter)+(m.down?' floors ':m.counter?' counters ':' hurts ')+name(1-m.fighter)+' <small>'+E.techniqueName(match.sides[m.fighter].fighter,m.technique)+' · −'+m.amount+' condition</small></li>').join('')+'</ul>':'';
 }
 // Who gave the palm, and why. A match that was stopped needs no verdict.
 function verdict(){
@@ -1013,7 +1012,7 @@ function verdict(){
 function roundTable(){
   const {rounds}=match,cell=pair=>pair.join('–');
   const row=(label,cells,last)=>'<tr><th scope="row">'+label+'</th>'+cells.map(c=>'<td>'+c+'</td>').join('')+'<td>'+last+'</td></tr>';
-  const facts=[['Clean hits','landed'],['Heavy blows','significant'],['Pressure','pressure'],['Knockdowns','knockdowns']];
+  const facts=[['Clean hits','landed'],['Heavy blows','significant'],['Damage','pressure'],['Knockdowns','knockdowns']];
   return '<p class="muted">'+match.sides.map(s=>esc(s.fighter.name)).join(' – ')+'</p><table class="result-table rounds"><thead><tr><th scope="col"><span class="sr-only">Statistic</span></th>'+rounds.map(r=>'<th scope="col">R'+r.round+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+
     facts.map(([label,k])=>row(label,rounds.map(r=>cell(r.stats.map(x=>x[k]))),cell(match.sides.map(s=>s.stats[k])))).join('')+'</tbody></table>'+
     '<p>Your plan: '+PlanView.history(rounds.map(r=>r.plans[0]))+'.</p>';
@@ -1035,10 +1034,10 @@ function rewards(earned,income,rest,seats){
   return '<div class="takings">'+tile('+'+earned,'XP')+tile('+'+S.coin(income.prize+income.crowd+(income.patron||0)),'earned')+tile(rest>0?rest+' week'+(rest===1?'':'s'):'None','of rest')+'</div><p class="pay">'+[['Prize',income.prize,'budget'],['Crowd'+(seats?' (+'+Math.round(seats*M.GRUDGE_CROWD*100)+'% for bad blood)':''),income.crowd,'treasury'],['Patron',income.patron,'budget']].filter(x=>x[1]).map(([what,n,to])=>'<span>'+what+' <strong>'+S.coin(n)+'</strong> to your '+to+'</span>').join('')+'</p>';
 }
 const fold=(key,title,body)=>body?'<details class="fold" data-fold="'+key+'"><summary>'+title+'</summary>'+body+'</details>':'';
-const FACTS=[['Clean hits','landed'],['Heavy blows','significant'],['Attempts','attempts'],['Blocks','blocks'],['Breathers','rests'],['Pressure applied','pressure'],['Knockdowns','knockdowns'],['First initiative','initiative']];
+const FACTS=[['Clean hits','landed'],['Heavy blows','significant'],['Attacks','attempts'],['Blocked','blocks'],['Stepped away','steps'],['Stood firm','stands'],['Countered','counters'],['Damage','pressure'],['Knockdowns','knockdowns']];
 // Every count of the match for both sides, and what stood out.
 function numbers([a,b]){
-  return '<table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+FACTS.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+a.stamina+'</td><td>'+b.stamina+'</td></tr></tbody></table><h3>What stood out</h3><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+  return '<table class="result-table"><thead><tr><th scope="col">Statistic</th><th scope="col">'+esc(a.fighter.name)+'</th><th scope="col">'+esc(b.fighter.name)+'</th></tr></thead><tbody>'+FACTS.map(([label,k])=>'<tr><th scope="row">'+label+'</th><td>'+a.stats[k]+'</td><td>'+b.stats[k]+'</td></tr>').join('')+'<tr><th>Final condition</th><td>'+a.condition+'</td><td>'+b.condition+'</td></tr><tr><th>Final stamina</th><td>'+Math.round(a.stamina)+'</td><td>'+Math.round(b.stamina)+'</td></tr></tbody></table><h3>What stood out</h3><ul>'+E.factors(match).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
 }
 const headline=(outcome,crown)=>'<p class="outcome '+outcome+'">'+(crown?'Champion':{win:'You won',loss:'You lost',draw:'A draw'}[outcome])+'</p>'+(match.winner===null?'':'<div class="winner '+outcome+'">'+Art.helmed(match.sides[match.winner].fighter,'up')+'</div>')+'<p class="eyebrow">'+esc(E.ending(E.summary(match)).toUpperCase())+'</p><h2 class="result-title '+(crown?'crown':outcome)+'">'+(match.winner===null?'A draw':esc(match.sides[match.winner].fighter.name)+' wins')+'</h2>'+verdict();
 const endPoses=()=>match.winner===null?['rest','rest']:[0,1].map(i=>E.isEarly(match.method)?i===match.winner?'win':match.method==='knockout'?'down':'hurt':i===match.winner?'palm':'rest');
@@ -1092,8 +1091,8 @@ function startCard(){
   if(word){card.word=word.id;lastWord={uid:save.uid,week:save.week};}
   nextOnCard();
 }
-function begun(b){const m=E.createMatch(...C.matchup(save,b.id),Math.random,Ring.editor(b).taste),pace=week.plans[b.fighterId];if(pace&&pace!=='own')E.setPlan(m,0,{pace,custom:{}});return m;}
-const gauges=m=>m.sides.map(s=>Object.fromEntries(METERS.map(k=>[k,s[k]])));
+function begun(b){const m=E.createMatch(...C.matchup(save,b.id),Math.random,Ring.editor(b).taste),plan=week.plans[b.fighterId];if(plan)E.setPlan(m,0,plan);return m;}
+const gauges=m=>m.sides.map(s=>({condition:s.condition,stamina:s.stamina,momentum:E.upper(s)}));
 // Fights a match out of sight, as far as the moment somebody should hear about. tape: every line of it, to watch it back.
 function send(b){
   let m;try{m=begun(b);}catch(err){notice(err.message);return null;}

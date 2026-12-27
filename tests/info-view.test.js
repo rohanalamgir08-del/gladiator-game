@@ -6,8 +6,8 @@ test('every class, build and trait explains itself',()=>{
 });
 test('explanations use the numbers of the engine',()=>{
   const text=k=>I.about(k).lines.map(x=>x[1]).join('. ');
-  assert.match(text('class:bulwark'),/6% better chance to block.*high Resilience and Endurance, which cost 15% less XP/);
-  assert.match(text('class:secutor'),/heavy attacks \(\+18%\)/);assert.match(text('trait:prodigy'),/40% less XP/);
+  assert.match(text('class:bulwark'),/Likes to fight up close.*lets the other come.*Resilience and Endurance cost 15% less XP/);
+  assert.match(text('trait:prodigy'),/40% less XP/);
   assert.match(text('build:bulwark:breaker'),/Power and Resilience start higher.*Speed and Combat IQ start lower/);
 });
 test('inside a card that is a button, nothing else is a button, and hidden traits show only when known',()=>{

@@ -39,7 +39,7 @@
     }
     if(l.step<4&&ui.match){
       if(ui.result)l.step=4;
-      else if(ui.corner&&ui.before){l.step=2;return say('pace','This is your plan. Own judgement is fine for a first match. Then send them in.',['#corner [data-go]']);}
+      else if(ui.corner&&ui.before){l.step=2;return say('pace','Here you can give orders. None are needed for a first match. Then send them in.',['#corner [data-go]']);}
       else{
         l.step=3;if(ui.corner)return say('break','A break between rounds. You may change the plan here, or keep it.',['#corner [data-go]']);
         const bar=BARS[Math.max(l.bar||0,Math.floor(Math.max(0,ui.match.turn-1)/EACH))];return bar?say(bar[0],bar[1],['#fighters .meter.'+bar[0]],{press:null}):null;

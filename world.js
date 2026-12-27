@@ -228,6 +228,8 @@
       if(taken.some(t=>E.level(f,t)>=2))for(const t of tree)if(!t.deep&&!taken.includes(t))add(3*keen,'technique',t.id);
       const deep=tree.find(t=>t.deep);if(deep&&!taken.includes(deep))add(5*keen,'technique',deep.id);
     });
+    // No skill can be left behind for long.
+    add(.6,'skill',E.trainedBy(f).reduce((a,b)=>f.skills[b]<f.skills[a]?b:a));
     const suits=[...E.CLASSES[f.loadout].lean,...(E.buildOf(f)?.up||[])];
     add(7,'attribute',random(s)<.6?choose(s,suits):choose(s,Object.keys(E.ATTRS)));
     const options=usual.length?usual:dear;if(!options.length)return null;

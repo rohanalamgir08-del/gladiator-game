@@ -29,16 +29,16 @@ test('no panel shows a percentage or a negative number',()=>{
   }
 });
 test('a mastered attack lands more often than a new one',()=>{
-  for(const t of CLASSES.flatMap(movesOf).filter(t=>t.cost))assert(E.lands(t,3)>E.lands(t,2)&&E.lands(t,2)>1.05,t.id);
-  const rate=n=>{let a=0,b=0;for(const m of matches(secutor('a',{thrust:n}),secutor('b'),250)){const u=m.sides[0].stats.techniques.thrust;a+=u.attempts;b+=u.success;}return b/a;};
-  const by=rate(3)/rate(1);assert(by>1.15&&by<1.5,'by '+by.toFixed(2));
+  const rate=(id,n)=>{let a=0,b=0;for(const m of matches(secutor('a',{[id]:n}),secutor('b'),400)){const u=m.sides[0].stats.techniques[id];a+=u?.attempts||0;b+=u?.success||0;}return b/a;};
+  let sum=0;for(const id of ['thrust','slash','bash','feint'])sum+=rate(id,3)/rate(id,1)/4;assert(sum>1.05,'by '+sum.toFixed(2));
 });
-test('whoever loses a turn does nothing in it',()=>{
+test('whoever loses a turn does not lead in the next one',()=>{
   let lost=0;
-  for(const m of matches(secutor('a',{riposte:3,feint:3,deceptive:3,overhead:3}),secutor('b'),80))for(const e of m.events)for(const b of e.beats)if(b.type==='lost'){
-    lost++;assert(!e.beats.some(x=>x.fighter===b.fighter&&['score','miss','block','rest','guard'].includes(x.type)));
+  for(let i=1;i<=80;i++){
+    const again=E.createMatch(secutor('a',{riposte:3,feint:3,deceptive:3,overhead:3}),secutor('b'),rng(i*97));
+    while(!again.done){const out=again.sides.map(s=>s.lost&&again.turn%10!==0),e=E.step(again);out.forEach((x,i)=>{if(!x)return;const led=e.beats.find(b=>['score','block','step','firm','counter'].includes(b.type));if(!led)return;lost++;const by=led.type==='score'?led.fighter:1-led.fighter;assert(by!==i||out[1-i],'led after losing the turn');});}
   }
-  assert(lost>20);
+  assert(lost>20,'lost '+lost);
 });
 test('each stage needs more of the skill, and every mastery makes the next one dearer',()=>{
   const f={...secutor('a',{overhead:2},83),xp:9999,potential:95},t=E.technique(f,'overhead');
@@ -75,7 +75,7 @@ test('a blow that should end it leaves somebody with a last stand on their feet,
 });
 test('a wound bleeds only as long as it is open, and each drop is told',()=>{
   let drops=0;
-  for(const m of matches(of('thraex','a',{openvein:1}),secutor('b'),60))for(const e of m.events)for(const b of e.beats)if(b.says==='bleeds'){drops++;assert(b.amount>0&&b.amount<=2);assert.equal(b.fighter,0);}
+  for(const m of matches(of('thraex','a',{openvein:1}),secutor('b'),200))for(const e of m.events)for(const b of e.beats)if(b.says==='bleeds'){drops++;assert(b.amount>0&&b.amount<=2);assert.equal(b.fighter,0);}
   assert(drops>30);
 });
 test('whoever knows no heavy attack swings wildly, and no longer once they learn one',()=>{

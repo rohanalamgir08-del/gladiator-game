@@ -52,7 +52,7 @@
         ],
         shield:[
           M('pin','Shield Pin','immovable','net','Take the blade away and there is only a man.','After a block, may trap their weapon, and they lose their next turn.','You also strike while it is trapped.',{fx:'trap',at:[.13,.19,.27]}),
-          M('breaker','Guard Break','executioner','power','First the door, then the house.','A shield bash opens their guard more often, and you hit much harder when it is open.','And that attack never misses.',{fx:'crush',at:[4,6,8],needs:'bash',deep:true})
+          M('breaker','Guard Break','executioner','power','First the door, then the house.','A shield bash opens their guard more often, and you hit much harder when it is open.','And that attack rarely misses.',{fx:'crush',at:[4,6,8],needs:'bash',deep:true})
         ],
         conditioning:[
           M('wind','Second Wind','immovable','heal','Breathe. They cannot see that you are hurt.','Once a match, shakes off some damage in the break.','Works in both breaks.',{fx:'wind',at:[9,13,16]})
@@ -77,7 +77,7 @@
         ],
         shield:[
           M('ramming','Shield Ram','ram','fall','Three steps. Then nobody is standing there.','A full charge behind the tower shield. Often knocks them down, but costs a lot of stamina.','You strike once more while they are down.',{cost:12,accuracy:0.045,impact:11,weight:7,hit:[0,.06,.14],slip:0.7,topple:[.07,.10,.13],pounce:true,needs:'shove'}),
-          M('wideopen','Wide Open','ram','net','You made the gap. Use it.','A tower shove opens their guard more often, and you hit much harder when it is open.','And that attack never misses.',{fx:'crush',at:[3.5,4.5,5.5],needs:'shove',deep:true})
+          M('wideopen','Wide Open','ram','net','You made the gap. Use it.','A tower shove opens their guard more often, and you hit much harder when it is open.','And that attack rarely misses.',{fx:'crush',at:[3.5,4.5,5.5],needs:'shove',deep:true})
         ],
         defense:[
           M('towerwall','Tower Wall','bastion','shield','Let them break their arms on it.','Whoever you block loses stamina.','Once a match, turns away a heavy blow that would have landed.',{fx:'turn',at:[.8,1,1.2]}),
@@ -114,7 +114,7 @@
         ],
         net:[
           M('dragdown','Drag Down','fisherman','fall','Pull the sand out from under them.','Hooks the net around their legs and pulls. Often knocks them down.','You strike once more while they are down.',{cost:11,accuracy:0.05,impact:9,weight:7,hit:[0,.06,.14],slip:.7,topple:[.07,.10,.13],pounce:true,needs:'netcast'}),
-          M('haulthem','Haul Them In','fisherman','power','Now they come to you.','Hits much harder when they are caught or their guard is down.','And that attack never misses.',{fx:'crush',at:[5,7.5,10.5],needs:'netcast',deep:true})
+          M('haulthem','Haul Them In','fisherman','power','Now they come to you.','Hits much harder when they are caught or their guard is down.','And that attack rarely misses.',{fx:'crush',at:[5,7.5,10.5],needs:'netcast',deep:true})
         ],
         footwork:[
           M('outofreach','Out of Reach','wasp','footwork','Be somewhere else.','You are harder to hit.','Whoever misses you loses stamina.',{fx:'away',at:[.02,.03,.04]}),
@@ -128,7 +128,7 @@
           M('catchblade','Catch the Blade','fisherman','dexterity','There is room for a sword between the points.','After a block, may catch their weapon between the prongs, and they lose their next turn.','You also strike while it is caught.',{fx:'trap',at:[.16,.23,.31]})
         ],
         conditioning:[
-          M('freshlegs','Fresh Legs','wasp','speed','Run in the morning so you can stand in the evening.','Gets more stamina back in the break.','The first attack of each new round never misses.',{fx:'legs',at:[6,9,12]})
+          M('freshlegs','Fresh Legs','wasp','speed','Run in the morning so you can stand in the evening.','Gets more stamina back in the break.','The first attack of each new round rarely misses.',{fx:'legs',at:[6,9,12]})
         ],
         control:[
           M('keepdistance','Keep the Distance','harpooner','resilience','Two arms and a trident. That is how close they get.','When you strike first and it lands, they may not reach you at all in that turn.','They are driven back and lose stamina too.',{fx:'hold',at:[.22,.32,.42]})

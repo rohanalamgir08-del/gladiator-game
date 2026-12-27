@@ -41,7 +41,7 @@
   // The starting eight and their school, before the wider world exists.
   /* A new career begins with leaders, hopefuls and hands who still have everything to prove: points added to
      every attribute and skill. Older saves were built on the even eight, so bare() keeps those. */
-  const SPREAD={oren:9,cassian:6,tavia:3,renn:0,sila:-3,lyra:-6,vira:-9,maro:-12};
+  const SPREAD={oren:7,cassian:4,tavia:0,renn:-3,sila:-6,lyra:-7,vira:-10,maro:-10};
   function founders(){
     const people=starters(),shift=(x,n)=>{for(const k in x)x[k]=clamp(x[k]+n,30,99);};
     for(const f of Object.values(people)){shift(f.attrs,SPREAD[f.id]);shift(f.skills,SPREAD[f.id]);f.peak=E.overall(f);}
@@ -96,7 +96,7 @@
       fresh.forEach((f,i)=>{f.rating=next[i];});
     }
     for(const f of people){M.estimateLine(f);f.peakElo=Math.max(f.peakElo??f.rating,f.rating);} // Saves from before the present scale can hold a peak from the old one.
-    s.elo=1;s.craft=2;
+    s.elo=1;s.craft=3;
     for(const f of people)if(f.status==='active'&&!f.schoolId)f.freeSince??=s.week;
     const signed=people.filter(f=>f.status==='active'&&f.schoolId&&!f.contract),mine=signed.filter(f=>f.schoolId===s.school.id);
     for(const f of signed)f.contract={wage:M.wage(f),until:year+W.between(s,0,2)};
@@ -252,10 +252,13 @@
       check(s.cup===undefined||isObject(s.cup)&&Array.isArray(s.cup.past)&&(s.cup.now===null||isObject(s.cup.now)&&Array.isArray(s.cup.now.rounds)&&s.cup.now.rounds.flat().every(t=>isObject(t)&&W.school(s,t.a)&&W.school(s,t.b)&&Array.isArray(t.bouts)&&Array.isArray(t.teams)&&t.teams.every(x=>x===null||Array.isArray(x)&&x.every(id=>id===null||Object.hasOwn(s.fighters,id))))));
       check(s.trips===undefined||isObject(s.trips)&&Number.isInteger(s.trips.week)&&Array.isArray(s.trips.to));
       check(Fame.sound(s)&&Gamble.sound(s)&&Gate.sound(s)&&Keep.sound(s)&&Follow.sound(s));
+      check(s.plans===undefined||Array.isArray(s.plans)&&s.plans.every(isObject));if(s.plans)s.plans=s.plans.map(E.cleanPlan);
+      // A match left halfway under the rules of before version 88 starts again: it could not go on as it began.
+      if(!(s.craft>=3))for(const b of s.bookings)delete b.fight;
       // Saves from when overall left out skills and techniques.
       if(!s.craft)for(const f of everyone(s))P.revalue(f);
-      // Saves from version 84 and before.
-      else if(s.craft<2)for(const f of everyone(s))P.rescale(f);
+      // Saves from before version 88.
+      else if(s.craft<3)for(const f of everyone(s))P.rescale(f,s.craft);
       // Saves from before Elo had its present scale.
       if(!s.elo)for(const f of everyone(s))M.widen(f);
       // Saves from before marks: everybody gets what they have earned so far.
@@ -1050,6 +1053,10 @@
     if(!inSchool(s,id))throw Error('Not a school fighter.');
     const p=E.cleanPlan(plan);entry(s,id).battlePlan=E.hasPlan(p)?p:null;
   }
+  // Plans the player kept, for any fighter. Used again only when the player asks.
+  const KEPT=6,keptPlans=s=>s.plans||[],samePlan=(a,b)=>JSON.stringify(E.cleanPlan(a))===JSON.stringify(E.cleanPlan(b));
+  function forgetPlan(s,plan){s.plans=keptPlans(s).filter(p=>!samePlan(p,plan));if(!s.plans.length)delete s.plans;}
+  function keepPlan(s,plan){if(!E.hasPlan(E.cleanPlan(plan)))return;s.plans=[...keptPlans(s).filter(p=>!samePlan(p,plan)),E.cleanPlan(plan)].slice(-KEPT);}
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,sendTeam,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });

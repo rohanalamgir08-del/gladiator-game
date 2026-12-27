@@ -161,7 +161,7 @@ button.portrait{padding:0;box-shadow:none;cursor:zoom-in}button.portrait:hover:n
 .feed-box{position:relative}.feed{display:flex;flex-direction:column;height:440px;overflow:hidden auto;padding:0 12px 10px;background:var(--bg);overscroll-behavior:contain}.feed>:first-child{margin-top:auto}#feedNewest{position:absolute;right:14px;bottom:10px}
 @media(max-width:400px){#feedPanel .feed-head :is(h2,button){font-size:14px;white-space:nowrap}}
 #feedPanel .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 8px 0}#feedPanel .controls button{padding:4px;min-height:44px}
-@media(min-width:900px){#arena{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto auto auto 1fr;column-gap:12px;align-items:start}#arena>*{grid-column:1}#arena>:is(#feedPanel,#corner){grid-column:2;grid-row:1/span 4;margin:12px 0 0}#arena>#corner:not([hidden])~#feedPanel{grid-row:5}#arena>#result{grid-column:1/-1}#corner .paces{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){#arena{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto auto auto 1fr;column-gap:12px;align-items:start}#arena>*{grid-column:1}#arena>:is(#feedPanel,#corner){grid-column:2;grid-row:1/span 4;margin:12px 0 0}#arena>#corner:not([hidden])~#feedPanel{grid-row:5}#arena>#result{grid-column:1/-1}}
 @media(max-width:899px){#arena.live{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:520px}#arena.live>*{flex:none}#arena.live>#feedPanel{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}#arena.live .feed-box{flex:1;min-height:0}#arena.live .feed{height:100%}#arena:not(.live) .feed{height:300px}.has-lesson #arena.live{height:calc(100dvh - 150px)}}
 #app{overflow-x:clip}
 /* One box for each line, hotter the more it cost: see tones in commentary.js and tier in feed-view.js. Gold is for moves and turning points. */
@@ -175,9 +175,9 @@ button.portrait{padding:0;box-shadow:none;cursor:zoom-in}button.portrait:hover:n
 @media(max-width:540px){#arena{padding:0}.arena-scene{margin-top:0;border-inline:0;border-top:0}.arena-head{margin:0;border-block:0;padding:0;height:0;overflow:hidden}.versus{gap:0}.combatant{padding:8px}.versus .portrait{display:none}.versus .fighter-top{gap:4px}.versus .fighter-name{font-size:22px}}
 /* The corner: fight plan before a match and between rounds. */
 .corner:focus{outline:none}.corner h3{margin:14px 0 6px}.corner ul{padding-left:18px;margin:8px 0}.corner .back{width:100%;margin-top:8px}.corner>.primary{margin-top:8px;justify-content:center}
-.paces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pace-note{margin:8px 0 12px;min-height:2.5em}.orders{border:2px solid var(--edge);background:var(--inset);margin:0 0 10px;padding:6px 12px 10px;min-width:0}.orders legend{padding:0 4px;font-size:22px}.orders-head{display:flex;justify-content:space-between;gap:10px}.orders-head strong{color:var(--gold);text-align:right}.orders-mode{display:flex;gap:6px;margin:6px 0}
-.share{display:grid;grid-template-columns:104px minmax(0,1fr) 46px;align-items:center;gap:8px;min-height:44px}.share input{width:100%;accent-color:var(--paint);min-height:32px;touch-action:pan-y}.share output{text-align:right;color:var(--gold)}
-@media(max-width:540px){.paces{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.orders{border:0;margin:0 0 10px;padding:0;min-width:0}.orders legend{padding:0;font-size:20px}.order-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.order-row.four{grid-template-columns:repeat(2,minmax(0,1fr))}.order-row button{min-height:44px;padding-inline:4px}
+.concern{margin:0 0 8px;padding:8px 10px;background:var(--inset);border-left:4px solid var(--gold)}.concern b{color:var(--gold)}.kept{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.kept small{width:100%;color:var(--muted)}.kept span{display:inline-flex}.kept .forget{min-width:44px;margin-left:-2px}
+.scouting h4{margin:12px 0 2px;color:var(--gold)}.scouting ul.scout-says{margin:4px 0;padding-left:18px}.scouting p{margin:4px 0}
 
 /* Morale, dilemmas and grudges */
 .morale{display:inline-flex;align-items:center;gap:5px;color:var(--ink);white-space:nowrap}.morale svg{width:18px;height:18px;padding:2px;background:var(--lit);fill:#3d1a2c;shape-rendering:crispEdges}.morale.good svg{background:#8cc07a}.morale.low{color:var(--red)}.morale.low svg{background:#f0a08a}
@@ -359,7 +359,7 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 /* The tutorial: a message over the bottom of the screen, and the button it speaks of */
 .lesson{position:fixed;z-index:5;left:max(8px,calc(50vw - 300px));right:max(8px,calc(50vw - 300px));bottom:calc(var(--nav) + 8px);padding:10px 14px;background:#3b2813;border:3px solid var(--gold);box-shadow:0 6px 20px #000b;color:var(--ink)}.lesson.low{bottom:8px}.lesson p{margin:0 0 6px;font-size:21px}.lesson>div{display:flex;justify-content:space-between;align-items:center;gap:12px}.lesson small{color:var(--muted)}.lesson button{min-height:36px}.lesson .primary{width:auto}
 .lit{outline:4px solid var(--on-paint)!important;outline-offset:3px;animation:lit 1.2s ease-in-out infinite alternate}@keyframes lit{to{outline-color:var(--gold)}}@media(prefers-reduced-motion:reduce){.lit{animation:none}}
-.gamenav .lit,.meter.lit{outline-offset:-4px}.meter.lit{outline-offset:1px;outline-width:3px!important}.has-lesson footer,.has-lesson #picker .picker-body{padding-bottom:150px!important}#picker .lesson{left:8px;right:8px;bottom:8px}
+.gamenav .lit,.meter.lit{outline-offset:-4px}.meter.lit{outline-offset:1px;outline-width:3px!important}.has-lesson footer{padding-bottom:260px!important}.has-lesson #picker .picker-body{padding-bottom:150px!important}#picker .lesson{left:8px;right:8px;bottom:8px}
 .lesson-again{width:100%;margin-top:14px}
 @media(max-width:899px){.has-lesson.at-home #hall{padding-bottom:calc(var(--nav) + var(--lesson,0px))}.has-lesson .up-panel{bottom:calc(var(--nav) + var(--lesson,0px))}}
 /* The main menu and Fight Now */

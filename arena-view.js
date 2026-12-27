@@ -2,7 +2,7 @@
    It only shows what the engine decided; nothing here changes a match. */
 const ArenaView=(function(A){
   'use strict';
-  const HIGH=78,FRAME=50,GAP=22,CORNER=34; // Drawing units, and milliseconds between frames.
+  const HIGH=78,FRAME=50,GAP=22,REACH=[20,8,0],CORNER=34; // Drawing units, and milliseconds between frames. REACH: how much farther each stands far apart, at middle distance and close.
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   /* One script per thing that can happen: [when in ms, pose of the one acting, their step forward,
      pose of the other, how far the other is pushed back]. After the last entry both return to guard. */
@@ -13,6 +13,8 @@ const ArenaView=(function(A){
     knockdown:[[0,'guard',-9,'guard',0],[150,'hit',12,'hurt',12],[330,'guard',2,'down',14],[1450,'guard',0,'rest',10],[1750]],
     miss:[[0,'hit',8,'dodge',9],[330]],
     block:[[0,'hit',8,'guard',2],[330]],
+    firm:[[0,'hit',9,'guard',4],[150,'hit',7,'guard',1],[400]],
+    counter:[[0,'up',0,'hit',-8],[150,'hit',13,'hurt',10],[660]],
     guard:[[0,'guard',-4,'guard',0],[330]],
     rest:[[0,'rest',-13,'guard',0],[430]]
   };
@@ -68,7 +70,7 @@ const ArenaView=(function(A){
   for(const [id,others] of Object.entries(LIKE))for(const x of others)TRICKS[x]=TRICKS[id];
   function create(box){
     const canvas=box.querySelector('canvas'),pop=box.querySelector('.arena-pop');
-    let fighters=[],hour='dusk',venue=2,back=null,unit=2,timer=null,script=null,began=0,speed=1,final=null,apart=false,beat=0;
+    let fighters=[],hour='dusk',venue=2,back=null,unit=2,timer=null,script=null,began=0,speed=1,final=null,apart=false,beat=0,dist=0,gap=GAP+REACH[0];
     let body=[];const now=[{stamina:100,momentum:50},{stamina:100,momentum:50}];
     const width=()=>Math.ceil(box.clientWidth/unit);
     function backdrop(){
@@ -82,15 +84,16 @@ const ArenaView=(function(A){
       if(apart)return [0,1].map(()=>({pose:'rest',x:-CORNER}));
       if(script){
         // Without motion, hold the one moment that tells the story.
-        const key=script.moves.length-2,t=calm.matches?script.moves[Math.min(key,2)][0]:(performance.now()-began)*speed,step=script.moves.filter(m=>m[0]<=t).pop();
-        if(step.length===1)script=null;
-        else{const [,act,forward,other,push]=step,a={pose:act,x:forward},b={pose:other,x:-push};return script.fighter?[b,a]:[a,b];}
+        const key=script.moves.length-2,t=calm.matches?script.moves[Math.min(key,2)][0]:(performance.now()-began)*speed,now=script.moves.filter(m=>m[0]<=t).pop();
+        if(now.length===1)script=null;
+        else{const [,act,forward,other,push]=now,step=forward>5?gap-GAP:0,back=push<-5?gap-GAP:0,a={pose:act,x:forward+step*1.6},b={pose:other,x:-push+back*1.6};return script.fighter?[b,a]:[a,b];}
       }
       return [0,1].map(()=>({pose:'guard',x:0}));
     }
     function draw(){
       if(!back||back.w!==width())backdrop();if(!back)return;
       const goal=targets(),fresh=body.length!==2;beat++;
+      gap=calm.matches?GAP+REACH[dist]:gap+(GAP+REACH[dist]-gap)*.18;
       const drift=final||apart?0:Math.max(-1,Math.min(1,(now[0].momentum-now[1].momentum)/60))*Math.min(30,back.w/9);
       body=goal.map((g,i)=>{
         let joints=A.POSE[g.pose];
@@ -103,17 +106,17 @@ const ArenaView=(function(A){
         const x=still?g.x:was.x+(g.x-was.x)*.4;
         return {x,joints:still||A.near(was.joints,joints)?joints:A.mix(was.joints,joints,.5)};
       });
-      A.arenaFrame(back,fighters,body.map((b,i)=>({joints:b.joints,x:back.w/2+drift+(i?1:-1)*(GAP-b.x)}))).to(canvas);
+      A.arenaFrame(back,fighters,body.map((b,i)=>({joints:b.joints,x:back.w/2+drift+(i?1:-1)*(gap-b.x)}))).to(canvas);
     }
     function run(on){clearInterval(timer);timer=null;if(on&&!calm.matches)timer=setInterval(()=>{if(!document.hidden)draw();},FRAME);draw();}
     function shake(name){box.classList.remove('jolt','slam');void box.offsetWidth;box.classList.add(name);}
     return {
       // Both fighters on guard, before the first exchange. level: whose arena it is, 0 to 3; see venues.js.
-      start(pair,time,level=2){fighters=pair;hour=time;venue=level;final=script=null;apart=false;body=[];back=null;pop.textContent='';pop.className='arena-pop';for(const n of now)Object.assign(n,{stamina:100,momentum:50});draw();},
+      start(pair,time,level=2){fighters=pair;hour=time;venue=level;final=script=null;apart=false;dist=0;gap=GAP+REACH[0];body=[];back=null;pop.textContent='';pop.className='arena-pop';for(const n of now)Object.assign(n,{stamina:100,momentum:50});draw();},
       run,redraw(){back=null;draw();},
-      // act: {type, fighter} from commentary.js. loss: condition it cost.
-      play(act,loss,pace,meters){
-        speed=pace;if(meters)meters.forEach((m,i)=>Object.assign(now[i],{stamina:m.stamina,momentum:m.momentum}));
+      // act: {type, fighter} from commentary.js. loss: condition it cost. at: how far apart they stand, from 0 (far) to 2 (close).
+      play(act,loss,pace,meters,at=dist){
+        speed=pace;dist=at;if(meters)meters.forEach((m,i)=>Object.assign(now[i],{stamina:m.stamina,momentum:m.momentum}));
         if(act?.type==='horn'){apart=true;script=null;}else if(act?.type==='begin')apart=false;
         else if(calm.matches)script=null;
         // The editor rises and both stand apart; then the winner lifts the palm. Nobody does after a draw.
@@ -123,7 +126,7 @@ const ArenaView=(function(A){
         if(steps){apart=false;script={moves:steps,fighter:act.fighter};began=performance.now();}
         if(loss){
           pop.textContent='−'+loss.amount;pop.className='arena-pop '+(loss.fighter?'ours':'theirs')+(['heavy','knockdown'].includes(act?.type)?' loud':'');
-          pop.style.left=50+(loss.fighter?1:-1)*Math.min(20,(GAP+14)*100/width())+'%';void pop.offsetWidth;pop.classList.add('go');
+          pop.style.left=50+(loss.fighter?1:-1)*Math.min(32,(gap+14)*100/width())+'%';void pop.offsetWidth;pop.classList.add('go');
           if(act?.type==='knockdown')shake('slam');else if(act?.type==='heavy')shake('jolt');
         }
         if(!timer)draw();
