@@ -101,6 +101,7 @@
     solid:['{A} scores with {m}.','{m} from {A} finds its mark.','{A} beats the guard with {m}.','Clean work from {A}: {m}.','{B} is a step late, and {A} lands {m}.','{A} gets through with {m}.','{A} picks the moment and lands {m}.','{m}, and {A} scores.'],
     heavy:['{A} lands {m}, and {B} staggers!','What a blow! {A} connects with {m}.','{m} from {A} rocks {B}!','{B} is driven back by {m}!','The crowd roars as {A} lands {m}!','{A} catches {B} flush with {m}!'],
     rest:['{A} backs off to breathe.','{A} takes a moment to recover.','{A} gives ground and gathers strength.','{A} slows the pace and resets.','{A} circles out, breathing hard.'],
+    spar:['{A} has been training against somebody who fights just like {B}.','{B} moves, and {A} has seen it all week in the training yard.'],
     // Before the first blow, when there is something to say about how well they know each other.
     haunted:['{A} has beaten {B} {n} times, and {B} has been awake all night thinking about it.','{A} again. {B} has lost to {A} {n} times.'],
     level:['They have met before, and it stands at {n}. Each knows what the other likes to do.','{n} between them so far. No secrets are left.'],
@@ -385,6 +386,7 @@
       const [a,b]=people,[w=0,l=0,d=0]=a.met?.[b.id]||[],gap=match.sides[0].ready-match.sides[1].ready;
       if(Math.max(w,l)>=3&&Math.abs(w-l)>=2)return say('haunted',w>l?0:1,{n:Math.max(w,l)});
       if(w+l+d>=2)return say('level',0,{n:w+'–'+l+(d?'–'+d:'')});
+      const [x,y]=people.map(f=>f.spar||0);if(Math.max(x,y)>=.6&&Math.abs(x-y)>=.2)return say('spar',x>y?0:1);
       return Math.abs(gap)>=.4?say('riddle',gap>0?0:1):'';
     }
     return {intro,narrate};

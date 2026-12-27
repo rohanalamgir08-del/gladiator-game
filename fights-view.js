@@ -33,13 +33,22 @@
   const choices=(s,id,week)=>C.offers(s).filter(o=>o.week===week&&!o.booking&&!C.eligibility(s,id,o));
   const firstWeek=(s,id)=>Array.from({length:C.RULES.horizon},(_,i)=>s.week+i).find(w=>choices(s,id,w).length);
 
+  /* ---- Who plays the opponent before a big match ---- */
+  function sparring(s,b){
+    if(!C.bigMatch(b))return '';
+    const foe=s.fighters[b.opponentId],now=C.partner(s,b),list=C.sparring(s,b),like=n=>Scouting.likeness(n)+' '+first(foe),same=f=>{const t=Scouting.common(f,foe);return t?' Also '+t+'.':'';};
+    if(!list.length)return '';
+    const row=([f,n,error])=>'<div class="free-row">'+face(f)+'<span class="row-main">'+link(f)+'<small>'+E.overall(f)+' overall</small><small>'+(error?'<span class="reason">'+error+'</span>':'Fights '+like(n)+'.'+(n>=.25?same(f):''))+'</small></span><span class="free-acts"><button data-spar="'+esc(f===now?'':f.id)+'" data-for="'+b.id+'" aria-pressed="'+(f===now)+'"'+(error?' disabled':'')+' aria-label="'+(f===now?'Stop sparring with ':'Spar with ')+esc(f.name)+'">'+(f===now?'Chosen':'Choose')+'</button></span></div>';
+    return '<details class="sparring" data-keep="spar-'+b.id+'"><summary>'+(now?'Sparring with '+esc(now.name)+', who fights '+like(list.find(x=>x[0]===now)[1]):'Choose a sparring partner')+'</summary><p class="muted">Somebody who fights like '+first(foe)+' prepares '+first(s.fighters[b.fighterId])+' for this match. How good they are does not matter. They cannot fight that week, and learn a little (+'+C.SPARRING.xp+' XP).</p>'+list.map(row).join('')+'</details>';
+  }
+
   /* ---- One booked match ---- */
   function card(s,b){
     const sides=[b.fighterId,b.opponentId].map(id=>C.fighter(s,id)),now=b.week===s.week,waiting=b.status==='booked',heat=waiting?C.grudge(s,b):0,tired=waiting&&Tour.tired(s,b);
     const side=f=>'<div>'+(A?A.helmed(f):'')+'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>'+(Marks.nick(f)?'<span class="nick">“'+esc(Marks.nick(f))+'”</span>':'')+'<small>'+T.PLAIN[f.loadout]+'<br>Age '+f.age+'</small><b class="ovr">'+E.overall(f)+'</b></div>';
     const result='<p class="stake">'+(b.status==='completed'?'<strong class="'+b.outcome+'">'+{win:'Won',loss:'Lost',draw:'Drew'}[b.outcome]+'</strong>':'Missed, still recovering. No loss is recorded.')+'</p>';
     return '<article class="fight-card"><p class="where"><span>'+(b.title||b.tour||b.cup?Ring.level(b).name:esc(Ring.where(b)))+'</span><span>'+esc(b.region)+'</span></p>'+(b.qualifier?'<p class="belt">Qualifying match</p>':'')+(b.tour||b.cup?'<p class="belt">'+(b.cup?Cup:Tour).label(b)+'</p>':'')+'<div class="bout">'+side(sides[0])+'<span>VS</span>'+side(sides[1])+'</div>'+
-      (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1],'win',sides[0])+' dn</span></div>'+why(s,b)+Info.editor(Ring.editor(b))+easy(b,...sides)+(heat?heatLine(heat):'')+(waiting?vowLine(s,...sides):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':worn(sides[0],b.week)?'<p class="unmet">'+worn(sides[0],b.week)+'</p>':'')+
+      (waiting?'<div class="stake">'+odds(s,...sides)+'<span>Prize '+Ring.prize(b,sides[1],'win',sides[0])+' dn</span></div>'+why(s,b)+Info.editor(Ring.editor(b))+easy(b,...sides)+(heat?heatLine(heat):'')+(waiting?vowLine(s,...sides)+sparring(s,b):'')+(tired?'<p class="unmet">'+esc(tired)+'</p>':worn(sides[0],b.week)?'<p class="unmet">'+worn(sides[0],b.week)+'</p>':'')+
         '<div class="booking-actions">'+(now?'<button class="primary" data-play="'+b.id+'">Fight</button><button data-sim="'+b.id+'">Quick result</button>':'')+(b.cup?'<button data-to="cupView">See the tie</button>':'<button data-cancel="'+b.id+'">'+(b.title||b.tour?'Withdraw':'Cancel')+'</button>')+'</div>'+(b.title?'<p><small>Withdrawing: '+Belt.refusal(s,b.title)+'</small></p>':''):result)+'</article>';
   }
 

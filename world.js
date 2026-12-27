@@ -332,6 +332,14 @@
   const standing=f=>(f.record.win+3)/(f.record.win+f.record.loss+6);
   // A fighter as they enter the arena this week. tired: they have not recovered from their last match.
   const ready=(s,f,tired=false)=>{const start=P.starts(f,s.week,tired?RULES.tired:null);return start?{...f,start}:f;};
+  /* Before a title match or the final of a tournament, a teammate plays the opponent. Rivals take whoever fights most like
+     them; the player chooses (see sparring in career.js). Returns [fighter, how alike], or null. */
+  function sparring(s,f,foe){
+    let best=null;const is=E.prepared(foe);
+    if(f.schoolId)for(const x of members(s,f.schoolId))if(x!==f&&x!==foe&&x.status==='active'){const n=E.Styles.alike(E.prepared(x),is);if(!best||n>best[1])best=[x,n];}
+    return best;
+  }
+  const drilled=(s,a,b)=>[[a,b],[b,a]].map(([f,foe])=>({...ready(s,f,f.readyWeek>s.week),spar:sparring(s,f,foe)?.[1]||0}));
   // The Cup ties of the week. The player's own has been fought by now; see advance in career.js.
   function cupDay(s){
     for(const x of Cup.due(s)){
@@ -344,12 +352,12 @@
   }
   function matchDay(s){
     for(const {t,round,bout} of Tour.due(s)){
-      const at=Tour.at(s,t,round),[a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...[a,b].map(f=>ready(s,f,f.readyWeek>s.week)),roll(s),Ring.editor(at).taste));s.yearBouts++;
+      const at=Tour.at(s,t,round),[a,b]=[bout.a,bout.b].map(id=>s.fighters[id]),m=E.run(E.createMatch(...(round===2?drilled(s,a,b):[a,b].map(f=>ready(s,f,f.readyWeek>s.week))),roll(s),Ring.editor(at).taste));s.yearBouts++;
       settle(s,m,at);tell(s,Tour.decide(s,t.key,bout,m.winner===null?null:[a,b][m.winner].id).lines);
     }
     cupDay(s);
     for(const k of Belt.due(s)){
-      const {a,b,at}=s.titles[k].bout,m=E.run(E.createMatch(ready(s,s.fighters[a]),ready(s,s.fighters[b]),roll(s),Ring.editor(at).taste));s.yearBouts++;
+      const {a,b,at}=s.titles[k].bout,m=E.run(E.createMatch(...drilled(s,s.fighters[a],s.fighters[b]),roll(s),Ring.editor(at).taste));s.yearBouts++;
       settle(s,m,at);tell(s,Belt.decide(s,k,m.winner===null?null:'ab'[m.winner]).lines);
     }
     const held=new Set([...s.offers.filter(o=>o.week>s.week&&o.week<s.week+Ring.longest(s.fighters[o.opponentId])),...s.bookings.filter(b=>b.status==='booked')].map(o=>o.opponentId).concat([...Belt.reserved(s)],[...Tour.resting(s,LONGEST_RECOVERY)],[...Cup.resting(s,LONGEST_RECOVERY)]));
@@ -630,5 +638,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });
