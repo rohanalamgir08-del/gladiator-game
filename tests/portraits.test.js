@@ -63,6 +63,15 @@ test('a new piece changes only those who get it',()=>{
   const share=after.filter(id=>id==='new-cloak').length/300;assert(share>.2&&share<.47,String(share));
 });
 
+test('a rare piece is worn less often, and only by those who would lose nothing else',()=>{
+  const who=Array.from({length:4000},(_,i)=>'f'+i),count=()=>{const n={};for(const f of who){const id=P.head('man',f);n[id]=(n[id]||0)+1;}return n;},n=count();
+  const heads=P.PIECES.filter(p=>p.layer==='head'&&p.frame.includes('man')&&!p.only),all=heads.reduce((s,p)=>s+(p.often||1),0);
+  for(const p of heads){const due=4000*(p.often||1)/all;assert(Math.abs(n[p.id]-due)<due*.35,p.id+' '+n[p.id]+' instead of '+Math.round(due));}
+  const before=who.map(f=>P.piece('cloth','man',f));P.PIECES.push({id:'rare-cloak',layer:'cloth',frame:['man'],often:.2});
+  const after=who.map(f=>P.piece('cloth','man',f));P.PIECES.pop();
+  assert(after.every((id,i)=>id==='rare-cloak'||id===before[i]));
+});
+
 test('some hair comes with age, a high bun is never cut off, and hair covers every head',()=>{
   const who=Array.from({length:80},(_,i)=>'f'+i),bald=age=>who.filter(f=>P.piece('hair','man',f,'crop',false,age)==='receding').length;
   assert.equal(bald(22),0);assert(bald(34)>8);

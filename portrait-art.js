@@ -42,9 +42,11 @@
 
   /* ---- Choosing ----
      The piece somebody has must not change when others join the list, except for those who get a new one. So everybody
-     ranks all pieces by a number of their own and takes the highest. */
+     ranks all pieces by a number of their own and takes the highest. A rare piece has often below 1: with .3 it is worn by
+     three where an ordinary one is worn by ten. The power does that, and keeps everybody else as they were. */
   const rank=(who,id)=>{let n=2166136261;for(const c of who+' '+id)n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^n>>>15,2246822507);n=Math.imul(n^n>>>13,3266489909);return (n^n>>>16)>>>0;};
-  const best=(list,who)=>list.reduce((a,p)=>!a||rank(who,p.id)>rank(who,a.id)?p:a,null)?.id||'';
+  const chance=(who,p)=>(rank(who,p.id)/4294967296)**(1/(p.often||1));
+  const best=(list,who)=>list.reduce((a,p)=>!a||chance(who,p)>chance(who,a)?p:a,null)?.id||'';
   const of=(layer,frame)=>PIECES.filter(p=>p.layer===layer&&p.frame.includes(frame)&&!p.only);
   // Whether there are enough pieces for this frame ('man' or 'woman') to dress somebody.
   const ready=frame=>['head','hair','cloth'].every(layer=>of(layer,frame).length>0);

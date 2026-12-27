@@ -40,7 +40,8 @@ function material(piece,x,y,r,g,b){
   if(piece.layer==='hair'||piece.layer==='beard')return 'h';
   if(piece.layer==='cloth')return (piece.keep||[]).some(([u,v,q])=>(x-u)**2+(y-v)**2<=q*q)?'k':'c';
   const l=light(r,g,b),grey=Math.max(r,g,b)-Math.min(r,g,b);
-  if(inside(piece.eyes,x,y)&&l>150&&grey<110)return 'k';
+  if(inside(piece.eyes,x,y)&&(l>150&&grey<110||piece.iris&&l<=130&&Math.max(g,b)>r*.66&&l>28))return 'k';
+  if(piece.teeth&&inside(piece.lips,x,y)&&l>135&&g>r*.72)return 'k';
   if(inside(piece.brows,x,y)&&l<(piece.dark||75))return 'b';
   if(piece.grey&&inside(piece.brows,x,y)&&grey<62&&l>60)return 'b';
   if(piece.round){const [x0,y0,x1,y1]=piece.lips;if(l>40&&((x*2+1-x0-x1)/(x1-x0))**2+((y*2+1-y0-y1)/(y1-y0))**2<1)return 'l';}
@@ -75,9 +76,10 @@ function build(home=HOME){
   for(const p of list.pieces){
     if(ids.has(p.id))throw new Error('Two pieces are called '+p.id);ids.add(p.id);
     if(!LAYERS.includes(p.layer))throw new Error(p.id+': the layer has to be one of '+LAYERS.join(', '));
+    if(p.often!==undefined&&!(p.often>0&&p.often<=1))throw new Error(p.id+': often has to be above 0 and at most 1');
     const frames=[p.frame].flat();for(const f of frames)if(!list.frames[f])throw new Error(p.id+': there is no frame called '+f);
-    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from}=piece;
-    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
+    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often}=piece;
+    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
   }
   for(const p of out)if(p.older&&!out.some(q=>q.id===p.older&&q.layer==='head'))throw new Error(p.id+': there is no head called '+p.older);
   return '/* Written by tools/build-portraits.js from art/portraits. Do not change it by hand. */\n(function(root,data){if(typeof module===\'object\'&&module.exports)module.exports=data;else root.PortraitPieces=data;})(typeof globalThis!==\'undefined\'?globalThis:this,{"size":'+
