@@ -16,7 +16,7 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | Key | What it means |
 | --- | --- |
 | `id` | A name of its own. Never reuse or rename one: it decides who has the piece, so everybody with it would change. |
-| `layer` | `head`, `cloth`, `beard` or `hair`, stacked in that order. `mouth` and `ears` are features that go into a head. |
+| `layer` | `head`, `cloth`, `beard` or `hair`, stacked in that order. `mouth`, `lids` and `ears` are features that go into a head. |
 | `frame` | Whom it fits, `man` or `woman`, or both as a list. Heads and cloth never fit both. |
 | `file` | The picture, from this folder. |
 | `suits` | Hair: `bun braids crop curls long shaved topknot`. Beard: `full short moustache`. Hair that suits nobody's style is still used when a style has no piece; a beard is not. `shaved` means no hair for a man. |
@@ -43,7 +43,7 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `brows`, `eyes`, `lips` | Boxes `[left, top, right, bottom]` on a head. They come from the frame; give them here only when a face differs. |
 
 ## Features
-Freckles, eyes that are not brown, a big smile and battered ears can come with any face, so no face should have them painted on. `features/grin.png` and `features/ears.png` are whole heads from which only the `zone` is used. `art.js` says how many have them (`IRISES`, `FRECKLED`, `GRINS`); battered ears are earned, see `marks.js`.
+Freckles, eyes that are not brown, smiles and battered ears can come with any face, so no face should have them painted on. A smile is a `mouth` that suits `grin` or `smile`, together with `lids`: raised cheeks and lower eyelids, because a mouth alone looks false. `features/grin.png` and `features/ears.png` are whole heads from which only the `zone` is used. `art.js` says how many have them (`IRISES`, `FRECKLED`, `GRINS`, `SMILES`); battered ears are earned, see `marks.js`.
 
 Everybody ranks all pieces by a number of their own and wears the highest, so a new piece changes only those who get it.
 

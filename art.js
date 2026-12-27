@@ -117,9 +117,9 @@ function features(f){
 const TONES={skin1:['tan','fair','pale'],skin2:['olive','bronze','tan'],skin3:['dark','deep']},DYES={hair1:'brown',hair2:'red',hair3:'grey',hair4:'black',hair5:'blond'},WOOLS={gold:'ochre',teal:'green'};
 // What somebody wears of all they have earned: the first two of these. Their page tells of the rest.
 const SHOWN=['laurel','patch','torque','ribbon','paint','ink','tablet','streak'];
-/* Features any face can have, and how many in a hundred do. Freckles and the colour of the eyes run in a family. The big
-   smile is somebody's own, and only seen while they are in a good mood. */
-const IRISES={skin1:[['blue',9],['green',6],['grey',6],['amber',4]],skin2:[['green',4],['amber',5],['grey',2]],skin3:[['amber',4],['green',1]]},FRECKLED={skin1:14,skin2:6,skin3:2},GRINS=7;
+/* Features any face can have, and how many in a hundred do. Freckles and the colour of the eyes run in a family. A smile
+   is somebody's own, big or relaxed, and only seen while they are in a good mood. */
+const IRISES={skin1:[['blue',9],['green',6],['grey',6],['amber',4]],skin2:[['green',4],['amber',5],['grey',2]],skin3:[['amber',4],['green',1]]},FRECKLED={skin1:14,skin2:6,skin3:2},GRINS=6,SMILES=10;
 function eyesOf(skin,roll){for(const [k,n] of IRISES[skin])if((roll-=n)<0)return k;return '';}
 function recipe(f,F){
   const frame=smooth(f)?'woman':'man';if(!PortraitArt.ready(frame))return null;
@@ -128,12 +128,13 @@ function recipe(f,F){
   // Wounds: a place for each, none under a patch.
   const free=PortraitArt.SCARS.map((_,i)=>i).filter(i=>!shown.includes('patch')||![0,2,8].includes(i)),first=Math.floor(hash(seed,26,17)*free.length);
   const scars=(F.scars||[]).map((_,i)=>free[(first+i*(1+Math.floor(hash(seed,27,17)*(free.length-1))))%free.length]);
+  const glad=hash(seed,31,17)*100,smile=trait(face,'still')||glad>=GRINS+SMILES?'':piece('mouth',frame,f.id,glad<GRINS?'grin':'smile',true);
   const jaw=pick(she?[-3,-2,-1,-1]:[-2,-1,0,1,2],22)+trait(face,'wide');
   return {head:face,cloth:piece('cloth',frame,f.id),hair:F.style==='shaved'&&!she?'':piece('hair',frame,f.id,F.style,false,f.age||20),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
     skin:pick(TONES[F.skin],20),dye:DYES[F.hair],wool:WOOLS[F.cloth]||F.cloth,tall:pick([-2,-1,0,1,2,3],21),jaw,
     // A broad jaw sits on a strong neck, and a narrow one on a slim neck, more or less.
     neck:Math.max(-3,Math.min(2,Math.round((jaw+(she?2:0))*.6)+trait(face,'neck')+pick([-1,0,1],28,seed))),
-    iris:eyesOf(F.skin,hash(seedOf(blood),29,17)*100),freckles:hash(seedOf(blood),30,17)*100<FRECKLED[F.skin],mouth:!trait(face,'still')&&hash(seed,31,17)*100<GRINS?piece('mouth',frame,f.id):'',
+    iris:eyesOf(F.skin,hash(seedOf(blood),29,17)*100),freckles:hash(seedOf(blood),30,17)*100<FRECKLED[F.skin],mouth:smile,lids:smile&&piece('lids',frame,f.id),creased:F.lines>0,
     ears:F.ears?piece('ears',frame,f.id):'',side:F.ears===1?(hash(seed,32,17)<.5?-1:1):0,
     // Brows are their own, whoever they are related to.
     thick:Math.min(1,own(she?[-1,0,0]:[-1,0,0,1],23)+trait(face,'thick')),lift:own([-1,0,0,1],24),faint:own([-1,0,1,2],25),shown,scars,who:f.id};

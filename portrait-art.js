@@ -2,8 +2,8 @@
    portrait-pieces.js, which tools/build-portraits.js writes from art/portraits. art.js decides who gets what they need
    and draws what there is no piece for yet. Nothing here draws or stores anything, and no piece is named: a new one in
    the list is used at once. No browser.
-   A recipe is {head, cloth, beard, hair, mouth, ears: ids or '', skin, dye, wool: names of colours, brow, smile: the mood,
-   tall, jaw, neck: how the face is built, iris: a colour of IRIS or '', freckles, side: the battered ear, -1, 1 or 0 for both, thick, lift, faint: the brows, scars: places in SCARS, streak, paint}. */
+   A recipe is {head, cloth, beard, hair, mouth, lids, ears: ids or '', skin, dye, wool: names of colours, brow, smile: the mood,
+   tall, jaw, neck: how the face is built, iris: a colour of IRIS or '', freckles, creased: whether the skin folds when they smile, side: the battered ear, -1, 1 or 0 for both, thick, lift, faint: the brows, scars: places in SCARS, streak, paint}. */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./portrait-pieces.js'));
   else root.PortraitArt=factory(root.PortraitPieces);
@@ -113,16 +113,19 @@
      Any face can have them. They work on numbers for the pixels and a list of what those numbers mean, which they extend. */
   // The number of a material and a tone, new at the end of the list where there is none yet.
   function ink(inks,m,t){const v=Math.round(Math.max(0,Math.min(1,t))*17)/17;let i=inks.findIndex(k=>k[0]===m&&k[1]===v);if(i<0)i=inks.push([m,v])-1;return i+1;}
-  /* The mouth of another face, dy rows lower. It takes over the light beside it: the difference at its left and at its
+  /* Part of another face, dy rows lower, without its outer folds unless creased. It takes over the light beside it: the difference at its left and at its
      right end, and everything between them in between. */
-  function lay(cells,inks,id,dy){
+  function lay(cells,inks,id,dy,creased){
     const part=open(id),out=cells.slice(),tone=(list,c)=>c&&list[c-1][0]==='s'?list[c-1][1]:null;
     for(let y=0;y<H;y++){
-      const row=part.cells.subarray(y*W,y*W+W),from=row.findIndex(v=>v),to=row.findLastIndex(v=>v);if(from<0)continue;
+      const row=part.cells.slice(y*W,y*W+W);if(!creased)for(let x=0;x<W;x++)if(Math.abs(x-MID)>17)row[x]=0;
+      for(let from=0,to;from<W;from=to+1){
+      to=from;if(!row[from])continue;while(row[to+1])to++; // One stretch of the row at a time: below the eyes there are two.
       const gap=(x,step)=>{const all=[];for(let j=-2;j<3;j++)for(let i=0;i<3;i++){const a=tone(inks,cells[(y+dy+j)*W+x-step*(i+1)]),b=tone(part.inks,part.cells[(y+j)*W+x+step*i]);if(a>.22&&b>.22)all.push(a-b);}return all.length?all.reduce((s,v)=>s+v,0)/all.length:0;},l=gap(from,1),r=gap(to,-1);
       for(let x=from;x<=to;x++){
         const v=row[x];if(!v||!cells[(y+dy)*W+x])continue;
         const [m,t]=part.inks[v-1];out[(y+dy)*W+x]=m==='k'?ink(inks,'w',(t[0]*.3+t[1]*.59+t[2]*.11)/215):ink(inks,m,t+(l+(r-l)*(x-from)/(to-from))*(t>.22?1:.3));
+      }
       }
     }
     return out;
@@ -205,7 +208,7 @@
     const d=new Uint8ClampedArray(W*H*4),skin=SKIN[r.skin]||SKIN.tan,dye=DYE[r.dye]||DYE.black,wool=WOOL[r.wool]||WOOL.red,tall=Math.min(r.tall||0,r.hair?byId.get(r.hair).box[1]-1:9),jaw=r.jaw||0;
     const dim=r.skin==='dark'||r.skin==='deep',iris=IRIS[r.iris];
     // The white of an eye takes a little of the skin, and an iris is only as dark as it was painted.
-    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.72).map(v=>v*(.45+t*.55)):m==='e'?(iris?at(iris,Math.min(1,.12+t*1.5)):at(skin,t)):m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.5),at(skin,.12+t*.2),.3+(r.faint||0)*.12); // Brows let some skin through.
+    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.72).map(v=>v*(.45+t*.55)):m==='e'?(iris?at(iris,Math.min(.72,.12+t*1.5)):at(skin,t)):m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.5),at(skin,.12+t*.2),.3+(r.faint||0)*.12); // Brows let some skin through.
     const put=(i,c)=>{d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;};
     for(const layer of['head','cloth','beard','hair']){
       if(layer==='beard')under?.(d);
@@ -215,8 +218,9 @@
         if(layer==='head'){
           q=groom(q,new Set(inks.flatMap(([m],i)=>m==='b'?[i+1]:[])),r.thick||0,trait(id,'still')?0:r.lift||0,trait(id,'brow'));
           if(dim)q=clear(q,inks);
-          if((r.brow||r.smile)&&!trait(id,'still'))q=express(q,r.brow||0,r.mouth?0:r.smile||0,trait(id,'mouth'),trait(id,'brow'));
-          if(r.mouth)q=lay(q,inks,r.mouth,trait(id,'mouth'));
+          if((r.brow||r.smile||r.mouth)&&!trait(id,'still'))q=express(q,r.mouth?Math.max(1.5,r.brow||0):r.brow||0,r.mouth?0:r.smile||0,trait(id,'mouth'),trait(id,'brow'));
+          if(r.mouth)q=lay(q,inks,r.mouth,trait(id,'mouth')-trait(r.mouth,'mouth'),r.creased);
+          if(r.mouth&&r.lids)q=lay(q,inks,r.lids,Math.min(0,trait(id,'low')-byId.get(r.lids).box[1]),r.creased); // Cheeks and lower lids rise when somebody smiles.
           if(r.freckles)q=freckle(q,inks,r.who||'');
           if(r.ears)q=batter(q,inks,r.ears,r.side||0,trait(id,'broad')?4:0);
           q=thicken(q,r.neck||0);

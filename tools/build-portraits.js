@@ -6,7 +6,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const HOME=path.join(__dirname,'..','art','portraits'),OUT=path.join(__dirname,'..','portrait-pieces.js');
-const LAYERS=['head','cloth','beard','hair','mouth','ears'],LEVELS={s:18,b:8,l:8,h:20,c:20,e:8,w:5}; // How many steps from dark to light.
+const LAYERS=['head','cloth','beard','hair','mouth','lids','ears'],LEVELS={s:18,b:8,l:8,h:20,c:20,e:8,w:5}; // How many steps from dark to light.
 // Any character but digits, quotes, the backslash and < can stand for a colour of a piece.
 const SIGNS=Array.from({length:94},(_,i)=>String.fromCharCode(33+i)).filter(c=>!/[0-9"'\\<`]/.test(c));
 
@@ -92,8 +92,8 @@ function build(home=HOME){
     if(!LAYERS.includes(p.layer))throw new Error(p.id+': the layer has to be one of '+LAYERS.join(', '));
     if(p.often!==undefined&&!(p.often>0&&p.often<=1))throw new Error(p.id+': often has to be above 0 and at most 1');
     const frames=[p.frame].flat();for(const f of frames)if(!list.frames[f])throw new Error(p.id+': there is no frame called '+f);
-    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck}=piece;
-    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
+    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,iris}=piece;
+    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,low:iris?.[3],...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
   }
   for(const p of out)if(p.older&&!out.some(q=>q.id===p.older&&q.layer==='head'))throw new Error(p.id+': there is no head called '+p.older);
   return '/* Written by tools/build-portraits.js from art/portraits. Do not change it by hand. */\n(function(root,data){if(typeof module===\'object\'&&module.exports)module.exports=data;else root.PortraitPieces=data;})(typeof globalThis!==\'undefined\'?globalThis:this,{"size":'+

@@ -76,7 +76,7 @@ test('every face is as common as any other, and a rare piece changes only those 
 test('any face can have freckles, coloured eyes, a big smile, battered ears and another neck',()=>{
   for(const h of P.PIECES.filter(p=>p.layer==='head')){
     const plain={head:h.id,who:'f3',skin:'fair'},a=P.make(plain),count=r=>{const b=P.make({...plain,...r});let n=0;for(let i=0;i<a.d.length;i+=4)if(a.d[i]!==b.d[i]||a.d[i+1]!==b.d[i+1]||a.d[i+2]!==b.d[i+2]||a.d[i+3]!==b.d[i+3])n++;return n;};
-    for(const [r,low,high] of[[{freckles:true},10,40],[{iris:'blue'},5,20],[{mouth:'grin'},250,600],[{ears:'ears-battered',side:-1},90,320],[{ears:'ears-battered',side:0},200,640],[{neck:2},60,1600],[{neck:-3},60,1600]]){const n=count(r);assert(n>=low&&n<=high,h.id+' '+JSON.stringify(r)+' '+n);}
+    for(const [r,low,high] of[[{freckles:true},10,40],[{iris:'blue'},5,20],[{mouth:'grin',lids:'smiling-eyes'},300,1000],[{mouth:'smile',lids:'smiling-eyes',creased:true},300,1100],[{ears:'ears-battered',side:-1},90,320],[{ears:'ears-battered',side:0},200,640],[{neck:2},60,1600],[{neck:-3},60,1600]]){const n=count(r);assert(n>=low&&n<=high,h.id+' '+JSON.stringify(r)+' '+n);}
   }
 });
 
