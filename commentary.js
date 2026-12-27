@@ -286,10 +286,10 @@
         else if(b.type==='move')add(say(b.to===0?'back':b.to===2?'inside':'middle',a));
         else if(b.type==='walk')add(say(b.by>0?'walk':'retreat',a));
         else if(b.type==='hold')add(say('hold',a));
-        else if(b.type==='circle')add(say('lull',0));
+        else if(b.type==='circle')add(say('lull',0),'guard');
         else if(b.type==='whistle')add(say('whistle',0),'story');
         else if(b.type==='umpire')add(say('ordered',a),'story');
-        else if(b.type==='rest')add(say('rest',a));
+        else if(b.type==='rest')add(say('rest',a),'guard');
         else if(b.type==='open')add(say(b.feint?'fooled':'opened',a),'edge');
         else if(b.type==='onto')add(say('onto',a,{k:HABIT[b.answer]}),'edge');
         else if(b.type==='reads')add(say('reads',a,{m:move}),'edge');
@@ -321,7 +321,7 @@
       }
       const third=t[0]===3&&!t[1]&&b.type!=='counter';
       if(b.type==='counter')strike(b,say(countered[L]===3?'counters':'counter',d,{m:move})+why,b.significant?'hurt':'score','Counter');
-      else add(third?say('again',L,{m:move}):say(b.type,d,{m:move})+why,third?'story':'plain',named(L,b.technique)+(b.amount?' · '+short[d]+' −'+b.amount+' condition':''),b.amount?{fighter:d,amount:b.amount}:null);
+      else add(third?say('again',L,{m:move}):say(b.type,d,{m:move})+why,third?'story':'guard',named(L,b.technique)+(b.amount?' · '+short[d]+' −'+b.amount+' condition':''),b.amount?{fighter:d,amount:b.amount}:null);
     }
     // The break is over. Before the last round, say what is at stake.
     function opening(event,add){

@@ -44,7 +44,7 @@
       (due.length?'<button class="primary" data-start-card>'+(going.length?'Set out for '+[...new Set(going.map(b=>esc(b.venue)))].join(' and '):'Stay home and wait for news')+'<small>'+matches(due.length)+' · '+about(seconds(going.length,due.length-going.length,viewing))+'</small></button>':'')+'</div>'+
       '<details class="watching" data-keep="watching"'+(open?' open':'')+'><summary>'+viewing.speed+'× · '+settings.feeds.find(([k])=>k===viewing.feed)[1]+' · Corner breaks: '+CORNERS[viewing.corner].toLowerCase()+'</summary>'+
         choice('speed','Match speed',settings.speeds.map(n=>[n,n+'×']),viewing.speed)+choice('feed','Commentary',settings.feeds,viewing.feed)+choice('corner','Stop at corner breaks',Object.entries(CORNERS),viewing.corner)+
-        '<p class="muted">In Play by play, a higher speed leaves out small exchanges, so the rest stays easy to follow. Big blows keep most of their time.</p><p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
+        '<p class="muted">In Play by play, 2× and 4× leave out small exchanges, so the rest stays easy to follow. Big blows keep most of their time.</p><p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
   }
 
   /* ---- Between two matches ---- */

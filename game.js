@@ -799,12 +799,12 @@ function showClock(left,round=match.round,dist=0){$('turnCount').textContent='RO
    One exchange becomes a few cards, shown one at a time. An ordinary card stays as long as it takes to read. Before a
    big blow everything holds its breath, the blow lands slowly, and then there is time to take it in. A higher speed
    hurries the big ones much less; what it does to the small ones is in QUICK. */
-const HOLD={plain:1000,edge:1300,story:1600,score:1300,hurt:1900,big:2600,down:3400,bell:1600,end:2200,finish:3200};
-const READ={score:[450,13],edge:[600,13],story:[700,13],plain:[400,10]}; // Milliseconds, and more for each letter, up to HOLD.
+const HOLD={plain:1000,guard:1300,edge:1300,story:1600,score:1300,hurt:1900,big:2600,down:3400,bell:1600,end:2200,finish:3200};
+const READ={score:[450,13],edge:[600,13],story:[700,13],guard:[400,11],plain:[400,10]}; // Milliseconds, and more for each letter, up to HOLD.
 const LULL={big:450,down:650,finish:650},SLOWLY=.55; // The breath before a blow, and how fast the drawing then moves.
 const stay=line=>{const kind=FeedView.tier(line),r=READ[kind];return Math.max(r?Math.min(HOLD[kind],r[0]+r[1]*(line.text.length+(line.detail||'').length/2)):HOLD[kind],line.star||line.sign?1300:0);};
 const weighty=line=>FeedView.tier(line)==='hurt'||FeedView.tier(line) in LULL;
-const FEEDS={highlights:['Highlights',['hurt','big','down','bell','end','finish']],play:['Play by play',['score','hurt','big','down','edge','story','bell','end','finish']],all:['All actions',Object.keys(HOLD)]};
+const FEEDS={highlights:['Highlights',['hurt','big','down','bell','end','finish']],play:['Play by play',['guard','score','hurt','big','down','edge','story','bell','end','finish']],all:['All actions',Object.keys(HOLD)]};
 const SPEEDS=[1,1.5,2,4],VIEW_KEY='bronze-banner-viewing',OLD_VIEW_KEY='bronze-banner-match-view';
 /* Playback choices belong to the viewer, not to a career. Under the old key, Highlights was where everybody began, so
    it is not taken for a choice. */
@@ -830,10 +830,10 @@ function toNewest(){$('feed').scrollTop=$('feed').scrollHeight;following=true;$(
 const viewing=loadViewing();
 // A signature, or a mastered move that did something special, is always worth showing.
 const visible=(line,feed=viewing.feed)=>FEEDS[feed][1].includes(FeedView.tier(line))||!!line.sign||!!line.star&&line.tone==='edge';
-/* Play by play at a higher speed leaves out small exchanges, so that the rest stays readable. pace is how fast that rest
+/* Play by play tells every exchange, also those that end on a shield. From 2× on it leaves out small ones, so that the rest stays readable. pace is how fast that rest
    goes, set so that a match takes about as long as it would with everything hurried; mastered moves always stay. The other two feeds show what
    they always do, only faster: Highlights has little to leave out, and All actions means all. */
-const QUICK={1.5:{pace:1.2,gone:['score']},2:{pace:1.4,gone:['score','edge']},4:{pace:2.2,gone:['score','edge','story']}};
+const QUICK={1.5:{pace:1.5,gone:[]},2:{pace:1.7,gone:['guard']},4:{pace:2.2,gone:['guard','score','edge','story']}};
 const gone=(line,speed=viewing.speed)=>!line.star&&!line.sign&&!!QUICK[speed]?.gone.includes(FeedView.tier(line));
 const watched=line=>visible(line)&&!(viewing.feed==='play'&&gone(line)),pace=()=>viewing.feed==='play'&&QUICK[viewing.speed]?.pace||viewing.speed;
 function feedLine(line,stamp=''){
