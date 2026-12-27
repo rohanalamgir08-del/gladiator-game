@@ -121,9 +121,10 @@ const SHOWN=['laurel','patch','torque','ribbon','paint','ink','tablet','streak']
    that colour; the first takes the rest. */
 const IRISES={skin1:{brown:0,dark:28,hazel:9,blue:8,green:5,grey:5,amber:3},skin2:{dark:0,brown:36,hazel:6,amber:5,green:3},skin3:{dark:0,brown:18,amber:4,hazel:2}},FRECKLED={skin1:14,skin2:6,skin3:2};
 function eyesOf(skin,roll){const [[rest],...others]=Object.entries(IRISES[skin]);for(const [k,n] of others)if((roll-=n)<0)return k;return rest;}
-// From here on somebody shows the painted smile of their face, where it has one: eager and boastful fighters, and gentle or
-// humble ones while things go well.
-const GLAD=1.2;
+// From here on somebody shows the painted smile of their face, where it has one. A broad smile takes an eager or boastful
+// fighter, or a gentle or humble one while things go well; a mild one also comes to the gentle on any day.
+const GLAD=1.2,MILD=.8;
+function headOf(F){const {trait}=PortraitArt,smiling=trait(F.art.head,'glad');return smiling&&F.smile>=(trait(smiling,'mild')?MILD:GLAD)?smiling:F.art.head;}
 function recipe(f,F){
   const frame=smooth(f)?'woman':'man';if(!PortraitArt.ready(frame))return null;
   const blood=f.kin?.id||f.id,pick=(list,n,from=seedOf(blood))=>list[Math.floor(hash(from,n,17)*list.length)],{piece,head,trait}=PortraitArt,seed=seedOf(f.id),she=frame==='woman';
@@ -210,7 +211,7 @@ const ON_TOP={
 // A face with everything on it.
 function made(F){
   const {shown}=F.art;
-  const m=PortraitArt.make({...F.art,head:F.smile>=GLAD&&PortraitArt.trait(F.art.head,'glad')||F.art.head,brow:F.brow,smile:F.smile,paint:shown.includes('paint'),streak:shown.includes('streak')},d=>{const p=new Px(PortraitArt.W,PortraitArt.H);p.d=d;for(const k of shown)ADORN[k]?.(p);});
+  const m=PortraitArt.make({...F.art,head:headOf(F),brow:F.brow,smile:F.smile,paint:shown.includes('paint'),streak:shown.includes('streak')},d=>{const p=new Px(PortraitArt.W,PortraitArt.H);p.d=d;for(const k of shown)ADORN[k]?.(p);});
   const p=new Px(m.w,m.h);p.d.set(m.d);for(const k of shown)ON_TOP[k]?.(p);return p;
 }
 // The portrait itself, face and shoulders.

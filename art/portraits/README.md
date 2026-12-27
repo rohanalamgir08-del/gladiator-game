@@ -22,17 +22,18 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `suits` | Hair: `bun braids crop curls long shaved topknot`. Beard: `full short moustache`. Hair that suits nobody's style is still used when a style has no piece; a beard is not. `shaved` means no hair for a man. |
 | `older` | Head only: the id of the same person's face from the age of 33. |
 | `glad` | Head only: the id of the same person's smiling face. |
+| `mild` | On a smiling face: 1 for a closed, relaxed smile. It shows sooner than a broad one. |
 | `only` | Keeps a piece from being chosen on its own, as for an older face. |
 | `from` | The age from which it is worn, as for a receding hairline. |
 | `through` | How much skin shows through, 0 to 1, for stubble and very short hair. |
 | `mouth` | Head only: how many rows the mouth sits lower (or, below 0, higher) than on the first man. |
 | `brow` | Head only: the same for the brows. |
 | `still` | Head only: 1 for a face with so strong an expression of its own that no mood moves it. |
-| `round` | Head only: 1 where the skin is as red as the lips. The lips are then all inside the oval in `lips`. |
+| `dots` | Head only: 1 for a face put together from parts of others. Single dots left on its skin are taken away. |
 | `broad` | Head only: how much wider hair and beard have to be, as `[1.07, 1.22]`, for a head far broader than the others. |
 | `dark` | Head only: how dark a brow is, from 0 to 255, when the shadows of the face are darker than 75. |
 | `grey` | Head only: 1 when the brows were painted grey. |
-| `iris` | Head only: where the eyes are, as `[middle of the left iris, middle of the right one, first row, row after the last]`. The irises can then have any colour, and the whites stay clear on every skin. |
+| `iris` | Head only: where the eyes are, as `[middle of the left iris, middle of the right one, first row, row after the last]`, and how far an iris reaches on either side of its middle where that is more than 1. The irises can then have any colour, and the whites stay clear on every skin. |
 | `teeth` | Head only: 1 for a smile that shows them. |
 | `often` | How often it is worn next to an ordinary piece: 0.3 is three for every ten. Leave it out for an ordinary piece. For elaborate hair. Faces are all worn equally often; what is rare about somebody is a feature, see below. |
 | `neck` | Head only: how many pixels wider the neck is on either side, or below 0 narrower. |
@@ -47,7 +48,9 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 Freckles, the colour of the eyes and battered ears can come with any face, so no face should have them painted on. `features/ears.png` is a whole head from which only the `zone` is used. `art.js` says how many have them (`IRISES`, `FRECKLED`); battered ears are earned, see `marks.js`.
 
 ## Smiles
-A smile is always a whole portrait of the same person, painted that way: cheeks, eyelids and shadows change with it, and a mouth put onto a neutral face looks false. `glad` on a head names it, and it has `only`. `art.js` says who shows it (`GLAD`).
+A smile is always a whole portrait of the same person, painted that way: cheeks, eyelids and shadows change with it, and a mouth put onto a neutral face looks false. `glad` on a head names it, and it has `only`. `art.js` says who shows it (`GLAD` for a broad smile, `MILD` for a closed one).
+
+Lips are found by being redder than skin that is just as light, inside the oval in `lips`. Skin inside a patch of light or shade is evened out while packing, so grain in a picture does no harm.
 
 Everybody ranks all pieces by a number of their own and wears the highest, so a new piece changes only those who get it.
 
