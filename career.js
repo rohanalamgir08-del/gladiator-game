@@ -964,7 +964,7 @@
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
     const helper=partner(s,b);if(helper)helper.xp+=SPARRING.xp;
     const own=entry(s,b.fighterId),heat=grudge(s,b),seats=crowdHeat(s,b),mood=s.school.fans,foe=entry(s,b.opponentId).schoolId,was=Ring.reached(own),met=[...own.met[b.opponentId]||[0,0,0]],sworn=own.vow,shelf=[...own.keeps],dared=own.turn?.[0]==='slump'&&own.turn[2]==='risk',turn=own.turn?.[0]||null,tooStrong=!b.title&&!b.tour&&!b.cup&&!b.challenge&&E.overall(entry(s,b.opponentId))-E.overall(own)>=Vow.RULES.stronger;
-    const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},could=own.potential,fought=Manner.code(own),knew=!!own.ways?.seen,result=match.winner===null?'draw':match.winner===0?'win':'loss',pay=Ring.prize(b,rival,result,own),outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
+    const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},could=own.potential,fought=Manner.code(own),knew=!!own.ways?.seen,result=match.winner===null?'draw':match.winner===0?'win':'loss',pay=Ring.prize(b,rival,result,own),gap=E.overall(rival)-E.overall(own),outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome,gap,match),lesson=Ring.lesson(b,gap,outcome,match);
     // The prize is the one shown on the calendar, from before the result moved the rankings.
     const income=M.matchIncome(s,own,before,outcome,seats,pay,Ring.level(b).crowd*Ring.worth(b,rival,own)*renown(s,own).seats*renown(s,rival).seats);
     [[own,outcome],[rival,P.inverse(outcome)]].forEach(([f,result])=>{f.popularity=Math.min(100,f.popularity+heat+Ring.fame(b,result));});
@@ -997,7 +997,7 @@
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])trim(s.history[RULES.detailedHistory]);
     const turned=own.turn?.[0]||null;
-    return {helper:helper&&{id:helper.id,name:helper.name,like:match.sides[0].fighter.spar||0,xp:SPARRING.xp},way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,style:Manner.code(own)!==fought?Manner.code(own):null,learned:!knew&&!!own.ways?.seen,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    return {helper:helper&&{id:helper.id,name:helper.name,like:match.sides[0].fighter.spar||0,xp:SPARRING.xp},way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,lesson:{part:lesson,gap},row,income,heat,seats,grew,style:Manner.code(own)!==fought?Manner.code(own):null,learned:!knew&&!!own.ways?.seen,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   // What the fighter will remember about this match, and about where the player was; see keepsakes.js.
   function remember(s,b,f,{outcome,honour,early,risk}){

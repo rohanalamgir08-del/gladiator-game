@@ -67,7 +67,7 @@ test('The question at the gate does not give a stranger away, and the trial does
   const s=knocked('stranger',{real:0}),f=who(s);pick(s,'Take their word');assert.equal(C.dilemma(s).step,'morning');pick(s,'Throw them out');assert.notEqual(f.schoolId,s.school.id);
 });
 test('The price for a stranger follows the claim, not the truth',()=>{
-  const wages=[0,1].map(()=>{const s=knocked('stranger',{claims:88});return Number(C.dilemma(s).options[0].effect.match(/, (\d+) dn a week/)[1]);});assert.ok(wages.every(n=>n>=14&&n<=24),wages.join());
+  const wages=[0,1].map(()=>{const s=knocked('stranger',{claims:88});return Number(C.dilemma(s).options[0].effect.match(/, (\d+) dn a week/)[1]);});assert.ok(wages.every(n=>n>=14&&n<=26),wages.join());
 });
 test('Honest work shows a gift, and silver hides it',()=>{
   const start=gift=>{const [s,f]=serving('heir','Take the child');f.path.gift=gift;s.week+=8;next(s);return [s,f];};

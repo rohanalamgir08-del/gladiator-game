@@ -21,7 +21,7 @@
     size:8,
     draw:8,            // Week of the year when places are given out.
     weeks:[11,13,15],  // Quarterfinals, semifinals and final.
-    reputation:2,      // What a school gains when its fighter wins.
+    reputation:3,      // What a school gains when its fighter wins.
     fame:5             // Extra popularity for the winner.
   };
   const ROUNDS=['Quarterfinal','Semifinal','Final'],CLASSES=Object.keys(E.CLASSES);

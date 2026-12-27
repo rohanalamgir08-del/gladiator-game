@@ -16,7 +16,17 @@
   const odds=(s,a,b)=>{const p=K.chance(s,a,b,Scouting.suits(s,a,b)),[,text,tone]=ODDS.find(x=>p>=x[0]);return '<span class="odds '+tone+'">'+text+'</span>';};
   const heatLine=(level,seats=level)=>'<p class="heat">'+P.GRUDGES[level]+' · crowd takings +'+Math.round(seats*M.GRUDGE_CROWD*100)+'%</p>';
   // A mismatch in the fighter's favour pays less, and somebody who fights too often begins a little worn.
-  const easy=(o,f,x)=>{const n=Ring.worth(o,x,f);return n<1?'<p class="easy">Easy win: pays '+Math.round(n*100)+'% of the usual</p>':'';};
+  // The other way round, somebody better teaches more.
+  const easy=(o,f,x)=>{
+    const pay=Math.round(Ring.worth(o,x,f)*100),xp=Math.round(Ring.lesson(o,E.overall(x)-E.overall(f))*100);
+    return pay<100||xp<=90?'<p class="easy">Easy opponent: '+[pay<100&&'pays '+pay+'%',xp<100&&'teaches '+xp+'%'].filter(Boolean).join(' and ')+' of the usual</p>':xp>=110?'<p class="easy">Strong opponent: teaches '+(xp-100)+'% more</p>':'';
+  };
+  // After a match: why it taught more or less than usual, or ''. lesson: {part, gap} from career.js.
+  function taught({part,gap},outcome,foe){
+    const by=Math.round((part-1)*100),n=first(foe);if(Math.abs(by)<10)return '';
+    const why=outcome==='loss'&&by>0?'Holding out against somebody as good as '+n+' teaches more than most wins.':outcome==='loss'&&gap>0?'It was over too soon to learn much from '+n+'.':by>0?n+' was the stronger one on paper, so there was more to learn.':n+' was not much of a test.';
+    return '<p class="way-note">'+why+' <span class="nowrap">'+(by>0?'+':'−')+Math.abs(by)+'% XP</span></p>';
+  }
   const worn=(f,week)=>{const x=P.WORK.start[P.workload(f,week)];return x?first(f)+' has fought '+f.recent.filter(r=>r[0]>week-P.WORK.weeks).length+' times in the last '+P.WORK.weeks+' weeks, and would start with '+x.condition+' condition and '+x.stamina+' stamina.':'';};
   // A match that touches a vow: theirs against this very opponent, or the other way round.
   function vowLine(s,f,x){
@@ -105,5 +115,5 @@
       return '<div class="versus-foe'+(o===easiest?' easiest':'')+'">'+face(x)+'<div><button class="link" data-profile="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong></button> <b class="ovr">'+E.overall(x)+'</b><small>'+T.PLAIN[x.loadout]+' · <span class="nowrap">Age '+x.age+'</span>'+style(x)+'</small></div><button class="primary" data-book="'+o.id+'" data-with="'+esc(id)+'">Pick</button><div class="foe-more"><div class="stake">'+odds(s,f,x)+'<span>Prize '+Ring.prize(o,x,'win',f)+' dn</span>'+Map.badge(o)+'</div>'+easy(o,f,x)+vowLine(s,f,x)+(o.seat?'<p class="heat">Unfinished business · '+esc(s.schools[x.schoolId]?.name)+' took the last place in the Schools Cup</p>':'')+(heat?heatLine(heat):feud?'<p class="heat">'+C.HEAT[feud]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+tags(says.get(o))+'</div></div>';
     }).join('')+'</div>';
   }
-  return {odds,start,page,picker,risk,found,choices,firstWeek};
+  return {taught,odds,start,page,picker,risk,found,choices,firstWeek};
 });

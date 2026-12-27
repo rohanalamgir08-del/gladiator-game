@@ -7,10 +7,10 @@ const clear=s=>{for(let b;b=C.due(s)[0];)C.complete(s,b.id,E.run(E.createMatch(.
 const until=(s,week)=>{while(s.week<week){clear(s);C.advance(s);}};
 const bout=s=>C.due(s).find(b=>b.cup);
 const me=s=>K.side(s,C.cupTie(s).tie);
-// Gives the player's school a season: n fighters who each beat three strong opponents.
+// Gives the player's school a season: n fighters who each beat three strong opponents, or lose to three weak ones.
 function season(s,n=8,result=0){
   const foes=C.rivals(s).slice(0,3);
-  C.roster(s).slice(0,n).forEach(f=>foes.forEach((o,i)=>s.race.log.push([s.week-1-i,f.id,o.id,'ember',o.schoolId,result,500,900])));
+  C.roster(s).slice(0,n).forEach(f=>foes.forEach((o,i)=>s.race.log.push([s.week-1-i,f.id,o.id,'ember',o.schoolId,result,500,result?300:900])));
 }
 // The week of the quarterfinal with the player's school in it, as the seed asked for.
 function quarter(seed=1){

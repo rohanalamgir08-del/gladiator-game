@@ -56,8 +56,8 @@ test('training in a slump counts towards the peak, which shows once the slump is
   const s=fresh(),f=give(s,'tavia',5000);f.turn=['slump',s.week+20];f.peak=0;T.train(f,'attribute','power');f.turn=null;assert.equal(f.peak,E.overall(f));
 });
 test('auto-train is off until chosen, puts the goal first, then keeps spending sensibly',()=>{
-  const s=fresh(),f=give(s,'tavia',20);assert(C.roster(s).every(x=>!x.auto));
-  C.setGoal(s,'tavia','stepsting');C.setAuto(s,'tavia',true);assert.equal(f.xp,20,'saves for the goal');
+  const s=fresh(),f=give(s,'tavia',24);assert(C.roster(s).every(x=>!x.auto));
+  C.setGoal(s,'tavia','stepsting');C.setAuto(s,'tavia',true);assert.equal(f.xp,24,'saves for the goal');
   C.book(s,'tavia','1-0');const m=E.run(E.createMatch(...C.matchup(s,'1-0'),()=>.4));m.winner=0;
   assert.match(C.complete(s,'1-0',m).trained,/Step and Sting learned/);assert.notEqual(f.goal?.[1],'stepsting');
   f.xp+=400;C.setAuto(s,'tavia',true);assert(f.xp<100);assert(!T.chosenGoal(f));
