@@ -121,5 +121,5 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     window.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
   }
-  return {TRAITS,about,guide,box,term,role,temper,traits,nature,editor,start};
+  return {word,TRAITS,about,guide,box,term,role,temper,traits,nature,editor,start};
 });
