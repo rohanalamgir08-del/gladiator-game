@@ -87,3 +87,21 @@ test('the race is saved, takes little room, and damaged ones are refused',()=>{
   const s=fresh();until(s,14);const o=C.open(C.pack(s));assert.deepEqual(o.race,s.race);assert(JSON.stringify(s.race).length<40000);
   const x=JSON.parse(C.pack(s));x.race.log[0][1]='nobody';assert.throws(()=>C.open(JSON.stringify(x)));
 });
+test('title and tournament matches ahead are ways to climb that the page can tell',()=>{
+  for(const kind of ['title','tour']){
+    const s=fresh();until(s,6);const [f,g]=C.roster(s),[o,x]=C.rivals(s).sort((a,b)=>b.rating-a.rating);s.race.log.push([3,g.id,x.id,'ember',x.schoolId||'',0,500,600]);
+    if(kind==='title'){s.titles.grand.bout={a:o.id,b:f.id,week:s.week+2,answer:'yes'};s.bookings=[];}
+    else s.bookings=[{id:'x',week:s.week+2,fighterId:f.id,opponentId:o.id,status:'booked',tour:'any',round:0}];
+    assert(R.ahead(s,'ember').some(m=>m.id===f.id&&m.kind===kind),kind);
+    const way=R.routes(s,'ember').find(w=>w.id===f.id);assert.equal(way?.kind,'match',kind);
+    const html=RV.season(s,RV.start());assert(html.includes('in 2 weeks. A win would lift the school'));assert(!bad.test(html));
+  }
+});
+test('a whole season with every match booked draws on every page',()=>{
+  const s=fresh();s.dilemmas.last=1e6;
+  while(s.week<18){
+    for(const f of C.roster(s))try{C.bookFairest(s,f.id);}catch{}
+    for(const tab of ['rank','mine','line','cup'])assert(!bad.test(V.page(s,{...V.start(),tab})),'week '+s.week);
+    clear(s);C.advance(s);
+  }
+});
