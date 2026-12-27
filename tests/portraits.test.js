@@ -147,3 +147,15 @@ test('each eye has one compact pupil and a lit catchlight even in a squint',()=>
     }
   }
 });
+
+test('cheek light follows the cheekbone across skin palettes',()=>{
+  for(const skin of Object.keys(P.SKIN)){
+    for(const head of ['man20-glad','woman21-glad','man23']){
+      const face=P.make({head,skin});
+      const green=(x,y)=>pixel(face,x,y)[1];
+      assert(green(70,60)>green(65,60),head+' upper cheek '+skin);
+      assert(green(67,62)>green(71,63),head+' lower cheek '+skin);
+      assert(green(70,60)<green(37,60),head+' shadow side '+skin);
+    }
+  }
+});
