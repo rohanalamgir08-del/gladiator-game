@@ -185,11 +185,14 @@
   }
 
   /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
-  // fighters are the two who met: beating somebody much weaker impresses nobody.
-  const REPUTATION={match:.8,fighters:.6};
+  /* match     the most a match can move
+     fighters  how much the two who met count; the names of the schools are the rest. Beating somebody much weaker impresses nobody.
+     overall   the part of that which comes from their overall, the rest from Elo; point: what one point of overall is worth, as in ODDS of cup.js
+     How their ways of fighting suit each other never counts: a clever win is worth all of it. */
+  const REPUTATION={match:.8,fighters:.8,overall:.7,point:.127};
   // weight: how much a match counts, for a loss that everybody was waiting for.
   function shiftReputation(a,b,winner,fighters,weight=1){
-    const byName=expected(a.reputation,b.reputation,50),byRank=fighters?expected(fighters[0].rating,fighters[1].rating,ELO.spread):byName;
+    const byName=expected(a.reputation,b.reputation,50),{overall,point}=REPUTATION,byRank=fighters?overall/(1+Math.exp(point*(E.overall(fighters[1])-E.overall(fighters[0]))))+(1-overall)*expected(fighters[0].rating,fighters[1].rating,ELO.spread):byName;
     const score=winner===null?.5:winner===0?1:0,change=REPUTATION.match*weight*(score-(byRank*REPUTATION.fighters+byName*(1-REPUTATION.fighters)));
     a.reputation=clamp(a.reputation+change,0,100);b.reputation=clamp(b.reputation-change,0,100);
   }

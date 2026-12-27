@@ -145,6 +145,21 @@
   const worth=(event,opponent,f)=>!f||event.title||event.tour||event.cup?1:M.worth(f,opponent);
   const prize=(event,opponent,result='win',f=null)=>Math.round(M.prize(opponent,result)*level(event).prize*worth(event,opponent,f));
   const fame=(event,result)=>result==='win'?level(event).fame:Math.floor(level(event).fame/2);
-  const xp=(event,result)=>Math.round(P.XP[result]*level(event).xp);
-  return {LEVELS,RULES,CAPITAL,EXHIBITION,SLOTS,level,where,stage,reached,rest,longest,open,worthy,slipping,slip,summon,top,needs,missing,review,entryError,slate,arenas,editor,event,worth,prize,fame,xp};
+  /* How much of the usual XP a match teaches, from who the opponent was. gap: how many points of overall the opponent is
+     better. The chance to win never counts, so beating somebody strong with the right style is worth all of it.
+       curve    gap and part of the usual, with straight lines in between
+       better   from this gap on, how a defeat went matters: a verdict teaches `close` more, being stopped
+                early only `stopped`, and in the first round `atOnce`
+     Title, tournament and Cup matches are not chosen, so they never teach less than usual. */
+  const LESSON={curve:[[-15,.4],[-10,.65],[-5,.9],[0,1],[5,1.1],[10,1.2],[15,1.25]],better:3,close:.2,stopped:.9,atOnce:.7};
+  function lesson(event,gap,result='win',match=null){
+    const {curve,better,close,stopped,atOnce}=LESSON,i=curve.findIndex(([g])=>gap<=g);
+    let part=i<0?curve[curve.length-1][1]:curve[i][1];
+    if(i>0){const [[a,x],[b,y]]=[curve[i-1],curve[i]];part=x+(y-x)*(gap-a)/(b-a);}
+    if(match&&result==='loss'&&gap>=better)part=!E.isEarly(match.method)?part+close:match.round<=1?atOnce:stopped;
+    return event.title||event.tour||event.cup||TITLES[event.circuit]?Math.max(1,part):part;
+  }
+  // Without a gap, what a match against an equal teaches.
+  const xp=(event,result,gap=0,match=null)=>Math.round(P.XP[result]*level(event).xp*lesson(event,gap,result,match));
+  return {LEVELS,RULES,CAPITAL,EXHIBITION,SLOTS,level,where,stage,reached,rest,longest,open,worthy,slipping,slip,summon,top,needs,missing,review,entryError,slate,arenas,editor,event,worth,prize,fame,LESSON,lesson,xp};
 });

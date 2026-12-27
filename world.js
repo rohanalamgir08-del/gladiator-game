@@ -291,7 +291,7 @@
       moment(s,f,Spirit.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week,Ring.stage(event)));
       P.applyResult(f,people[1-i].id,results[i],s.week,s.week+recoveryFor(s,f,match.sides[i],event),[match.method,match.round],Ring.level(event).known);
       if(results[i]==='win'&&f.titleWait)f.titleWait--;
-      f.xp+=Ring.xp(event,results[i]);tally(s,f.schoolId,results[i]);
+      f.xp+=Ring.xp(event,results[i],ratings[1-i]-ratings[i],match);tally(s,f.schoolId,results[i]);
       restyle(s,f,Manner.afterMatch(f,match,i,results[i],s.week));
       // Rivals choose their way at once. The player is asked about their own; see dilemmas.js.
       if(f.ways?.open&&!isOwn(s,f))restyle(s,f,Manner.take(f,Manner.own(f),s.week));

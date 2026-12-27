@@ -7,7 +7,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,T,Can){
   'use strict';
   const YEAR_WEEKS=24, FIRST_YEAR=300; // Week 1 opens year 300. Earlier weeks are zero or negative.
-  const XP={win:35,draw:22,loss:22};   // Earned by a local match, for everybody. Circuits.xp has the rest.
+  const XP={win:38,draw:24,loss:24};   // Earned by a local match, for everybody. Circuits.xp has the rest.
   const POINT_XP=10;                   // Saves from before XP stored training points.
   const RECENT=12, FORM=6, LAST=3, RIVALRY=3; // Matches kept in full, how many say how things are going, and how many stay after retirement.
   const KEPT=16;                       // Points left of a retired fighter's Elo.

@@ -24,9 +24,9 @@
   const RULES={
     weeks:[10,12,14,16],day:18,  // Weeks of the year with a ranking, and selection day.
     field:8,large:4,             // Places, and how many of them are open to every region.
-    result:.4,                   // What the result counts for; the rest is the opponent.
+    result:.25,                  // What the result counts for; the rest is the opponent.
     average:1525,scale:400,      // Elo of an average gladiator, and how fast the chance against one changes with it.
-    typical:[.36,.46,.56,.64],below:.02,extra:2,least:3, // Merit at each level, how far below it the matches still to come are put, and how many of those there are.
+    typical:[.33,.45,.575,.67],below:.02,extra:2,least:3, // Merit at each level, how far below it the matches still to come are put, and how many of those there are.
     best:6,missing:.3,depth:[.24,.16],from:.45,          // Fighters who count in full, a missing one, and the share of the seventh and eighth above a mark.
     good:.5,                     // Merit that makes a season successful.
     strong:.6,                   // Strength of a strong opponent.
