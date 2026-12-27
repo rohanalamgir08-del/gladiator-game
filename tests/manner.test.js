@@ -72,7 +72,7 @@ test('tempers take over at most once a match, are told of, and are remembered',(
   assert.equal(Object.keys(seen).length,Object.keys(Temper.TEMPERS).length,JSON.stringify(seen));
 });
 test('whoever wants revenge hears no orders',()=>{
-  const f=people.find(f=>Temper.of(f)==='proud'),g=people.find(x=>x!==f),n=shame=>{const m=E.createMatch(f,g,E.seeded(1));E.setPlan(m,0,{tempo:'wait'});let leads=0;for(let i=0;i<600;i++){const t=E.createMatch(f,g,E.seeded(i));E.setPlan(t,0,{tempo:'wait'});t.sides[0].shame=shame;E.run(t);leads+=t.sides[0].stats.attempts;}return leads;};
+  const proud=people.filter(f=>Temper.of(f)==='proud').slice(0,8),n=shame=>{let leads=0;for(let i=0;i<800;i++){const f=proud[i%proud.length],g=people[i%7+(people[i%7]===f?7:0)],t=E.createMatch(f,g,E.seeded(i));E.setPlan(t,0,{tempo:'wait'});t.sides[0].shame=shame;E.run(t);leads+=t.sides[0].stats.attempts;}return leads;};
   assert.ok(n(40)>n(0)*1.05);
 });
 test('a career keeps its styles when it is saved, and ends with a short record of them',()=>{

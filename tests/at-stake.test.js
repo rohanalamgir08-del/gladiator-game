@@ -26,7 +26,8 @@ test('the warning is right about who is named next',()=>{
 });
 test('next in line for a title is asked about when the naming is near',()=>{
   const s=quiet(fresh()),f=s.fighters.cassian;Object.assign(f,{rating:2600,circuit:3});f.record.win=30;f.recent=[[1,C.rivals(s)[0].id,'win']];f.seasons=[[299,30,0,0,80]];
-  s.titles.bulwark.bout=null;const next=B.nextNamed(s,'bulwark');assert(next.ids.includes('cassian'));
+  s.titles.bulwark.bout=null;s.titles.bulwark.holder||=C.rivals(s)[1].id; // A vacant title is filled at once.
+  const next=B.nextNamed(s,'bulwark');assert(next.ids.includes('cassian'));
   s.week=next.week-2;assert.match(F.risk(s,'cassian'),/Next in line for a title match[^]*named in 2 weeks[^]*defeat/);
   s.week=next.week-6;assert.equal(F.risk(s,'cassian'),'');
 });

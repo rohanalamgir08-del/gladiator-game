@@ -56,3 +56,16 @@ test('somebody with only bad matchups stays free, and is told apart from somebod
   const {bad}=C.bookAll(s);assert(bad.includes(f));assert(!C.due(s).some(b=>b.fighterId==='cassian'));
   f.readyWeek=s.week+1;assert(!C.onlyBad(s,'cassian'));
 });
+test('the words on a match say how it really goes',()=>{
+  const E=require('../engine'),F=require('../fights-view'),s=structuredClone(world),dice=E.seeded(5),RANGE={'Should win':[.7,1],Favourite:[.56,.7],'Even match':[.44,.56],Risky:[.28,.44],'Long shot':[0,.28]};let off=0,all=0;
+  for(const f of C.roster(s))for(const o of F.choices(s,f.id,s.week)){
+    const x=s.fighters[o.opponentId],[low,high]=RANGE[F.odds(s,f,x,o).replace(/<[^>]*>/g,'')];let n=0;
+    for(let i=0;i<400;i++){const {winner}=E.run(E.createMatch(f,x,dice,Ring.editor(o).taste));n+=winner===0?1:winner===null?.5:0;}
+    all++;if(n/400<low-.1||n/400>high+.1)off++;
+  }
+  assert(all>10);assert(off<=all*.06,off+' of '+all+' labels were wrong');
+});
+test('the chance of a match is the same each time it is asked for, and new once a fighter has changed',()=>{
+  const s=structuredClone(world),b=C.bookFairest(s,'cassian'),[f,x]=[s.fighters.cassian,s.fighters[b.opponentId]],n=C.likely(s,f,x,b);
+  assert.equal(C.likely(s,f,x,b),n);shape(f,90);assert(C.likely(s,f,x,b)>n+.2);
+});

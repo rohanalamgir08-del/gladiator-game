@@ -105,7 +105,7 @@
   /* ---- Picking a team ----
      How likely one fighter is to beat another, measured in simulated matches: a point of overall, how their ways of
      fighting suit each other (see suits in engine.js, also in points of overall), morale, and starting tired or worn. */
-  const ODDS={overall:.127,morale:3,tired:.6,worn:[0,.1,.25]};
+  const ODDS={overall:.113,morale:3,tired:.6,worn:[0,.1,.25]};
   const strength=(s,f)=>E.rating(f)+E.formOf(f)*ODDS.morale/ODDS.overall-Math.max(tired(s,f)?ODDS.tired:0,ODDS.worn[P.workload(f,s.week)])/ODDS.overall;
   // Whether the way one fights suits them against the other: 1, -1, or 0 when it makes little difference.
   const edge=(a,b)=>{const n=E.suits(a,b);return n>=2?1:n<=-2?-1:0;};

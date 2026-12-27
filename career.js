@@ -537,6 +537,7 @@
     if(readyWeek(s,offer.opponentId)>offer.week)return 'Opponent recovering.';
     const clash=x=>s.bookings.some(b=>b.week===offer.week&&b.status!=='cancelled'&&b.status!=='missed'&&[b.fighterId,b.opponentId].includes(x));
     if(clash(id))return 'Already has a match that week.';
+    if(s.bookings.some(b=>b.week===offer.week&&active(b)&&b.spar===id&&partner(s,b)))return 'Is a sparring partner that week.';
     if(Belt.KEYS.some(k=>{const t=s.titles[k].bout;return t&&t.week===offer.week&&[t.a,t.b].includes(id);}))return 'Has a title match that week.';
     if(Tour.playing(s,id,offer.week))return 'In a tournament that week.';
     if(offer.week===s.week&&Cup.picked(s,id))return 'In your team for the Schools Cup this week.';
@@ -635,7 +636,8 @@
      pair is only tried again once something about one of them has changed. */
   const TRIALS=120,tried=new Map();
   function likely(s,a,b,e={},most=TRIALS){
-    const week=e.week??s.week,taste=e.region?Ring.editor(e).taste:'skill',start=f=>P.starts(f,week,(e.tour||e.cup)&&f.readyWeek>week?W.RULES.tired:null),sides=[a,b].map(f=>{const x=start(f);return x?{...f,start:x}:f;});
+    const week=e.week??s.week,taste=e.region?Ring.editor(e).taste:'skill',start=f=>P.starts(f,week,(e.tour||e.cup)&&f.readyWeek>week?W.RULES.tired:null);
+    const sides=e.fighterId===a.id&&e.opponentId===b.id?corners(s,e):[a,b].map(f=>{const x=start(f);return x?{...f,start:x}:f;});
     const key=[a.id,b.id,week,taste].join(' '),mark=E.Styles.hash(JSON.stringify(sides));let x=tried.get(key);
     if(x?.mark!==mark){if(tried.size>400)tried.clear();tried.set(key,x={mark,won:0,n:0,rng:E.seeded(E.Styles.hash(key)*4294967296)});}
     for(;x.n<most;x.n++){const {winner}=E.run(E.createMatch(...sides,x.rng,taste));x.won+=winner===0?1:winner===null?.5:0;}
@@ -940,8 +942,37 @@
   function matchup(s,id){
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!b.tour&&!b.cup&&(readyWeek(s,b.fighterId)>s.week||readyWeek(s,b.opponentId)>s.week))throw Error('This match is not available now.');
-    const side=id=>{const f=fighter(s,id),start=P.starts(f,s.week,tired(s,b,id)?W.RULES.tired:null);return {...f,...(start?{start}:{})};};
-    return [{...side(b.fighterId),...(b.unfit?{start:D.UNFIT}:{})},{...side(b.opponentId),...(Gate.paidOff(entry(s,b.fighterId))?{start:Gate.paidOff(entry(s,b.fighterId))}:{})}];
+    return corners(s,b);
+  }
+  // Both fighters as they will begin a booked match.
+  function corners(s,b){
+    const side=id=>{const f=fighter(s,id),start=P.starts(f,b.week,tired(s,b,id)?W.RULES.tired:null);return {...f,...(start?{start}:{})};};
+    const {mine,theirs}=helpers(s,b);
+    return [{...side(b.fighterId),spar:mine?.[1]||0,...(b.unfit?{start:D.UNFIT}:{})},{...side(b.opponentId),spar:theirs?.[1]||0,...(Gate.paidOff(entry(s,b.fighterId))?{start:Gate.paidOff(entry(s,b.fighterId))}:{})}];
+  }
+  /* ---- Sparring partners ----
+     Before a title match or the final of a tournament, one teammate can play the opponent: booking.spar is their id. Only how
+     alike the two fight counts. It costs the partner the week, and teaches them a little. */
+  const SPARRING={xp:12};
+  const bigMatch=b=>!!b.title||!!b.tour&&b.round===2;
+  const alike=(s,id,foe)=>E.Styles.alike(E.prepared(entry(s,id)),E.prepared(entry(s,foe)));
+  // Why somebody cannot help with a match, or ''.
+  function sparError(s,b,id){
+    if(!inSchool(s,id)||id===b.fighterId||id===b.opponentId)return 'Not in your school.';
+    if(s.bookings.some(x=>x.week===b.week&&x.id!==b.id&&x.status!=='cancelled'&&x.status!=='missed'&&[x.fighterId,x.opponentId].includes(id)))return 'Has a match of their own that week.';
+    if(s.bookings.some(x=>x!==b&&x.week===b.week&&active(x)&&x.spar===id))return 'Already helps somebody else that week.';
+    return readyWeek(s,id)>b.week?'Still resting then.':'';
+  }
+  const partner=(s,b)=>bigMatch(b)&&b.spar&&!sparError(s,b,b.spar)?entry(s,b.spar):null;
+  // Everybody who could, the most alike first: [fighter, how alike from 0 to 1, why not].
+  const sparring=(s,b)=>roster(s).filter(f=>f.id!==b.fighterId&&f.id!==b.opponentId).map(f=>[f,alike(s,f.id,b.opponentId),sparError(s,b,f.id)]).sort((x,y)=>!!x[2]-!!y[2]||y[1]-x[1]);
+  // Both partners for a match: [fighter, how alike] or null. A rival school sends whoever is most like the player's fighter.
+  function helpers(s,b){const x=partner(s,b);return {mine:x&&[x,alike(s,x.id,b.opponentId)],theirs:bigMatch(b)?W.sparring(s,entry(s,b.opponentId),entry(s,b.fighterId)):null};}
+  function spar(s,id,who){
+    const b=s.bookings.find(b=>b.id===id&&active(b));if(!b||!bigMatch(b)||b.fight)throw Error('It is too late to prepare for this match.');
+    if(!who){delete b.spar;return null;}
+    const error=sparError(s,b,who);if(error)throw Error(error);
+    b.spar=who;return entry(s,who);
   }
   // Level of a grudge, 0 to 3, for a booking. A public challenge raises it by one.
   // Bad blood between the two schools fills seats like one more level, but no fighter takes it to heart.
@@ -965,6 +996,7 @@
   function complete(s,id,match){
     const b=s.bookings.find(b=>b.id===id&&active(b));
     if(!b||b.week!==s.week||!match.done||match.sides[0].fighter.id!==b.fighterId||match.sides[1].fighter.id!==b.opponentId)throw Error('Match is not valid or was already recorded.');
+    const helper=partner(s,b);if(helper)helper.xp+=SPARRING.xp;
     const own=entry(s,b.fighterId),heat=grudge(s,b),seats=crowdHeat(s,b),mood=s.school.fans,foe=entry(s,b.opponentId).schoolId,was=Ring.reached(own),met=[...own.met[b.opponentId]||[0,0,0]],sworn=own.vow,shelf=[...own.keeps],dared=own.turn?.[0]==='slump'&&own.turn[2]==='risk',turn=own.turn?.[0]||null,tooStrong=!b.title&&!b.tour&&!b.cup&&!b.challenge&&E.overall(entry(s,b.opponentId))-E.overall(own)>=Vow.RULES.stronger;
     const rival=entry(s,b.opponentId),before={rating:rival.rating,popularity:rival.popularity},could=own.potential,fought=Manner.code(own),knew=!!own.ways?.seen,result=match.winner===null?'draw':match.winner===0?'win':'loss',pay=Ring.prize(b,rival,result,own),outcome=W.settle(s,match,b),earned=Ring.xp(b,outcome);
     // The prize is the one shown on the calendar, from before the result moved the rankings.
@@ -999,7 +1031,7 @@
     s.history.unshift(row);
     if(s.history[RULES.detailedHistory])trim(s.history[RULES.detailedHistory]);
     const turned=own.turn?.[0]||null;
-    return {way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,style:Manner.code(own)!==fought?Manner.code(own):null,learned:!knew&&!!own.ways?.seen,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
+    return {helper:helper&&{id:helper.id,name:helper.name,like:match.sides[0].fighter.spar||0,xp:SPARRING.xp},way,turned:turned!==turn?turned||(turn==='slump'?'back':null):null,outcome,earned,row,income,heat,seats,grew,style:Manner.code(own)!==fought?Manner.code(own):null,learned:!knew&&!!own.ways?.seen,moved:own.potential-could,promoted,fell,title,tour,cup,marks,keeps:own.keeps.filter(m=>!shelf.includes(m)),vow:sworn&&(vow==='kept'||vow==='broken')?vow:null,trained:[own,...(both?[rival]:[])].filter(f=>f.auto).map(f=>autoTrain(s,f.id)).filter(Boolean).join(' ')};
   }
   // What the fighter will remember about this match, and about where the player was; see keepsakes.js.
   function remember(s,b,f,{outcome,honour,early,risk}){
@@ -1115,5 +1147,5 @@
   function forgetPlan(s,plan){s.plans=keptPlans(s).filter(p=>!samePlan(p,plan));if(!s.plans.length)delete s.plans;}
   function keepPlan(s,plan){if(!E.hasPlan(E.cleanPlan(plan)))return;s.plans=[...keptPlans(s).filter(p=>!samePlan(p,plan)),E.cleanPlan(plan)].slice(-KEPT);}
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {restyle,likely,onlyBad,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,cupChoose,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {likely,onlyBad,SPARRING,helpers,bigMatch,partner,sparring,spar,restyle,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,cupChoose,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
