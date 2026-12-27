@@ -132,8 +132,8 @@
     for(;n<5;n++){const q=T.quote(x,kind,key);if(q.error)break;cost+=q.cost;(kind==='skill'?x.skills:x.attrs)[key]++;}
     return [n,cost];
   }
-  // How much oftener an attack gets through than when it was first learned: "about 1.3 times as often".
-  const often=(t,n)=>t.hit&&n>1?'It lands about '+E.lands(t,n).toFixed(1).replace('.0','')+' times as often'+(n===2?' as when it was new.':'.'):'';
+  // What a further stage does for every attack.
+  const often=(t,n)=>t.hit&&n>1?'It lands more often'+(n===2?' than when it was new.':'.'):'';
   const kind=(name,n)=>'<span class="up-kind">'+(n===undefined?'':pips(n))+name+'</span>';
   // The next stages a skill opens, nearest first.
   const opens=(f,skill)=>branches(f).flatMap(k=>list(f,k)).filter(t=>t.skill===skill).flatMap(t=>{const s=T.status(f,t),n=s.needs.find(n=>n.kind==='skill'&&!n.met);return n?[[n.need,STAGE_VERB[s.level+1]+' '+t.name]]:[];}).sort((a,b)=>a[0]-b[0]).slice(0,3);

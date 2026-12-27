@@ -137,9 +137,9 @@ test('history keeps the round, time and cards; matches from before rounds still 
   const store=storage();C.persist(s,store);const old=C.load(store).history.at(-1);assert.equal(E.ending(old),'Time limit decision');
 });
 test('a fight plan is remembered for the fighter and survives a reload; older saves simply have none',()=>{
-  const s=fresh(),store=storage();C.setBattlePlan(s,'cassian',{pace:'pressing',custom:{tired:{quick:20,heavy:0,defend:40,regroup:40}}});
-  assert.throws(()=>C.setBattlePlan(s,rival(s),{pace:'pressing'}),/school/);
+  const s=fresh(),store=storage();C.setBattlePlan(s,'cassian',{tempo:'press',distance:'close'});
+  assert.throws(()=>C.setBattlePlan(s,rival(s),{tempo:'press'}),/school/);
   delete s.fighters.tavia.battlePlan;C.persist(s,store);const again=C.load(store);
-  assert.equal(C.fighter(again,'cassian').battlePlan.pace,'pressing');assert.equal(C.fighter(again,'cassian').battlePlan.custom.tired.defend,40);assert.equal(C.fighter(again,'tavia').battlePlan,null);
-  C.setBattlePlan(s,'cassian',{pace:'own'});assert.equal(s.fighters.cassian.battlePlan,null);
+  assert.deepEqual(C.fighter(again,'cassian').battlePlan,{tempo:'press',distance:'close',aim:'own'});assert.equal(C.fighter(again,'tavia').battlePlan,null);
+  C.setBattlePlan(s,'cassian',{tempo:'own'});assert.equal(s.fighters.cassian.battlePlan,null);
 });

@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),require('./report.js'),require('./gate.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,root.Report,root.Gate,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,Report,Gate,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),require('./report.js'),require('./gate.js'),require('./scouting.js'),require('./manner.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,root.Report,root.Gate,root.Scouting,root.Manner,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,Report,Gate,Scouting,Manner,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -94,6 +94,15 @@
 
   /* ---- The story of the career, newest first ---- */
   const LATEST=6; // Lines shown before "show more".
+  // How they fight, by name, what taught them that, and what they are like once a match gets to them.
+  function manner(s,f){
+    const code=Manner.code(f),old=f.life.filter(x=>x[1]==='style'),{good,bad}=Manner.lessons(f),own=f.schoolId===s.school.id,seen=Scouting.discovered(f,own);
+    const steps=old.map(([week,,,n])=>'<li><b>'+P.yearOf(week)+'</b><span><strong>'+E.Styles.title(n.slice(0,4))+'</strong>. '+Manner.WHY[n.slice(4)]+'.</span></li>').reverse();
+    return section('Fighting style','<p class="style-name"><strong>'+Manner.name(f)+'</strong></p><p>'+Manner.described(f)+'</p>'+
+      (good.length||bad.length?'<ul class="factors">'+good.map(t=>'<li class="up"><span class="sr-only">Better: </span>'+t+'</li>').join('')+bad.map(t=>'<li class="down"><span class="sr-only">Worse: </span>'+t+'</li>').join('')+'</ul>':'')+
+      (seen?'<h3>In a hard match</h3><p>'+Scouting.moment(f)+'</p>':f.status==='retired'?'':'<p class="muted">'+(own?'You have not seen yet what a hard match brings out in them.':'Nobody has seen yet what a hard match brings out in them.')+'</p>')+
+      (steps.length?'<h3>How it has changed</h3><ol class="life">'+steps.join('')+'</ol>':''),'manner');
+  }
   function life(s,f){
     const all=Life.story(s,f,id=>V.schoolName(s,id)).reverse(),part=p=>typeof p==='string'?esc(p):link(s.fighters[p.id]);
     const lines=l=>'<ol class="life">'+l.map((x,i)=>'<li><b>'+(i&&P.yearOf(l[i-1].week)===P.yearOf(x.week)?'':P.yearOf(x.week))+'</b><span>'+x.parts.map(part).join('')+'</span></li>').join('')+'</ol>';
@@ -263,7 +272,7 @@
   function abilities(f){
     const more=k=>{const n=E.proficiency(f,k)-f.skills[k];return n>0?' <small>+'+n+'</small>':'';};
     const known=E.knownTechniques(f);
-    return section('Attributes','<p class="muted">Overall '+E.overall(f)+' is about two thirds body ('+Math.round(E.body(f))+', these attributes) and one third craft ('+Math.min(99,Math.round(E.craft(f)))+', their skills and techniques).'+(E.turnBy(f)?' '+Spirit.TURNS[f.turn[0]].name+': '+(E.turnBy(f)<0?'−':'+')+Math.abs(E.turnBy(f))+' overall for now.':'')+'</p><div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(Info.term(k),v)).join('')+'</div>')+
+    return section('Attributes','<p class="muted">Overall '+E.overall(f)+' is about six tenths body ('+Math.round(E.body(f))+', these attributes) and the rest craft ('+Math.min(99,Math.round(E.craft(f)))+', their skills and techniques).'+(E.turnBy(f)?' '+Spirit.TURNS[f.turn[0]].name+': '+(E.turnBy(f)<0?'−':'+')+Math.abs(E.turnBy(f))+' overall for now.':'')+'</p><div class="levels">'+Object.entries(f.attrs).map(([k,v])=>level(Info.term(k),v)).join('')+'</div>')+
       section('Skills','<div class="levels">'+Object.entries(f.skills).sort((a,b)=>b[1]-a[1]).map(([k,v])=>level(Info.term(k),v,more(k))).join('')+'</div>'+(known.length?'<details class="unfold"><summary>'+plural(known.length,'technique')+'</summary><ul class="facts">'+known.map(t=>'<li>'+t.name+' · '+E.LEVELS[E.level(f,t)]+'</li>').join('')+'</ul></details>':''));
   }
 
@@ -275,6 +284,6 @@
     const list=Laurels.won(s,f.id).reverse();
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
-  const career=(s,f)=>life(s,f)+marks(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
-  return {path,fame,spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
+  const career=(s,f)=>manner(s,f)+life(s,f)+marks(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+section('In the arena',Scouting.report(s,f))+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
+  return {manner,path,fame,spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });

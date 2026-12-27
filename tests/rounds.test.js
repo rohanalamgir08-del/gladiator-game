@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine');
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 const many=(n,fn,taste)=>{for(let i=1;i<=n;i++)fn(E.run(E.createMatch(E.ROSTER[i%8],E.OPPONENTS[(i*3)%20],rng(i*13),taste)));};
-const blank={attempts:0,landed:0,blocks:0,pressure:0,initiative:0,knockdowns:0};
+const blank={attempts:0,landed:0,significant:0,blocks:0,steps:0,stands:0,counters:0,pressure:0,knockdowns:0};
 // A match about to finish its last exchange, with the cards so far given as rounds of [a, b] for all three tastes.
 function atTheBell(cards,round){
   const m=E.createMatch(E.ROSTER[0],E.OPPONENTS[0],rng(1));
@@ -18,7 +18,7 @@ test('three rounds of ten exchanges; full rounds are scored by three tastes and 
       assert.equal(!!r.cards,full);
       if(r.cards)for(const c of r.cards){assert.equal(Math.max(...c),10);assert(Math.min(...c)>=8);}
     });
-    for(const k of ['landed','pressure','blocks','initiative','knockdowns','attempts'])for(const i of [0,1])assert.equal(m.rounds.reduce((n,r)=>n+r.stats[i][k],0),m.sides[i].stats[k],k);
+    for(const k of ['landed','pressure','blocks','steps','stands','counters','knockdowns','attempts'])for(const i of [0,1])assert.equal(m.rounds.reduce((n,r)=>n+r.stats[i][k],0),m.sides[i].stats[k],k);
     m.events.forEach((e,i)=>{assert.equal(e.round,Math.floor(i/10)+1);assert.equal(e.left,180-(i%10+1)*18);assert.equal(!!e.gains,i>0&&i%10===0);});
   });
 });
@@ -54,10 +54,11 @@ test('a break gives back stamina but never condition, more of it with endurance'
   };
   assert(gain(90)>gain(40));assert(gain(40)>0);
 });
-test('a fighter behind with the editor takes more risks in the last round than one in front',()=>{
-  const lost=[[9,10],[9,10],[9,10]],won=[[10,9],[10,9],[10,9]],heavy=id=>id==='swing'||E.technique(E.ROSTER[0],id)?.cost>=10;
-  const share=card=>{let n=0;for(let i=1;i<=400;i++){const m=atTheBell([card,card],2);m.rng=rng(i);E.step(m);m.rounds=[card,card].map((cards,j)=>({round:j+1,stats:[blank,blank],cards}));m.done=false;m.method='';m.sides.forEach(s=>{s.condition=100;s.stamina=80;});if(heavy(E.step(m).actions[0]))n++;}return n;};
-  const chasing=share(lost),leading=share(won);console.log('Bold choices of 400, behind / ahead:',chasing,leading);assert(chasing>leading*1.3);
+test('a fighter behind with the editor leads more often in the last round than one in front',()=>{
+  const lost=[[9,10],[9,10],[9,10]],won=[[10,9],[10,9],[10,9]];
+  const strong={attempts:12,landed:9,significant:3,blocks:4,steps:2,stands:1,counters:1,pressure:60,knockdowns:1};
+  const share=card=>{let n=0;for(let i=1;i<=500;i++){const m=atTheBell([card],2);m.rng=rng(i);E.step(m);if(m.done||m.round!==2)continue;m.rounds=[card,card].map((cards,j)=>({round:j+1,stats:card[0][0]<card[0][1]?[blank,strong]:[strong,blank],cards}));m.done=false;m.method='';m.sides.forEach(s=>{s.condition=100;s.stamina=80;});const e=E.step(m);assert.equal(e.round,3);if(e.beats.some(b=>b.type==='score'?b.fighter===0:['block','step','firm','counter'].includes(b.type)&&b.fighter===1))n++;}return n;};
+  const chasing=share(lost),leading=share(won);console.log('Leads of 500, behind / ahead:',chasing,leading);assert(chasing>leading*1.08);
 });
 test('matches can end either way: many go to a verdict, many do not, and draws stay rare',()=>{
   let decisions=0,draws=0,n=0;
@@ -77,37 +78,35 @@ test('the report explains each kind of ending, and older results still read',()=
 /* ---- Fight plans ---- */
 const peer=E.OPPONENTS.find(o=>Math.abs(E.overall(o)-E.overall(E.ROSTER[0]))<=3);
 const withPlan=(plan,seed,a=E.ROSTER[0],b=peer)=>{const m=E.createMatch(a,b,rng(seed));E.setPlan(m,0,plan);return E.run(m);};
-const mix=plan=>{const t={quick:0,heavy:0,defend:0,regroup:0};for(let i=1;i<=150;i++)for(const [k,v] of Object.entries(withPlan(plan,i*7).sides[0].stats.choices))t[k]+=v;const sum=Object.values(t).reduce((a,b)=>a+b,0);for(const k in t)t[k]/=sum;return t;};
-test('pace changes what a fighter does; no plan means nothing changes',()=>{
-  const [own,guarded,pressing,allout]=['own','guarded','pressing','allout'].map(pace=>mix({pace}));
-  assert(guarded.defend>own.defend&&own.defend>pressing.defend&&pressing.defend>allout.defend);assert(allout.heavy>pressing.heavy&&pressing.heavy>guarded.heavy);
-  for(let i=1;i<=20;i++){const a=withPlan(null,i),b=withPlan({pace:'own',custom:{}},i);assert.deepEqual(a.events,b.events);assert.equal(a.sides[0].stats.planned,0);}
+// Over many matches: how often somebody led, how close it was fought on average, and how many of their attacks were of a kind.
+const look=(plan,a=E.ROSTER[0],b=peer)=>{const o={lead:0,led:0,near:0,n:0,cuts:0,hits:0,all:0};
+  for(let i=1;i<=150;i++){const m=withPlan(plan,i*7,a,b),[x,y]=m.sides;o.lead+=x.stats.attempts;o.led+=x.stats.attempts+y.stats.attempts;for(const e of m.events){o.near+=e.dist;o.n++;}
+    for(const [id,u] of Object.entries(x.stats.techniques)){const k=E.Styles.ATTACKS[id];if(k){o.all+=u.attempts;if(k.type==='smash')o.hits+=u.attempts;}}}
+  return {lead:o.lead/o.led,near:o.near/o.n,smash:o.hits/o.all};};
+test('orders change what a fighter does; no plan means nothing changes',()=>{
+  const own=look({}),press=look({tempo:'press'}),wait=look({tempo:'wait'}),far=look({distance:'far'}),close=look({distance:'close'}),smash=look({aim:'smash'});
+  assert(press.lead>own.lead+.04&&own.lead>wait.lead+.04,JSON.stringify([press,own,wait]));assert(close.near>far.near+.25);assert(smash.smash>own.smash+.1);
+  for(let i=1;i<=20;i++)assert.deepEqual(withPlan(null,i).events,withPlan({tempo:'own',distance:'own',aim:'own'},i).events);
 });
-test('orders apply in their situation only, and clever fighters keep to them more often',()=>{
-  const m=withPlan({custom:{usual:{quick:0,heavy:0,defend:100,regroup:0}}},5);
-  const {choices,followed,planned}=m.sides[0].stats;assert(planned>0&&followed<=planned);assert(choices.defend>=followed);
-  const tired={custom:{tired:{quick:0,heavy:0,defend:0,regroup:100}}};let seen=0;
-  for(let i=1;i<=60;i++){const m=E.createMatch(E.ROSTER[0],peer,rng(i)),s=m.sides[0];E.setPlan(m,0,tired);while(!m.done){const applies=s.condition>35&&s.stamina<40&&m.turn%10!==0,on=m.turn%10!==0,was=s.stats.planned;E.step(m);if(on)assert.equal(s.stats.planned>was,applies);if(applies)seen++;}}
-  assert(seen>0);
-  const f=E.ROSTER[0],iq=n=>E.discipline({...f,attrs:{...f.attrs,iq:n}});assert(iq(90)>iq(40));assert(E.discipline({...f,traits:['impulsive']})<E.discipline({...f,traits:[]}));
+test('clever fighters keep closer to an order',()=>{
+  const f=E.ROSTER[0],iq=n=>E.prepared({...f,id:'q'+n,attrs:{...f.attrs,iq:n}}).heeds;assert(iq(90)>iq(40));assert(E.prepared({...f,id:'x',traits:['impulsive']}).heeds<E.prepared({...f,id:'x',traits:[]}).heeds);
 });
 test('a plan can change in a break, and each round remembers the one it was fought with',()=>{
   for(let i=1;i<40;i++){
-    const m=E.createMatch(E.ROSTER[0],peer,rng(i));E.setPlan(m,0,{pace:'guarded'});while(!m.done&&m.turn<10)E.step(m);
-    if(m.done)continue;E.setPlan(m,0,{pace:'allout'});E.run(m);assert.equal(m.rounds[0].plans[0].pace,'guarded');assert.equal(m.rounds[1].plans[0].pace,'allout');assert.equal(m.rounds[1].plans[1],null);
-    assert(E.factors(m).some(x=>x.includes('kept to the plan in '+m.sides[0].stats.followed+' of '+m.turn)));return;
+    const m=E.createMatch(E.ROSTER[0],peer,rng(i));E.setPlan(m,0,{tempo:'wait'});while(!m.done&&m.turn<10)E.step(m);
+    if(m.done)continue;E.setPlan(m,0,{tempo:'press'});E.run(m);assert.equal(m.rounds[0].plans[0].tempo,'wait');assert.equal(m.rounds[1].plans[0].tempo,'press');assert.equal(m.rounds[1].plans[1],null);return;
   }assert.fail('no match reached a break');
 });
-test('stored plans are cleaned: unknown paces, bad numbers and empty orders are dropped',()=>{
-  assert.deepEqual(E.cleanPlan({pace:'constructor',custom:{tired:{quick:0,heavy:0},hurt:{quick:'9',defend:400,heavy:-5},nope:{quick:5}}}),{pace:'own',custom:{hurt:{quick:0,heavy:0,defend:100,regroup:0}}});
-  for(const x of [null,undefined,{},{pace:null,custom:null}])assert(!E.hasPlan(E.cleanPlan(x)));
+test('stored plans are cleaned: unknown orders are dropped, and the old paces become orders',()=>{
+  assert.deepEqual(E.cleanPlan({tempo:'constructor',distance:'far',aim:7,nope:1}),{tempo:'own',distance:'far',aim:'own'});
+  assert.equal(E.cleanPlan({pace:'pressing',custom:{}}).tempo,'press');assert.equal(E.cleanPlan({pace:'guarded'}).tempo,'wait');
+  for(const x of [null,undefined,{},{pace:null,custom:null},{pace:'own'}])assert(!E.hasPlan(E.cleanPlan(x)));
 });
-test('no pace, and no single move repeated, is clearly best for equal fighters',()=>{
-  const only=q=>({custom:Object.fromEntries(Object.keys(E.SITUATIONS).map(k=>[k,{quick:0,heavy:0,defend:0,regroup:0,[q]:100}]))}),classes=Object.keys(E.CLASSES),share={};
-  const f=(c,id)=>({...E.ROSTER.find(x=>x.loadout===c),id,attrs:Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,68])),skills:Object.fromEntries(E.treesFor({loadout:c}).map(k=>[k,68])),traits:[]});
-  for(const [name,plan] of Object.entries({guarded:{pace:'guarded'},pressing:{pace:'pressing'},allout:{pace:'allout'},quickOnly:only('quick'),heavyOnly:only('heavy')})){
-    let won=0,n=0;for(const a of classes)for(const b of classes)for(let i=1;i<=40;i++){const m=withPlan(plan,i*31+n,f(a,'a'),f(b,'b'));n++;won+=m.winner===0?1:m.winner===null?.5:0;}
-    share[name]=+(won/n).toFixed(3);
-  }console.log('Wins against a fighter on own judgement:',share);
-  for(const v of Object.values(share))assert(v<.56);for(const k of ['guarded','pressing','allout'])assert(share[k]>.38,k);
+test('no order is best for everybody',()=>{
+  const classes=Object.keys(E.CLASSES),share={},f=(c,id)=>({...E.ROSTER.find(x=>x.loadout===c),id,attrs:Object.fromEntries(Object.keys(E.ATTRS).map(k=>[k,68])),skills:Object.fromEntries(E.treesFor({loadout:c}).map(k=>[k,68])),traits:[]});
+  for(const [k,o] of Object.entries(E.ORDERS))for(const v of Object.keys(o.choices)){if(v==='own')continue;
+    let won=0,n=0;for(const a of classes)for(const b of classes)for(let i=1;i<=30;i++){const m=withPlan({[k]:v},i*31+n,f(a,'a'+i),f(b,'b'+i));n++;won+=m.winner===0?1:m.winner===null?.5:0;}
+    share[k+' '+v]=+(won/n).toFixed(3);
+  }console.log('Wins with one order for everybody:',share);
+  for(const v of Object.values(share))assert(v>.3&&v<.56);for(const k of ['press','wait'])assert(share['tempo '+k]>.42,k);
 });

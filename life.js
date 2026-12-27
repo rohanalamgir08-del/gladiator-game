@@ -11,7 +11,10 @@
   // meets: meetings before a pair is followed, and lasting: how many it takes to be kept once both have retired. runs: wins in a row worth a line. broke: a run worth ending.
   // upset: how much stronger the beaten one was. kept: most lines for one fighter; the smallest upsets go first.
   const RULES={meets:3,lasting:5,runs:[10,15,20,25,30,40,50],broke:8,upset:10,kept:20};
+  const STYLES=5; // Changes of style kept at most when the list is full: the first and the latest.
   const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+  // Why somebody fights differently now; see manner.js, which decides.
+  const STYLED={won:'It kept winning.',grew:'The training shows.',drift:'It happened a little with every match.','no-cut':'Too many cuts had got through.','no-thrust':'Too many thrusts had got through.','no-smash':'Too many heavy blows had got through.','no-control':'Too many matches had ended on the sand.',careful:'Too many counters had landed.',feet:'Too many matches were fought at the wrong distance.',age:'The legs are not what they were.'};
   // Each line as pieces; {id} stands for a person.
   const WORDS={
     first:(id)=>['Wins for the first time, against ',{id},'.'],
@@ -46,12 +49,13 @@
     tooBig:(id)=>['Puts the helmet of ',{id},' away.'],
     gifted:()=>['Turns out to have a real gift.'],
     heirStays:()=>['Chooses the arena over a villa.'],
+    style:(id,n)=>['Becomes a '+E.Styles.title(n.slice(0,4)).toLowerCase()+'. '+STYLED[n.slice(4)]],
     unmet:(id)=>['Had sworn to beat ',{id},', who is gone. The vow can never be kept.']
   };
   function add(f,week,kind,id,n){
     f.life.push(n===undefined?[week,kind,id]:[week,kind,id,n]);
     while(f.life.length>RULES.kept){
-      const upsets=f.life.filter(x=>x[1]==='upset'),least=upsets.sort((a,b)=>a[3]-b[3])[0];
+      const upsets=f.life.filter(x=>x[1]==='upset'),styles=f.life.filter(x=>x[1]==='style'),least=styles.length>STYLES?styles[1]:upsets.sort((a,b)=>a[3]-b[3])[0];
       f.life.splice(least?f.life.indexOf(least):1,1);
     }
   }

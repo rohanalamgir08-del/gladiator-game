@@ -3,9 +3,9 @@
    Builds the board on the page of the week, what stands between two matches, and the report. HTML only; game.js runs
    it and wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./career.js'),require('./circuits.js'),require('./tournament-view.js'),require('./cup-view.js'));
-  else root.CardView=factory(root.Arena,root.Career,root.Circuits,root.TournamentView,root.CupView,Art);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,C,Ring,Tour,Cup,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./career.js'),require('./circuits.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./plan-view.js'));
+  else root.CardView=factory(root.Arena,root.Career,root.Circuits,root.TournamentView,root.CupView,root.PlanView,Art);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,C,Ring,Tour,Cup,Plan,A){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // helm: '' for the bare face, or how the helmet is worn.
@@ -26,11 +26,12 @@
   const CORNERS={always:'Always',matters:'When it matters',never:'Never'};
 
   /* ---- On the page of the week ---- */
-  // seen(b): whether the player goes there. room: whether they can go anywhere. plans: {fighter id: pace}. full: everything about the match.
+  // seen(b): whether the player goes there. room: whether they can go anywhere. plans: {fighter id: plan}. full: everything about the match.
+  const SIMPLE=[{tempo:'press'},{tempo:'wait'},{distance:'far'},{distance:'close'}]; // Always on the list, after the plans the player kept.
   function row(s,b,{seen,room,full,plans}){
-    const f=C.fighter(s,b.fighterId),x=C.fighter(s,b.opponentId),here=seen(b),pace=plans[f.id]||'own';
-    return '<div class="card-row'+(big(b)?' big':'')+(here?' here':'')+'"><details><summary>'+face(f)+'<span class="row-main"><strong>'+name(f,true)+' <b>'+E.overall(f)+'</b> <i>v</i> '+name(x,true)+' <b>'+E.overall(x)+'</b></strong><small>'+what(b)+' · '+esc(b.town||b.region)+(pace==='own'?'':' · '+E.PACES[pace].name)+'</small></span></summary>'+
-      '<label class="orders-for">Plan <select data-orders-for="'+esc(f.id)+'">'+Object.entries(E.PACES).map(([k,p])=>'<option value="'+k+'"'+(k===pace?' selected':'')+'>'+p.name+'</option>').join('')+'</select></label>'+full+'</details>'+
+    const f=C.fighter(s,b.fighterId),x=C.fighter(s,b.opponentId),here=seen(b),plan=plans[f.id]||null,choices=[plan,f.battlePlan,...C.keptPlans(s),...SIMPLE].filter((p,i,l)=>p&&E.hasPlan(p)&&l.findIndex(q=>q&&Plan.same(p,q))===i);
+    return '<div class="card-row'+(big(b)?' big':'')+(here?' here':'')+'"><details><summary>'+face(f)+'<span class="row-main"><strong>'+name(f,true)+' <b>'+E.overall(f)+'</b> <i>v</i> '+name(x,true)+' <b>'+E.overall(x)+'</b></strong><small>'+what(b)+' · '+esc(b.town||b.region)+(E.hasPlan(plan)?' · '+Plan.label(plan):'')+'</small></span></summary>'+
+      '<label class="orders-for">Plan <select data-orders-for="'+esc(f.id)+'">'+'<option value="">'+Plan.label(null)+'</option>'+choices.map(p=>'<option value="'+esc(JSON.stringify(E.cleanPlan(p)))+'"'+(plan&&Plan.same(p,plan)?' selected':'')+'>'+Plan.label(p)+'</option>').join('')+'</select></label>'+full+'</details>'+
       (room||here?'<button data-go-to="'+esc(C.tripKey(b))+'" aria-pressed="'+here+'" aria-label="Be there for '+esc(f.name)+'">'+(here?'✓ You go':'Go')+'</button>':'')+'</div>';
   }
   const choice=(key,label,list,now)=>'<h4>'+label+'</h4><div class="choices" role="group" aria-label="'+label+'">'+list.map(([v,text])=>'<button data-watch="'+key+'" data-value="'+v+'" aria-pressed="'+(String(v)===String(now))+'">'+text+'</button>').join('')+'</div>';
@@ -43,7 +44,7 @@
       (due.length?'<button class="primary" data-start-card>'+(going.length?'Set out for '+[...new Set(going.map(b=>esc(b.venue)))].join(' and '):'Stay home and wait for news')+'<small>'+matches(due.length)+' · '+about(seconds(going.length,due.length-going.length,viewing))+'</small></button>':'')+'</div>'+
       '<details class="watching" data-keep="watching"'+(open?' open':'')+'><summary>'+viewing.speed+'× · '+settings.feeds.find(([k])=>k===viewing.feed)[1]+' · Corner breaks: '+CORNERS[viewing.corner].toLowerCase()+'</summary>'+
         choice('speed','Match speed',settings.speeds.map(n=>[n,n+'×']),viewing.speed)+choice('feed','Commentary',settings.feeds,viewing.feed)+choice('corner','Stop at corner breaks',Object.entries(CORNERS),viewing.corner)+
-        '<p class="muted">In Play by play, a higher speed leaves out small exchanges, so the rest stays easy to follow. Big blows keep most of their time.</p><p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
+        '<p class="muted">In Play by play, 2× and 4× leave out small exchanges, so the rest stays easy to follow. Big blows keep most of their time.</p><p class="muted">When it matters: after a knockdown, when your fighter is badly hurt or worn out, before a last round you are not winning, and in every title, tournament, Cup and qualifying match.</p></details></section>';
   }
 
   /* ---- Between two matches ---- */

@@ -6,7 +6,7 @@ test('a match that was left goes on as it was, blow for blow',()=>{
   const s=fresh(),b=C.bookFairest(s,C.roster(s)[0].id),make=()=>E.createMatch(...C.matchup(s,b.id));
   let tried=0;
   for(let seed=1;seed<40;seed++){
-    const plans={1:{pace:'press',custom:{}},2:{pace:'guard',custom:{}}},m=make();m.rng=E.seeded(seed);E.setPlan(m,0,plans[1]);
+    const plans={1:{tempo:'press'},2:{tempo:'wait',distance:'far'}},m=make();m.rng=E.seeded(seed);E.setPlan(m,0,plans[1]);
     while(!m.done){E.step(m);if(!m.done&&m.rounds.length===1&&m.round===1)E.setPlan(m,0,plans[2]);}
     const at=m.rounds.length,log={seed,round:at,plans},again=E.catchUp(make(),log);
     if(at<3)continue;tried++;
@@ -15,7 +15,7 @@ test('a match that was left goes on as it was, blow for blow',()=>{
   assert(tried>5);
 });
 test('a match that has begun cannot be called off, and is kept in the save until it is over',()=>{
-  const s=fresh(),b=C.bookFairest(s,C.roster(s)[0].id);C.beginFight(s,b.id,{pace:'press',custom:{}});C.fightRound(s.bookings[0],2);
+  const s=fresh(),b=C.bookFairest(s,C.roster(s)[0].id);C.beginFight(s,b.id,{tempo:'press'});C.fightRound(s.bookings[0],2);
   assert.throws(()=>C.cancel(s,b.id),/has begun/);
   const t=C.open(C.pack(s));assert.equal(C.begunFight(t).id,b.id);assert.deepEqual(t.bookings[0].fight,s.bookings[0].fight);
   const m=E.catchUp(E.createMatch(...C.matchup(t,b.id)),t.bookings[0].fight);while(!m.done)E.step(m);
@@ -45,8 +45,8 @@ test('asking only those who still fight gives the same terms',()=>{
   assert.equal(now.fighters[C.retired(s)[0].id].name,C.retired(s)[0].name);
 });
 test('a career from before overall got its present shares keeps everybody’s room to grow',()=>{
-  const s=fresh();s.craft=1;for(const f of C.roster(s))f.potential=E.former(f)+5;
+  const s=fresh();for(const version of [1,2]){s.craft=version;for(const f of C.roster(s))f.potential=E.former(f,version)+5;
   const t=C.open(C.pack(s));let moved=0;
-  for(const f of C.roster(t)){assert.equal(f.potential-E.overall(f),5,f.name);if(E.overall(f)!==E.former(f))moved++;assert.deepEqual(f.attrs,s.fighters[f.id].attrs);}
-  assert(moved>0);assert.deepEqual(C.open(C.pack(t)).fighters,t.fighters,'only once');
+  for(const f of C.roster(t)){assert.equal(f.potential-E.overall(f),5,f.name);if(E.overall(f)!==E.former(f,version))moved++;assert.deepEqual(f.attrs,s.fighters[f.id].attrs);}
+  assert(moved>0);assert.deepEqual(C.open(C.pack(t)).fighters,t.fighters,'only once');}
 });

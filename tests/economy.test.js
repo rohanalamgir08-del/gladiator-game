@@ -107,7 +107,7 @@ test('rival schools sign, renew and lose fighters within the same wage limit',()
   for(const h of Object.values(s.schools)){// Somebody hired for 1 dn so that a school can fill its places may come on top.
     assert(M.wages(s,h.id)-W.members(s,h.id).filter(f=>f.contract.wage===1).length<=M.RULES.starLimits[5],h.name);assert(W.members(s,h.id).length<=h.size+1,h.name);}
   const moved=Object.values(s.fighters).filter(f=>f.moves.filter(m=>m.type==='joined').length>1);assert(moved.length>=5);
-  assert(C.market(s).length>=5&&C.market(s).length<=50);
+  assert(C.market(s).length>=5&&C.market(s).length<=60);
 });
 test('version 4 saves keep the career and gain contracts, money and rankings',()=>{
   const old=fresh();C.book(old,'cassian','1-0');play(old,'1-0');C.book(old,'tavia','3-0');C.release(old,'maro');

@@ -1,9 +1,9 @@
 /* Matches, week by week: what is booked, who is free and who is resting; and the list of opponents for one
    fighter. Builds HTML only; game.js wires the buttons. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./info-view.js'),require('./vow.js'),require('./marks.js'),require('./titles.js'),require('./tournaments.js'),require('./reasons.js'),require('./road-view.js'));
-  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.InfoView,root.Vow,root.Marks,root.Titles,root.Tournaments,root.Reasons,root.RoadView,Art,IconArt);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,Info,Vow,Marks,Titles,Tours,R,Road,A,I){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./cup.js'),require('./career.js'),require('./training-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./cup-view.js'),require('./map-view.js'),require('./info-view.js'),require('./vow.js'),require('./marks.js'),require('./titles.js'),require('./tournaments.js'),require('./reasons.js'),require('./road-view.js'),require('./scouting.js'));
+  else root.FightsView=factory(root.Arena,root.People,root.Economy,root.Circuits,root.SchoolsCup,root.Career,root.TrainingView,root.TitleView,root.TournamentView,root.CupView,root.MapView,root.InfoView,root.Vow,root.Marks,root.Titles,root.Tournaments,root.Reasons,root.RoadView,root.Scouting,Art,IconArt);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,K,C,T,Belt,Tour,Cup,Map,Info,Vow,Marks,Titles,Tours,R,Road,Scouting,A,I){
   'use strict';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -11,9 +11,9 @@
   const first=f=>esc(f.name.split(' ')[0]);
   const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
   const start=()=>({week:null,climb:false}); // week null is the current one.
-  // The chance of winning in words, from the same estimate rival schools use to pick a team.
+  // The chance of winning in words. How well their ways of fighting suit each other counts as far as the scouts know it.
   const ODDS=[[.7,'Should win',''],[.56,'Favourite',''],[.44,'Even match','even'],[.28,'Risky','risk'],[0,'Long shot','risk']];
-  const odds=(s,a,b)=>{const p=K.chance(s,a,b),[,text,tone]=ODDS.find(x=>p>=x[0]);return '<span class="odds '+tone+'">'+text+'</span>';};
+  const odds=(s,a,b)=>{const p=K.chance(s,a,b,Scouting.suits(s,a,b)),[,text,tone]=ODDS.find(x=>p>=x[0]);return '<span class="odds '+tone+'">'+text+'</span>';};
   const heatLine=(level,seats=level)=>'<p class="heat">'+P.GRUDGES[level]+' · crowd takings +'+Math.round(seats*M.GRUDGE_CROWD*100)+'%</p>';
   // A mismatch in the fighter's favour pays less, and somebody who fights too often begins a little worn.
   const easy=(o,f,x)=>{const n=Ring.worth(o,x,f);return n<1?'<p class="easy">Easy win: pays '+Math.round(n*100)+'% of the usual</p>':'';};
@@ -88,9 +88,9 @@
   /* ---- Choosing an opponent ---- */
   function picker(s,id,week){
     // Whoever there is most to say about comes first, then the easier ones.
-    const f=s.fighters[id],open=choices(s,id,week),b=R.board(s,f,open),odd=new globalThis.Map(open.map(o=>[o,K.chance(s,f,s.fighters[o.opponentId])])),says=new globalThis.Map(open.map((o,i)=>[o,b.lists[i]])),score=o=>says.get(o)[0]?.score||0;
+    const f=s.fighters[id],open=choices(s,id,week),b=R.board(s,f,open),odd=new globalThis.Map(open.map(o=>[o,K.chance(s,f,s.fighters[o.opponentId],Scouting.suits(s,f,s.fighters[o.opponentId]))])),says=new globalThis.Map(open.map((o,i)=>[o,b.lists[i]])),score=o=>says.get(o)[0]?.score||0;
     const list=[...open].sort((x,y)=>score(y)-score(x)||odd.get(y)-odd.get(x)),easiest=[...open].sort((x,y)=>odd.get(y)-odd.get(x))[0];
-    const style=x=>E.BEATS[f.loadout][x.loadout]?'. Your style beats theirs':E.BEATS[x.loadout][f.loadout]?'. Their style beats yours':'';
+    const style=x=>{const n=Scouting.suits(s,f,x);return n>=2.5?'. <span class="win">A good matchup</span>':n<=-2.5?'. <span class="loss">A bad matchup</span>':'';};
     return '<header>'+face(f)+'<h2>Who should '+first(f)+' fight?<small>'+E.overall(f)+' overall · Age '+f.age+'</small></h2><button class="panel-close" aria-label="Close">×</button></header><div class="picker-body">'+warnings(s,id,list[0],week)+goal(b)+list.map(o=>{
       const x=s.fighters[o.opponentId],heat=P.grudge(f,x.id),feud=C.feud(s,x.id);
       return '<div class="versus-foe'+(o===easiest?' easiest':'')+'">'+face(x)+'<div><button class="link" data-profile="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong></button> <b class="ovr">'+E.overall(x)+'</b><small>'+T.PLAIN[x.loadout]+' · <span class="nowrap">Age '+x.age+'</span>'+style(x)+'</small></div><button class="primary" data-book="'+o.id+'" data-with="'+esc(id)+'">Pick</button><div class="foe-more"><div class="stake">'+odds(s,f,x)+'<span>Prize '+Ring.prize(o,x,'win',f)+' dn</span>'+Map.badge(o)+'</div>'+easy(o,f,x)+vowLine(s,f,x)+(heat?heatLine(heat):feud?'<p class="heat">'+C.HEAT[feud]+' of your school · crowd takings +'+Math.round(M.GRUDGE_CROWD*100)+'%</p>':'')+tags(says.get(o))+'</div></div>';

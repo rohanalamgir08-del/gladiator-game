@@ -98,14 +98,15 @@
   const available=(s,id)=>members(s,id).filter(f=>!barred(s,f)).sort((a,b)=>strength(s,b)-strength(s,a));
 
   /* ---- Picking a team ----
-     How likely one fighter is to beat another, measured in simulated matches: a point of overall, a point of
-     accuracy from class against class (see matchup in engine.js) or from morale, and starting tired or worn.
-     The Matches page shows the same estimate. */
-  const ODDS={overall:.206,matchup:8.2,morale:4.1,tired:.69,worn:[0,.2,.4]};
+     How likely one fighter is to beat another, measured in simulated matches: a point of overall, how their ways of
+     fighting suit each other (see suits in engine.js, also in points of overall), morale, and starting tired or worn. */
+  const ODDS={overall:.127,morale:3,tired:.6,worn:[0,.1,.25]};
   const strength=(s,f)=>E.rating(f)+E.formOf(f)*ODDS.morale/ODDS.overall-Math.max(tired(s,f)?ODDS.tired:0,ODDS.worn[P.workload(f,s.week)])/ODDS.overall;
-  const edge=(a,b)=>(E.BEATS[a.loadout][b.loadout]?1:0)-(E.BEATS[b.loadout][a.loadout]?1:0);
-  const lean=(s,a,b)=>(strength(s,a)-strength(s,b))*ODDS.overall+E.matchup(a,b)*ODDS.matchup;
-  const chance=(s,a,b)=>1/(1+Math.exp(-lean(s,a,b)));
+  // Whether the way one fights suits them against the other: 1, -1, or 0 when it makes little difference.
+  const edge=(a,b)=>{const n=E.suits(a,b);return n>=2?1:n<=-2?-1:0;};
+  // suits: how well a's way of fighting works against b's, unless somebody knows less than all of it.
+  const lean=(s,a,b,suits=E.suits(a,b))=>(strength(s,a)-strength(s,b))*ODDS.overall+suits*ODDS.overall;
+  const chance=(s,a,b,suits)=>1/(1+Math.exp(-lean(s,a,b,suits)));
   const fill=list=>Array.from({length:RULES.team},(_,i)=>list[i]??null);
   // The five strongest, best first: where anybody would start.
   const suggest=(s,id)=>fill(available(s,id).slice(0,RULES.team).map(f=>f.id));

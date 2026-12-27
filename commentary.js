@@ -1,11 +1,13 @@
 /* Match commentary: turns the engine's structured beats into readable lines.
    Has its own randomness, so wording never affects a result, and matches that
-   nobody watches can skip it entirely. */
+   nobody watches can skip it entirely. It remembers the match so far: the third counter in a row
+   is told as the third, and why something worked is explained once or twice, not every time. */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'));
   else root.Commentary=factory(root.Arena);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E){
   'use strict';
+  const ANSWERS=E.Styles.ANSWERS;
   // How each attack looks, as noun phrases.
   const MOVES={
     swing:['a wild swing','a big swing with everything behind it','a hard, clumsy blow'],
@@ -49,15 +51,57 @@
     lowhigh:['a feint low and a thrust high','a thrust that began at the feet']
   };
   const TALK={
-    miss:['{A} tries {m}, but {B} is gone.','{A} throws {m} and finds only air.','{B} reads it early and steps clear of {m}.','{m} from {A} falls short.','{B} slips away from {m}.','{A} commits to {m}. {B} is no longer there.','Nothing there for {A}: {m}, well wide.','{B} leans out of reach as {A} tries {m}.'],
-    block:['{B} takes {m} on the guard.','{A} tries {m}. {B} turns it aside.','{B} shuts the door on {m}.','{m} from {A}, met squarely by {B}.','{B} sees {m} coming and blocks.','{A} offers {m}, and {B} has the answer.','A solid block from {B} stops {m}.'],
+    // {A} answers an attack of {B}.
+    block:['{A} takes {m} on the guard.','{B} tries {m}. {A} turns it aside.','{A} shuts the door on {m}.','{m} from {B}, met squarely by {A}.','{A} sees {m} coming and blocks.','{B} offers {m}, and {A} has the answer.','A solid block from {A} stops {m}.'],
+    step:['{B} tries {m}, but {A} is gone.','{B} throws {m} and finds only air.','{A} reads it early and steps clear of {m}.','{A} slips away from {m}.','{B} commits to {m}. {A} is no longer there.','{A} leans out of reach as {B} tries {m}.'],
+    firm:['{A} lets {m} glance off the armor.','{A} does not give an inch for {m}.','{B} lands {m} on metal. {A} shrugs.','{A} leans into {m} and stays on their feet.'],
+    counter:['{B} tries {m}, and {A} answers at once.','{A} waits for {m} and hits back.','{B} commits to {m}, and {A} was hoping for it.','{A} beats {B} to it, inside {m}.'],
+    counters:['{B} comes again, and again {A} makes them pay.'],
+    // {A} leads, and gets through an answer of {B}.
+    pastblock:['{B} blocks, but {m} from {A} gets through.','{A} lands {m} past the guard.','{A} beats the guard with {m}.','{m} finds the gap beside the shield.'],
+    paststep:['{B} moves away too late for {m}.','{A} catches {B} on the move with {m}.','{B} tries to slip away. {A} follows with {m}.'],
+    pastfirm:['{B} stands firm, and {A} drives {m} home.','{A} finds a way through the armor with {m}.','{B} will not move, and takes {m} for it.'],
+    pastcounter:['{B} tries to counter and walks into {m}.','{B} waits for an opening. {A} gives only {m}.','{A} is first: {m} lands before the counter.'],
+    // Distance, and who starts.
+    back:['{A} opens up the distance.','{A} backs off until {B} is far away.','{A} gives ground on purpose.'],
+    inside:['{A} gets in close.','{A} closes the last gap. They are chest to chest.','{A} steps inside.'],
+    middle:['{A} brings it to middle distance.','{A} finds the middle ground.'],
+    hold:['{B} wants another distance, but {A} does not allow it.','{B} tries to change the distance. {A} moves along.','{A} keeps {B} exactly where they are.'],
+    walk:['{A} cannot reach {B} from there, and walks in behind the guard.','{A} has to come closer first.'],
+    retreat:['{A} has nothing for this distance, and steps back.'],
+    whistle:['The crowd begins to whistle. Both know what that means.','Somebody in the upper rows shouts for their money back.'],
+    ordered:['The umpire has seen enough, and points at {A}: fight.'],
+    // What they learn, and what they do not.
+    onto:['{A} has seen enough. {B} always {k}, and now {A} expects it.','{A} has worked out that {B} always {k}.'],
+    reads:['{A} knows when {m} is coming now.','{m} again? {A} was waiting for it.'],
+    rethink:['{A} stops, thinks, and tries it {d}.','This is not working, and {A} knows it. Now it is {d}.'],
+    stuck:['{A} keeps trying the same thing. It keeps failing.','Another one goes wrong, and {A} changes nothing.','{A} only gets angrier.'],
+    revenge:['{A} has been shown up, and wants it back. No order from the corner reaches them now.','That one was personal. {A} has eyes for nothing but {B}.'],
+    rage:['{A} is hurt, and furious. All the care is gone.','{A} loses their head and swings at everything.'],
+    cold:['{A} is hurt, and goes very quiet. {B} should worry.','Blood on the sand, and {A} has never looked calmer.'],
+    guarded:['{A} has had enough of this, pulls back and closes the guard.','{A} stops taking risks.'],
+    settles:['A bad spell for {A}. One deep breath, and it is gone.','{A} shakes it off as if nothing had happened.'],
+    plays:['{A} raises an arm to the crowd in the middle of the fight. {B} has to watch.','{A} is enjoying this, and lets everybody see it.'],
+    rushes:['{A} cannot stand the waiting any longer, and rushes in.','Waiting is not for {A}. In they go.'],
+    spares:['{A} sees how badly {B} is hurt, and takes the weight off the next blows.','{A} could end it now, and does not want to do it cruelly.'],
+    shame:['The crowd laughs, and that stings. {A} stops listening to the corner.'],
+    fooled:['{B} falls for it, and the guard is wide open.'],
+    opened:['The guard of {B} is knocked wide open.'],
+    again:['That is the third time {m} fails. {B} has seen it before.'],
+    favourite:['Once more {m}, and once more it lands. {B} has no answer to it.'],
+    finally:['Finally! {A} gets through with {m}.'],
+    // The whole match at a glance.
+    upset:['The better known fighter is in trouble. The stands begin to sense an upset.'],
+    class:['The difference shows. {A} looks a class better today.'],
+    nothing:['{A} has not landed a single clean attack yet.'],
+    both:['Both are breathing hard. The attacks come slower now.'],
+    fresh:['{A} has almost no breath left. {B} has plenty.'],
+    close:['Nobody in the stands could say who is winning this.'],
     light:['{A} clips {B} with {m}.','{m} from {A} just gets there.','{A} grazes {B} with {m}.','{B} takes the edge off {m}, but {A} still scores.'],
     solid:['{A} scores with {m}.','{m} from {A} finds its mark.','{A} beats the guard with {m}.','Clean work from {A}: {m}.','{B} is a step late, and {A} lands {m}.','{A} gets through with {m}.','{A} picks the moment and lands {m}.','{m}, and {A} scores.'],
     heavy:['{A} lands {m}, and {B} staggers!','What a blow! {A} connects with {m}.','{m} from {A} rocks {B}!','{B} is driven back by {m}!','The crowd roars as {A} lands {m}!','{A} catches {B} flush with {m}!'],
     rest:['{A} backs off to breathe.','{A} takes a moment to recover.','{A} gives ground and gathers strength.','{A} slows the pace and resets.','{A} circles out, breathing hard.'],
-    forced:['{A} wants to attack, but the legs will not answer.','{A} starts forward, then stops. Nothing left for it.'],
-    guard:['{A} stays behind a careful guard.','{A} waits and watches.','{A} holds position.','{A} keeps the guard high.','{A} gives nothing away.'],
-    lull:['Neither will commit. The crowd grows restless.','They circle each other, both waiting.','A quiet spell as both gather themselves.','A pause in the action. Neither gives an opening.'],
+    lull:['Neither will commit. The crowd grows restless.','They circle each other, both waiting.','Shields up, eyes locked. Nobody moves first.','A step left, a step right. No attack.'],
     knockdown:['{B} goes down!','{B} is off the feet and on the sand!','Down goes {B}!'],
     late:['Less than a minute left!','The last minute of the match.'],
     horn:['The horn sounds to end round {n}.','That is the horn. Round {n} is over.','Round {n} ends.'],
@@ -70,7 +114,6 @@
     trailing:['{E} favours {B}. {A} has to chase this last round.','{A}’s corner calls for everything: {E} is leaning towards {B}.'],
     open:['It is all still to fight for.','{E} has yet to be won over.'],
     tired:['{A} is beginning to tire.','{A} looks heavy-footed now.','The pace is catching up with {A}.'],
-    lost:['{A} is still off balance.','{A} has not recovered yet.','{A} cannot get a move in.'],
     empty:['{A} is running on empty.','{A} can barely lift the guard.'],
     calm:['{A} is tired, but the breathing stays even.','{A} has been here before and does not panic.'],
     half:['{B} is feeling this now, down to half condition.','Half of {B}’s condition is gone.'],
@@ -93,11 +136,13 @@
   };
   // What the editor names as the reason. See verdict in engine.js; none means that the crowd was asked.
   const REASONS={
-    pressure:'{A} struck the harder blows',knockdowns:'{A} put {B} on the sand',landed:'{A} kept finding the openings',blocks:'little got past the guard of {A}',
-    initiative:'{A} was always first to move',attempts:'{A} never stopped attacking',none:'too close to call, so the crowd chose {A}'
+    pressure:'{A} struck the harder blows',knockdowns:'{A} put {B} on the sand',landed:'{A} kept finding the openings',blocks:'little got past the guard of {A}',steps:'{B} kept hitting the air where {A} had been',stands:'{A} would not give an inch',
+    counters:'{A} made {B} pay for every attack',attempts:'{A} never stopped attacking',none:'too close to call, so the crowd chose {A}'
   };
-  // What a trait looks like when it comes into play.
-  const EDGES={patient:'{A} has waited for this moment, and strikes.'};
+  // Why an answer worked or did not, in the order of ANSWERS: told the first two times in a visit.
+  const LESSONS={score:['It is hard to block.','It reaches people who step away.','It goes straight through armor.','It leaves no opening to counter.'],fail:['It is easy to block.','Too narrow to catch somebody who moves.','Too light to hurt somebody who stands firm.','A slow attack leaves them open.']};
+  const TAUGHT=2,taught={};
+  const HABIT={block:'blocks',step:'steps away',firm:'stands firm',counter:'counters'},FROM=['from farther away','at middle distance','up close'];
   /* What a move looks like when it works. says picks a line when a move can do more than one thing. */
   const WORKED={
     riposte:['{A} blocks and answers at once!','Straight back from {A}, before {B} can recover!','{B} is still leaning in when {A} strikes back!'],
@@ -187,7 +232,9 @@
   function create(match,rng=Math.random,editor='the editor'){
     const people=match.sides.map(s=>s.fighter),short=names(match);
     const bags={},said=new Set();
-    let before=match.sides.map(()=>({stamina:100,condition:100,momentum:50})),leader=null,low=[0,0],streak={who:null,n:0};
+    let before=match.sides.map(()=>({stamina:100,condition:100,momentum:50})),leader=null,low=[0,0],streak={who:null,n:0},dist=0,lately=0;
+    // tried: how each move has gone, [tries, hits]. failed: answered attacks in a row. countered and landed: over the whole match.
+    const tried=[{},{}],failed=[0,0],countered=[0,0],landed=[0,0];
     // Deals each list out in random order, so a line returns only after the rest
     // have been used, and never twice in a row.
     function pick(key,list){
@@ -213,43 +260,68 @@
     // act is {type, fighter}: what to show in the arena.
     // What follows straight from a strike joins its line.
     function narrate(event){
-      const lines=[],add=(text,tone='plain',detail='',loss=null)=>{const line={text,tone,detail,loss};lines.push(line);return line;};
-      const strike=(b,text,tone,name='')=>{add(text,tone,(name?name+' · ':'')+dmg(b.fighter,b.amount),{fighter:1-b.fighter,amount:b.amount}).move=b.technique;};
+      const lines=[],add=(text,tone='plain',detail='',loss=null)=>{const line={text,tone,detail,loss,dist};lines.push(line);return line;};
+      const strike=(b,text,tone,name='')=>{add(text,tone,(name?name+(b.amount?' · ':''):'')+(b.amount?dmg(b.fighter,b.amount):''),b.amount?{fighter:1-b.fighter,amount:b.amount}:null).move=b.technique;};
       const now=event.meters,dmg=(a,n)=>short[1-a]+' −'+n+' condition';
       if(event.gains){
         opening(event,add);
         before=before.map((x,i)=>({...x,stamina:x.stamina+event.gains[i]}));
       }
-      if(event.beats.length===2&&event.beats.every(b=>['rest','guard'].includes(b.type)&&!b.forced))add(say('lull',0));
-      else for(const b of event.beats){
+      for(const b of event.beats){
         const said=lines.length,a=b.fighter,name=b.technique?named(a,b.technique):'';
         const move=MOVES[b.technique]?pick('move-'+b.technique,MOVES[b.technique]):'';
-        if(b.type==='miss')add(say('miss',a,{m:move}),'plain',name);
-        else if(b.type==='block')add(say('block',a,{m:move}),'plain',name);
-        else if(b.type==='score'){
-          strike(b,say(b.significant?'heavy':b.amount<=4?'light':'solid',a,{m:move}),b.significant?'hurt':'score',name);
-          announce(lines[lines.length-1],a,b.technique,b.top);
-        }
-        else if(b.type==='lost')add(say('lost',a));
-        else if(b.type==='move'){
+        if(b.to!==undefined)dist=b.to;
+        if(b.type==='score'||b.type in HABIT)exchange(b,move,name,strike,add,dmg,lines);
+        else if(b.type==='technique'){
           const key=b.technique+(b.says?':'+b.says:''),loss=b.amount?{fighter:1-a,amount:b.amount}:null;
           const line=add(fill(pick('worked-'+key,WORKED[key]),a),b.says==='floors'?'down':b.says==='bleeds'?'score':b.amount?'hurt':'edge',name+(loss?' · '+dmg(a,b.amount):b.gain?' · +'+b.gain+' condition':''),loss);
           announce(line,a,b.technique,b.top);
         }
-        else if(b.type==='rest')add(say(b.forced?'forced':'rest',a),'plain','+'+b.gain+' stamina');
-        else if(b.type==='guard')add(say('guard',a));
         else if(b.type==='knockdown'){
-          // Always follows the score that caused it.
-          const hit=lines[lines.length-1],amount=hit.loss.amount+b.amount;
-          lines[lines.length-1]={...hit,text:hit.text+' '+say('knockdown',a),tone:'down',detail:(hit.star||hit.sign?'':named(a,hit.move)+' · ')+dmg(a,amount),loss:{fighter:1-a,amount}};
+          // Joins the line of the blow that caused it.
+          const hit=lines[lines.length-1],amount=(hit?.loss?.fighter===1-a?hit.loss.amount:0)+b.amount,fell=say('knockdown',a);
+          if(hit?.loss?.fighter===1-a)lines[lines.length-1]={...hit,text:hit.text+' '+fell,tone:'down',detail:(hit.star||hit.sign||!hit.move?'':named(a,hit.move)+' · ')+dmg(a,amount),loss:{fighter:1-a,amount}};
+          else add(fell,'down',dmg(a,amount),{fighter:1-a,amount});
         }
-        else if(b.type==='edge')add(fill(EDGES[b.technique],a),'edge',name);
-        if(b.type==='knockdown'||lines.length>said){const last=lines[lines.length-1];last.act={type:b.significant?'heavy':b.type,fighter:a,...(b.technique&&b.type!=='knockdown'?{move:b.says?b.technique+':'+b.says:b.technique}:{})};}
+        else if(b.type==='move')add(say(b.to===0?'back':b.to===2?'inside':'middle',a));
+        else if(b.type==='walk')add(say(b.by>0?'walk':'retreat',a));
+        else if(b.type==='hold')add(say('hold',a));
+        else if(b.type==='circle')add(say('lull',0),'guard');
+        else if(b.type==='whistle')add(say('whistle',0),'story');
+        else if(b.type==='umpire')add(say('ordered',a),'story');
+        else if(b.type==='rest')add(say('rest',a),'guard');
+        else if(b.type==='open')add(say(b.feint?'fooled':'opened',a),'edge');
+        else if(b.type==='onto')add(say('onto',a,{k:HABIT[b.answer]}),'edge');
+        else if(b.type==='reads')add(say('reads',a,{m:move}),'edge');
+        else if(b.type==='rethink')add(say('rethink',a,{d:FROM[b.to]}),'edge');
+        else if(b.type==='stuck'){if(once('stuck'+a+event.round))add(say('stuck',a),'story');}
+        else if(b.type==='character')add(say(b.key,a),'story');
+        else if(b.type==='shame'){if(once('shame'+a))add(say('shame',a),'story');}
+        for(const line of lines.slice(said))line.dist=dist;
+        if(b.type==='knockdown'||lines.length>said){
+          const last=lines[lines.length-1],type={score:b.significant?'heavy':'score',block:'block',step:'miss',firm:'firm',counter:'counter',technique:'move',knockdown:'knockdown',rest:'rest',circle:'guard',whistle:'guard'}[b.type];
+          // Whoever blocks, steps away or stands firm is acted upon.
+          if(type)last.act={type,fighter:['block','step','firm'].includes(b.type)?1-a:a??0,...(b.technique&&b.type!=='knockdown'?{move:b.says?b.technique+':'+b.says:b.technique}:{})};
+        }
       }
+      dist=event.dist;
       story(event,now,add);
       if(event.bell&&!match.done)horn(event.bell,add);
       before=now;
       return lines;
+    }
+    // An attack and its answer, as part of what has happened so far.
+    function exchange(b,move,name,strike,add,dmg,lines){
+      const hit=b.type==='score',L=hit?b.fighter:1-b.fighter,d=1-L,k=ANSWERS.indexOf(hit?b.answer:b.type),t=tried[L][b.technique]??=[0,0],waited=failed[L];
+      t[0]++;if(hit)t[1]++;failed[L]=hit?0:failed[L]+1;if(hit)landed[L]++;if(b.type==='counter')countered[L]++;
+      const beats=E.Styles.ATTACKS[b.technique].beats[k],key=(hit?'score':'fail')+k,why=(hit?beats>=.6:beats<=.4)&&!b.significant&&(taught[key]=(taught[key]||0)+1)<=TAUGHT?' '+LESSONS[hit?'score':'fail'][k]:'';
+      if(hit){
+        const text=waited>=4?say('finally',L,{m:move}):t[1]===3&&t[0]<=4?say('favourite',L,{m:move}):b.significant?say('heavy',L,{m:move}):b.amount<=3?say('light',L,{m:move}):say('past'+b.answer,L,{m:move});
+        strike(b,text+why,b.significant?'hurt':'score',name);return announce(lines[lines.length-1],L,b.technique,b.top);
+      }
+      const third=t[0]===3&&!t[1]&&b.type!=='counter';
+      if(b.type==='counter')strike(b,say(countered[L]===3?'counters':'counter',d,{m:move})+why,b.significant?'hurt':'score','Counter');
+      else add(third?say('again',L,{m:move}):say(b.type,d,{m:move})+why,third?'story':'guard',named(L,b.technique)+(b.amount?' · '+short[d]+' −'+b.amount+' condition':''),b.amount?{fighter:d,amount:b.amount}:null);
     }
     // The break is over. Before the last round, say what is at stake.
     function opening(event,add){
@@ -271,7 +343,7 @@
     }
     // At most one line about the wider contest per exchange, most important first.
     function story(event,now,add){
-      for(const b of event.beats)if(b.type==='score'){streak=streak.who===b.fighter?{who:b.fighter,n:streak.n+1}:{who:b.fighter,n:1};}
+      for(const b of event.beats)if(b.type==='score'||b.type==='counter'){streak=streak.who===b.fighter?{who:b.fighter,n:streak.n+1}:{who:b.fighter,n:1};}
       const gap=now[0].condition-now[1].condition,ahead=gap>=6?0:gap<=-6?1:null,previous=leader;
       if(ahead!==null){leader=ahead;low[1-ahead]=Math.max(low[1-ahead],Math.abs(gap));}
       if(match.done){
@@ -280,6 +352,12 @@
       const crossed=(i,k,v)=>before[i][k]>v&&now[i][k]<=v;
       for(const i of [0,1])if(crossed(i,'condition',22)&&once('critical'+i))return add(say('critical',1-i),'story');
       if(ahead!==null&&previous!==null&&ahead!==previous)return add(say(low[ahead]>=20?'comeback':'lead',ahead),'story');
+      const [ca,cb]=now.map(x=>x.condition),w=ca>=cb?0:1,l=1-w,far=Math.abs(gap),by=E.overall(people[w])-E.overall(people[l]);
+      if(event.turn-lately>=4){
+        const key=far>=25&&by<=-4&&once('upset')?'upset':event.turn>=8&&!landed[l]&&countered[w]<3&&once('nothing'+l)?'nothing':far>=40&&by>=-3&&once('class')?'class':
+          event.turn>=22&&far<=10&&once('close')?'close':Math.max(now[0].stamina,now[1].stamina)<35&&once('both')?'both':now[l].stamina<25&&now[w].stamina>55&&once('spent'+l)?'fresh':'';
+        if(key){lately=event.turn;return add(say(key,key==='nothing'||key==='fresh'?l:w),'story');}
+      }
       for(const i of [0,1])if(crossed(i,'condition',50)&&once('half'+i))return add(say('half',1-i),'story');
       for(const i of [0,1]){
         if(crossed(i,'stamina',15)&&once('spent'+i))return add(say('empty',i),'story');
@@ -289,7 +367,7 @@
         }
       }
       if(event.turn===E.RULES.maxTurns-3)return add(say('late',0),'story');
-      if(streak.n>=4&&event.beats.some(b=>b.type==='score'&&b.fighter===streak.who)&&once('run'+streak.who))return add(say('streak',streak.who,{n:streak.n}),'story');
+      if(streak.n>=4&&event.beats.some(b=>['score','counter'].includes(b.type)&&b.fighter===streak.who)&&once('run'+streak.who))return add(say('streak',streak.who,{n:streak.n}),'story');
       for(const i of [0,1])if(before[i].momentum<85&&now[i].momentum>=85&&once('surge'+i))return add(say('surge',i),'story');
     }
     function intro(){
@@ -300,5 +378,5 @@
     }
     return {intro,narrate};
   }
-  return {create,reason,MOVES,EDGES,WORKED};
+  return {create,reason,MOVES,WORKED,TALK};
 });

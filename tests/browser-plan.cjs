@@ -20,19 +20,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Leaving before the match starts keeps the booking.
  await page.locator('#calendar [data-play="'+id+'"]').click();await page.locator('[data-back]').click();await openView(page,'calendarView');assert.equal(await page.locator('#calendar [data-play="'+id+'"]').count(),1);
  await page.locator('#calendar [data-play="'+id+'"]').click();assert(await page.locator('#feedPanel').isHidden());
- await page.locator('[data-pace=pressing]').click();await shot('plan');await page.locator('[data-advanced]').click();
- const tired=page.locator('[data-orders=tired]');await tired.locator('[data-mode=custom]').click();
- await tired.locator('[data-share=regroup]').fill('80');assert.match(await tired.locator('[data-summary]').textContent(),/Regroup 80%/);
- // Dragging one bar by hand moves the other three, and the total stays at 100.
- const bars=()=>tired.locator('[data-share]').evaluateAll(list=>list.map(x=>[+x.value,parseInt(x.nextElementSibling.textContent)]));
- const thumb=tired.locator('[data-share=regroup]');await thumb.scrollIntoViewIfNeeded();
- const area=await thumb.boundingBox(),y=area.y+area.height/2,before=await bars();
- await page.mouse.move(area.x+8+(area.width-16)*.8,y);await page.mouse.down();await page.mouse.move(area.x+area.width*.6,y,{steps:4});await page.mouse.move(area.x+area.width*.4,y,{steps:4});await page.mouse.up();
- const after=await bars();assert(after[3][0]<50,'the dragged bar follows the pointer');
- for(let i=0;i<3;i++)assert(after[i][0]>before[i][0],'bar '+i+' moves too');
- for(const list of [before,after]){assert.equal(list.reduce((n,x)=>n+x[0],0),100);for(const [bar,text] of list)assert.equal(bar,text);}
- await thumb.fill('80');
- await fits('in the plan');await tired.scrollIntoViewIfNeeded();await shot('advanced');
+ const pressed=k=>page.locator('[data-order^="'+k+':"][aria-pressed=true]').getAttribute('data-order');
+ assert.match(await page.locator('#corner .scouting').textContent(),/tend|likes|leads|Scouting/i);
+ await page.locator('[data-order="tempo:press"]').click();
+ // An order that goes against somebody's strengths is allowed, and the game says so.
+ let concerns=0;for(const k of ['distance:far','distance:close','aim:smash','aim:control','tempo:wait','tempo:press']){await page.locator('[data-order="'+k+'"]').click();concerns+=await page.locator('.concern').count();}
+ assert(concerns>0);await page.locator('[data-order="aim:own"]').click();
+ await page.locator('[data-keep-plan]').click();assert(await page.locator('[data-keep-plan]').isDisabled());
+ await fits('in the plan');await shot('plan');
  await page.locator('[data-go]').click();assert(await page.locator('#corner').isHidden());
  // The feed can hide quiet lines, and playback choices last.
  const show=async name=>{while(!(await page.locator('#feedMode').textContent()).startsWith(name))await page.locator('#feedMode').click();};await show('All actions');await page.clock.runFor(9000);const quiet=page.locator('#feed .say.plain').first();assert(await quiet.isVisible());await fits('in the live feed');await shot('feed');
@@ -44,35 +39,35 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    await page.clock.runFor(1000);
    if(await page.locator('#corner').isVisible()){
      breaks++;const title=await page.locator('#corner h2').textContent();assert(title.endsWith('round '+breaks),title);
-     assert.equal(await page.locator('[data-pace=pressing]').getAttribute('aria-pressed'),'true');
+     assert.equal(await pressed('tempo'),'tempo:press');
      if(breaks===1){await fits('in the corner');await page.locator('#corner').evaluate(e=>e.scrollIntoView());await shot('corner');}
-     if(breaks===2)await page.locator('[data-pace=allout]').click();
+     if(breaks===2)await page.locator('[data-order="tempo:wait"]').click();
      await page.locator('[data-go]').click();
    }else if(i%9===4&&await page.locator('#pause').isEnabled()){await page.locator('#pause').click();await page.clock.runFor(5000);assert(await page.locator('#corner').isHidden());await page.locator('#pause').click();}
  }
  await page.locator('#result').waitFor({state:'visible'});rounds=await page.locator('.rounds thead th').count()-2;
  assert(breaks>0);assert.equal(breaks,rounds-1);
  assert(await page.locator('.moments li').count()>0);
- const report=await page.locator('#result').textContent();assert(report.includes('Pressing with your own orders'));assert(report.includes('kept to the plan in'));
+ const report=await page.locator('#result').textContent();assert.match(report,/Attack more/i);
  await fits('in the report');await page.locator('#result').evaluate(e=>e.scrollIntoView());await shot('report');
  await page.locator('#back').click();
  const saved=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('bronze-banner-career')).map(k=>JSON.parse(localStorage.getItem(k))).at(-1).fighters.cassian.battlePlan);
- assert.equal(saved.pace,'pressing');assert.equal(saved.custom.tired.regroup,80);
- // The next match starts at own judgement, and the plan from the last time is one tap away: the one from before the match, not from a break.
+ assert.deepEqual(saved,{tempo:'press',distance:'close',aim:'own'});
+ // The next match starts without orders, and the plan from the last time is one tap away: the one from before the match, not from a break.
  for(let i=0;i<12&&!await page.locator('.fight-card [data-play]:not([disabled])').count();i++){
    const next=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).find(o=>o.week===s.week&&!Career.eligibility(s,'cassian',o))?.id;});
    if(next){await openView.enter(page,next,'cassian');await openView(page,'calendarView');break;}
    await page.locator('#advance').click();await openView(page,'calendarView');
  }
  await page.locator('#calendar [data-play]:not([disabled])').first().click();
- assert.equal(await page.locator('[data-pace][aria-pressed=true]').getAttribute('data-pace'),'own');await page.locator('[data-last-plan]').click();
- assert.equal(await page.locator('[data-pace][aria-pressed=true]').getAttribute('data-pace'),'pressing');assert.equal(await page.locator('[data-last-plan]').count(),0);
+ assert.equal(await pressed('tempo'),'tempo:own');await page.locator('[data-use]').first().click();
+ assert.equal(await pressed('tempo'),'tempo:press');assert.equal(await pressed('distance'),'distance:close');
  assert.deepEqual(errors,[]);
  // On a wide screen the corner and the match so far share a column. Neither may cover the other's buttons.
  for(const [width,height] of [[1280,720],[900,700]])for(const leave of ['[data-go]','#skip']){
    const wide=await browser.newPage({viewport:{width,height}});wide.setDefaultTimeout(5000);
    await wide.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},1);
-   await wide.clock.install();await wide.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await wide.evaluate(()=>localStorage.setItem('bronze-banner-viewing','{"corner":"always"}'));await openView.begin(wide,6);const id=await strongest(wide); // A match that goes on after round 1.
+   await wide.clock.install();await wide.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await wide.evaluate(()=>localStorage.setItem('bronze-banner-viewing','{"corner":"always"}'));await openView.begin(wide,7);const id=await strongest(wide); // A match that goes on after round 1.
    await openView.enter(wide,id,'cassian');await openView(wide,'calendarView');
    await wide.locator('#calendar [data-play="'+id+'"]').click();await wide.locator('[data-go]').click();
    for(let i=0;i<100&&await wide.locator('#corner').isHidden();i++)await wide.clock.runFor(1000);
@@ -82,6 +77,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    if(leave==='[data-go]'){await wide.clock.runFor(3000);assert.match(await wide.locator('#turnCount').textContent(),/ROUND 2/);}
    await wide.close();
  }
- console.log('Browser plan passed: pre-fight plan, back out, sliders, '+breaks+' corner breaks, pausing, report, saved plan, layouts, breaks on a wide screen.');
+ console.log('Browser plan passed: pre-fight plan, back out, concerns, keeping it, '+breaks+' corner breaks, pausing, report, saved plan, layouts, breaks on a wide screen.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

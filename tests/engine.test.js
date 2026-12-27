@@ -10,7 +10,7 @@ test('all roster/opponent combinations finish with valid meters and recorded pre
     for(const s of m.sides){assert(s.stats.landed<=s.stats.attempts);assert(s.stats.blocks>=0);}
     assert.equal(m.sides[0].stats.pressure,100-m.sides[1].condition);assert.equal(m.sides[1].stats.pressure,100-m.sides[0].condition);
     assert.equal(E.step(m),null);
-    assert(m.events.every(e=>e.actions.every((id,j)=>['guard','rest','swing'].includes(id)||m.sides[j].fighter.techniques[id]>0)));
+    for(const e of m.events){assert([0,1,2].includes(e.dist));for(const x of e.beats)if(x.type==='score')assert(x.technique==='swing'||m.sides[x.fighter].fighter.techniques[x.technique]>0);}
   }
 });
 test('all six classes have distinct equipment and scoring choices; comparable matchups vary',()=>{
@@ -46,7 +46,7 @@ test('multiple traits change choices; prerequisites and mastery stay meaningful'
   assert(T.cost({...a,traits:['quick']},'technique',t.id)<T.cost({...a,traits:[]},'technique',t.id));
 });
 test('each of seven attributes has an observable effect on intended match outcomes',()=>{
-  for(const [key,metric] of Object.entries({power:'pressure',speed:'initiative',endurance:'stamina',resilience:'condition',strength:'pressure',dexterity:'landed',iq:'landed'})){
+  for(const [key,metric] of Object.entries({power:'pressure',speed:'steps',endurance:'stamina',resilience:'condition',strength:'stands',dexterity:'landed',iq:'landed'})){
     const sums=[0,0];
     for(let j=0;j<2;j++)for(let i=1;i<=300;i++){
       const a=balanced(E.ROSTER[0],'a',{attrs:{...attrs,[key]:j?90:40}});
@@ -65,10 +65,10 @@ test('post-fight condition and pressure claims are independent, including ties',
 
 test('overall counts body and craft, and every skill and technique in it',()=>{
   for(const c of Object.keys(E.CLASSES)){
-    const f=shape({id:'a',loadout:c},70),raise=(kind,key,by)=>E.rating({...f,[kind]:{...f[kind],[key]:(f[kind][key]||0)+by}})-E.rating(f),rest=E.UNIVERSAL.find(k=>!E.FOCUS[c].includes(k));
+    const f=shape({id:'a',loadout:c},70),raise=(kind,key,by)=>E.rating({...f,[kind]:{...f[kind],[key]:(f[kind][key]||0)+by}})-E.rating(f);
     assert.equal(E.overall(f),70,c);
     for(const k of [...E.CLASSES[c].skills,...E.UNIVERSAL])assert(raise('skills',k,10)>0,c+' '+k);
-    assert(raise('attrs',E.CLASSES[c].lean[0],10)>raise('attrs',Object.keys(E.ATTRS).find(k=>!E.CLASSES[c].lean.includes(k)),10));
+    for(const k of Object.keys(E.ATTRS))assert(raise('attrs',k,10)>0,c+' '+k);
     for(const t of E.trainedBy(f).flatMap(k=>E.treeOf(f,k)).filter(t=>t.path))assert(raise('techniques',t.id,1)>0,t.name);
     const best=E.overall({...f,attrs:Object.fromEntries(Object.keys(f.attrs).map(k=>[k,99])),skills:Object.fromEntries(Object.keys(f.skills).map(k=>[k,99]))});assert(best>90&&best<=99,'never above 99');
   }

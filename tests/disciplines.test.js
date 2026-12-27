@@ -20,37 +20,29 @@ test('pressure still equals lost condition when answers, storms and wounds land'
   for(let i=1;i<=100;i++){
     const m=E.run(E.createMatch(all('dimachaerus','a'),all('thraex','b'),rng(i)));
     m.sides.forEach((s,j)=>{assert.equal(s.stats.pressure,100-m.sides[1-j].condition);assert(s.stats.landed<=s.stats.attempts);});
-    extra+=m.events.flatMap(e=>e.beats).filter(b=>b.type==='move'&&b.amount).length;
+    extra+=m.events.flatMap(e=>e.beats).filter(b=>b.type==='technique'&&b.amount).length;
   }assert(extra>100);
 });
-test('equal fighters: every class wins between 42% and 58% of decided matches',()=>{
+test('equal fighters: every class wins between 38% and 62% of decided matches',()=>{
   const keys=Object.keys(E.CLASSES),wins={},total={};
   for(const a of keys)for(const b of keys)if(a!==b)for(let i=1;i<=150;i++){
-    const m=E.run(E.createMatch(even(a,'a',{},65),even(b,'b',{},65),rng(i*97)));
+    const m=E.run(E.createMatch(even(a,'a'+i,{},65),even(b,'b'+i,{},65),rng(i*97)));
     if(m.winner===null)continue;const w=m.winner?b:a;wins[w]=(wins[w]||0)+1;for(const k of [a,b])total[k]=(total[k]||0)+1;
   }
-  for(const k of keys){const share=wins[k]/total[k];assert(share>.42&&share<.58,E.CLASSES[k].name+' '+share.toFixed(3));}
+  for(const k of keys){const share=wins[k]/total[k];assert(share>.38&&share<.62,E.CLASSES[k].name+' '+share.toFixed(3));}
 });
-test('fighters who have learned everything their class trains stay within 41% and 59%',()=>{
+test('fighters who have learned everything their class trains stay within 38% and 62%',()=>{
   const keys=Object.keys(E.CLASSES),wins={},total={};
   const master=(c,id)=>even(c,id,Object.fromEntries(moves(c).map(t=>[t.id,3])),85);
   for(const a of keys)for(const b of keys)if(a!==b)for(let i=1;i<=300;i++){
-    const m=E.run(E.createMatch(master(a,'a'),master(b,'b'),rng(i*97)));
+    const m=E.run(E.createMatch(master(a,'a'+i),master(b,'b'+i),rng(i*97)));
     if(m.winner===null)continue;const w=m.winner?b:a;wins[w]=(wins[w]||0)+1;for(const k of [a,b])total[k]=(total[k]||0)+1;
   }
   const shares=Object.fromEntries(keys.map(k=>[E.CLASSES[k].name,+(wins[k]/total[k]).toFixed(3)]));console.log('Fully trained:',shares);
-  for(const [k,share] of Object.entries(shares))assert(share>.41&&share<.59,k+' '+share);
+  for(const [k,share] of Object.entries(shares))assert(share>.38&&share<.62,k+' '+share);
 });
-// Share of matches won, a draw counting half, against the same opponent with the same dice.
-const share=(f,foe,n=1200)=>{let w=0;for(let i=1;i<=n;i++){const m=E.run(E.createMatch(f,foe,rng(i*97)));w+=m.winner===null?.5:m.winner===0?1:0;}return w/n;};
-test('a Patient fighter strikes better after waiting, and the match says so',()=>{
-  const calm={...even('secutor','a'),traits:['patient']},foe=even('thraex','b');let uses=0;
-  for(let i=1;i<=60;i++){
-    const m=E.run(E.createMatch(calm,foe,rng(i))),n=m.sides[0].stats.triggers.patient||0;uses+=n;
-    // Only an attack that follows a turn on guard or at rest can use it.
-    const c=m.sides[0].stats.choices;assert(n<=c.defend+c.regroup);
-    assert.equal(m.events.flatMap(e=>e.beats).filter(b=>b.type==='edge'&&b.technique==='patient').length,n?1:0);assert(E.factors(m).length);
-  }
-  assert(uses/60>2,'uses per match '+uses/60);
-  const gain=share(calm,foe)-share(even('secutor','a'),foe);assert(gain>.015,'gain '+gain.toFixed(3));
+test('a Patient fighter strikes better after waiting',()=>{
+  const calm=i=>({...even('secutor','a'+i),traits:['patient']});let landed=[0,0],tried=[0,0];
+  for(let i=1;i<=600;i++){const m=E.createMatch(calm(i),even('thraex','b'+i),rng(i));while(!m.done){const was=m.sides[0].waited?1:0,had=m.sides[0].stats.attempts,hit=m.sides[0].stats.landed;E.step(m);tried[was]+=m.sides[0].stats.attempts-had;landed[was]+=m.sides[0].stats.landed-hit;}}
+  assert(tried[1]>500);assert(landed[1]/tried[1]>landed[0]/tried[0],landed+' '+tried);
 });

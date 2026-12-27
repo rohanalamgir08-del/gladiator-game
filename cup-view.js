@@ -93,7 +93,7 @@
     if(!f)return ['bad','Lost without a match'];if(!o)return ['good','Won without a match'];
     const p=K.chance(s,f,o),edge=K.edge(f,o);
     const [tone,text]=p>=.68?['good','Strong favourite']:p>=.56?['good','Favourite']:p>.44?['even','Even']:p>.32?['bad','Behind']:['bad','Far behind'];
-    return [tone,text+(edge>0?'. Your class beats theirs':edge<0?'. Their class beats yours':'')];
+    return [tone,text+(edge>0?'. A good matchup':edge<0?'. A bad matchup':'')];
   }
   const cueLine=(s,f,o)=>{const [tone,text]=cue(s,f,o);return '<small class="cue '+tone+'">'+text+'</small>';};
   function team(s,view){

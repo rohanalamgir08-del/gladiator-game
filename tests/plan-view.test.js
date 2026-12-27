@@ -1,18 +1,11 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),P=require('../plan-view.js');
-const total=x=>Object.values(x).reduce((a,b)=>a+b,0);
-test('fight plan shares always add up to 100',()=>{
-  const start={quick:50,heavy:20,defend:20,regroup:10};
-  assert.deepEqual(P.balance(start),start);
-  assert.deepEqual(P.balance(start,'quick',0),{quick:0,heavy:40,defend:40,regroup:20});
-  for(const key of Object.keys(start))for(let v=0;v<=100;v++){
-    const out=P.balance(start,key,v);
-    assert.equal(out[key],v);assert.equal(total(out),100);assert(Object.values(out).every(x=>Number.isInteger(x)&&x>=0));
-  }
+const {test}=require('node:test'),assert=require('node:assert/strict'),P=require('../plan-view.js'),C=require('../career'),E=require('../engine');
+test('a plan reads as words, and two plans with the same orders are the same plan',()=>{
+  assert.equal(P.label(null),P.label({tempo:'own'}));assert.match(P.label({tempo:'press',distance:'close',aim:'smash'}),/Attack more.*[Gg]et close.*[Ss]mash/);
+  assert(P.same({tempo:'press'},{tempo:'press',distance:'own',aim:'own'}));assert(!P.same({tempo:'press'},{tempo:'wait'}));assert(P.same(null,{}));
 });
-test('lowering a share that held everything splits the rest evenly',()=>{
-  assert.deepEqual(P.balance({quick:100,heavy:0,defend:0,regroup:0},'quick',40),{quick:40,heavy:20,defend:20,regroup:20});
-});
-test('shares from older saves keep their proportions',()=>{
-  assert.deepEqual(P.balance({quick:100,heavy:100,defend:0,regroup:0}),{quick:50,heavy:50,defend:0,regroup:0});
-  assert.equal(total(P.balance({quick:50,heavy:20,defend:20,regroup:80})),100);
+test('plans can be kept, are kept once, and are forgotten again',()=>{
+  const s=C.fresh(2);assert.deepEqual(C.keptPlans(s),[]);
+  C.keepPlan(s,{distance:'close'});C.keepPlan(s,{distance:'close'});assert.equal(C.keptPlans(s).length,1);
+  const again=C.open(C.pack(s));assert.deepEqual(C.keptPlans(again),[{tempo:'own',distance:'close',aim:'own'}]);
+  C.keepPlan(s,{tempo:'own'});assert.equal(C.keptPlans(s).length,1);C.forgetPlan(s,{distance:'close'});assert.equal(C.keptPlans(s).length,0);
 });
