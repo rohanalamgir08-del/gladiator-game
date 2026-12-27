@@ -95,3 +95,13 @@ test('fifteen years with title matches accepted stay consistent, and pages alway
   }
   mine=B.reigns(s,r=>r.school==='ember').length;assert(mine>3,'own reigns '+mine);assert(JSON.stringify(s.titles).length<60000);
 });
+test('before a title match a teammate can play the opponent, and gives their week for it',()=>{
+  const s=C.fresh(4),own=C.roster(s),[a,p,q]=own,foe=C.rivals(s).find(f=>f.schoolId&&f.readyWeek<=s.week+1),week=s.week+1;
+  const b={id:'t-x',week,region:foe.region,venue:'x',circuit:'title',title:'grand',fighterId:a.id,opponentId:foe.id,status:'booked'};s.bookings=[b];
+  assert.equal(C.sparring(s,b).length,own.length-1);assert.equal(C.helpers(s,b).mine,null);assert(C.helpers(s,b).theirs[1]>=0);
+  const free=C.sparring(s,b).find(x=>!x[2])[0];C.spar(s,b.id,free.id);assert.equal(C.partner(s,b),free);
+  const o=C.offers(s).find(o=>o.week===week&&C.eligibility(s,free.id,{...o})==='Is a sparring partner that week.');assert(o||!C.offers(s).some(o=>o.week===week));
+  C.spar(s,b.id,'');assert.equal(C.partner(s,b),null);
+  s.bookings.push({id:'z',week,fighterId:free.id,opponentId:foe.id,status:'booked',circuit:0});assert.throws(()=>C.spar(s,b.id,free.id),/their own/);
+  delete b.title;assert.throws(()=>C.spar(s,b.id,free.id));
+});

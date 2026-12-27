@@ -55,3 +55,8 @@ test('the page of a champion says who could trouble them, without a number or a 
   }
   assert.equal(Scouting.trouble(s,own[0]),'');
 });
+test('a sparring partner counts for how they fight, not for how good they are',()=>{
+  const [a,b]=C.rivals(WORLD),is=E.prepared(a);assert.equal(S.alike(is,is),1);assert(Math.abs(S.alike(is,E.prepared(b))-S.alike(E.prepared(b),is))<1e-9);
+  const list=C.rivals(WORLD).slice(0,40).map(f=>S.alike(is,E.prepared(f)));assert(Math.min(...list)<.3&&list.every(n=>n>=0&&n<=1));
+  const x={...a,met:{},record:{win:0,loss:0,draw:0}},y={...b,met:{},record:{win:0,loss:0,draw:0}},ready=n=>E.createMatch({...x,spar:n},y,E.seeded(1)).sides[0].ready;assert(ready(1)>ready(.5)&&ready(.5)>ready(0));
+});

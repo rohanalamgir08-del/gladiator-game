@@ -35,6 +35,7 @@
     pays:[.88,.8,.99,.52],    // the upper hand a good answer gives
     punish:.55,               // chance that a good answer leaves the leader open
     study:1.5,tells:2,ready:.3, // the book on somebody: how much surer a prepared opponent is of it, how far ahead in reading a habit, and what being ready is worth until the other knows them too
+    spar:.75,                 // and what a sparring partner adds to being ready
     drill:.16,guarded:.3,stride:4,  // what a lesson in manner.js is worth: with a kind of attack, against one, and for getting the distance
     cost:1.25,technique:1.2,wade:6,sharp:1.3,center:70,
     // Slight nudges per class that keep the six level; measured, see tests/balance.js.
@@ -164,13 +165,20 @@
   const meetings=(f,g)=>{const m=f.met?.[g.id];return m?m[0]+m[1]+m[2]:0;};
   const studied=(f,g)=>Math.min(1,(book(g)+3*meetings(f,g))/12);
   // What s knows about the habits of d when the match begins: the answers they trust, and the attack they are known for.
-  function study(s,d,n){
-    s.ready=n;if(!n)return;
+  // spar: how much their sparring partner fights like d.
+  function study(s,d,n,spar=0){
+    n=Math.min(1,n+spar*.5);
+    s.ready=n+spar*T.spar;if(!n)return;
     let all=0;for(const x of s.f.met)all+=x;const real=shares(d.f.prefers);
     s.f={...s.f,met:s.f.met.map((x,k)=>(x*(1-n)+all*real[k]*n)*(1+n*T.study))};s.seen=s.f.met.slice();
     const k=real.indexOf(Math.max(...real));s.count[k]+=n*T.tells;
     const mv=d.f.moves.find(m=>m.id===d.f.signature)||d.f.moves.reduce((a,b)=>b.like>a.like?b:a);s.met[mv.id]=n*T.tells;
   }
+  /* How alike two prepared fighters are, from 0 to 1: who leads, where they stand, how heavy they strike, how they answer and what
+     they attack with. Overall has no part in it. A teammate who fights like the opponent is the best preparation there is. */
+  const apart=(x,y)=>x.reduce((n,v,i)=>n+Math.abs(v-y[i]),0)/2;
+  function arms(f){const by=[0,0,0,0],w=shares(f.moves.map(m=>m.like+(m.heavy?f.heavy:0)));f.moves.forEach((m,i)=>{by[KINDS.indexOf(m.type)]+=w[i];});return by;}
+  const alike=(f,g)=>clamp(1.375-(Math.abs(f.lead-g.lead)*.8+Math.abs(f.near-g.near)*.5+Math.abs(f.heavy-g.heavy)*.35+apart(shares(f.prefers),shares(g.prefers))+apart(arms(f),arms(g))*.9)/1.6,0,1);
   // Whoever is out for revenge hears no orders.
   const heeds=s=>s.shame>0&&s.f.temper==='proud'?0:s.f.heeds;
   const NEAR={far:0,middle:1,close:2},LEAD={press:1,wait:-1};
@@ -421,5 +429,5 @@
     for(const [d,w] of [[f.near,c],[g.near,1-c]]){const a=leading(f,g,d),b=leading(g,f,d);give+=w*(first*a[0]+(1-first)*b[1]);take+=w*(first*a[1]+(1-first)*b[0]);mine+=w*first*a[2];theirs+=w*(1-first)*b[2];spent+=w*first*a[3];tired+=w*(1-first)*b[3];}
     return [Math.log(give/take),mine-theirs,(tired-spent)/10,f.breath-g.breath,(f.tough-g.tough)/20,(f.rest-g.rest)/10];
   }
-  return {T,book,meetings,studied,study,ANSWERS,DISTANCES,ATTACKS,TYPES,BASE,HELPS,MIND,SWING,NEAR,LEAD,hash,nature,prepare,fresh,exchange,rest,breakGain,leading,ordered,paper,useful,shares,clear,MOMENTS,called,title,described};
+  return {T,book,meetings,studied,study,alike,ANSWERS,DISTANCES,ATTACKS,TYPES,BASE,HELPS,MIND,SWING,NEAR,LEAD,hash,nature,prepare,fresh,exchange,rest,breakGain,leading,ordered,paper,useful,shares,clear,MOMENTS,called,title,described};
 });

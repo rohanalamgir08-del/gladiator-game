@@ -103,6 +103,12 @@
     const [,,blur]=confidence(Math.min(known(s,a),known(s,b)));
     return clamp(chance(E.lean(a,b)-(E.suits(a,b)-suits(s,a,b))*.123+(S.studied(a,b)-S.studied(b,a))*BOOK)+(S.hash(a.id+b.id)-.5)*2*blur,.02,.98);
   }
+  // How well somebody can play f in the training yard, in words. n: from alike in styles.js.
+  const LIKENESS=[[.75,'almost exactly like'],[.5,'a lot like'],[.25,'a little like'],[0,'nothing like']];
+  const likeness=n=>LIKENESS.find(([least])=>n>=least)[1];
+  // What two people have in common, at most two things, or ''.
+  const SHARED=[[3,['keeps far away','stays at middle distance','gets in close']],[2,['trusts the block','steps out of the way','stands firm','lives off counters']],[0,['lets the other come','','goes forward']]];
+  function common(a,b){const x=Manner.code(a),y=Manner.code(b);return SHARED.filter(([i,w])=>x[i]===y[i]&&w[x[i]]).map(([i,w])=>w[x[i]]).slice(0,2).join(' and ');}
   // Who has the other figured out, when one of them does, or ''.
   function prepared(a,b){
     const mine=S.studied(a,b),theirs=S.studied(b,a),[A,B]=names(a,b);
@@ -185,5 +191,5 @@
   // How much the arena knows about somebody.
   const BOOK_ON=[[6,'An open book. Opponents come prepared for their habits, so it pays to keep changing.'],[3,'Well watched. Good opponents know what to expect.'],[1.2,'People are starting to talk about how they fight.'],[0,'Hardly anybody knows how they fight, and that can surprise people.']];
   const book=f=>BOOK_ON.find(([n])=>S.book(f)>=n)[1];
-  return {odds,isTarget,answers,wanted,trouble,book,moment,discovered,known,confidence,watched,tendencies,losing,record,suits,hints,matchup,concerns,corner,report,WHERE,TYPES};
+  return {likeness,common,odds,isTarget,answers,wanted,trouble,book,moment,discovered,known,confidence,watched,tendencies,losing,record,suits,hints,matchup,concerns,corner,report,WHERE,TYPES};
 });

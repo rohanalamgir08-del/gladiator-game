@@ -201,7 +201,7 @@
   function createMatch(a,b,rng=Math.random,taste='skill'){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
     const sides=[side(a),side(b)];
-    Styles.study(sides[0],sides[1],Styles.studied(a,b));Styles.study(sides[1],sides[0],Styles.studied(b,a));
+    Styles.study(sides[0],sides[1],Styles.studied(a,b),a.spar);Styles.study(sides[1],sides[0],Styles.studied(b,a),b.spar);
     return {sides,turn:0,round:1,dist:0,idle:0,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,taste,mark:null};
   }
   // Give one side a plan, before the match or in a break. It holds until changed.
