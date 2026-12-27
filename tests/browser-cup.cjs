@@ -9,36 +9,38 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  const text=sel=>page.locator(sel).first().textContent(),save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('bronze-banner-career-v5')));
  const fits=async view=>{for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});await openView(page,view);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow in '+view);}await page.setViewportSize({width:390,height:844});};
  await openView.later(page);await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
- // An underdog: second in its region, a week before the schools are named.
- await page.evaluate(()=>{const s=Career.fresh(3);s.dilemmas.last=1e6;for(const f of Career.roster(s)){f.contract.until=320;for(const k in f.attrs)f.attrs[k]=Math.min(95,f.attrs[k]+10);}for(const h of SchoolsCup.standings(s,s.school.region).filter(h=>h!==s.school).slice(1))h.reputation=5;s.school.reputation=30;localStorage.setItem(Career.SAVE,JSON.stringify(s));});await page.reload();
- await openView(page,'cupView');assert.match(await text('#schoolsCup .tour-lead'),/week 2, next week[^]*in line for a place/);assert.equal(await page.locator('.regions section').count(),4);await fits('cupView');await openView(page,'cupView');await shot('k-ahead');await shot('k-regions','.board');
- await page.locator('#advance').click();await page.locator('#homeInfo .coming-short [data-to=cupView]').click();assert.match(await text('#schoolsCup .tour-lead'),/week 5, in 3 weeks[^]*Your school meets[^]*underdog/);await shot('k-soon');
- await page.locator('[data-cup-declining="1"]').click();assert.equal(await page.locator('[data-cup-decline]').count(),1);await page.locator('[data-cup-declining=""]').click();
- for(let i=0;i<3;i++)await page.locator('#advance').click();
- assert(await page.locator('#advance').isDisabled());assert.match(await text('#homeInfo .tour-note'),/Schools Cup this week/);await shot('k-note');await page.locator('#homeInfo .tour-note [data-to=cupView]').click();
- await page.locator('[data-cup-jump]').click();assert.equal(await page.locator('.places .pick').count(),5);assert.equal(await page.locator('.places .cue').count(),5);await fits('cupView');
- // Swap two places, then bring in a reserve.
- const names=()=>page.locator('.places .pick .link').allTextContents(),was=await names();
- await page.locator('[data-slot="0"]').click();await shot('k-team','#cupTeam');await page.locator('[data-slot="2"]').click();assert.deepEqual(await names(),[was[2],was[1],was[0],was[3],was[4]]);
- const reserve=page.locator('[data-reserve]').first();assert.equal(await reserve.count(),0);await page.locator('[data-slot="4"]').click();const name=await page.locator('.reserves li .link').first().textContent();await shot('k-reserves','.reserves');await reserve.click();assert.equal((await names())[4],name);
- await page.locator('[data-cup-reset]').click();assert.deepEqual(await names(),was);
- // A name opens the fighter, and the places are as they were afterwards, also after a look at another part of the game.
- await page.locator('[data-slot="0"]').click();await page.locator('[data-slot="1"]').click();const changed=await names();assert.notDeepEqual(changed,was);
- await page.locator('.places .pick .link').first().click();assert(await page.locator('#peek').isVisible());await page.locator('#peek [data-full]').click();assert.equal(await page.locator('#fighterCard .fighter-name').textContent(),changed[0]);await page.locator('#fighterBack').click();assert.deepEqual(await names(),changed);
- await page.locator('[data-part=school]').click();await page.locator('[data-part=matches]').click();assert(await page.locator('#cupView').isVisible());assert.deepEqual(await names(),changed);await page.locator('[data-cup-reset]').click();
- await page.locator('[data-cup-send]').click();assert.match(await text('#schoolsCup .tour-lead'),/match 1 of 5[^]*Level at 0–0/);await shot('k-named');
+ // A career just before Selection Day, with a season for the player's school that is good enough.
+ await page.evaluate(()=>{const s=Career.fresh(3);s.dilemmas.last=1e6;const clear=()=>{for(let b;b=Career.due(s)[0];)Career.complete(s,b.id,Arena.run(Arena.createMatch(...Career.matchup(s,b.id),()=>.4)));};
+  for(const f of Career.roster(s))f.contract.until=320;while(Career.roster(s).length<9)World.sign(s,Career.market(s).filter(f=>f.retireWeek===null&&!f.bid)[0],s.school,3);
+  while(s.week<16){clear();Career.advance(s);}clear();const foes=Career.rivals(s).slice(0,3);Career.roster(s).slice(0,8).forEach(f=>foes.forEach((o,i)=>s.race.log.push([15-i,f.id,o.id,'ember',o.schoolId,0,500,900])));localStorage.setItem(Career.SAVE,Career.pack(s));});await page.reload();
+ // The ranking: earlier weeks, all schools, what Season Merit is, and the page of a school.
+ const tab=name=>page.locator('[data-race="tab:'+name+'"]').click();
+ await openView(page,'cupView');assert.equal(await page.locator('.race .cut').count(),1);assert(await page.locator('.race li:not(.cut):not(.gap)').count()>=10);await fits('cupView');await openView(page,'cupView');await shot('k-ranking');
+ await page.locator('[data-race="at:0"]').click();assert.equal(await page.locator('.weeks [aria-pressed=true]').textContent(),'Week 10');await page.locator('[data-race="all:1"]').click();assert.equal(await page.locator('.race li:not(.cut):not(.gap)').count(),21);
+ await page.locator('.rank-head .what').click();assert.match(await text('.explain'),/not a win percentage/);
+ await page.locator('.race li button').nth(1).click();assert.match(await text('#schoolsCup'),/This season[^]*Cup places[^]*Cups won[^]*The fighters/);await shot('k-school');await page.locator('[data-race^="versus:"]').click();assert.equal(await page.locator('.duo>div').count(),2);await page.locator('.council button').first().click();assert.match(await text('.about-member'),/Cornelia Varro/);await shot('k-council','.council');
+ await page.locator('[data-race="meet:1"]').click();await fits('cupView');await openView(page,'cupView');await tab('mine');assert.match(await text('#schoolsCup'),/Strength of Schedule[^]*Your best six today/);await shot('k-season');
+ const matches=async()=>{await openView(page,'calendarView');while(await page.locator('#calendar [data-sim]').count()){await page.locator('#calendar [data-sim]').first().click();await page.locator('#back').click();await openView(page,'calendarView');}};
+ const go=async()=>{if(await page.locator('#advance').isDisabled())await matches();await page.locator('#advance').click();await page.locator('#visit[open] .visit-later').click({timeout:400}).catch(()=>{});await openView(page,'homeView');await page.locator('#weekStrip [data-week]').click();};
+ // Selection Day gives nothing away before the seal breaks, and a tap ends the wait.
+ await go();await go();assert.match(await text('#homeInfo .tour-note'),/Selection Day/);await page.locator('#homeInfo .tour-note [data-to=cupView]').click();
+ assert.equal(await page.locator('.eight').count(),0);await fits('cupView');await openView(page,'cupView');await shot('k-eve');await page.locator('[data-race="day:open"]').click();assert.equal(await page.locator('.day.open').count(),1);await shot('k-seal');await page.locator('[data-race="day:done"]').click();assert.equal(await page.locator('.day.done').count(),1);assert.equal(await page.locator('.eight li').count(),8);assert(await page.locator('.eight li.mine').count());await fits('cupView');await openView(page,'cupView');await shot('k-chosen');
+ await page.reload();await openView(page,'cupView');assert.equal(await page.locator('[data-race="day:open"]').count(),0,'seen is seen');
+ await openView(page,'cupView');await tab('cup');await page.locator('[data-cup-declining="1"]').click();assert.equal(await page.locator('[data-cup-decline]').count(),1);await page.locator('[data-cup-declining=""]').click();
+ // The quarterfinal: seal a name, then present and answer.
+ await go();assert(await page.locator('#advance').isDisabled());assert.match(await text('#homeInfo .tour-note'),/Schools Cup this week/);await page.locator('#homeInfo .tour-note [data-to=cupView]').click();
+ const choose=async()=>{for(let n=0;n<3&&await page.locator('.choose button').count();n++){await page.locator('.choose button').first().click();await page.locator('[data-cup-choose]').click();}};
+ assert.match(await text('#schoolsCup'),/Whom do you keep for the end/);await page.locator('.choose button').nth(1).click();assert.equal(await page.locator('.choose [aria-pressed=true]').count(),1);await fits('cupView');await openView(page,'cupView');await shot('k-sealing');await page.locator('[data-cup-choose]').click();await choose();
+ assert.match(await text('#schoolsCup .tour-lead'),/match 1 of 5/);await shot('k-first');
  // One match is watched from its plan, one simulated, and the rest at once.
- await page.locator('.tour-lead [data-play]').click();assert.match(await text('#matchPlace'),/REGIONAL FINAL OF THE SCHOOLS CUP, MATCH 1/);await page.locator('[data-back]').click();assert(await page.locator('#cupView').isVisible());
- await openView(page,'calendarView');assert.match(await text('#calendar .fight-card'),/Regional final of the Schools Cup/);assert.equal(await page.locator('#calendar .fight-card').first().locator('[data-cancel]').count(),0);await openView(page,'cupView');
- await page.locator('.tour-lead [data-sim]').click();assert.match(await text('#result .promoted'),/Schools Cup, \d–\d/);await shot('k-result','#result');await page.locator('#back').click();assert(await page.locator('#cupView').isVisible());assert.match(await text('#schoolsCup .tour-lead'),/match [23] of 5/); // A place the rivals could not fill is won without a match.
- await shot('k-live','.cup-team');await fits('cupView');
- await page.locator('[data-cup-finish]').click();assert.match(await text('#notice'),/Cup/);assert(!await page.locator('#advance').isDisabled());await shot('k-over');
- await page.locator('.tie-box summary').first().click();await shot('k-bracket','.board');
- while((await save()).week<22){const go=page.locator('#advance');if(await go.isDisabled()){await openView(page,'cupView');if(await page.locator('[data-cup-send]').count())await page.locator('[data-cup-send]').click();const rest=page.locator('[data-cup-finish]');if(await rest.count())await rest.click();else{await openView(page,'calendarView');while(await page.locator('#calendar [data-sim]').count()){await page.locator('#calendar [data-sim]').first().click();await page.locator('#back').click();await openView(page,'calendarView');}}}else await go.click();}
- const s=await save();assert(s.cup.now.winner);await openView(page,'cupView');assert.match(await text('#schoolsCup .tour-lead'),/decided[^]*won the Schools Cup/);await fits('cupView');await openView(page,'cupView');await shot('k-done');
- await page.locator('.tour-lead [data-cup-school]').first().click();assert(await page.locator('#worldView').isVisible());assert.match(await text('#world'),/Schools Cups won/);
- await page.setViewportSize({width:1280,height:900});await openView(page,'cupView');await shot('k-wide','.board');
+ await page.locator('.tour-lead [data-play]').click();assert.match(await text('#matchPlace'),/QUARTERFINAL OF THE SCHOOLS CUP, MATCH 1/i);await page.locator('[data-back]').click();assert(await page.locator('#cupView').isVisible());
+ await page.locator('.tour-lead [data-sim]').click();assert.match(await text('#result .promoted'),/Schools Cup, \d–\d/);await page.locator('#back').click();assert(await page.locator('#cupView').isVisible());await choose();assert.match(await text('#schoolsCup .tour-lead'),/match [23] of 5/);await fits('cupView');await openView(page,'cupView');await shot('k-live');
+ await page.locator('[data-cup-finish]').click();assert.match(await text('#notice'),/Cup/);await openView(page,'cupView');await shot('k-over');
+ while((await save()).week<22){if(await page.locator('#advance').isDisabled()){await openView(page,'cupView');await choose();const rest=page.locator('[data-cup-finish]');if(await rest.count())await rest.click();else await matches();}else await page.locator('#advance').click();}
+ const s=await save();assert(s.cup.now.winner);await openView(page,'cupView');assert.match(await text('#schoolsCup .tour-lead'),/decided[^]*won the Schools Cup/i);await fits('cupView');await openView(page,'cupView');await shot('k-done');
+ await page.locator('.ladder summary',{hasText:'Disputed last places'}).click();await shot('k-votes','.ladder[open]');
+ await page.setViewportSize({width:1280,height:900});await openView(page,'cupView');await shot('k-wide');
  assert.deepEqual(errors,[]);
- console.log('Browser cup passed: regions, naming, note, team, swaps, reserves, matches, report, bracket, winner, school page, sizes.');
+ console.log('Browser cup passed: ranking, schools, council, Selection Day, sealing, presenting, matches, report, winner, votes, sizes.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

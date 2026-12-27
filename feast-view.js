@@ -104,7 +104,7 @@
   // gone: ids of those who left as the year turned.
   function ahead(s,{gone=[]}={}){
     const from=s.week-1,n=C.roster(s).length,{RULES:R}=B,leader=s.chase&&House.find(s,s.chase.leader),chasers=House.chasers(s),classes=B.KEYS.length-1;
-    const dates=[[K.RULES.naming,'banner','The Schools Cup names its eight schools'],[R.first,'crown','Class champions defend, one each week'],[T.RULES.draw,'cup','Tournament places are given out'],[R.second,'crown','Class champions defend again'],[R.grandWeek,'crown','The Imperial Grand Championship']].sort((a,b)=>a[0]-b[0]);
+    const dates=[[K.RULES.naming,'banner','Selection Day: the council names the eight schools of the Cup'],[R.first,'crown','Class champions defend, one each week'],[T.RULES.draw,'cup','Tournament places are given out'],[R.second,'crown','Class champions defend again'],[R.grandWeek,'crown','The Imperial Grand Championship']].sort((a,b)=>a[0]-b[0]);
     return '<div class="profile-stats">'+tile('Your budget',coin(s.school.money))+tile('Free to spend',coin(M.spare(s)),'after wages')+tile('Fighters',n+' of '+C.RULES.rosterMax)+'</div>'+
       (gone.length?'<p>Left your school: '+gone.map(id=>link(s,id)).join(' · ')+'</p>':'')+
       (leader?'<p>'+(leader===s.school?'<strong class="win">Your school is number 1 in reputation.</strong> After you this year: '+chasers.map(h=>esc(h.name)).join(', ')+'.':'<strong>'+esc(leader.name)+'</strong> is number 1 in reputation.'+(chasers.length?' Schools after them: '+chasers.map(h=>esc(h.name)).join(', ')+'.':''))+'</p>':'')+

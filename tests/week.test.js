@@ -71,8 +71,7 @@ test('word does not come every week, unless something big is going on',()=>{
   assert.equal(M.worth(list,2).id,'c');assert.equal(M.worth(list,1),undefined);assert.equal(M.worth([...list,at('d',5)],1).id,'d');assert.equal(M.worth([at('a',0)],9),undefined);
 });
 test('a break matters after a knockdown and in a big match, not in an even start',()=>{
-  const s=career(),m=E.createMatch(...C.matchup(s,bookAll(s)[0].id),()=>.5);
-  while(!m.done&&m.rounds.length<1)E.step(m);assert(!m.done);
+  const s=career(),m=bookAll(s).map(b=>E.createMatch(...C.matchup(s,b.id),()=>.5)).find(m=>{while(!m.done&&m.rounds.length<1)E.step(m);return !m.done;});assert(m,'a match that goes on');
   for(const x of m.sides){x.condition=90;x.stamina=90;}m.rounds[0].stats.forEach(x=>x.knockdowns=0);
   assert.equal(Plan.calls(m,false),null);assert(Plan.calls(m,true));
   m.sides[0].condition=20;assert.match(Plan.calls(m,false).text,/hurt|condition/i);

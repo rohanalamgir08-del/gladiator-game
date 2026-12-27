@@ -2,9 +2,9 @@
    of their lives at a time. The simulated past uses exactly the same weekly step.
    All randomness comes from save.seed, so a world replays identically from its seed. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./keepsakes.js'),require('./follow.js'),require('./manner.js'));
-  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes,root.Follow,root.Manner);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep,Follow,Manner){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./world-data.js'),require('./economy.js'),require('./development.js'),require('./morale.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./cup.js'),require('./interest.js'),require('./potential.js'),require('./laurels.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./supper.js'),require('./spirit.js'),require('./keepsakes.js'),require('./follow.js'),require('./manner.js'),require('./race.js'));
+  else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes,root.Follow,root.Manner,root.Race);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep,Follow,Manner,Race){
   'use strict';
   const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
@@ -284,7 +284,8 @@
     const people=match.sides.map(x=>s.fighters[x.fighter.id]);
     const result=match.winner===null?'draw':match.winner===0?'win':'loss',results=[result,P.inverse(result)];
     event??={circuit:Math.min(...people.map(Ring.reached))};
-    const before=people.map(f=>f.streak),ratings=people.map(E.overall);
+    const were=Race.note(people),before=people.map(f=>f.streak),ratings=people.map(E.overall);
+    Race.write(s,people,match.winner,were);
     people.forEach((f,i)=>{
       turn(s,f,Can.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week,Ring.stage(event)));
       moment(s,f,Spirit.afterMatch(f,results[i],ratings[1-i]-ratings[i],s.week,Ring.stage(event)));
@@ -343,10 +344,10 @@
   // The Cup ties of the week. The player's own has been fought by now; see advance in career.js.
   function cupDay(s){
     for(const x of Cup.due(s)){
-      Cup.nameTeams(s,x.tie,roll(s),true);tell(s,Cup.settleEmpty(s,x));
+      tell(s,Cup.proceed(s,x,roll(s),true));
       for(let pair;pair=Cup.nextPair(x.tie);){
         const at=Cup.at(s,x.round,x.tie),m=E.run(E.createMatch(...pair.map(id=>s.fighters[id]).map(f=>ready(s,f,Cup.tired(s,f))),roll(s),Ring.editor(at).taste));s.yearBouts++;
-        settle(s,m,at);tell(s,Cup.record(s,x,m.winner));
+        settle(s,m,at);tell(s,Cup.record(s,x,m.winner,roll(s),true));
       }
     }
   }
@@ -599,7 +600,7 @@
     if(P.weekOfYear(s.week)===1){closeYear(s,P.yearOf(s.week-1));Laurels.open(s);}
     birthdays(s);if(P.weekOfYear(s.week)===1)expire(s);
     recruit(s);
-    tell(s,Cup.tidy(s));tell(s,Cup.begin(s,roll(s)));tell(s,Tour.begin(s));tell(s,Belt.open(s,(id,week)=>Tour.playing(s,id,week)));
+    tell(s,Race.begin(s));tell(s,Cup.tidy(s,roll(s)));tell(s,Cup.begin(s,roll(s)));tell(s,Tour.begin(s));tell(s,Belt.open(s,(id,week)=>Tour.playing(s,id,week)));
   }
 
   /* ---- Creating a world ---- */
@@ -608,7 +609,7 @@
      lived through, so a page can show them go by; generate does it all at once. */
   function* past(s){
     const now=s.week,waiting=s.fighters,offers=s.offers,bookings=s.bookings;
-    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},titles:Belt.start(),tours:Tour.start(),cup:Cup.start(),years:[],news:[],yearBouts:0,yearDebuts:0});
+    Object.assign(s,{fighters:{},offers:[],bookings:[],schools:{},titles:Belt.start(),tours:Tour.start(),cup:Cup.start(),race:Race.start(),years:[],news:[],yearBouts:0,yearDebuts:0});
     s.school.region??='Aurelia';s.school.season=P.empty();
     s.regions=D.REGIONS.map(r=>({id:r.id,desc:r.desc,classes:r.id==='Sareth'?shuffle(s,['vanguard','dimachaerus']):shuffle(s,Object.keys(E.CLASSES)).slice(0,2)}));
     s.week=1+P.YEAR_WEEKS*(Math.floor((now-1)/P.YEAR_WEEKS)-RULES.pastYears);

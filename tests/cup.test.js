@@ -7,18 +7,26 @@ const clear=s=>{for(let b;b=C.due(s)[0];)C.complete(s,b.id,E.run(E.createMatch(.
 const until=(s,week)=>{while(s.week<week){clear(s);C.advance(s);}};
 const bout=s=>C.due(s).find(b=>b.cup);
 const me=s=>K.side(s,C.cupTie(s).tie);
-// The week of the regional final, with the player's school in it. Reputation decides who is the favourite.
-function regional(reputation=95){
-  const s=fresh();s.dilemmas.last=1e6;for(const f of C.roster(s))f.contract.until=320;
-  // Below everybody but the third in line is still the second place.
-  if(reputation<50)for(const h of K.standings(s,s.school.region).filter(h=>h!==s.school).slice(1))h.reputation=5;
-  s.school.reputation=reputation;until(s,5);assert(C.cupTie(s));
-  // The other school can fill all five places, whatever its luck in this world.
-  const foe=HouseRules.find(s,K.foe(s,C.cupTie(s).tie)),free=C.market(s).filter(f=>f.retireWeek===null&&!f.bid);
-  while(K.available(s,foe.id).length<K.RULES.team)W.sign(s,free.pop(),foe,3);
-  return s;
+// Gives the player's school a season: n fighters who each beat three strong opponents.
+function season(s,n=8,result=0){
+  const foes=C.rivals(s).slice(0,3);
+  C.roster(s).slice(0,n).forEach(f=>foes.forEach((o,i)=>s.race.log.push([s.week-1-i,f.id,o.id,'ember',o.schoolId,result,500,900])));
 }
-const wins=(s,n)=>{for(let i=0;i<n;i++)play(s,bout(s),0);};
+// The week of the quarterfinal with the player's school in it, as the seed asked for.
+function quarter(seed=1){
+  const s=fresh();s.dilemmas.last=1e6;for(const f of C.roster(s))f.contract.until=320;
+  while(C.roster(s).length<9)W.sign(s,C.market(s).filter(f=>f.retireWeek===null&&!f.bid).sort((a,b)=>E.overall(a)-E.overall(b)).pop(),s.school,3);
+  until(s,17);season(s);until(s,18);const c=s.cup.now,i=c.seeds.indexOf('ember'),other=c.seeds[seed-1];assert(i>=0);
+  // Trade places with whoever has that seed.
+  c.seeds[i]=other;c.seeds[seed-1]='ember';for(const t of c.rounds[0])for(const k of 'ab')t[k]=t[k]==='ember'?other:t[k]===other?'ember':t[k];
+  s.race.pick.field=[...c.seeds];s.race.past[0][1]=[...c.seeds];
+  // The other school can fill every place, whatever its luck in this world.
+  const foe=HouseRules.find(s,K.foe(s,K.own(s).tie)),free=C.market(s).filter(f=>f.retireWeek===null&&!f.bid);while(K.available(s,foe.id).length<7)W.sign(s,free.pop(),foe,3);
+  until(s,19);assert(C.cupTie(s));return s;
+}
+// Lets the player's side choose what looks best until two people meet.
+const name=s=>{for(let a;a=C.cupTie(s)&&K.asked(s);)C.cupChoose(s,K.choices(s,a.x.tie,a.me)[0]);return bout(s);};
+const wins=(s,n,winner=0)=>{let r;for(let i=0;i<n&&C.cupTie(s);i++){name(s);if(bout(s))r=play(s,bout(s),winner);}return r;};
 
 test('every past year had a Cup with one winner, and it is in the history',()=>{
   const s=fresh(),won=K.wins(s);assert(won.length>=W.RULES.pastYears);assert(new Set(won.map(w=>w.school)).size>=5,'no school owns the Cup');assert(won.every(w=>w.school!==w.beat&&HouseRules.find(s,w.school)));
@@ -26,81 +34,90 @@ test('every past year had a Cup with one winner, and it is in the history',()=>{
   const last=won[0],h=s.schools[last.school];assert.deepEqual(H.year(s,last.year).schoolsCup,last);assert(H.school(s,h).schoolsCups.length>0);assert.match(V.honours(s,h.id),/Schools Cups won/);
   assert.match(HV.page(s,{past:'years'}),/Schools Cup: /);assert(!bad.test(HV.page(s,{past:'ages'})));
 });
-test('the two best known schools of each region are named in week 2',()=>{
-  const s=fresh();s.school.reputation=95;assert(!K.own(s));until(s,2);const {rounds}=s.cup.now;assert.equal(rounds[0].length,4);
-  const ids=rounds[0].flatMap(t=>[t.a,t.b]);assert.equal(new Set(ids).size,8);for(const r of s.regions)assert.deepEqual(ids.filter(id=>HouseRules.find(s,id).region===r.id).sort(),K.standings(s,r.id).slice(0,2).map(h=>h.id).sort());
-  for(const t of rounds[0])assert(HouseRules.find(s,t.a).reputation>=HouseRules.find(s,t.b).reputation);
-  assert.equal(K.own(s).week,5);assert(s.news.some(n=>n.own&&/place in the Schools Cup/.test(n.text)));
+test('the eight chosen on selection day are drawn by seed',()=>{
+  const s=fresh();until(s,17);season(s);assert.equal(s.cup.now?.winner??'x',s.cup.past[0][1]);until(s,18);
+  const {seeds,rounds}=s.cup.now;assert.deepEqual(seeds,s.race.pick.field);assert.equal(new Set(seeds).size,8);assert(seeds.includes('ember'));
+  assert.deepEqual(rounds[0].map(t=>[K.seed(s,t.a),K.seed(s,t.b)]),[[1,8],[4,5],[2,7],[3,6]]);for(const r of s.regions)assert(seeds.some(id=>HouseRules.find(s,id).region===r.id));
+  assert.equal(K.own(s).week,19);
 });
-test('a school that does not qualify has nothing to do',()=>{
-  const s=fresh();s.school.reputation=0;s.dilemmas.last=1e6;until(s,23);assert(!s.cup.now.rounds.flat().some(t=>[t.a,t.b].includes('ember')));assert(s.cup.now.winner);assert.equal(s.cup.past[0][0],300);
+test('a school that does not qualify has nothing to do, and the Cup is over in three weeks',()=>{
+  const s=fresh();s.dilemmas.last=1e6;until(s,17);season(s,8,1);until(s,22);assert(!s.cup.now.seeds.includes('ember'));assert(s.cup.now.winner);assert.equal(s.cup.past[0][0],300);assert.equal(s.cup.now.rounds.length,3);
 });
-test('the underdog sees the order first, and the favourite does not',()=>{
-  const f=regional(95),t=C.cupTie(f).tie;assert.equal(me(f),0);assert.deepEqual(t.teams,[null,null]);assert.match(V.page(f,V.start()),/Named after yours/);
-  C.sendTeam(f,K.suggest(f,'ember'));assert(t.teams[1].filter(Boolean).length>=3);assert(bout(f));
-  const u=regional(30),x=C.cupTie(u).tie;assert.equal(me(u),1);assert.equal(x.teams[0].length,5);assert.equal(x.teams[1],null);const order=[...x.teams[0]];assert(!/Named after yours/.test(V.page(u,V.start())));
-  C.sendTeam(u,K.suggest(u,'ember'));assert.deepEqual(x.teams[0],order);
+test('the schools take turns, the lower seed first, and the seals are named before anything else',()=>{
+  const high=quarter(1);assert.equal(me(high),0);let a=K.asked(high);assert.equal(a.kind,'seal');const {tie:t}=C.cupTie(high);
+  // The other school has written its name down already, and nothing on the page says which.
+  assert(t.seal[1]);const secret=high.fighters[t.seal[1]].name;assert(!V.page(high,V.start()).includes(secret)||/Who .* could send/.test(V.page(high,V.start())));
+  const mine=K.choices(high,t,0);C.cupChoose(high,mine[0]);assert.equal(t.seal[0],mine[0]);assert.throws(()=>C.cupChoose(high,mine[0]),/cannot take a place/);
+  a=K.asked(high);assert.equal(a.kind,'answer');assert.equal(a.against,t.teams[1][0]);C.cupChoose(high,mine[1]);assert.deepEqual([bout(high).fighterId,bout(high).opponentId],[mine[1],t.teams[1][0]]);
+  play(high,bout(high),0);if(!C.cupTie(high))return;a=K.asked(high);assert.equal(a.kind,'present');
+  const low=quarter(8);assert.equal(me(low),1);C.cupChoose(low,K.choices(low,C.cupTie(low).tie,1)[0]);assert.equal(K.asked(low).kind,'present');
+  assert.deepEqual([0,1,2,3].map(K.opener),[1,0,1,0]);
 });
-test('three wins end a tie, fighters not needed stay fresh, and the purse is paid once',()=>{
-  const s=regional(),team=K.suggest(s,'ember');C.sendTeam(s,team);const {tie:t}=C.cupTie(s),money=s.school.money,name=s.school.reputation;
-  assert.match(C.eligibility(s,team[4],C.offers(s).find(o=>o.week===5&&!o.booking)),/team for the Schools Cup|recovering|Opponent/);assert.throws(()=>C.cancel(s,bout(s).id),/cannot be called off/);assert.throws(()=>C.advance(s),/Complete/);
-  let paid=0,r;for(let i=0;i<3;i++){r=play(s,bout(s),0);paid+=r.income.prize;}
-  assert(r.cup.over&&r.cup.won);assert.equal(r.cup.purse,80);assert.equal(s.school.money,money+paid+80);assert(s.school.reputation>name||name>=95);assert.equal(t.winner,'ember');assert.equal(t.bouts.length,3);assert.equal(bout(s),undefined);
-  for(const id of team.slice(3))if(id)assert(s.fighters[id].readyWeek<=5);assert.equal(s.history[0].cup,true);
-  C.advance(s);assert.equal(s.cup.now.rounds[1].length,2);assert.equal(K.own(s).week,18);
+test('three wins end a tie, whoever was sealed stays fresh, and the purse is paid once',()=>{
+  const s=quarter(),money=s.school.money,rep=s.school.reputation;name(s);const {tie:t}=C.cupTie(s),sealed=t.seal[0];
+  assert.throws(()=>C.cancel(s,bout(s).id),/cannot be called off/);assert.throws(()=>C.advance(s),/Complete/);
+  let paid=0,r;while(!t.winner){name(s);r=play(s,bout(s),0);paid+=r.income.prize;}
+  assert(r.cup.over&&r.cup.won);assert.equal(r.cup.purse,80);assert.equal(s.school.money,money+paid+80);assert(s.school.reputation>rep||rep>=95);assert.equal(t.winner,'ember');assert(t.bouts.length>=3);assert.equal(bout(s),undefined);
+  assert(!s.fighters[sealed].recent.some(x=>x[0]===19));assert.equal(s.history[0].cup,true);
+  C.advance(s);assert.equal(s.cup.now.rounds[1].length,2);assert.equal(K.own(s).week,20);
 });
-test('a loss ends it, and level wins send the favourite through',()=>{
-  const s=regional();C.sendTeam(s,K.suggest(s,'ember'));for(let i=0;i<3;i++)play(s,bout(s),1);assert(!K.alive(s,'ember'));assert(s.news.some(n=>n.own&&/knocks it out/.test(n.text)));C.advance(s);assert(!K.own(s));
-  for(const [rep,through] of [[95,true],[30,false]]){const d=regional(rep);C.sendTeam(d,K.suggest(d,'ember'));const {tie:t}=C.cupTie(d);while(!t.winner){const b=bout(d);assert(b);play(d,b,null);}assert(t.level||t.teams.flat().includes(null));if(t.level)assert.equal(t.winner==='ember',through);}
+test('at two wins each the seals are broken, and level wins send the higher seed through',()=>{
+  const s=quarter();for(const w of [0,1,0,1]){name(s);play(s,bout(s),w);}
+  const {tie:t}=C.cupTie(s);assert.deepEqual([bout(s).fighterId,bout(s).opponentId],t.seal);assert.match(V.page(s,V.start()),/seals are broken/i);play(s,bout(s),1);assert.notEqual(t.winner,'ember');assert(s.news.some(n=>n.own&&/knocks it out/.test(n.text)));
+  for(const [seed,through] of [[1,true],[8,false]]){const d=quarter(seed);const {tie:t}=C.cupTie(d);while(!t.winner){name(d);play(d,bout(d),null);}assert(t.level||t.teams.flat().includes(null));if(t.level)assert.equal(t.winner==='ember',through);}
 });
-test('empty places are lost, and nobody at all gives the tie up',()=>{
-  const s=regional(),[a,b,c]=K.suggest(s,'ember');C.sendTeam(s,[null,a,null,b,c]);const {tie:t}=C.cupTie(s);if(t.teams[1][0])assert.deepEqual(t.bouts[0],{winner:1,how:'empty'});assert.equal(bout(s).fighterId,a);play(s,bout(s),0);assert.equal(bout(s).fighterId,b);wins(s,2);assert.equal(t.winner,'ember');
-  const u=regional();assert.throws(()=>C.sendTeam(u,[null,null,null,null,null]),/at least one/);assert.throws(()=>C.sendTeam(u,[a,a,b,c,null]),/once/);assert.throws(()=>C.sendTeam(u,['nobody',a,b,c,null]),/cannot fight/);
-  for(const f of C.roster(u))f.recent.unshift([5,C.rivals(u)[0].id,'win']);const {tie:x}=C.cupTie(u);C.sendTeam(u,[null,null,null,null,null]);assert.notEqual(x.winner,'ember');assert.equal(C.cupTie(u),null);
+test('somebody already used or sealed cannot be chosen, nor can a stranger',()=>{
+  const s=quarter();name(s);const {tie:t}=C.cupTie(s),[first]=t.teams[0];play(s,bout(s),0);if(!K.asked(s))return;
+  for(const id of [first,t.seal[0],'nobody',C.rivals(s)[0].id])assert.throws(()=>C.cupChoose(s,id),/cannot take a place/);
+  const u=quarter();for(const f of C.roster(u))f.recent.unshift([19,C.rivals(u)[0].id,'win']);assert.deepEqual(K.available(u,'ember'),[]);C.advance(u);assert(!K.alive(u,'ember'));
 });
-test('tired fighters may be picked, and those with a title match may not',()=>{
-  const s=regional();s.fighters.cassian.readyWeek=7;assert(K.available(s,'ember').some(f=>f.id==='cassian'));C.sendTeam(s,['cassian',...K.suggest(s,'ember').filter(id=>id!=='cassian').slice(0,4)]);assert.equal(C.matchup(s,bout(s).id)[0].start.condition,W.RULES.tired.condition);wins(s,1);
-  const t=regional();t.titles.bulwark.bout={week:5,a:'cassian',b:C.rivals(t)[0].id,vacant:false,answer:'later',moved:0,at:{}};assert.match(K.barred(t,t.fighters.cassian),/title match/);assert(!K.suggest(t,'ember').includes('cassian'));
+test('tired fighters may be chosen, and those with a title match may not',()=>{
+  const s=quarter(),a=K.asked(s),[one,two]=K.choices(s,a.x.tie,a.me);C.cupChoose(s,one);s.fighters[two].readyWeek=21;assert(K.available(s,'ember').some(f=>f.id===two));
+  C.cupChoose(s,two);assert.equal(C.matchup(s,bout(s).id)[0].start.condition,W.RULES.tired.condition);
+  const t=quarter(),f=C.roster(t)[0];t.titles.bulwark.bout={week:19,a:f.id,b:C.rivals(t)[0].id,vacant:false,answer:'later',moved:0,at:{}};assert.match(K.barred(t,f),/title match/);assert(!K.available(t,'ember').includes(f));
 });
 test('somebody who leaves during a tie leaves an empty place, and nothing gets stuck',()=>{
-  const s=regional(),team=K.suggest(s,'ember');C.sendTeam(s,team);const {tie:t}=C.cupTie(s);s.school.treasury=9000;C.release(s,team[0]);assert.equal(t.bouts[0].winner,1);assert.equal(bout(s).fighterId,team[1]);C.retire(s,team[1]);assert.equal(t.bouts.length,2);clear(s);assert(t.winner);C.advance(s);
+  const s=quarter();name(s);const {tie:t}=C.cupTie(s);s.school.treasury=9000;C.retire(s,t.teams[0][0]);assert.equal(t.bouts[0].winner,1);
+  if(C.cupTie(s)){const sealed=t.seal[0];C.retire(s,sealed);assert.equal(t.seal[0],'');C.finishTie(s);}assert(t.winner);C.advance(s);
 });
-test('a tie nobody looked at is fought by the five strongest when the week ends',()=>{
-  const s=regional();C.advance(s);const t=s.cup.now.rounds[0].find(t=>[t.a,t.b].includes('ember'));assert(t.winner);assert.equal(s.week,6);assert(s.history.some(h=>h.cup));assert.equal(s.cup.owed,undefined);
+test('a tie nobody looked at is fought when the week ends',()=>{
+  const s=quarter();C.advance(s);const t=s.cup.now.rounds[0].find(t=>[t.a,t.b].includes('ember'));assert(t.winner);assert.equal(s.week,20);assert(s.history.some(h=>h.cup));assert.equal(s.cup.owed,undefined);
 });
 test('the place can be given up until the first tie begins',()=>{
-  const s=fresh();s.school.reputation=95;until(s,2);const other=K.foe(s,K.own(s).tie);assert.match(C.declineCup(s),/takes your place/);assert.equal(K.own(s),null);const t=s.cup.now.rounds[0].find(t=>[t.a,t.b].includes(other));assert.notEqual(t.a,t.b);assert.throws(()=>C.declineCup(s),/no longer/);
-  const u=regional();assert(!K.mayDecline(u));
+  const s=fresh();until(s,17);season(s);until(s,18);const x=K.own(s).tie,other=K.foe(s,x);assert.match(C.declineCup(s),/takes your place/);assert.equal(K.own(s),null);const t=s.cup.now.rounds[0].find(t=>[t.a,t.b].includes(other));assert.notEqual(t.a,t.b);assert(!s.cup.now.seeds.includes('ember'));assert.throws(()=>C.declineCup(s),/no longer/);
+  const u=quarter();assert(!K.mayDecline(u));
 });
 test('winning the Cup pays 400 in all, and a lost final starts a grudge',()=>{
-  const s=regional();let purse=0,r;
-  for(const week of [5,18,21]){until(s,week);s.school.reputation=95;assert(C.cupTie(s),'tie in week '+week);C.sendTeam(s,K.suggest(s,'ember'));for(let b;b=bout(s);){r=play(s,b,0);purse+=r.cup.purse;}}
+  const s=quarter();let purse=0,r;
+  for(const week of [19,20,21]){until(s,week);assert(C.cupTie(s),'tie in week '+week);const {tie:t}=C.cupTie(s),first=t.a==='ember'?0:1;while(!t.winner){name(s);if(!bout(s))break;r=play(s,bout(s),0);purse+=r.cup.purse;}assert.equal(first,me0(t));}
   assert.equal(purse,400);assert.equal(s.cup.now.winner,'ember');assert.deepEqual(s.cup.past[0].slice(0,2),[300,'ember']);assert(HouseRules.heat(s,s.school,s.schools[s.cup.past[0][2]])>=1);assert.equal(H.school(s,s.school).schoolsCups.length,1);assert.match(V.page(s,V.start()),/Your school won the Schools Cup/);assert.match(V.result(s,r.cup),/wins the Schools Cup/);
-  assert(W.RULES);const st=storage();C.persist(s,st);assert.deepEqual(C.load(st).cup,s.cup);
+  const st=storage();C.persist(s,st);assert.deepEqual(C.load(st).cup,s.cup);
 });
-test('a good answer beats a careless one, and rivals answer well but not perfectly',()=>{
-  const s=fresh();let blind=0,smart=0,n=0,seed=1;const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;},hs=Object.values(s.schools).filter(h=>K.available(s,h.id).length>=5);
-  const value=(a,b)=>K.odds(a.map((id,i)=>K.chance(s,s.fighters[id],s.fighters[b[i]])));
-  for(const x of hs)for(const y of hs)if(x!==y){const a=K.suggest(s,x.id),b=K.answer(s,y.id,a,rng);assert.equal(new Set(b).size,5);blind+=value(K.suggest(s,y.id),a);smart+=value(b,a);n++;}
-  assert(smart/n>blind/n+.03,blind/n+' '+smart/n);assert(smart/n<.72,'still beatable');assert(Math.abs(K.odds([.5,.5,.5,.5,.5])-.5)<1e-9);
+const me0=t=>t.a==='ember'?0:1;
+test('rivals choose well but not always the same, and seal more than their best',()=>{
+  const s=quarter(),t=s.cup.now.rounds[0].find(t=>![t.a,t.b].includes('ember'));let seed=1;const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  t.seal=[null,null];const seals=new Set(Array.from({length:30},()=>K.choices(s,t,0,rng)[0]));assert(seals.size>1&&seals.size<=6);
+  // Advice is the same every time and never names somebody who cannot fight.
+  assert.deepEqual(K.choices(s,t,0),K.choices(s,t,0));const can=new Set(K.available(s,t.a).map(f=>f.id));assert(K.choices(s,t,0).every(id=>can.has(id)));
+  t.seal=['',''];const strongest=K.available(s,t.a)[0].id;t.teams=[[],[K.available(s,t.b).at(-1).id]];assert.notEqual(K.choices(s,t,0)[0],strongest,'the best is not spent on the weakest');
 });
 test('rivals in a tie are kept for it, and never fight twice in a week',()=>{
-  const s=regional(95);for(const o of C.offers(s))if(!o.booking)assert(!K.kept(s,o.week).has(o.opponentId));
+  const s=quarter();for(const o of C.offers(s))if(!o.booking)assert(!K.kept(s,o.week).has(o.opponentId));
   while(s.week<46){const before=s.week;C.advance(s);for(const f of Object.values(s.fighters))assert(f.recent.filter(r=>r[0]===before).length<=1,f.name);clear(s);}
 });
-test('careers from before the Cup join at the next week 2, and damaged saves are refused',()=>{
-  const s=fresh();delete s.cup;s.week=9;const st=storage();C.persist(s,st);const n=C.load(st);assert.deepEqual(n.cup,{now:null,past:[]});assert.equal(K.nextNaming(n),26);assert(!bad.test(V.page(n,V.start())));
-  const u=regional();C.sendTeam(u,K.suggest(u,'ember'));wins(u,1);C.persist(u,st);const v=C.load(st);assert.deepEqual(v.cup,u.cup);assert(bout(v));u.cup.now.rounds[0][0].a='nobody';C.persist(u,st);assert.throws(()=>C.load(st),/not recognized/);
+test('careers under the old rules join the race, and damaged saves are refused',()=>{
+  const s=fresh();until(s,9);const fought=s.race.log.length;delete s.race;s.cup.now={year:300,rounds:[[{a:'ember',b:s.cup.past[0][1],teams:[null,null],bouts:[],winner:null,level:false}]],winner:null};
+  const st=storage();C.persist(s,st);const n=C.load(st);assert.equal(n.cup.now,null);assert.equal(K.nextNaming(n),18);assert(n.race.log.length>fought*.8&&n.race.log.length<=fought*1.05,n.race.log.length+' of '+fought);assert(!bad.test(V.page(n,V.start())));until(n,20);assert(n.cup.now.seeds);
+  const u=quarter();wins(u,1);C.persist(u,st);const v=C.load(st);assert.deepEqual(v.cup,u.cup);assert.deepEqual(v.race,u.race);u.cup.now.rounds[0][0].a='nobody';C.persist(u,st);assert.throws(()=>C.load(st),/not recognized/);
 });
-test('the page always says where you stand and what to do next',()=>{
-  const seen=new Set(),view=V.start();
-  for(const rep of [95,30,0]){
-    const s=rep?regional(rep):fresh();if(!rep)s.school.reputation=0;
-    const look=()=>{const html=V.page(s,view)+V.note(s)+FV.page(s,FV.start())+EV.short(s)+EV.page(s),scene=V.stage(s);assert(!bad.test(html),'week '+s.week+' '+html.match(/.{60}(undefined|NaN|null|\[object).{40}/)?.[0]);assert.match(html,/class="tour-lead".*?class="primary"/);assert(html.match(/aria-current="step"/g)?.length===1||s.cup.now?.winner);assert(scene.fighters.length<=scene.poses.length);seen.add(html.match(/<h2>(.*?)<\/h2>/)[1]);};
-    while(s.week<28){look();if(C.cupTie(s)){C.sendTeam(s,V.ready(s,view));look();while(bout(s)){play(s,bout(s),rep===95?0:1);look();}}clear(s);C.advance(s);}
-  }
-  const all=[...seen].join('\n');for(const x of [/Name your team/,/Your school meets/,/You lead 2–0/,/You are behind/,/Level at 0–0/,/Your school goes on/,/Your school won/,/school is out/,/no place this year/,/Climb into|in line for/])assert.match(all,x);
+test('the page asks for a sealed name, then for one fighter at a time',()=>{
+  const s=quarter(),page=x=>{const html=V.page(s,{...V.start(),...x});assert(!bad.test(html));return html;};
+  assert.match(page(),/Whom do you keep for the end/);const [first]=K.choices(s,C.cupTie(s).tie,0);assert.match(page({pick:first}),new RegExp('data-cup-choose="'+first+'"'));
+  C.cupChoose(s,first);assert(!page().includes('data-race="pick:'+first+'"'),'a sealed fighter is not offered');assert(/You present a fighter|You answer|Your answer|Who answers/i.test(page()),page().slice(0,900));
+  name(s);assert.match(page(),/match 1 of 5/);assert.match(V.note(s),/Schools Cup this week/);
+  // Nobody learns what the other school sealed.
+  const t=C.cupTie(s).tie,hidden=t.seal[1];if(hidden)assert(!page().split('The tie so far')[1].split('</ol>')[0].includes(hidden));
 });
-test('putting a fighter in a place swaps with whoever is there',()=>{
-  assert.deepEqual(V.put(['a','b','c',null,null],0,'c'),['c','b','a',null,null]);assert.deepEqual(V.put(['a','b','c',null,null],1,'z'),['a','z','c',null,null]);assert.deepEqual(V.put(['a','b','c',null,null],3,'a'),[null,'b','c','a',null]);
+test('names from a save are escaped on the Cup page',()=>{
+  const s=quarter();for(const f of Object.values(s.fighters))f.name='<b>&';for(const h of Object.values(s.schools))h.name='<i>&';wins(s,2);for(const tab of ['rank','mine','line','cup'])assert(!/<b>&|<i>&/.test(V.page(s,{...V.start(),tab})));
 });

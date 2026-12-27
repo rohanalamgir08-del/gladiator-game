@@ -29,6 +29,10 @@ test('the page tells the story and escapes names',()=>{
   const s=fresh();for(const f of all(s))f.name='<b>&'+f.id;
   for(const f of all(s).slice(0,200)){const html=V.voice(s,f)+V.life(s,f);assert(!/<b>&|undefined|NaN|null/.test(html));}
 });
+test('meetings take little room in a save and come back as they were',()=>{
+  const s=fresh(),folded=Life.foldFeuds(s.feuds);assert(Object.values(folded).every(x=>typeof x==='string'));assert.deepEqual(Life.unfoldFeuds(folded),s.feuds);assert(JSON.stringify(folded).length<JSON.stringify(s.feuds).length*.55);
+  const odd={'a|b':[[-3,null,'split-draw',3,0],[4,1,null,null,null]],'a|c':[[5,0,'something new',1,2]]};assert.deepEqual(Life.unfoldFeuds(Life.foldFeuds(odd)),odd);
+});
 test('somebody better who keeps losing to the same person has a nemesis, once',()=>{
   const s=C.fresh(4),[w,l]=C.rivals(s);w.life=[];l.life=[];w.met[l.id]=[2,0,0];l.met[w.id]=[0,2,0];
   assert.equal(Life.nemesis(s,w,l,8),0);l.met[w.id]=[0,3,0];assert.equal(Life.nemesis(s,w,l,1),0,'an equal is no nemesis');
