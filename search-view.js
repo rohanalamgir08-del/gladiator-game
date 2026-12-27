@@ -46,7 +46,7 @@ const SearchView=(function(E,T,A){
     const turn=i=>{
       const {foe}=pairs[i];
       if(one){box.querySelector('.seeking').outerHTML=card(foe,'Foe',record);return;}
-      const row=box.querySelector('[data-row="'+i+'"]');row.classList.add('shown');
+      const row=box.querySelector('[data-row="'+i+'"]');row.classList.add('drawn');
       row.querySelector('.portrait.rival').style.cssText=face(foe);row.querySelector('.draw-name.rival').innerHTML='<strong>'+esc(foe.name.split(' ')[0])+'</strong> <b>'+E.overall(foe)+'</b>';
     };
     const end=()=>{
@@ -57,7 +57,7 @@ const SearchView=(function(E,T,A){
     const step=n=>{
       if(n>=QUICK.length){turn(open++);if(open===pairs.length)return end();return wait(ROW,()=>step(n));}
       if(!passed.length)return end();
-      const seats=box.querySelectorAll(one?'.seeking .portrait':'.draw-row:not(.shown) .portrait.rival');seats.forEach((el,i)=>flip(el,passed[(n+i*3)%passed.length],QUICK[n],true));
+      const seats=box.querySelectorAll(one?'.seeking .portrait':'.draw-row:not(.drawn) .portrait.rival');seats.forEach((el,i)=>flip(el,passed[(n+i*3)%passed.length],QUICK[n],true));
       wait(QUICK[n],()=>step(n+1));
     };
     box.onclick=()=>{if(open<pairs.length)end();else box.close();};box.onclose=()=>{clearTimeout(timer);box.replaceChildren();};
