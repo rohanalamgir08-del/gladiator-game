@@ -190,8 +190,8 @@
   function make(r,under){
     const d=new Uint8ClampedArray(W*H*4),skin=SKIN[r.skin]||SKIN.tan,dye=DYE[r.dye]||DYE.black,wool=WOOL[r.wool]||WOOL.red,tall=Math.min(r.tall||0,r.hair?byId.get(r.hair).box[1]-1:9),jaw=r.jaw||0;
     const dim=r.skin==='dark'||r.skin==='deep',iris=IRIS[r.iris]||IRIS.brown;
-    // The white of an eye is warm and keeps its shadow, and so does an iris; what lies in the shadow of the lid stays as it was painted.
-    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.65).map(v=>v*(.5+t*.45)):m==='p'?mix(at(skin,t),PUPIL,.8):m==='e'?(t<.09?at(skin,t):mix(at(skin,t),iris.map(v=>v*Math.min(1.12,.72+t*1.1)),.85)):m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.5),at(skin,.12+t*.2),.3+(r.faint||0)*.12); // Brows let some skin through.
+    // The white of an eye is warm and keeps its shadow, and so does an iris.
+    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.65).map(v=>v*(.5+t*.45)):m==='p'?mix(at(skin,t),PUPIL,.8):m==='e'?mix(at(skin,t),iris.map(v=>v*Math.min(1.12,.72+t*1.1)),.85):m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.5),at(skin,.12+t*.2),.3+(r.faint||0)*.12); // Brows let some skin through.
     const put=(i,c)=>{d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;};
     for(const layer of['head','cloth','beard','hair']){
       if(layer==='beard')under?.(d);
@@ -202,7 +202,6 @@
           q=groom(q,new Set(inks.flatMap(([m],i)=>m==='b'?[i+1]:[])),r.thick||0,trait(id,'still')?0:r.lift||0,trait(id,'brow'));
           if(dim)q=clear(q,inks);
           if((r.brow||r.smile)&&!trait(id,'still'))q=express(q,r.brow||0,r.smile||0,trait(id,'mouth'),trait(id,'brow'));
-          if(r.mouth&&r.lids)q=lay(q,inks,r.lids,Math.min(0,trait(id,'low')-byId.get(r.lids).box[1]),r.creased); // Cheeks and lower lids rise when somebody smiles.
           if(r.freckles)q=freckle(q,inks,r.who||'');
           if(r.ears)q=batter(q,inks,r.ears,r.side||0,trait(id,'broad')?4:0);
           q=thicken(q,r.neck||0);

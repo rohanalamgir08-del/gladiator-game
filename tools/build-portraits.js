@@ -41,7 +41,7 @@ function eye(piece,image,x,y){
   if(!piece.iris)return '';
   const [left,right,top,end]=piece.iris,mid=x<56?left:right,off=Math.abs(x-mid),at=(u,v)=>{const i=(v*image.w+u)*4;return light(...image.d.subarray(i,i+3));};
   if(y<top||y>=end||off>5)return '';
-  if(off<2)return at(x,y)>=150?'':off<1&&y<end-1?'p':'e';
+  if(off<2)return at(x,y)>=150||at(x,y)<38&&y<end-1&&off?'':off<1&&y<end-1?'p':'e'; // Above the last row, black is the shadow of the lid.
   let most=0;for(let v=top;v<end;v++)for(const u of[-4,-3,-2,2,3,4])most=Math.max(most,at(mid+u,v));
   const i=(y*image.w+x)*4;return at(x,y)>most*.74&&image.d[i+1]>image.d[i]*.6?'w':''; // Skin is redder.
 }
