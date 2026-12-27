@@ -10,7 +10,7 @@
   const XP={win:35,draw:22,loss:22};   // Earned by a local match, for everybody. Circuits.xp has the rest.
   const POINT_XP=10;                   // Saves from before XP stored training points.
   const RECENT=12, FORM=6, LAST=3, RIVALRY=3; // Matches kept in full, how many say how things are going, and how many stay after retirement.
-  const KEPT=24;                       // Points left of a retired fighter's Elo.
+  const KEPT=16;                       // Points left of a retired fighter's Elo.
   const empty=()=>({win:0,loss:0,draw:0});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const inverse=r=>r==='win'?'loss':r==='loss'?'win':'draw';

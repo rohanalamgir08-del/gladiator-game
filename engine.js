@@ -200,7 +200,9 @@
   // taste: what the editor of these games rewards, an id in TASTES.
   function createMatch(a,b,rng=Math.random,taste='skill'){
     if(a.id===b.id) throw Error('Choose distinct competitors.');
-    return {sides:[side(a),side(b)],turn:0,round:1,dist:0,idle:0,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,taste,mark:null};
+    const sides=[side(a),side(b)];
+    Styles.study(sides[0],sides[1],Styles.studied(a,b));Styles.study(sides[1],sides[0],Styles.studied(b,a));
+    return {sides,turn:0,round:1,dist:0,idle:0,rounds:[],events:[],done:false,winner:null,method:'',reason:'',rng,taste,mark:null};
   }
   // Give one side a plan, before the match or in a break. It holds until changed.
   function setPlan(m,i,plan){const p=cleanPlan(plan);m.sides[i].plan=hasPlan(p)?p:null;}

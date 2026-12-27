@@ -107,7 +107,7 @@ test('rivals in a tie are kept for it, and never fight twice in a week',()=>{
 });
 test('careers under the old rules join the race, and damaged saves are refused',()=>{
   const s=fresh();until(s,9);const fought=s.race.log.length;delete s.race;s.cup.now={year:300,rounds:[[{a:'ember',b:s.cup.past[0][1],teams:[null,null],bouts:[],winner:null,level:false}]],winner:null};
-  const st=storage();C.persist(s,st);const n=C.load(st);assert.equal(n.cup.now,null);assert.equal(K.nextNaming(n),18);assert(n.race.log.length>fought*.8&&n.race.log.length<=fought+2,n.race.log.length+' of '+fought);assert(!bad.test(V.page(n,V.start())));until(n,20);assert(n.cup.now.seeds);
+  const st=storage();C.persist(s,st);const n=C.load(st);assert.equal(n.cup.now,null);assert.equal(K.nextNaming(n),18);assert(n.race.log.length>fought*.8&&n.race.log.length<=fought*1.05,n.race.log.length+' of '+fought);assert(!bad.test(V.page(n,V.start())));until(n,20);assert(n.cup.now.seeds);
   const u=quarter();wins(u,1);C.persist(u,st);const v=C.load(st);assert.deepEqual(v.cup,u.cup);assert.deepEqual(v.race,u.race);u.cup.now.rounds[0][0].a='nobody';C.persist(u,st);assert.throws(()=>C.load(st),/not recognized/);
 });
 test('the page asks for a sealed name, then for one fighter at a time',()=>{
