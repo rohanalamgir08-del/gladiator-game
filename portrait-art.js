@@ -38,7 +38,7 @@
   });
   // Muted, so that nobody notices the colour of an eye before the eye.
   const IRIS=Object.fromEntries(Object.entries({dark:'38241c',brown:'593829',amber:'876039',hazel:'696039',green:'526447',blue:'4b6275',grey:'626568'}).map(([k,v])=>[k,rgb(v)])),PUPIL=rgb('160e0e');
-  const IVORY=rgb('e6d3bb');
+  const IVORY=rgb('e6d3bb'),TOOTH=rgb('ecdfca');
   const [W,H]=BOX.size,PIECES=BOX.pieces,byId=new Map(PIECES.map(p=>[p.id,p]));
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
   const at=(ramp,t)=>{const q=t*(ramp.length-1),i=Math.min(ramp.length-2,Math.floor(q));return mix(ramp[i],ramp[i+1],q-i);};
@@ -191,7 +191,7 @@
     const d=new Uint8ClampedArray(W*H*4),skin=SKIN[r.skin]||SKIN.tan,dye=DYE[r.dye]||DYE.black,wool=WOOL[r.wool]||WOOL.red,tall=Math.min(r.tall||0,r.hair?byId.get(r.hair).box[1]-1:9),jaw=r.jaw||0;
     const dim=r.skin==='dark'||r.skin==='deep',iris=IRIS[r.iris]||IRIS.brown;
     // The white of an eye is warm and keeps its shadow, and so does an iris.
-    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.65).map(v=>v*(.5+t*.45)):m==='p'?mix(at(skin,t),PUPIL,.8):m==='e'?mix(at(skin,t),iris.map(v=>v*Math.min(1.12,.72+t*1.1)),.85):m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.5),at(skin,.12+t*.2),.3+(r.faint||0)*.12); // Brows let some skin through.
+    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.65).map(v=>v*(.5+t*.45)):m==='t'?mix(at(skin,.7),TOOTH,.8).map(v=>v*Math.min(1,.62+t*.5)):m==='p'?mix(at(skin,t),PUPIL,.8):m==='e'?mix(at(skin,t),iris.map(v=>v*Math.min(1.12,.72+t*1.1)),.85):m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.45),at(skin,.12+t*.2),Math.min(.9,.3+(r.faint||0)*.12+t*t*.6)); // Brows let some skin through, most of all at their edges.
     const put=(i,c)=>{d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;};
     for(const layer of['head','cloth','beard','hair']){
       if(layer==='beard')under?.(d);
