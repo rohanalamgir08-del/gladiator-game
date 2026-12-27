@@ -42,6 +42,7 @@ function material(piece,x,y,r,g,b){
   const l=light(r,g,b),grey=Math.max(r,g,b)-Math.min(r,g,b);
   if(inside(piece.eyes,x,y)&&l>150&&grey<110)return 'k';
   if(inside(piece.brows,x,y)&&l<(piece.dark||75))return 'b';
+  if(piece.grey&&inside(piece.brows,x,y)&&grey<62&&l>60)return 'b';
   if(piece.round){const [x0,y0,x1,y1]=piece.lips;if(l>40&&((x*2+1-x0-x1)/(x1-x0))**2+((y*2+1-y0-y1)/(y1-y0))**2<1)return 'l';}
   else if(inside(piece.lips,x,y)&&l>60&&g<r*.49)return 'l'; // Lips are redder than the skin around them.
   return 's';
