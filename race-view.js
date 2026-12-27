@@ -19,7 +19,7 @@
   const start=()=>({tab:null,at:null,all:false,explain:false,school:null,pair:null,member:null,meet:false,day:null});
 
   /* ---- Words ---- */
-  const MERIT='<p>Season Merit says how good a season has been. It is not a win percentage.</p><p>Every match counts 40% for the result and 60% for how strong the opponent was, judged by results alone. A loss to somebody great can be worth as much as a win over somebody weak, and matches against the same opponent count once.</p><p>A school’s Season Merit is the average of its best six fighters, with a little on top for a good seventh and eighth. Who is among the six can change after every match.</p>';
+  const MERIT='<p>Season Merit says how good a season has been. It is not a win percentage.</p><p>How strong an opponent was, judged by results alone, counts for '+Math.round((1-R.RULES.result)*100)+'% of a match. Whether you won counts for the other '+Math.round(R.RULES.result*100)+'%. A loss to somebody great can be worth as much as a win over somebody weak, and matches against the same opponent count once.</p><p>A school’s Season Merit is the average of its best six fighters, with a little on top for a good seventh and eighth. Who is among the six can change after every match.</p>';
   const merit=(view,label='Season Merit')=>'<button class="link what" '+to('explain',view.explain?'':'1')+' aria-expanded="'+!!view.explain+'">'+label+' <i aria-hidden="true">?</i></button>',explain=view=>view.explain?'<div class="explain">'+MERIT+'</div>':'';
   // The small marks beside a school.
   function tags(s,id,inside,leads){

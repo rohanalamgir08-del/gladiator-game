@@ -28,7 +28,7 @@
     grandWeek:24,      // The Grand Championship closes the year.
     delay:4,           // Most weeks a match can move because somebody is recovering, or a champion asks.
     winsBack:2,        // Wins needed after a lost title match before challenging again.
-    reputation:3       // What a school gains when its fighter wins a title match.
+    reputation:4.5     // What a school gains when its fighter wins a title match.
   };
   const GRAND='grand',CLASSES=Object.keys(E.CLASSES),KEYS=[GRAND,...CLASSES];
   const name=k=>k===GRAND?'Imperial Grand Championship':E.CLASSES[k].name+' Championship';

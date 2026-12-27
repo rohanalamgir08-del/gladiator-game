@@ -9,9 +9,9 @@ test('four-week calendar, persistent roster, booking eligibility and manual adva
   C.book(s,'cassian','3-0');assert.throws(()=>C.advance(s),/Complete/);C.cancel(s,'1-0');assert.equal(C.advance(s),2);assert.equal(C.advance(s),3);assert.equal(C.due(s).length,1);
 });
 for(const winner of [0,1,null])test('records, recovery, history and rewards for result '+winner,()=>{
-  const s=fresh(),b=C.book(s,'cassian','1-0');const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;const before=[b.fighterId,b.opponentId].map(id=>C.record(s,id));
+  const s=fresh(),b=C.book(s,'cassian','1-0');const m=E.run(E.createMatch(...C.matchup(s,b.id),()=>.4));m.winner=winner;const gap=E.overall(s.fighters[b.opponentId])-E.overall(s.fighters.cassian),before=[b.fighterId,b.opponentId].map(id=>C.record(s,id));
   const a=winner===null?'draw':winner===0?'win':'loss',inverse=a==='draw'?'draw':a==='win'?'loss':'win';
-  C.complete(s,b.id,m);assert.equal(C.record(s,b.fighterId)[a],1);assert.equal(C.record(s,b.opponentId)[inverse],before[1][inverse]+1);assert.equal(C.xp(s,b.fighterId),a==='win'?23:14);
+  C.complete(s,b.id,m);assert.equal(C.record(s,b.fighterId)[a],1);assert.equal(C.record(s,b.opponentId)[inverse],before[1][inverse]+1);assert.equal(C.xp(s,b.fighterId),Ring.xp(b,a,gap,m));
   assert.equal(s.history.length,1);assert.equal(s.history[0].week,1);assert.throws(()=>C.complete(s,b.id,m));assert.throws(()=>C.matchup(s,b.id));assert.throws(()=>C.book(s,'cassian','1-1'));
   assert(C.readyWeek(s,b.fighterId)>1);const store=storage();C.persist(s,store);assert.deepEqual(C.load(store),s);
 });

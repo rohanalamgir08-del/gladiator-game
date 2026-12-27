@@ -27,7 +27,7 @@
     fans:6            // Supporters won over by winning the Cup.
   };
   // What each step adds, so a finalist has earned 150 dn and a winner 400 in all.
-  const REWARDS={quarter:{purse:80,reputation:1},finalist:{purse:70,reputation:1},winner:{purse:320,reputation:4}};
+  const REWARDS={quarter:{purse:80,reputation:1.5},finalist:{purse:70,reputation:1.5},winner:{purse:320,reputation:6}};
   const LOOKS_AT=6; // Fighters a rival chooses from.
   const ROUNDS=['Quarterfinal','Semifinal','Final'],CIRCUIT='schools';
   const start=()=>({now:null,past:[]});
