@@ -99,9 +99,9 @@ function specks(pixels,W){
 }
 /* Skin is painted in clear patches of light and shade. What is left inside them, a grain or the seam of a part from another
    face, only shows once the skin gets a colour of its own, so pixels that hardly differ from those around them move together. */
-function calm(pixels,W,H){
+function calm(pixels,W,H,passes=3){
   let l=new Float32Array(W*H);const skin=pixels.filter(p=>p.m==='s');for(const p of skin)l[p.y*W+p.x]=p.l;
-  for(let turn=0;turn<3;turn++){
+  for(let turn=0;turn<passes;turn++){
     const next=l.slice();
     for(const {x,y} of skin){
       let sum=0,all=0;const own=l[y*W+x];
@@ -123,16 +123,26 @@ function pack(piece,image,[W,H]){
     pixels.push({x,y,r,g,b,m,l});(lights[LIKE[m]||m]??=[]).push(l);
   }
   if(!pixels.length)throw new Error(piece.file+' is empty');
-  strokes(pixels,W,'b',.3);strokes(pixels,W,'l',.15);if(piece.dots)specks(pixels,W);calm(pixels,W,H);
+  strokes(pixels,W,'b',.3);strokes(pixels,W,'l',.15);if(piece.dots)specks(pixels,W);calm(pixels,W,H,piece.smoothing);
   for(const k in lights)lights[k].sort((a,b)=>a-b);
   const range=m=>{const all=lights[LIKE[m]||m];return [part(all,.02),Math.max(part(all,.99),part(all,.02)+1)];};
   // A feature is one part of a whole face, and as light as it is there.
   if(piece.zone)pixels.splice(0,Infinity,...pixels.filter(p=>piece.zone.some(z=>inside(z,p.x,p.y))));
+  // A few narrow eyes and teeth are smaller than the colour classifier can
+  // distinguish. Anchor each short row to the iris, or give an absolute x.
+  const detail=new Map();
+  for(const [y,x,row] of piece.details||[]){
+    for(const mid of x===null?piece.iris.slice(0,2):[x]){
+      row.split(' ').forEach((ink,i,all)=>{
+        if(ink!=='.')detail.set(y*W+mid+i-(x===null?(all.length-1)/2:0),ink);
+      });
+    }
+  }
   for(let step=12;;step+=6){ // Fewer kept colours, until there is a sign for each.
     const names=pixels.map(p=>{
       if(p.m==='k')return 'k'+[p.r,p.g,p.b].map(v=>Math.min(255,Math.round(v/step)*step).toString(16).padStart(2,'0')).join('');
       const [lo,hi]=range(p.m),n=LEVELS[p.m]-1;return p.m+Math.round(Math.max(0,Math.min(1,(p.l-lo)/(hi-lo)))**(piece.darker||1)*n)/n;
-    }).map(s=>/^k/.test(s)?s:s[0]+String(Math.round(s.slice(1)*100)));
+    }).map((s,i)=>detail.get(pixels[i].y*W+pixels[i].x)||(/^k/.test(s)?s:s[0]+String(Math.round(s.slice(1)*100))));
     const inks=[...new Set(names)].sort();if(inks.length>=SIGNS.length)continue;
     const box=[Math.min(...pixels.map(p=>p.x)),Math.min(...pixels.map(p=>p.y)),Math.max(...pixels.map(p=>p.x))+1,Math.max(...pixels.map(p=>p.y))+1];
     const w=box[2]-box[0],cells=Array(w*(box[3]-box[1])).fill(SIGNS[0]); // The first sign is an empty pixel.

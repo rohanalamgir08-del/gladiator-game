@@ -106,3 +106,28 @@ test('a smile is a whole face in the place of the neutral one',()=>{
     let off=0;for(let i=3;i<a.d.length;i+=4)if(a.d[i]!==b.d[i])off++;assert(off<160,p.id+': the outline moves by '+off); // Hair and cloth have to fit both.
   }
 });
+
+test('narrow smiling eyes keep a pupil and two shaded whites across skin tones',()=>{
+  for(const [head,left,right,y] of [['man20-glad',43,67,54],['woman21-glad',43,68,53],['man23',43,67,54]]){
+    for(const skin of Object.keys(P.SKIN)){
+      const face=P.make({head,skin,iris:'blue'});
+      for(const x of [left,right]){
+        assert(pixel(face,x,y)[0]<45,head+' pupil');
+        for(const side of [-1,1]){
+          const [r,g,b]=pixel(face,x+side*2,y);
+          assert(g>145&&r-g<35&&g>b,head+' white on '+skin);
+          const iris=pixel(face,x+side,y);
+          assert(iris[2]>iris[0],head+' iris');
+        }
+      }
+    }
+  }
+});
+
+test('skin palettes keep the nose bridge distinct from the cheek',()=>{
+  for(const skin of Object.keys(P.SKIN)){
+    const m=P.make({head:'woman11',skin});
+    assert(pixel(m,54,61)[1]>pixel(m,52,61)[1],skin);
+    assert(pixel(m,52,61)[1]>pixel(m,57,61)[1],skin);
+  }
+});

@@ -13,8 +13,8 @@
   // Every ramp goes from dark to light. The first of each kind is the colour the pieces were painted in.
   const SKIN=ramps({
     tan:'2f1413 52251f 77392c 95503b b0694c c78560 d89c76 e6b38c f2caa4',
-    fair:'2c1518 562b2a 87493d ac6b56 c98c72 e0aa8c f2cbab',
-    pale:'2a1420 5a2c34 8f5348 b9755f d79a7d eebb98 fcdcb8',
+    fair:'301b1a 55302a 794738 9e6049 bd8061 dca382 ebbea0',
+    pale:'301c20 5a3531 845143 a96e57 c98e70 e7b292 f4d2ae',
     olive:'20130f 4a2a22 784a35 9c6a4e c0906c d9ad8a ebcaab',
     bronze:'1e1012 40201d 68382c 8a5140 a86d54 c38a6c dba98a',
     dark:'180c10 351a1a 562e27 754435 925d48 ae785d c99679',
@@ -136,7 +136,7 @@
   // On dark skin the lids and the shadows below them are lifted, so that the eyes stay clear.
   function clear(cells,inks){
     const out=cells.slice();
-    for(let y=47;y<61;y++)for(let x=32;x<80;x++){const c=cells[y*W+x],k=c&&inks[c-1],off=Math.abs(x-MID);if(k&&k[0]==='s'&&off>4&&k[1]>.2&&k[1]<.62)out[y*W+x]=ink(inks,'s',k[1]+.12*Math.min(1,(off-4)/3));}
+    for(let y=47;y<61;y++)for(let x=32;x<80;x++){const c=cells[y*W+x],k=c&&inks[c-1],off=Math.abs(x-MID);if(k&&k[0]==='s'&&off>4&&k[1]>.2&&k[1]<.62)out[y*W+x]=ink(inks,'s',k[1]+.075*Math.min(1,(off-4)/3)*Math.sin(Math.PI*(k[1]-.2)/.42));}
     return out;
   }
   // A neck that is wider or narrower by so many pixels on either side. The jaw and the shoulders stay.
@@ -191,7 +191,10 @@
     const d=new Uint8ClampedArray(W*H*4),skin=SKIN[r.skin]||SKIN.tan,dye=DYE[r.dye]||DYE.black,wool=WOOL[r.wool]||WOOL.red,tall=Math.min(r.tall||0,r.hair?byId.get(r.hair).box[1]-1:9),jaw=r.jaw||0;
     const dim=r.skin==='dark'||r.skin==='deep',iris=IRIS[r.iris]||IRIS.brown;
     // The white of an eye is warm and keeps its shadow, and so does an iris.
-    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.65).map(v=>v*(.5+t*.45)):m==='t'?mix(at(skin,.7),TOOTH,.8).map(v=>v*Math.min(1,.62+t*.5)):m==='p'?mix(at(skin,t),PUPIL,.8):m==='e'?mix(at(skin,t),iris.map(v=>v*Math.min(1.12,.72+t*1.1)),.85):m==='s'?at(skin,t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.45),at(skin,.12+t*.2),Math.min(.9,.3+(r.faint||0)*.12+t*t*.6)); // Brows let some skin through, most of all at their edges.
+    // Keep large planes matte. Preserve the dark outline, and group neighbouring
+    // midtones into deliberate steps before applying the fighter's palette.
+    const steps=dim?17:13,skinTone=t=>at(skin,Math.round(Math.min(t,.84+.55*(t-.84))*steps)/steps);
+    const colour=([m,t])=>m==='k'?t:m==='w'?mix(at(skin,.75),IVORY,.85).map(v=>v*(.5+t*.45)):m==='t'?mix(at(skin,.7),TOOTH,.8).map(v=>v*Math.min(.97,.54+t*.45)):m==='p'?mix(at(skin,t),PUPIL,.8):m==='e'?mix(at(skin,t),iris.map(v=>v*Math.min(1.06,.57+t*.94)),.85):m==='s'?skinTone(t):m==='l'?mix(at(skin,t),[158,44,44],.3):m==='c'?at(wool,t):m==='h'?at(dye,t):mix(at(dye,t*.45),at(skin,.12+t*.2),Math.min(.9,.3+(r.faint||0)*.12+t*t*.6)); // Brows let some skin through, most of all at their edges.
     const put=(i,c)=>{d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255;};
     for(const layer of['head','cloth','beard','hair']){
       if(layer==='beard')under?.(d);
