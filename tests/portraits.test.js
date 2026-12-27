@@ -112,7 +112,7 @@ test('narrow smiling eyes keep a pupil and two shaded whites across skin tones',
     for(const skin of Object.keys(P.SKIN)){
       const face=P.make({head,skin,iris:'blue'});
       for(const x of [left,right]){
-        assert(pixel(face,x,y)[0]<45,head+' pupil');
+        assert.deepEqual(pixel(face,x,y-1).slice(0,3),[22,14,14],head+' pupil');
         for(const side of [-1,1]){
           const [r,g,b]=pixel(face,x+side*2,y);
           assert(g>145&&r-g<35&&g>b,head+' white on '+skin);
@@ -139,6 +139,7 @@ test('each eye has one compact pupil and a lit catchlight even in a squint',()=>
       const face=P.make({head:id,skin:'pale',iris});
       for(const x of [left,right]){
         const col=Array.from({length:end-top},(_,i)=>pixel(face,x,top+i));
+        assert.deepEqual(col[0].slice(0,3),[22,14,14],id+' pupil under upper lid');
         assert.equal(col.filter(([r,g,b])=>r===22&&g===14&&b===14).length,1,id+' pupil');
         const [r,g,b]=pixel(face,x-1,top);
         assert((r+g+b)/3>110,id+' glint');
