@@ -105,6 +105,7 @@
     return '<div class="about-member">'+member(m)+'<div><h4>'+m.name+'</h4><small>'+m.role+' · '+m.values+'</small><p>“'+m.says+'”</p>'+extra+(yes+no?'<p class="muted">In votes about your school: '+plural(yes,'time')+' for you, '+plural(no,'time')+' against.</p>':'')+'</div></div>';
   }
   function compare(s,view){
+    if(!R.latest(s)&&!view.pair)return '<p>The first ranking comes in week '+R.RULES.weeks[0]+'. From then on you can follow here which two schools are closest to the last place, and what the council thinks of them.</p>';
     const t=R.table(s),[a,b]=pair(s,view),x=t.find(q=>q.id===a),y=t.find(q=>q.id===b),l=R.latest(s);if(!x||!y)return '<p>There is nothing to compare yet.</p>';
     const champs=q=>Belt.KEYS.filter(k=>s.fighters[s.titles[k].holder]?.schoolId===q.id).length,elite=q=>q.people.reduce((n,p)=>n+p.list.filter(m=>m.result===1&&m.at>=.8).length,0),good=q=>q.people.filter(p=>p.merit>=R.RULES.good).length;
     const line=(label,v,w,show=v=>v)=>'<span class="'+(v>w?'better':'')+'">'+show(v,x)+'</span><span class="label">'+label+'</span><span class="'+(w>v?'better':'')+'">'+show(w,y)+'</span>';

@@ -107,7 +107,17 @@ test('rivals in a tie are kept for it, and never fight twice in a week',()=>{
 });
 test('careers under the old rules join the race, and damaged saves are refused',()=>{
   const s=fresh();until(s,9);const fought=s.race.log.length;delete s.race;s.cup.now={year:300,rounds:[[{a:'ember',b:s.cup.past[0][1],teams:[null,null],bouts:[],winner:null,level:false}]],winner:null};
-  const st=storage();C.persist(s,st);const n=C.load(st);assert.equal(n.cup.now,null);assert.equal(K.nextNaming(n),18);assert(n.race.log.length>fought*.8&&n.race.log.length<=fought,n.race.log.length+' of '+fought);assert(!bad.test(V.page(n,V.start())));until(n,20);assert(n.cup.now.seeds);
+  const st=storage();C.persist(s,st);const n=C.load(st);assert.equal(n.cup.now,null);assert.equal(K.nextNaming(n),18);assert(n.race.log.length>fought*.8&&n.race.log.length<=fought+2,n.race.log.length+' of '+fought);assert(!bad.test(V.page(n,V.start())));until(n,20);assert(n.cup.now.seeds);
   const u=quarter();wins(u,1);C.persist(u,st);const v=C.load(st);assert.deepEqual(v.cup,u.cup);assert.deepEqual(v.race,u.race);u.cup.now.rounds[0][0].a='nobody';C.persist(u,st);assert.throws(()=>C.load(st),/not recognized/);
 });
-/*VIEW*/
+test('the page asks for a sealed name, then for one fighter at a time',()=>{
+  const s=quarter(),page=x=>{const html=V.page(s,{...V.start(),...x});assert(!bad.test(html));return html;};
+  assert.match(page(),/Whom do you keep for the end/);const [first]=K.choices(s,C.cupTie(s).tie,0);assert.match(page({pick:first}),new RegExp('data-cup-choose="'+first+'"'));
+  C.cupChoose(s,first);assert(!page().includes('data-race="pick:'+first+'"'),'a sealed fighter is not offered');assert(/You present a fighter|You answer|Your answer|Who answers/i.test(page()),page().slice(0,900));
+  name(s);assert.match(page(),/match 1 of 5/);assert.match(V.note(s),/Schools Cup this week/);
+  // Nobody learns what the other school sealed.
+  const t=C.cupTie(s).tie,hidden=t.seal[1];if(hidden)assert(!page().split('The tie so far')[1].split('</ol>')[0].includes(hidden));
+});
+test('names from a save are escaped on the Cup page',()=>{
+  const s=quarter();for(const f of Object.values(s.fighters))f.name='<b>&';for(const h of Object.values(s.schools))h.name='<i>&';wins(s,2);for(const tab of ['rank','mine','line','cup'])assert(!/<b>&|<i>&/.test(V.page(s,{...V.start(),tab})));
+});

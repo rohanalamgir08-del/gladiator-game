@@ -155,7 +155,7 @@
     const t=x.tie,them=esc(school(s,K.foe(s,t)).name),now=phase==='now',begun=now&&(t.bouts.length||t.teams.flat().length);
     return '<section class="tour-note" aria-label="Schools Cup"><h2>'+(now?'Schools Cup this week':'Schools Cup '+inWeeks(x.week-s.week))+'</h2><p>'+ROUNDS[x.round]+' against '+them+'.</p><button class="'+(now?'primary':'find')+'" data-to="cupView">'+(begun?'Go to the tie':now?'Seal a name':'See the Cup')+(now?'':'<span aria-hidden="true">›</span>')+'</button></section>';
   }
-  const waiting=s=>!!C.cupTie(s);
+  const waiting=s=>!!C.cupTie(s),news=s=>!!RV.note(s),deciding=RV.secret; // news: a new ranking, or Selection Day that nobody has looked at yet.
   const label=b=>ROUNDS[b.round]+' of the Schools Cup, match '+(b.place+1);
   function honours(s,id){
     const list=K.wins(s,w=>w.school===id);
@@ -166,5 +166,5 @@
     const [a,b]=r.me?K.score(r.tie).reverse():K.score(r.tie),them=esc(school(s,r.me?r.tie.a:r.tie.b).name);
     return '<p class="promoted"><strong>'+(r.over?r.won?r.round===2?'Your school wins the Schools Cup':'Through to the '+round(r.round+1):'Out of the Schools Cup':'Schools Cup, '+a+'–'+b)+'</strong> '+(r.over?'The tie with '+them+' ends '+a+'–'+b+(r.tie.level?', and the higher seed goes on':'')+'.'+(r.purse?' The school earns '+r.purse+' dn.':''):a===b?'The tie with '+them+' is level.':a>b?'You lead '+them+'.':them+' leads.')+'</p>';
   }
-  return {rules,start,scenic,page,stage,note,waiting,label,honours,result};
+  return {rules,start,scenic,page,stage,note,waiting,news,deciding,label,honours,result};
 });

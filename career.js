@@ -310,6 +310,7 @@
       s.fighters[id]=normalize(f);
     }
     check(s.bookings.every(b=>b.fight===undefined||isObject(b.fight)&&Number.isInteger(b.fight.seed)&&Number.isInteger(b.fight.round)&&isObject(b.fight.plans)));
+    if(s.feuds)s.feuds=Life.unfoldFeuds(s.feuds);
     s.history=s.history.map(h=>unfoldRow(h,s.fighters));s.history.slice(RULES.detailedHistory).forEach(trim);
     check([...s.offers.map(o=>o.opponentId),...s.bookings.flatMap(b=>[b.fighterId,b.opponentId])].every(id=>Object.hasOwn(s.fighters,id)));
   }
@@ -337,7 +338,7 @@
   }
   // Older matches keep their result only.
   function trim(h){delete h.stats;delete h.cards;}
-  const pack=s=>JSON.stringify({...s,history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];for(const k in PLAIN)if(x[k]===PLAIN[k])delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
+  const pack=s=>JSON.stringify({...s,...(s.feuds&&{feuds:Life.foldFeuds(s.feuds)}),history:s.history&&s.history.map(h=>foldRow(h,s.fighters)),fighters:Object.fromEntries(Object.entries(s.fighters).map(([id,f])=>{const x={...f};for(const k of LEFT_OUT)if(unsaid(x[k]))delete x[k];for(const k in PLAIN)if(x[k]===PLAIN[k])delete x[k];if(x.marks)x.marks=P.foldMarks(x.marks);if(x.status!=='active'){P.foldNumbers(x);x.moves=P.foldMoves(x.moves);}return [id,x];}))});
   const persist=(s,storage)=>storage.setItem(SAVE,pack(s));
 
   // backup: {from, file}. The weeks to count from, and of the last backup file (null: none yet).

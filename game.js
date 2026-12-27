@@ -484,7 +484,8 @@ function renderCup(){
     if(key==='day')return cupDay(value);
     if(key==='versus')Object.assign(cupView,{school:null,tab:'line',pair:value});
     else cupView[key]=key==='at'?Number(value):value;
-    if(key==='tab')Object.assign(cupView,{school:null,day:null,pair:null});
+    if(key==='school'||key==='versus')cupView.explain=false;
+    if(key==='tab')Object.assign(cupView,{school:null,day:null,pair:null,explain:false});
     if(key==='pick'){const was=scrollY;renderCup();window.scrollTo(0,was);}else renderCup();
     if(['tab','school','versus'].includes(key))window.scrollTo(0,0);else box.querySelector('[data-race="'+CSS.escape(b.dataset.race)+'"]')?.focus({preventScroll:true});
   });

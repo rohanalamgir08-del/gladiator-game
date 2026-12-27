@@ -89,10 +89,12 @@
   const ORDER={attrs:()=>Object.keys(E.ATTRS),skills:f=>E.treesFor(f)};
   function foldNumbers(f){for(const [k,order] of Object.entries(ORDER)){const keys=order(f);if(Object.keys(f[k]).length===keys.length&&keys.every(x=>Object.hasOwn(f[k],x)))f[k]=keys.map(x=>f[k][x]);}}
   const unfoldNumbers=(f,k)=>Array.isArray(f[k])?Object.fromEntries(ORDER[k](f).slice(0,f[k].length).map((x,i)=>[x,f[k][i]])):f[k];
-  // Where they went, as a letter, the week in base 36 and the school: "jq1.s-tide".
-  const MOVED={joined:'j',left:'l',retired:'r'},MOVED_BY=Object.fromEntries(Object.entries(MOVED).map(([k,l])=>[l,k]));
-  const foldMoves=l=>l.every(m=>MOVED[m.type]&&Number.isInteger(m.week)&&m.week>=0&&typeof m.schoolId==='string'&&!m.schoolId.includes(' ')&&Object.keys(m).length===3)?l.map(m=>MOVED[m.type]+m.week.toString(36)+'.'+m.schoolId).join(' '):l;
-  const unfoldMoves=text=>text.split(' ').filter(Boolean).map(x=>{const at=x.indexOf('.');return {week:parseInt(x.slice(1,at),36),type:MOVED_BY[x[0]],schoolId:x.slice(at+1)};});
+  /* Where they went, as a letter, the week in base 36 and the school, and why where that is known: "jq1.s-tide lr0.s-tide.limit".
+     Nobody's school is left empty. */
+  const MOVED={joined:'j',left:'l',retired:'r'},MOVED_BY=Object.fromEntries(Object.entries(MOVED).map(([k,l])=>[l,k])),word=x=>typeof x==='string'&&!!x&&!/[ .]/.test(x);
+  const plain=m=>MOVED[m.type]&&Number.isInteger(m.week)&&(m.schoolId===null||word(m.schoolId))&&(m.why===undefined?Object.keys(m).length===3:word(m.why)&&Object.keys(m).length===4);
+  const foldMoves=l=>l.every(plain)?l.map(m=>MOVED[m.type]+m.week.toString(36)+'.'+(m.schoolId??'')+(m.why?'.'+m.why:'')).join(' '):l;
+  const unfoldMoves=text=>text.split(' ').filter(Boolean).map(x=>{const [head,home,why]=x.split('.');return {week:parseInt(head.slice(1),36),type:MOVED_BY[head[0]],schoolId:home||null,...(why&&{why})};});
   function normalize(f){
     const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,high:null,signed:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,keeps:[],marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,tale:null,summons:null,climb:null,path:null,sword:null,was:null,heirloom:false,titleWait:0,ways:null,...f};
     delete out.points;

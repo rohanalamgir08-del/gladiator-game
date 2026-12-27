@@ -50,7 +50,8 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - venues.js: draws the arena of each level, and the road.
 - titles.js: the seven championships: challengers, dates, offers, defenses, vacancies and history. title-view.js: the Titles page, offers and titles on profiles.
 - tournaments.js: places, draw, rounds and rewards of the yearly tournaments. tournament-view.js: the Tournaments page (where you stand, the next step, the season, your fighters and the brackets) and wins on profiles.
-- cup.js: the Schools Cup: who gets in, ties, naming teams, how rivals choose, rewards. cup-view.js: its page, the team screen, the note at the school and cups on school pages.
+- race.js: the race for the Schools Cup: Season Merit, rankings, the council, Selection Day, what would help. race-view.js: its pages. race-art.js: the drawings of Selection Day and the council.
+- cup.js: the Schools Cup: the bracket, ties, sealing, presenting and answering, how rivals choose, rewards. cup-view.js: its page, the note at the school and cups on school pages.
 - emblem-art.js: the emblem of every school, drawn by code: the outline shows the region, the sign comes from its story. Eight more are there for a school of your own.
 - card-view.js: the matches of a week together: the list to set out from, the page before each match, word from a match that is not over, and the report. `trips` in career.js keeps where the player has been this week.
 - messenger.js: when word of a match should reach the player (`urgent`), and the letter about a match they missed (`tell`). The last line of a letter knows the fighter: `LAST` lists the occasions, most telling first, and `TEMPER` has the rest. Lines told lately are not told again until the others are used up. `calls` in plan-view.js decides which corner breaks matter.
@@ -313,16 +314,21 @@ Four tournaments a year with eight fighters each: Provincial, Grand, Imperial, a
 - The winner gets a purse (60, 120, 250 dn, or 150 dn for the class). Winning the class or Imperial tournament also earns the next match for that title, whatever the fighter's ranking. Wins are kept apart from titles, and matches count towards career records.
 - Rivals follow the same rules, in the simulated past too.
 
-## The Schools Cup (provisional)
-A yearly knockout between schools. The rules are in cup.js (`RULES`, `REWARDS`).
+## The race for the Schools Cup (provisional)
+The season is a race for eight places in the Schools Cup, and the Cup follows at once. race.js has the race (`RULES`), cup.js the knockout.
 
-- **Getting in.** The two schools with the highest reputation in each region are named in week 2. Regional finals are in week 5, semifinals in week 18 and the final in week 21, clear of tournament rounds and the grand title. You may give the place up before week 5, and the next school takes it.
-- **A tie** is five matches in order, and the first school with three wins goes through. If the wins are level, the favourite does. Fighters who are not needed stay fresh.
-- **Naming a team.** The favourite, with the higher reputation, names its five in order. The underdog sees them and answers. The team screen starts from your five strongest, and says how each pairing looks (`ODDS`, measured in simulated matches).
-- **Rivals.** A favourite sends its best five in any order. An underdog looks at every order of its best six, with a doubt about each pairing (`DOUBT`). In simulated worlds the favourite won a little over half of the ties.
-- **Who can be picked.** A fighter with another match that week cannot. A tired one can, and starts with 80 condition and 85 stamina. An empty place is a lost match. Rivals likely to be picked take no other match close to a tie.
-- **Rewards.** In all, 80 dn for a regional title, 150 dn for a lost final and 400 dn for the Cup, with 1, 2 and 5 reputation. Matches also pay prize ×1.5 and crowd ×1.6. A lost final starts a grudge.
-- The simulated past has a Cup every year. An older career joins at its next week 2. A tie still open when `advance` is called is fought by the five strongest.
+- **Season Merit.** Every match before week 18 counts, 40% for the result and 60% for the strength of the opponent, which follows from results alone (Elo, never shown under that name here). The strength is that of the day or the average with today's, whichever is higher, so a win can age well and never badly. Matches against the same opponent count once, as their average. A season of fewer than three opponents is filled up with slightly less than is usual at that level (`typical`).
+- **A school** has the average of its best six, with a little on top for a good seventh and eighth. Overall, money and size do not count.
+- **Rankings** come in weeks 10, 12, 14 and 16. The best school of every region is in, wherever it stands. Four more places go to the best of the rest, so the line moves.
+- **Selection Day** is in week 18. When the last open place is nearly level (`close`), the council of five votes between those two schools and nobody else. Each member has two things to look at (`LOOKS`) besides the ranking, and remembers earlier votes. In simulated worlds they vote in about 40% of the years. What they lean to can be read before. The page keeps the decision to itself until the player has broken the seal.
+- **Old wounds.** A school that loses a vote holds a grudge. In week 4 of the next year it asks for a match (`offer.seat`), and later rankings and ties bring it up.
+- **The Cup** has quarterfinals, semifinals and a final in weeks 19, 20 and 21, seeded 1 to 8. A tie is the best of five. Both first seal a name for the fifth match. Then they take turns: one presents a fighter, the other answers. The lower seed presents first. If nobody can win any more, the higher seed goes on.
+- **Rivals** look ahead through the rest of the tie (`outlook`), with a doubt about each pairing (`DOUBT`).
+- **Who can be picked.** A fighter with another match that week cannot. A tired one can, and starts with 80 condition and 85 stamina. Rivals likely to be picked take no other match close to a tie.
+- **Rewards** are in `REWARDS`: 400 dn in all for the winner. Matches also pay prize ×1.5 and crowd ×1.6. A lost final starts a grudge.
+- The simulated past has a race and a Cup every year. Careers from before the race join with the matches their fighters remember; a Cup that was not decided is dropped.
+
+`save.race` is `{year, log, lists, pick, past}`: the matches of this year, the rankings, the decision, and one line for every earlier year.
 
 ## Schools with character
 schools.js holds the rules, and a school's page under World shows them in words.
