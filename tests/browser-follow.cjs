@@ -15,10 +15,10 @@ const me=C.roster(s)[0],offer=s.offers.find(o=>o.week===2&&!C.eligibility(s,me.i
  await page.locator('[data-week]').first().click();const digest=await text('#digest');assert.match(digest,/Word of those you follow/);assert(digest.includes(star.name+': Is the new Imperial Grand Champion.'),digest);assert(digest.includes('Cassian Vale: Now fights for'));await shot('week');
  await page.locator('#homeClose').click();
  // The list, with whoever comes to meet the player first.
- await openView(page,'rosterView');const rows=page.locator('#followed [data-profile]');assert.equal(await rows.count(),2);assert.match(await rows.first().textContent(),/Cassian Vale[^]*Once yours[^]*Meets .* this week/);await fits('with the list');await shot('list');
+ await openView(page,'rosterView');assert.equal(await page.locator('#rosterView #followed').count(),0);await openView(page,'worldView');await page.locator('[data-world-tab=followed]').click();const rows=page.locator('#followed [data-profile]');assert.equal(await rows.count(),2);assert.match(await rows.first().textContent(),/Cassian Vale[^]*Once yours[^]*Meets .* this week/);await fits('with the list');await shot('list');
  await rows.nth(1).click();assert.equal(await text('[data-follow]'),'✓ Following');await shot('page');await page.locator('[data-follow]').click();assert.equal(await text('[data-follow]'),'Follow');assert(!(await save()).follow[star.id]);
- await page.locator('[data-follow]').click();assert((await save()).follow[star.id]);await page.locator('#fighterBack').click();
- await page.locator('#roster [data-profile]').first().click();assert.equal(await page.locator('[data-follow]').count(),0);await page.locator('#fighterBack').click();
+ await page.locator('[data-follow]').click();assert((await save()).follow[star.id]);await page.locator('#fighterBack').click();assert.equal(await rows.count(),2);
+ await openView(page,'rosterView');await page.locator('#roster [data-profile]').first().click();assert.equal(await page.locator('[data-follow]').count(),0);await page.locator('#fighterBack').click();
  // The wall has a bill for the match, and what the old one remembers.
  await page.locator('[data-part=school]').click();await page.locator('#subnav [data-view=wallView]').click();assert.match(await text('.mark.bill'),/Once yours/);assert.match(await text('#wallView'),/I ran out of string/);await shot('wall');
  // So does the moment before the match, and the report has the answer.

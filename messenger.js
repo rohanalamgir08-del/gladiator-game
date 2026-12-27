@@ -3,9 +3,9 @@
    about(s,b) reads what is worth knowing before the match is written down; tell and urgent then need no career.
    Changes nothing in it. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./temper.js'),require('./cup.js'),require('./titles.js'),require('./follow.js'));
-  else root.Messenger=factory(root.Arena,root.People,root.Temper,root.SchoolsCup,root.Titles,root.Follow);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Temper,Cup,Titles,Follow){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./temper.js'),require('./career.js'),require('./titles.js'),require('./follow.js'));
+  else root.Messenger=factory(root.Arena,root.People,root.Temper,root.Career,root.Titles,root.Follow);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Temper,C,Titles,Follow){
   'use strict';
   const NTH=['','first','second','third'],COUNT=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven'];
   const GAP=2,BIG=5; // Weeks from one word to the next, so that it stays something special. From weight BIG on it comes anyway.
@@ -71,7 +71,7 @@
   // Read before the result is written into the career: what makes this match more than one of many.
   function about(s,b){
     const f=s.fighters[b.fighterId],x=s.fighters[b.opponentId],run=kind=>{const n=f.recent.findIndex(r=>r[2]!==kind);return n<0?f.recent.length:n;},met=f.recent.find(r=>r[1]===x.id),held=Titles.held(s,f.id).length;
-    return {chance:Cup.chance(s,f,x),big:!!(b.title||b.tour||b.cup||b.qualifier),title:!!b.title,qualifier:!!b.qualifier,cup:!!b.cup,tour:!!b.tour,
+    return {chance:C.likely(s,f,x,b),big:!!(b.title||b.tour||b.cup||b.qualifier),title:!!b.title,qualifier:!!b.qualifier,cup:!!b.cup,tour:!!b.tour,
       first:!P.bouts(f),maiden:P.bouts(f)>2&&!f.record.win,slide:run('loss'),streak:run('win'),grudge:P.grudge(f,x.id),once:Follow.former(s,x),owed:met?.[2]==='loss',
       old:!held&&Titles.KEYS.some(k=>s.titles[k].reigns.some(r=>r[0]===f.id)),ending:f.retireWeek!==null,sour:f.morale!==null&&f.morale<45,temper:Temper.of(f)};
   }

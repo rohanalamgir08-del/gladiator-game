@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  await openView.begin(page,3);await openView(page,'calendarView');assert.match(await text('.watching summary'),/^2× · Play by play · Corner breaks: when it matters$/);
  await page.locator('.watching summary').click();await page.locator('[data-watch=speed][data-value="1"]').click();await page.locator('[data-watch=corner][data-value=never]').click();assert.match(await text('.watching summary'),/^1× [^]*never$/);
  // Everybody gets a match. The biggest one is picked, and a third choice takes the place of the first.
- await page.locator('[data-add-all]').click();const rows=await page.locator('.card-row').count();assert(rows>3,rows+' matches');assert.equal(await page.locator('[data-go-to][aria-pressed=true]').count(),1);
+ await page.locator('[data-add-all]').click();assert.match(await text('#draw h2'),/Finding fights/);await page.locator('[data-draw]').click();assert.match(await text('#draw h2'),/matches booked/);await fits('with the matches found');await page.locator('[data-draw]').click();assert(await page.locator('#draw').isHidden());const rows=await page.locator('.card-row').count();assert(rows>3,rows+' matches');assert.equal(await page.locator('[data-go-to][aria-pressed=true]').count(),1);
  const off=page.locator('[data-go-to][aria-pressed=false]');await off.first().click();await off.first().click();assert.equal(await page.locator('[data-go-to][aria-pressed=true]').count(),2);await shot('board');await fits('with the week’s matches');
  const go=await page.locator('[data-go-to][aria-pressed=true]').evaluateAll(l=>l.map(b=>b.dataset.goTo));
  // Whoever the player does not go to sends word early on.

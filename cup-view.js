@@ -76,10 +76,10 @@
   }
 
   /* ---- Taking turns ---- */
-  // How a pairing looks, in words: from the same measure the rivals use.
+  // How a pairing looks, in words: from matches fought out in private (likely in career.js).
   function cue(s,f,o){
     if(!f)return ['bad','Lost without a match'];if(!o)return ['good','Won without a match'];
-    const p=K.chance(s,f,o),edge=K.edge(f,o);
+    const p=C.likely(s,f,o,{...K.at(s,K.asked(s).x.round,K.asked(s).x.tie),week:s.week,cup:true}),edge=K.edge(f,o);
     const [tone,text]=p>=.68?['good','Strong favourite']:p>=.56?['good','Favourite']:p>.44?['even','Even']:p>.32?['bad','Behind']:['bad','Far behind'];
     return [tone,text+(edge>0?'. A good matchup':edge<0?'. A bad matchup':'')];
   }
