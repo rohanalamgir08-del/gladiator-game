@@ -131,3 +131,18 @@ test('skin palettes keep the nose bridge distinct from the cheek',()=>{
     assert(pixel(m,52,61)[1]>pixel(m,57,61)[1],skin);
   }
 });
+
+test('each eye has one compact pupil and a lit catchlight even in a squint',()=>{
+  const heads=require('../art/portraits/pieces.json').pieces.filter(p=>p.layer==='head');
+  for(const {id,iris:[left,right,top,end]} of heads){
+    for(const iris of ['dark','blue']){
+      const face=P.make({head:id,skin:'pale',iris});
+      for(const x of [left,right]){
+        const col=Array.from({length:end-top},(_,i)=>pixel(face,x,top+i));
+        assert.equal(col.filter(([r,g,b])=>r===22&&g===14&&b===14).length,1,id+' pupil');
+        const [r,g,b]=pixel(face,x-1,top);
+        assert((r+g+b)/3>110,id+' glint');
+      }
+    }
+  }
+});

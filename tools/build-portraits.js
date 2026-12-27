@@ -138,6 +138,18 @@ function pack(piece,image,[W,H]){
       });
     }
   }
+  // At roster resolution a vertical stack of pupil pixels reads as a slit.
+  // Center one dark pixel in the iris and keep the glint on the lit side.
+  if(piece.layer==='head'&&piece.iris){
+    const [left,right,top,end]=piece.iris,depth=end-top;
+    for(const x of [left,right]){
+      const center=top+Math.floor(depth/2);
+      for(let y=top;y<end;y++){
+        detail.set(y*W+x,y===center?'p0':y<center?'e14':'e43');
+      }
+      detail.set(top*W+x-1,depth===1?'g48':'g72');
+    }
+  }
   for(let step=12;;step+=6){ // Fewer kept colours, until there is a sign for each.
     const names=pixels.map(p=>{
       if(p.m==='k')return 'k'+[p.r,p.g,p.b].map(v=>Math.min(255,Math.round(v/step)*step).toString(16).padStart(2,'0')).join('');
