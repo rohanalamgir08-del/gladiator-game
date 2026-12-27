@@ -11,12 +11,13 @@ const SearchView=(function(E,T,A){
   const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Puts the next face in a frame with a flip. mirrored: those on the right look to the left.
   function flip(el,f,ms,mirrored){
-    el.style.cssText=face(f);const side=mirrored?' scaleX(-1)':'';
+    dress(el,f);const side=mirrored?' scaleX(-1)':'';
     el.animate?.([{transform:'perspective(420px)'+side+' rotateY(82deg)'},{transform:'perspective(420px)'+side+' rotateY(0)'}],{duration:Math.min(ms*.85,240),easing:'ease-out'});
   }
   const card=(f,who,record)=>'<div class="faceoff-side"><small class="who">'+who+'</small>'+A.helmed(f)+'<b class="ovr">'+E.overall(f)+'</b><strong>'+esc(f.name)+'</strong><span>'+E.CLASSES[f.loadout].name+'</span><small>'+T.PLAIN[f.loadout]+'</small><small>'+record(f.id)+'</small></div>';
   const seeking='<div class="faceoff-side seeking" aria-hidden="true"><small class="who">Foe</small><span class="portrait helmed"></span><strong>?</strong></div>';
-  const face=f=>'background-image:url('+A.portraitURL(f,2,'down')+')';
+  // Dresses a frame that stands there already as somebody else.
+  function dress(el,f){const box=document.createElement('div');box.innerHTML=A.helmed(f);const {className,style}=box.firstChild;el.className=className+(el.classList.contains('rival')?' rival':'');el.style.cssText=style.cssText;}
   /* passed: the rivals who go by. record(id) is a line of wins and losses. then() goes on to the match. */
   function mount(box,{fighter,foe,passed,record,then}){
     box.innerHTML='<div class="panel search-panel"><h1 role="status" tabindex="-1">Finding a fight<i aria-hidden="true"></i></h1><div class="faceoff">'+card(fighter,'You',record)+'<span class="vs">VS</span>'+seeking+'</div><button data-skip>Skip</button></div>';
@@ -39,7 +40,7 @@ const SearchView=(function(E,T,A){
      picked the opponent: then the card only turns over. title: what it says at the end. after: HTML below, about those left out. */
   function reveal(box,{pairs,passed,record,title,after=''}){
     const one=pairs.length===1,[{fighter,note}]=pairs;let timer,open=0;
-    const line=({fighter:f},i)=>'<li class="draw-row" data-row="'+i+'"><span class="portrait helmed" style="'+face(f)+'"></span><span class="draw-name"><strong data-name="'+esc(f.id)+'">'+esc(f.name.split(' ')[0])+'</strong> <b>'+E.overall(f)+'</b></span><i>v</i><span class="draw-name rival"><strong>?</strong></span><span class="portrait helmed rival"></span></li>';
+    const line=({fighter:f},i)=>'<li class="draw-row" data-row="'+i+'">'+A.helmed(f)+'<span class="draw-name"><strong data-name="'+esc(f.id)+'">'+esc(f.name.split(' ')[0])+'</strong> <b>'+E.overall(f)+'</b></span><i>v</i><span class="draw-name rival"><strong>?</strong></span><span class="portrait helmed rival"></span></li>';
     box.innerHTML='<div class="search-panel draw"><h2 role="status" tabindex="-1">'+(passed.length?one?'Finding a fight':'Finding fights':'The match')+'</h2>'+(one?'<div class="faceoff">'+card(fighter,'You',record)+'<span class="vs">VS</span>'+seeking+'</div><p class="draw-note" hidden>'+(note||'')+'</p>':'<ul class="draw-list">'+pairs.map(line).join('')+'</ul>')+'<div class="draw-after" hidden>'+after+'</div><button class="primary" data-draw>Skip</button></div>';
     const button=box.querySelector('[data-draw]'),wait=(ms,fn)=>{clearTimeout(timer);timer=setTimeout(()=>{if(box.open&&button.isConnected)fn();},ms);};
     // Turns over the card of one match.
@@ -47,7 +48,7 @@ const SearchView=(function(E,T,A){
       const {foe}=pairs[i];
       if(one){box.querySelector('.seeking').outerHTML=card(foe,'Foe',record);return;}
       const row=box.querySelector('[data-row="'+i+'"]');row.classList.add('drawn');
-      row.querySelector('.portrait.rival').style.cssText=face(foe);row.querySelector('.draw-name.rival').innerHTML='<strong>'+esc(foe.name.split(' ')[0])+'</strong> <b>'+E.overall(foe)+'</b>';
+      dress(row.querySelector('.portrait.rival'),foe);row.querySelector('.draw-name.rival').innerHTML='<strong>'+esc(foe.name.split(' ')[0])+'</strong> <b>'+E.overall(foe)+'</b>';
     };
     const end=()=>{
       while(open<pairs.length)turn(open++);
