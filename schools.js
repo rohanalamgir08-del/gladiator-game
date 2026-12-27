@@ -148,6 +148,7 @@
     lore:()=>'It goes back to before the records.',
     title:(x,hurt)=>x.name+' won a championship from '+hurt.name+'.',
     cup:(x,hurt,other)=>other.name+' beat '+hurt.name+' in the final of the Schools Cup.',
+    seat:(x,hurt,other)=>other.name+' got the last place in the Schools Cup that '+hurt.name+' wanted.',
     bought:(x,hurt,other)=>other.name+' bought '+x.name+' out of a contract with '+hurt.name+'.',
     // Challenges between schools were taken out of the game; the grudges they caused remain.
     duel:(x,hurt,other)=>other.name+' beat '+hurt.name+' in a challenge.',
@@ -161,6 +162,11 @@
     if(!h||!other||h===other)return 0;
     const x=(h.foes??={})[other.id]??={heat:0,why:[why,id]},was=x.heat;
     x.heat=Math.min(RULES.most,was+1);x.why=[why,id];return was<3&&x.heat>=3?x.heat:0;
+  }
+  // A place in the Cup that went to somebody else hurts at once, and does not heal in the year after.
+  function wound(h,other,year){
+    if(!h||!other||h===other)return;
+    const x=(h.foes??={})[other.id]??={heat:0,why:[]};x.heat=Math.min(RULES.most,Math.max(RULES.feud,x.heat+1));x.why=['seat',null];x.fresh=year;
   }
   // Every grudge a school has or is the object of, hottest first: {h, heat, why}.
   function grudges(s,h){
@@ -211,6 +217,7 @@
       h.duels={};
       for(const [id,x] of Object.entries(h.foes||{})){
         const old=D.CHARACTER[h.id]&&D.SCHOOLS.find(k=>k.id===h.id)?.foe===id?RULES.lore:0;
+        if(x.fresh===y)continue;delete x.fresh;
         if(x.heat>old&&rng()<.5)x.heat--;if(x.heat<=0)delete h.foes[id];
       }
     }
@@ -227,5 +234,5 @@
     h.foes??=lore&&find(s,lore.foe)?{[lore.foe]:{heat:RULES.lore,why:['lore',null]}}:{};
     if(!isOwn(s,h)&&!h.ambition)newAmbition(s,h,P.yearOf(s.week),rng);
   }
-  return {CHESTS,wealthOf,RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,CHASE,chase,hunted,chasers,chasing,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,pull,met,signed,cheer,thaw,dropped,week,year,settle};
+  return {CHESTS,wealthOf,RULES,TASTES,AMBITIONS,PURSES,PARTINGS,HEAT,feud,find,taste,likes,bent,care,purse,CHASE,chase,hunted,chasers,chasing,limit,standing,warmth,ambition,foe,duel,score,canSign,suitors,keeps,heat,grudges,offend,wound,pull,met,signed,cheer,thaw,dropped,week,year,settle};
 });

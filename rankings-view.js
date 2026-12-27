@@ -36,7 +36,7 @@
       (list.slice(0,view.shown).map((f,i)=>row(s,f,i+1)).join('')||'<p class="muted">Nobody is ranked here yet.</p>')+(list.length>view.shown?'<button data-rank-more>Show more</button>':'');
   }
   // Two lists that may disagree: who wins, and who is known. Each row shows its place in the other one.
-  const ORDERS={elo:['Elo','Elo is about results: the average of a school’s '+M.TEAM+' best fighters.'],reputation:['Reputation','Reputation is about fame. Number 1 here is the school that rivals chase, and the best known get into the Schools Cup.']};
+  const ORDERS={elo:['Elo','Elo is about results: the average of a school’s '+M.TEAM+' best fighters.'],reputation:['Reputation','Reputation is about fame. Number 1 here is the school that rivals chase.']};
   function schools(s,view){
     const by=Object.hasOwn(ORDERS,view.by)?view.by:'elo',elo=M.schoolRankings(s),known=[...elo].sort((a,b)=>b.reputation-a.reputation),list=by==='elo'?elo:known,other=by==='elo'?known:elo;
     return '<div class="rank-orders" role="group" aria-label="Order schools by"><span>Order by</span>'+Object.entries(ORDERS).map(([k,[name]])=>'<button data-rank-by="'+k+'" aria-pressed="'+(k===by)+'">'+name+'</button>').join('')+'</div><p class="muted">'+ORDERS[by][1]+'</p>'+list.map((h,i)=>{

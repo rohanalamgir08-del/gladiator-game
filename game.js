@@ -463,7 +463,12 @@ function renderTours(){
   drawTours();
 }
 const drawTours=()=>drawStage($('tourScene'),$('tourSign'),Tour);
-const drawCup=()=>drawStage($('cupScene'),$('cupSign'),Cup);
+function drawCup(){
+  $('cupScene').hidden=!Cup.scenic(save,cupView);if(!$('cupScene').hidden)drawStage($('cupScene'),$('cupSign'),Cup);
+  const day=$('dayScene');if(!day||!day.parentNode.clientWidth)return;
+  const wide=day.parentNode.clientWidth,unit=wide<700?2:3,schools=[save.school,...Object.values(save.schools)];
+  RaceArt.day(Math.ceil(wide/unit),(cupView.day?save.race.pick.field.map(id=>schools.find(h=>h.id===id)):schools.slice(0,8)).map(Emblem.colour)).to(day);day.style.width=Math.ceil(wide/unit)*unit+'px';
+}
 /* ---- The Schools Cup ---- */
 let cupView=Cup.start();
 function renderCup(){
@@ -473,16 +478,30 @@ function renderCup(){
   on('[data-cup-school]',b=>{Object.assign(worldView,{tab:'schools',school:b.dataset.cupSchool});visit('worldView');});
   on('[data-cup-round]',b=>set({round:Number(b.dataset.cupRound)},'[data-cup-round="'+b.dataset.cupRound+'"]'));
   on('[data-cup-jump]',()=>{$('cupTeam').scrollIntoView({block:'start'});$('cupTeam').focus({preventScroll:true});});
-  // The first tap picks a place up, the second says who goes there.
-  on('[data-slot]',b=>{const n=Number(b.dataset.slot),{slot,team}=cupView;set(slot===null||slot===n?{slot:slot===n?null:n}:{slot:null,team:team[n]?Cup.put(team,slot,team[n]):Cup.put(team,n,team[slot])},'[data-slot="'+n+'"]');});
-  on('[data-reserve]',b=>{const n=cupView.slot;set({slot:null,team:Cup.put(cupView.team,n,b.dataset.reserve)},'[data-slot="'+n+'"]');});
-  on('[data-cup-reset]',()=>set({week:null},'[data-slot]'));
-  on('[data-cup-send]',()=>{action(()=>{C.sendTeam(save,cupView.team);return C.cupTie(save)?'Your team is named. The first match can begin.':'The tie is over.';});window.scrollTo(0,0);});
+  // Everything that only changes what the page shows: the tab, the school, who is picked. See race-view.js.
+  on('[data-race]',b=>{
+    const [key,...rest]=b.dataset.race.split(':'),value=rest.join(':')||null;
+    if(key==='day')return cupDay(value);
+    if(key==='versus')Object.assign(cupView,{school:null,tab:'line',pair:value});
+    else cupView[key]=key==='at'?Number(value):value;
+    if(key==='tab')Object.assign(cupView,{school:null,day:null,pair:null});
+    if(key==='pick'){const was=scrollY;renderCup();window.scrollTo(0,was);}else renderCup();
+    if(['tab','school','versus'].includes(key))window.scrollTo(0,0);else box.querySelector('[data-race="'+CSS.escape(b.dataset.race)+'"]')?.focus({preventScroll:true});
+  });
+  box.querySelectorAll('[data-race-pair]').forEach(x=>x.onchange=()=>{cupView.pair=x.value||null;renderCup();box.querySelector('[data-race-pair]')?.focus({preventScroll:true});});
+  on('[data-cup-choose]',b=>{cupView.pick=null;action(()=>{C.cupChoose(save,b.dataset.cupChoose);});$('schoolsCup').querySelector('#cupTeam,.tour-lead')?.scrollIntoView({block:'nearest'});});
   on('[data-cup-finish]',()=>{action(()=>{C.finishTie(save);return save.news.find(n=>n.own&&/Cup/.test(n.text))?.text;});window.scrollTo(0,0);});
   on('[data-cup-declining]',b=>set({declining:!!b.dataset.cupDeclining},'[data-cup-declining]'));
   on('[data-cup-decline]',()=>action(()=>{cupView.declining=false;return C.declineCup(save);}));
   box.querySelectorAll('[data-keep]').forEach(d=>d.ontoggle=()=>{if(d.open)cupView.open=d.dataset.keep;else if(cupView.open===d.dataset.keep)cupView.open=null;});
   drawCup();
+}
+// Selection day: the seal breaks, the parchment unfolds, and a tap shows the end of it at once.
+let unsealing=0;
+function cupDay(stage){
+  clearTimeout(unsealing);cupView.day=stage;
+  if(stage==='open'){save.race.pick.seen=true;persist();unsealing=setTimeout(()=>{if(cupView.day==='open')cupDay('done');},matchMedia('(prefers-reduced-motion: reduce)').matches?0:3200);renderHall();}
+  else{const page=$('schoolsCup').querySelector('.day.open');if(page&&stage==='done'){page.classList.replace('open','done');page.querySelector('.reveal').removeAttribute('data-race');page.querySelector('.reveal').onclick=null;page.querySelector('.after .primary').focus({preventScroll:true});}else renderCup();}
 }
 // The drawn arena at the top of a page: stage says who stands in it, and how.
 function drawStage(box,label,page){
@@ -1169,7 +1188,7 @@ $('advance').onclick=()=>{action(()=>{
   // The last week of a year ends with the ceremony, which goes on to the next.
   if(C.yearEnds(save)){C.closeYear(save);warnedSkip=false;view='feastView';window.scrollTo(0,0);return;}
   // The panel at the school then shows what happened.
-  Object.assign(tourView,{key:null,round:null});cupView.round=null; // A new week opens on the tournament that matters now.
+  Object.assign(tourView,{key:null,round:null});Object.assign(cupView,{round:null,tab:null,at:null,school:null,pair:null,meet:false,pick:null,day:null}); // A new week opens on the tournament that matters now.
   C.advance(save);keepWeek(save);view='homeView';home={place:null,open:true};window.scrollTo(0,0);
 });if(view==='homeView'&&!save.lesson?.step&&knocking()!==met)visitGate();};
 $('pause').onclick=()=>{paused=!paused;clearTimeout(timer);$('pause').textContent=paused?'Resume':'Pause';if(!paused)schedule();};
