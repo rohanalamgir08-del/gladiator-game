@@ -10,9 +10,11 @@
   'use strict';
   // meets: meetings before a pair is followed, and lasting: how many it takes to be kept once both have retired. runs: wins in a row worth a line. broke: a run worth ending.
   // upset: how much stronger the beaten one was. kept: most lines for one fighter; the smallest upsets go first.
-  const RULES={meets:3,lasting:5,runs:[10,15,20,25,30,40,50],broke:8,upset:10,kept:20};
+  // nemesis: somebody weaker who has beaten them this often, and so much more often than the other way round.
+  const RULES={meets:3,lasting:5,runs:[10,15,20,25,30,40,50],broke:8,upset:10,kept:20,nemesis:{losses:3,ahead:2,weaker:4}};
   const STYLES=5; // Changes of style kept at most when the list is full: the first and the latest.
   const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+  const nth=n=>['','first','second','third','fourth','fifth','sixth'][n]||n+'th';
   // Why somebody fights differently now; see manner.js, which decides.
   const STYLED={won:'It kept winning.',grew:'The training shows.',drift:'It happened a little with every match.','no-cut':'Too many cuts had got through.','no-thrust':'Too many thrusts had got through.','no-smash':'Too many heavy blows had got through.','no-control':'Too many matches had ended on the sand.',careful:'Too many counters had landed.',feet:'Too many matches were fought at the wrong distance.',age:'The legs are not what they were.'};
   // Each line as pieces; {id} stands for a person.
@@ -22,6 +24,8 @@
     broke:(id,n)=>['Ends ',{id},'’s run of '+n+' straight wins.'],
     broken:(id,n)=>[{id},' ends a run of '+n+' straight wins.'],
     upset:(id,n)=>['Beats ',{id},', who was '+n+' overall stronger.'],
+    nemesis:(id,n)=>['Loses to ',{id},' for the '+nth(n)+' time, and cannot find an answer.'],
+    bane:(id,n)=>['Beats ',{id},', the stronger of the two, for the '+nth(n)+' time.'],
     fall:(id)=>['Is stopped for the first time, by ',{id},'.'],
     slump:()=>['Loses all confidence, and falls into a slump.'],
     back:()=>['Comes out of the slump.'],
@@ -80,6 +84,13 @@
     if(RULES.runs.includes(w.streak))add(w,s.week,'run',null,w.streak);
     if(E.isEarly(m.method)&&P.endsKnown(l)&&P.endings(l,'loss').slice(0,-1).reduce((x,n)=>x+n,0)===1)add(l,s.week,'fall',w.id);
   }
+  /* Whether l has just met their nemesis in w: somebody they are better than, on paper, and keep losing to. Said once for a pair,
+     and written into both careers. gap: how much stronger l was. Returns how often w has won, or 0. */
+  function nemesis(s,w,l,gap){
+    const {losses,ahead,weaker}=RULES.nemesis,[won,lost]=l.met[w.id];
+    if(gap<weaker||lost<losses||lost-won<ahead||l.life.some(x=>x[1]==='nemesis'&&x[2]===w.id))return 0;
+    add(l,s.week,'nemesis',w.id,lost);add(w,s.week,'bane',l.id,lost);return lost;
+  }
   // Two retired fighters whose meetings nobody will ask about again.
   function forget(s,f){
     for(const id of Object.keys(f.met)){const g=s.fighters[id],key=pair(f.id,id);if(g.status==='retired'&&s.feuds?.[key]&&!(P.isRivalry(f.met[id])&&P.meetings(f,id)>=RULES.lasting))delete s.feuds[key];}
@@ -106,5 +117,5 @@
     for(const t of Tour.wins(s,x=>x.id===f.id))say((t.year-P.FIRST_YEAR+1)*P.YEAR_WEEKS,'Wins the '+Tour.name(t.key)+'.');
     return list.map((x,i)=>[x,i]).sort((a,b)=>a[0].week-b[0].week||a[1]-b[1]).map(x=>x[0]);
   }
-  return {RULES,WORDS,add,match,meetings,forget,story};
+  return {RULES,WORDS,add,match,nemesis,meetings,forget,story};
 });

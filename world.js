@@ -6,7 +6,7 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes,root.Follow,root.Manner);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep,Follow,Manner){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
+  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
@@ -304,8 +304,15 @@
     const load=Ring.level(event).load??1;if(load!==1)for(const f of people)f.recent[0][6]=load;
     people.forEach((f,i)=>{if(results[i]==='loss'&&!event.qualifier&&Ring.slip(s,f)&&(isOwn(s,f)||isGreat(f)))news(s,f.name+' has lost too often and goes back to '+Ring.LEVELS[f.circuit].place+'.',[f.id],isOwn(s,f));});
     Laurels.match(s,people,match.winner,ratings,event.circuit);Life.match(s,people,match,before,ratings,event.circuit);
-    report(s,people,match.winner,before,ratings);
+    if(match.winner===null||!haunt(s,people[match.winner],people[1-match.winner],ratings[1-match.winner]-ratings[match.winner]))report(s,people,match.winner,before,ratings);
     return result;
+  }
+  // Everybody has heard of the one person a very good fighter cannot beat. Returns whether there was news.
+  function haunt(s,w,l,gap){
+    const n=E.overall(l)>=RULES.haunted||isOwn(s,w)||isOwn(s,l)?Life.nemesis(s,w,l,gap):0;if(!n)return false;
+    w.popularity=Math.min(100,w.popularity+RULES.nemesis);
+    if([w,l].some(f=>isOwn(s,f)||isGreat(f)||Belt.held(s,f.id).length))return news(s,w.name+' ('+E.overall(w)+') has now beaten '+l.name+' ('+E.overall(l)+') '+(n===3?'three':n)+' times. Nobody can explain it.',[w.id,l.id],[w,l].some(f=>isOwn(s,f))),true;
+    return false;
   }
   function report(s,people,winner,before,ratings){
     const own=people.some(f=>isOwn(s,f)),ids=people.map(f=>f.id),[a,b]=people;

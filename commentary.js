@@ -101,6 +101,10 @@
     solid:['{A} scores with {m}.','{m} from {A} finds its mark.','{A} beats the guard with {m}.','Clean work from {A}: {m}.','{B} is a step late, and {A} lands {m}.','{A} gets through with {m}.','{A} picks the moment and lands {m}.','{m}, and {A} scores.'],
     heavy:['{A} lands {m}, and {B} staggers!','What a blow! {A} connects with {m}.','{m} from {A} rocks {B}!','{B} is driven back by {m}!','The crowd roars as {A} lands {m}!','{A} catches {B} flush with {m}!'],
     rest:['{A} backs off to breathe.','{A} takes a moment to recover.','{A} gives ground and gathers strength.','{A} slows the pace and resets.','{A} circles out, breathing hard.'],
+    // Before the first blow, when there is something to say about how well they know each other.
+    haunted:['{A} has beaten {B} {n} times, and {B} has been awake all night thinking about it.','{A} again. {B} has lost to {A} {n} times.'],
+    level:['They have met before, and it stands at {n}. Each knows what the other likes to do.','{n} between them so far. No secrets are left.'],
+    riddle:['Everybody has seen {B} fight. Hardly anybody has seen {A}, and that could be a problem for {B}.','{A} has watched {B} for years. {B} knows next to nothing about {A}.'],
     lull:['Neither will commit. The crowd grows restless.','They circle each other, both waiting.','Shields up, eyes locked. Nobody moves first.','A step left, a step right. No attack.'],
     knockdown:['{B} goes down!','{B} is off the feet and on the sand!','Down goes {B}!'],
     late:['Less than a minute left!','The last minute of the match.'],
@@ -374,7 +378,14 @@
       const [a,b]=people,ca=E.CLASSES[a.loadout].name,cb=E.CLASSES[b.loadout].name;
       const text=ca===cb?pick('intro',[a.name+' faces '+b.name+', '+ca+' against '+cb+'.']):
         pick('intro',[a.name+' the '+ca+' meets '+b.name+' the '+cb+'.','The gates open. '+a.name+', '+ca+', against '+b.name+', '+cb+'.',a.name+' and '+b.name+' salute the crowd: '+ca+' against '+cb+'.']);
-      return {text,tone:'story',detail:''};
+      return {text:[text,known()].filter(Boolean).join(' '),tone:'story',detail:''};
+    }
+    // What they know about each other: earlier meetings first, then who has been watched and who has not.
+    function known(){
+      const [a,b]=people,[w=0,l=0,d=0]=a.met?.[b.id]||[],gap=match.sides[0].ready-match.sides[1].ready;
+      if(Math.max(w,l)>=3&&Math.abs(w-l)>=2)return say('haunted',w>l?0:1,{n:Math.max(w,l)});
+      if(w+l+d>=2)return say('level',0,{n:w+'–'+l+(d?'–'+d:'')});
+      return Math.abs(gap)>=.4?say('riddle',gap>0?0:1):'';
     }
     return {intro,narrate};
   }

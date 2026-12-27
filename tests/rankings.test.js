@@ -37,8 +37,8 @@ test('titles and tournaments add Elo, less for those who already stand high',()=
   assert(gain(1700,'title')>gain(2300,'title')&&gain(2300,'title')>0);assert(gain(1900,'title',true)>gain(1900,'title')&&gain(1900,'title')>gain(1900,'defense'));assert.equal(gain(2900,'title'),0);
 });
 test('Elo is kept over time with its peak, and thinned when a career ends',()=>{
-  const s=fresh();for(const f of Object.values(s.fighters)){assert(f.peakElo>=Math.max(f.rating,...f.elos),f.name);if(f.status==='active')assert.equal(f.elos.length,P.bouts(f),f.name);else assert(f.elos.length<=24);}
-  const f=C.rivals(s).find(f=>f.elos.length>30),last=f.elos.at(-1),first=f.elos[0];P.retire(f);assert.equal(f.elos.length,24);assert.equal(f.elos[0],first);assert.equal(f.elos.at(-1),last);
+  const s=fresh();for(const f of Object.values(s.fighters)){assert(f.peakElo>=Math.max(f.rating,...f.elos),f.name);if(f.status==='active')assert.equal(f.elos.length,P.bouts(f),f.name);else assert(f.elos.length<=16);}
+  const f=C.rivals(s).find(f=>f.elos.length>30),last=f.elos.at(-1),first=f.elos[0];P.retire(f);assert.equal(f.elos.length,16);assert.equal(f.elos[0],first);assert.equal(f.elos.at(-1),last);
 });
 test('a career on the old scale is converted once: same order, prizes and wages, with a line for everybody',()=>{
   const old=fresh();delete old.elo;

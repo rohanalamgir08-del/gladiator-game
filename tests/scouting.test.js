@@ -34,3 +34,24 @@ test('two who both like to wait still fight',()=>{
 test('who fights how follows from the fighter, not from the day',()=>{
   const f=C.rivals(WORLD)[0];assert.deepEqual(E.prepared(f).prefers,E.prepared(structuredClone(f)).prefers);assert.notDeepEqual(E.prepared({...f,id:'other'}).prefers,E.prepared(f).prefers);
 });
+test('the more somebody has fought, the better opponents are prepared for them, and two who have met know each other best',()=>{
+  const blank={met:{},record:{win:0,loss:0,draw:0}},[a,b]=C.rivals(WORLD),rookie={...a,...blank},star={...b,...blank,circuit:3,record:{win:20,loss:5,draw:0}};
+  assert.equal(S.studied(star,rookie),0);assert(S.studied(rookie,star)>.5);
+  const m=E.createMatch(rookie,star,E.seeded(1));assert(m.sides[0].ready>m.sides[1].ready);
+  assert.deepEqual(m.sides[1].seen,E.prepared(star).met,'nothing is known about a newcomer');assert.notDeepEqual(m.sides[0].seen,E.prepared(rookie).met);
+  assert(S.studied({...star,met:{[a.id]:[1,2,0]}},rookie)>S.studied(star,rookie));
+});
+test('being prepared helps a little, and never decides a match',()=>{
+  const list=C.rivals(WORLD).filter(f=>E.overall(f)>=70).slice(0,40),known={circuit:3,met:{},record:{win:20,loss:0,draw:0}},blank={...known,record:{win:0,loss:0,draw:0}};let n=0,by=0;
+  list.forEach((a,i)=>{const b=list[(i+1)%list.length];for(let z=0;z<40;z++){n++;
+    by+=[[blank,known],[known,blank]].map(([x,y])=>{const w=E.run(E.createMatch({...a,...x},{...b,...y},E.seeded(i*997+z))).winner;return w===null?.5:w===0?1:0;}).reduce((x,y)=>x-y);}});
+  const gain=by/n/2;assert(gain>.01&&gain<.1,String(gain));
+});
+test('the page of a champion says who could trouble them, without a number or a sure thing',()=>{
+  const s=WORLD,all=C.rivals(s),targets=all.filter(f=>Scouting.isTarget(s,f)),own=C.roster(s);assert(targets.length>=5&&targets.length<all.length/3,String(targets.length));
+  for(const f of targets){
+    const {people,hope}=Scouting.answers(s,f),html=Scouting.trouble(s,f);assert(people.length>=1&&people.length<=3&&hope<=2);
+    for(const [x] of people)assert(own.includes(x));assert.doesNotMatch(html,/undefined|NaN|\d%/);assert.match(html,/Scouting confidence/);
+  }
+  assert.equal(Scouting.trouble(s,own[0]),'');
+});

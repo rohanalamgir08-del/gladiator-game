@@ -29,3 +29,10 @@ test('the page tells the story and escapes names',()=>{
   const s=fresh();for(const f of all(s))f.name='<b>&'+f.id;
   for(const f of all(s).slice(0,200)){const html=V.voice(s,f)+V.life(s,f);assert(!/<b>&|undefined|NaN|null/.test(html));}
 });
+test('somebody better who keeps losing to the same person has a nemesis, once',()=>{
+  const s=C.fresh(4),[w,l]=C.rivals(s);w.life=[];l.life=[];w.met[l.id]=[2,0,0];l.met[w.id]=[0,2,0];
+  assert.equal(Life.nemesis(s,w,l,8),0);l.met[w.id]=[0,3,0];assert.equal(Life.nemesis(s,w,l,1),0,'an equal is no nemesis');
+  assert.equal(Life.nemesis(s,w,l,8),3);assert.equal(l.life.at(-1)[1],'nemesis');assert.equal(w.life.at(-1)[1],'bane');
+  l.met[w.id]=[0,4,0];assert.equal(Life.nemesis(s,w,l,8),0);
+  assert(Life.story(s,w,()=>'x').some(x=>x.parts.join('').includes('third time')));
+});
