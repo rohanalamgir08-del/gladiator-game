@@ -618,27 +618,41 @@
   }
   /* Fight Now: the fairest match of this week for one fighter. It is one of the events on the calendar, if somebody there
      is close enough. Otherwise a rival who is, and has nothing else on, comes to an open event in place of whoever was
-     asked. close: how far from even a match may be, as a chance of winning; climb: how much of that one circuit higher
+     asked. close: how far from even a match may look, as a chance of winning; climb: how much of that one circuit higher
      is worth; again: how much somebody met in the last few weeks counts against. Bitter rivals may meet again sooner,
-     though not twice in a row. */
-  const QUICK={close:.1,climb:.03,again:.025,weeks:4,rivals:2};
+     though not twice in a row.
+     What looks even on paper often is not, because of how the two fight. So the match is tried out first (trials, never
+     shown): even is how far from even it may turn out, floor what nobody is sent into, and tries how many opponents are
+     looked at before settling for the best of them. */
+  const QUICK={close:.1,climb:.03,again:.025,weeks:4,rivals:2,trials:48,even:.15,floor:.35,tries:10};
   function metLately(s,f,id){
     const last=f.recent.findIndex(r=>r[1]===id);
     return last>=0&&s.week-f.recent[last][0]<=QUICK.weeks&&(last===0||P.grudge(f,id)<QUICK.rivals);
   }
-  function fairest(s,id){
-    const f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking);let best=null;
-    const weigh=(offer,opponentId)=>{const x=entry(s,opponentId),gap=off(x),again=metLately(s,f,opponentId),score=gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb+(again?QUICK.again:0);if(!best||score<best.score)best={offer,opponentId,gap,score,again};};
+  // How often a would beat b, fought out in private. The same two in the same week always give the same answer.
+  function tryOut(s,a,b){
+    const ready=f=>{const start=P.starts(f,s.week,null);return start?{...f,start}:f;},rng=E.seeded(E.Styles.hash(a.id+b.id+s.week)*4294967296),sides=[ready(a),ready(b)];let won=0;
+    for(let i=0;i<QUICK.trials;i++){const {winner}=E.run(E.createMatch(...sides,rng));won+=winner===0?1:winner===null?.5:0;}
+    return won/QUICK.trials;
+  }
+  // Returns {best: {offer, opponentId, gap, again, win} or null, bad: whether there were opponents, but only bad ones}.
+  function seek(s,id){
+    const f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking),list=[],tried=[];
+    const weigh=(offer,opponentId)=>{const gap=off(entry(s,opponentId)),again=metLately(s,f,opponentId);list.push({offer,opponentId,gap,score:gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb+(again?QUICK.again:0),again});};
+    // The first of them that turns out even.
+    const even=few=>{for(const x of few.sort((a,b)=>a.score-b.score)){if(tried.length>=QUICK.tries)return null;if(tried.includes(x))continue;x.win=tryOut(s,f,entry(s,x.opponentId));tried.push(x);if(Math.abs(x.win-.5)<=QUICK.even)return x;}return null;};
     for(const o of open)if(!eligibility(s,id,o))weigh(o,o.opponentId);
-    if(best&&best.gap<=QUICK.close&&!best.again)return best;
+    const here=even(list.filter(x=>x.gap<=QUICK.close&&!x.again));if(here)return {best:here,bad:false};
     // Whoever is on this week's calendar already, or resting for a Cup tie, is not asked.
     const asked=new Set(offers(s).filter(o=>o.week===s.week).map(o=>o.opponentId)),resting=Cup.kept(s,s.week),mine=open.filter(o=>!Ring.entryError(s,f,o)).sort((a,b)=>b.circuit-a.circuit);
     for(const x of rivals(s)){
-      if(asked.has(x.id)||resting.has(x.id)||!staysUntil(x,s.week)||best&&off(x)-Ring.reached(f)*QUICK.climb>=best.score)continue;
+      if(asked.has(x.id)||resting.has(x.id)||!staysUntil(x,s.week))continue;
       const o=mine.find(o=>!eligibility(s,id,{...o,opponentId:x.id}));if(o)weigh(o,x.id);
     }
-    return best;
+    const best=even(list)||tried.filter(x=>x.win>=QUICK.floor).sort((a,b)=>a.win-b.win)[0]||null;
+    return {best,bad:!best&&list.length>0};
   }
+  const fairest=(s,id)=>seek(s,id).best;
   /* ---- Calling somebody out: a match against the one they have sworn to beat, on the first date open to both ----
      Returns {offer, error}. */
   function duel(s,id){
@@ -660,20 +674,25 @@
   // Books that match and returns the booking. swapped: whoever the event had asked before, for cancel to bring back.
   function bookFairest(s,id){
     if(!inSchool(s,id))throw Error('Choose a school fighter.');
-    const x=fairest(s,id);if(!x)throw Error(entry(s,id).name+(readyWeek(s,id)>s.week?' is still recovering.':' has nobody to meet this week.'));
+    const {best,bad}=seek(s,id),{name}=entry(s,id);
+    if(!best)throw Error(readyWeek(s,id)>s.week?name+' is still recovering.':bad?'Everybody '+name.split(' ')[0]+' could meet this week is a bad matchup, so nothing was booked. You can still choose somebody yourself.':name+' has nobody to meet this week.');
+    return take(s,id,best);
+  }
+  function take(s,id,x){
     const offer=s.offers.find(o=>o.id===x.offer.id),first=offer.opponentId;offer.opponentId=x.opponentId;
     const b=book(s,id,offer.id);if(first!==x.opponentId)b.swapped=first;return b;
   }
   /* A fair match for everybody who is free, except those with something bigger to lose. There are not enough places for
      all of them every week, so whoever has waited longest chooses first, and of two who waited alike the weaker one.
-     Returns {booked: how many, saved: those with something bigger ahead, over: those nobody was left for}. */
+     Returns {made: the bookings, saved: those with something bigger ahead, over: those nobody was left for, bad: those
+     who could only have met somebody who has their number}. */
   function bookAll(s){
-    const last=f=>Math.max(f.recent[0]?.[0]??-Infinity,f.moves.filter(m=>m.type==='joined').pop()?.week??-Infinity),out={booked:0,saved:[],over:[]};
+    const last=f=>Math.max(f.recent[0]?.[0]??-Infinity,f.moves.filter(m=>m.type==='joined').pop()?.week??-Infinity),out={made:[],saved:[],over:[],bad:[]};
     for(const f of [...roster(s)].sort((a,b)=>last(a)-last(b)||E.overall(a)-E.overall(b))){
       if(readyWeek(s,f.id)>s.week||due(s).some(b=>[b.fighterId,b.opponentId].includes(f.id)))continue;
-      if(atStake(s,f.id).length)out.saved.push(f);
-      else if(!fairest(s,f.id))out.over.push(f);
-      else{bookFairest(s,f.id);out.booked++;}
+      if(atStake(s,f.id).length){out.saved.push(f);continue;}
+      const {best,bad}=seek(s,f.id);
+      if(best)out.made.push(take(s,f.id,best));else out[bad?'bad':'over'].push(f);
     }
     return out;
   }
