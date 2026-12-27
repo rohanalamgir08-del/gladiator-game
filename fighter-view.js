@@ -101,6 +101,7 @@
     return section('Fighting style','<p class="style-name"><strong>'+Manner.name(f)+'</strong></p><p>'+Manner.described(f)+'</p>'+
       (good.length||bad.length?'<ul class="factors">'+good.map(t=>'<li class="up"><span class="sr-only">Better: </span>'+t+'</li>').join('')+bad.map(t=>'<li class="down"><span class="sr-only">Worse: </span>'+t+'</li>').join('')+'</ul>':'')+
       (seen?'<h3>In a hard match</h3><p>'+Scouting.moment(f)+'</p>':f.status==='retired'?'':'<p class="muted">'+(own?'You have not seen yet what a hard match brings out in them.':'Nobody has seen yet what a hard match brings out in them.')+'</p>')+
+      (f.status==='active'?'<h3>What the arena knows</h3><p>'+Scouting.book(f)+'</p>':'')+
       (steps.length?'<h3>How it has changed</h3><ol class="life">'+steps.join('')+'</ol>':''),'manner');
   }
   function life(s,f){
@@ -209,7 +210,7 @@
     // The bitterest of the three, where there is something to look back on.
     const feudWith=[r.nemesis,r.prey,r.rival].filter(x=>x&&P.grudge(f,x[0])>=2).map(x=>x[0]).sort((a,b)=>P.meetings(f,b)-P.meetings(f,a))[0];
     const active=r.scores.filter(([id])=>s.fighters[id].status==='active'),gone=r.scores.length-active.length;
-    const body=(r.nemesis?foe(s,r.nemesis,'Nemesis','loss',feud(f,r.nemesis[0])+plural(r.nemesis[1][1],'loss','losses')+early(f,r.nemesis[1][4])):'')+
+    const body=(r.nemesis?foe(s,r.nemesis,'Nemesis','loss',feud(f,r.nemesis[0])+(r.nemesis[1][1]>=3&&f.record.loss>r.nemesis[1][1]?r.nemesis[1][1]+' of '+plural(f.record.loss,'career defeat'):plural(r.nemesis[1][1],'loss','losses'))+early(f,r.nemesis[1][4])):'')+
       (r.prey?foe(s,r.prey,'Favourite opponent','win',feud(f,r.prey[0])+plural(r.prey[1][0],'win')+early(f,r.prey[1][3])):'')+
       (r.rival?foe(s,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
       (feudWith?'<button data-meetings="'+esc(feudWith)+'">Every meeting with '+esc(s.fighters[feudWith].name)+'</button>':'')+
@@ -284,6 +285,6 @@
     const list=Laurels.won(s,f.id).reverse();
     return list.length?'<h3>Laurels</h3><ul class="reigns">'+list.map(x=>'<li>'+Belt.wreath+' <strong>'+Laurels.NAMES[x.key]+'</strong><small>Year '+x.year+'</small></li>').join('')+'</ul>':'';
   }
-  const career=(s,f)=>manner(s,f)+life(s,f)+marks(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+section('In the arena',Scouting.report(s,f))+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
+  const career=(s,f)=>section('Who could trouble them',Scouting.trouble(s,f,face))+manner(s,f)+life(s,f)+marks(s,f)+elo(s,f)+section('Honours',FV.career(s,f)+laurels(s,f)+Belt.career(s,f)+Tour.career(s,f))+rivalry(s,f)+matches(s,f)+ways(f)+section('In the arena',Scouting.report(s,f))+moves(f)+abilities(f)+seasons(f)+story(s,f)+missed(s,f);
   return {manner,path,fame,spirit,turned,nick,marks,marked,voice,tablet,vow,life,overview,growth,career,wire,rivals,fights,line};
 });

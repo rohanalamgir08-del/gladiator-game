@@ -34,6 +34,7 @@
     habit:1.3,trust:1.4,learn:1,rethink:.45,
     pays:[.88,.8,.99,.52],    // the upper hand a good answer gives
     punish:.55,               // chance that a good answer leaves the leader open
+    study:1.5,tells:2,ready:.3, // the book on somebody: how much surer a prepared opponent is of it, how far ahead in reading a habit, and what being ready is worth until the other knows them too
     drill:.16,guarded:.3,stride:4,  // what a lesson in manner.js is worth: with a kind of attack, against one, and for getting the distance
     cost:1.25,technique:1.2,wade:6,sharp:1.3,center:70,
     // Slight nudges per class that keep the six level; measured, see tests/balance.js.
@@ -154,7 +155,22 @@
      seen: which answers the opponent has given, and felt what each move has been worth.
      knows: the answer they expect. reads: the move they expect. shift: how far they have moved from their own distance. behind: they need the last round, and know it. */
   const fresh=f=>({f,turn:0,mood:0,open:false,lost:false,snared:false,bored:0,push:0,fails:0,shame:0,shift:0,seen:f.met.slice(),count:[0,0,0,0],felt:{},met:{},knows:-1,reads:'',last:'',repeat:0,
-    unanswered:0,blocked:false,waited:false,sure:false,bleed:0,saved:false,winded:0,stood:false,behind:false,lean:0,weight:0,edge:0,head:1,shown:''});
+    unanswered:0,blocked:false,waited:false,sure:false,ready:0,bleed:0,saved:false,winded:0,stood:false,behind:false,lean:0,weight:0,edge:0,head:1,shown:''});
+  /* ---- The book ----
+     Every match teaches the arena how somebody fights, and a big one has more eyes than the Pits. Whoever is well known meets
+     opponents who come prepared; a newcomer is a riddle. Two who have met know each other best of all.
+     book: matches the others could have learned from, up to 9. studied: how well f knows g before the first blow, from 0 to 1. */
+  const book=f=>f.record?Math.min(20,f.record.win+f.record.loss+f.record.draw)*(.12+.1*Math.max(0,f.circuit||0)):0;
+  const meetings=(f,g)=>{const m=f.met?.[g.id];return m?m[0]+m[1]+m[2]:0;};
+  const studied=(f,g)=>Math.min(1,(book(g)+3*meetings(f,g))/12);
+  // What s knows about the habits of d when the match begins: the answers they trust, and the attack they are known for.
+  function study(s,d,n){
+    s.ready=n;if(!n)return;
+    let all=0;for(const x of s.f.met)all+=x;const real=shares(d.f.prefers);
+    s.f={...s.f,met:s.f.met.map((x,k)=>(x*(1-n)+all*real[k]*n)*(1+n*T.study))};s.seen=s.f.met.slice();
+    const k=real.indexOf(Math.max(...real));s.count[k]+=n*T.tells;
+    const mv=d.f.moves.find(m=>m.id===d.f.signature)||d.f.moves.reduce((a,b)=>b.like>a.like?b:a);s.met[mv.id]=n*T.tells;
+  }
   // Whoever is out for revenge hears no orders.
   const heeds=s=>s.shame>0&&s.f.temper==='proud'?0:s.f.heeds;
   const NEAR={far:0,middle:1,close:2},LEAD={press:1,wait:-1};
@@ -219,7 +235,7 @@
     // What other moves add, each in its own moment.
     const crush=d.open&&fx.crush,push=s.blocked&&fx.push,spring=s.waited&&fx.spring,salt=d.bleed>0&&fx.salt,streak=d.unanswered>0&&fx.streak,start=m.round===1&&fx.start,flourish=last&&f.signature===mv.id?T.signature:0;
     const sure=(s.sure?1.3:0)+(crush?.top?.9:0);
-    const odds=T.hit+T.answer[k]+T.offsets[f.cls]-T.offsets[g.cls]+edge(mv.skill-g.answers[k])*T.ability+(mv.beats[k]-.5)*2*T.suits+(mv.at[m.dist]-.85)*T.reach+mv.sure+sure+flourish-(g.wary[mv.type])+(k===3?f.careful:0)+s.edge-d.edge
+    const odds=T.hit+T.answer[k]+T.offsets[f.cls]-T.offsets[g.cls]+edge(mv.skill-g.answers[k])*T.ability+(mv.beats[k]-.5)*2*T.suits+(mv.at[m.dist]-.85)*T.reach+mv.sure+sure+flourish-(g.wary[mv.type])+(k===3?f.careful:0)+s.edge-d.edge+(s.ready-d.ready)*T.ready/m.round
       -((100-s.stamina)*f.tires-(100-d.stamina)*g.tires)*.009*T.tired+(d.open?T.open:0)+(s.turn-d.turn)*T.turn+(s.mood-d.mood)*.1+(s.form-d.form)*T.form-Math.min(.5,s.repeat*.15*g.wit)
       +(s.knows===k?T.known*head:0)-(d.reads===mv.id?T.known*clear(d):0)-s.push*1.2-(g.fx.away?g.fx.away.v*7:0)+(push?.top&&k===0?1.5:0)
       +(f.patient&&s.waited?.2:0)+(f.adaptive&&m.round>1?.12:0)+(f.veteran&&last?.2:0)+(f.impulsive&&m.turn<=8?.32:0);
@@ -405,5 +421,5 @@
     for(const [d,w] of [[f.near,c],[g.near,1-c]]){const a=leading(f,g,d),b=leading(g,f,d);give+=w*(first*a[0]+(1-first)*b[1]);take+=w*(first*a[1]+(1-first)*b[0]);mine+=w*first*a[2];theirs+=w*(1-first)*b[2];spent+=w*first*a[3];tired+=w*(1-first)*b[3];}
     return [Math.log(give/take),mine-theirs,(tired-spent)/10,f.breath-g.breath,(f.tough-g.tough)/20,(f.rest-g.rest)/10];
   }
-  return {T,ANSWERS,DISTANCES,ATTACKS,TYPES,BASE,HELPS,MIND,SWING,NEAR,LEAD,hash,nature,prepare,fresh,exchange,rest,breakGain,leading,ordered,paper,useful,shares,clear,MOMENTS,called,title,described};
+  return {T,book,meetings,studied,study,ANSWERS,DISTANCES,ATTACKS,TYPES,BASE,HELPS,MIND,SWING,NEAR,LEAD,hash,nature,prepare,fresh,exchange,rest,breakGain,leading,ordered,paper,useful,shares,clear,MOMENTS,called,title,described};
 });

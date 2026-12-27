@@ -53,6 +53,7 @@
   const DEEDS=[
     ['oneeye','One-Eye','they lost an eye and came back',(s,f)=>has(f,'patch')],
     ['giantbane','Giantbane','they beat somebody far stronger',(s,f)=>f.life.some(x=>x[1]==='upset'&&x[3]>=12)],
+    ['bane','the Bane','somebody stronger cannot get past them',(s,f)=>f.life.some(x=>x[1]==='bane')],
     ['tide','the Tide','ten opponents in a row could not hold them',(s,f)=>f.bestStreak>=RULES.run],
     ['oak','the Oak','nobody has ever stopped them early',(s,f)=>P.endsKnown(f)&&!early(f)],
     ['hammer','the Hammer','so many of their opponents do not get up',(s,f)=>P.endings(f,'win')[P.ENDS.indexOf('knockout')]>=8],
