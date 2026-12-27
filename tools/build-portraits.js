@@ -6,7 +6,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const HOME=path.join(__dirname,'..','art','portraits'),OUT=path.join(__dirname,'..','portrait-pieces.js');
-const LAYERS=['head','cloth','beard','hair'],LEVELS={s:18,b:8,l:8,h:20,c:20}; // How many steps from dark to light.
+const LAYERS=['head','cloth','beard','hair','mouth','ears'],LEVELS={s:18,b:8,l:8,h:20,c:20,e:8,w:5}; // How many steps from dark to light.
 // Any character but digits, quotes, the backslash and < can stand for a colour of a piece.
 const SIGNS=Array.from({length:94},(_,i)=>String.fromCharCode(33+i)).filter(c=>!/[0-9"'\\<`]/.test(c));
 
@@ -35,12 +35,23 @@ const light=(r,g,b)=>r*.3+g*.59+b*.11;
 const part=(sorted,q)=>sorted[Math.min(sorted.length-1,Math.floor(q*(sorted.length-1)))];
 const inside=(box,x,y)=>box&&x>=box[0]&&x<box[2]&&y>=box[1]&&y<box[3];
 
-// What each pixel is made of: s skin, b brow, l lips, h hair, c cloth, k kept as it is.
-function material(piece,x,y,r,g,b){
+// Where the eyes are, from iris: [middle of the left one, middle of the right one, first row, row after the last].
+// Returns e for the iris, w for the white, which is what is clearly lighter than the iris on either side of it.
+function eye(piece,image,x,y){
+  if(!piece.iris)return '';
+  const [left,right,top,end]=piece.iris,mid=x<56?left:right,off=Math.abs(x-mid),at=(u,v)=>{const i=(v*image.w+u)*4;return light(...image.d.subarray(i,i+3));};
+  if(y<top||y>=end||off>5)return '';
+  if(off<2)return at(x,y)<150?'e':'';
+  let most=0;for(let v=top;v<end;v++)for(const u of[-4,-3,-2,2,3,4])most=Math.max(most,at(mid+u,v));
+  const i=(y*image.w+x)*4;return at(x,y)>most*.74&&image.d[i+1]>image.d[i]*.6?'w':''; // Skin is redder.
+}
+// What each pixel is made of: s skin, b brow, l lips, e iris, w white of the eye, h hair, c cloth, k kept as it is.
+function material(piece,x,y,r,g,b,image){
   if(piece.layer==='hair'||piece.layer==='beard')return 'h';
   if(piece.layer==='cloth')return (piece.keep||[]).some(([u,v,q])=>(x-u)**2+(y-v)**2<=q*q)?'k':'c';
+  const seen=eye(piece,image,x,y);if(seen)return seen;
   const l=light(r,g,b),grey=Math.max(r,g,b)-Math.min(r,g,b);
-  if(inside(piece.eyes,x,y)&&(l>150&&grey<110||piece.iris&&l<=130&&Math.max(g,b)>r*.66&&l>28))return 'k';
+  if(inside(piece.eyes,x,y)&&(l>150&&grey<110))return 'k';
   if(piece.teeth&&inside(piece.lips,x,y)&&l>135&&g>r*.72)return 'k';
   if(inside(piece.brows,x,y)&&l<(piece.dark||75))return 'b';
   if(piece.grey&&inside(piece.brows,x,y)&&grey<62&&l>60)return 'b';
@@ -48,17 +59,20 @@ function material(piece,x,y,r,g,b){
   else if(inside(piece.lips,x,y)&&l>60&&g<r*.49)return 'l'; // Lips are redder than the skin around them.
   return 's';
 }
+const LIKE={l:'s',e:'s',w:'s'}; // How light these are is told next to the skin.
 function pack(piece,image,[W,H]){
   if(image.w!==W||image.h!==H)throw new Error(piece.file+' is '+image.w+' x '+image.h+', but every piece has to be '+W+' x '+H);
   const pixels=[],lights={};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const i=(y*W+x)*4;if(image.d[i+3]<128)continue;
-    const [r,g,b]=image.d.subarray(i,i+3),m=material(piece,x,y,r,g,b),l=light(r,g,b);
-    pixels.push({x,y,r,g,b,m,l});(lights[m==='l'?'s':m]??=[]).push(l);
+    const [r,g,b]=image.d.subarray(i,i+3),m=material(piece,x,y,r,g,b,image),l=light(r,g,b);
+    pixels.push({x,y,r,g,b,m,l});(lights[LIKE[m]||m]??=[]).push(l);
   }
   if(!pixels.length)throw new Error(piece.file+' is empty');
   for(const k in lights)lights[k].sort((a,b)=>a-b);
-  const range=m=>{const all=lights[m==='l'?'s':m];return [part(all,.02),Math.max(part(all,.99),part(all,.02)+1)];};
+  const range=m=>{const all=lights[LIKE[m]||m];return [part(all,.02),Math.max(part(all,.99),part(all,.02)+1)];};
+  // A feature is one part of a whole face, and as light as it is there.
+  if(piece.zone)pixels.splice(0,Infinity,...pixels.filter(p=>piece.zone.some(z=>inside(z,p.x,p.y))));
   for(let step=12;;step+=6){ // Fewer kept colours, until there is a sign for each.
     const names=pixels.map(p=>{
       if(p.m==='k')return 'k'+[p.r,p.g,p.b].map(v=>Math.min(255,Math.round(v/step)*step).toString(16).padStart(2,'0')).join('');
@@ -78,8 +92,8 @@ function build(home=HOME){
     if(!LAYERS.includes(p.layer))throw new Error(p.id+': the layer has to be one of '+LAYERS.join(', '));
     if(p.often!==undefined&&!(p.often>0&&p.often<=1))throw new Error(p.id+': often has to be above 0 and at most 1');
     const frames=[p.frame].flat();for(const f of frames)if(!list.frames[f])throw new Error(p.id+': there is no frame called '+f);
-    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often}=piece;
-    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
+    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck}=piece;
+    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
   }
   for(const p of out)if(p.older&&!out.some(q=>q.id===p.older&&q.layer==='head'))throw new Error(p.id+': there is no head called '+p.older);
   return '/* Written by tools/build-portraits.js from art/portraits. Do not change it by hand. */\n(function(root,data){if(typeof module===\'object\'&&module.exports)module.exports=data;else root.PortraitPieces=data;})(typeof globalThis!==\'undefined\'?globalThis:this,{"size":'+

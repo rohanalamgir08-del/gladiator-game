@@ -81,7 +81,7 @@
     hardy:{name:'Hardy',desc:'Always needs only the shortest rest after a match.'}
   };
   // Marks take little room in a save: a letter, the week in base 36 and who it was, for each.
-  const LETTERS={scar:'s',patch:'p',ribbon:'r',streak:'w',torque:'t',tablet:'v',ink:'i',paint:'e',laurel:'l'},KIND_OF=Object.fromEntries(Object.entries(LETTERS).map(([k,l])=>[l,k]));
+  const LETTERS={scar:'s',ears:'b',patch:'p',ribbon:'r',streak:'w',torque:'t',tablet:'v',ink:'i',paint:'e',laurel:'l'},KIND_OF=Object.fromEntries(Object.entries(LETTERS).map(([k,l])=>[l,k]));
   const foldMarks=l=>l.map(([kind,week,id])=>LETTERS[kind]+(week===null?'':week.toString(36))+(id===null?'':'.'+id)).join(' ');
   const unfoldMarks=text=>text.split(' ').filter(Boolean).map(x=>{const [head,...id]=x.split('.'),week=parseInt(head.slice(1),36);return [KIND_OF[head[0]],Number.isNaN(week)?null:week,id.length?id.join('.'):null];});
   /* The attributes and skills of the retired are saved as plain lists, in the order of E.ATTRS and E.treesFor:

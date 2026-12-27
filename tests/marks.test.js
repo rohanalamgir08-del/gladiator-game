@@ -27,6 +27,12 @@ test('losing on points leaves no scar, and the eighth knockout costs an eye',()=
   for(let i=0;i<Marks.RULES.patch;i++){assert(!kinds(f).includes('patch'));bout(s,f,g,1,'knockout');Marks.check(s,f);}
   assert(kinds(f).includes('patch'));assert.equal(f.marks.find(m=>m[0]==='patch')[2],g.id);
 });
+test('years of hard matches ruin one ear and then the other, and quick wins do not',()=>{
+  const s=fresh(),f=clean(own(s)),g=rival(s),[one,two]=Marks.RULES.ears,ears=()=>kinds(f).filter(k=>k==='ears').length;
+  for(let i=0;i<two;i++)bout(s,f,g,0,'knockout');Marks.check(s,f);assert.equal(ears(),0);
+  for(let i=0;i<two;i++){bout(s,f,g,i%2);Marks.check(s,f);assert.equal(ears(),i+1<one?0:i+1<two?1:2,String(i));}
+  assert.equal(f.marks.find(m=>m[0]==='ears')[2],g.id);
+});
 test('winning after a run of losses turns hair white, and ten wins in a row bring a ribbon',()=>{
   const s=fresh(),f=clean(own(s)),g=rival(s);
   for(let i=0;i<Marks.RULES.losses;i++)bout(s,f,g,1);Marks.check(s,f);assert(!kinds(f).includes('streak'));

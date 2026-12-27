@@ -7,7 +7,7 @@ const pixel=(m,x,y)=>[...m.d.slice((y*m.w+x)*4,(y*m.w+x)*4+4)];
 test('the packed pieces are those in art/portraits',()=>assert.equal(fs.readFileSync(OUT,'utf8'),build(),'Run node tools/build-portraits.js'));
 
 test('every piece fills its place and nothing else',()=>{
-  for(const p of P.PIECES){
+  for(const p of P.PIECES.filter(p=>['head','cloth','beard','hair'].includes(p.layer))){
     const m=P.make({[p.layer]:p.id}),[x0,y0,x1,y1]=p.box;let n=0;
     for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(pixel(m,x,y)[3]){n++;assert(x>=x0&&x<x1&&y>=y0&&y<y1,p.id+' at '+x+','+y);}
     assert(n>60,p.id);
@@ -63,13 +63,29 @@ test('a new piece changes only those who get it',()=>{
   const share=after.filter(id=>id==='new-cloak').length/300;assert(share>.2&&share<.47,String(share));
 });
 
-test('a rare piece is worn less often, and only by those who would lose nothing else',()=>{
+test('every face is as common as any other, and a rare piece changes only those who get it',()=>{
   const who=Array.from({length:4000},(_,i)=>'f'+i),count=()=>{const n={};for(const f of who){const id=P.head('man',f);n[id]=(n[id]||0)+1;}return n;},n=count();
   const heads=P.PIECES.filter(p=>p.layer==='head'&&p.frame.includes('man')&&!p.only),all=heads.reduce((s,p)=>s+(p.often||1),0);
-  for(const p of heads){const due=4000*(p.often||1)/all;assert(Math.abs(n[p.id]-due)<due*.35,p.id+' '+n[p.id]+' instead of '+Math.round(due));}
+  for(const p of heads){const due=4000*(p.often||1)/all;assert(!p.often&&Math.abs(n[p.id]-due)<due*.35,p.id+' '+n[p.id]+' instead of '+Math.round(due));}
   const before=who.map(f=>P.piece('cloth','man',f));P.PIECES.push({id:'rare-cloak',layer:'cloth',frame:['man'],often:.2});
   const after=who.map(f=>P.piece('cloth','man',f));P.PIECES.pop();
   assert(after.every((id,i)=>id==='rare-cloak'||id===before[i]));
+  const share=after.filter(id=>id==='rare-cloak').length/4000;assert(share>.06&&share<.13,String(share));
+});
+
+test('any face can have freckles, coloured eyes, a big smile, battered ears and another neck',()=>{
+  for(const h of P.PIECES.filter(p=>p.layer==='head')){
+    const plain={head:h.id,who:'f3',skin:'fair'},a=P.make(plain),count=r=>{const b=P.make({...plain,...r});let n=0;for(let i=0;i<a.d.length;i+=4)if(a.d[i]!==b.d[i]||a.d[i+1]!==b.d[i+1]||a.d[i+2]!==b.d[i+2]||a.d[i+3]!==b.d[i+3])n++;return n;};
+    for(const [r,low,high] of[[{freckles:true},10,40],[{iris:'blue'},5,20],[{mouth:'grin'},250,600],[{ears:'ears-battered',side:-1},90,320],[{ears:'ears-battered',side:0},200,640],[{neck:2},60,1600],[{neck:-3},60,1600]]){const n=count(r);assert(n>=low&&n<=high,h.id+' '+JSON.stringify(r)+' '+n);}
+  }
+});
+
+test('the white of the eyes is much lighter than the skin around it, on every face and every skin',()=>{
+  const light=p=>p[0]*.3+p[1]*.59+p[2]*.11;
+  for(const h of P.PIECES.filter(p=>p.layer==='head'))for(const skin of Object.keys(P.SKIN)){
+    const m=P.make({head:h.id,skin}),eye=[];for(let y=51;y<58;y++)for(let x=36;x<50;x++)eye.push(light(pixel(m,x,y)));eye.sort((a,b)=>b-a);
+    assert(eye[1]-eye[Math.floor(eye.length*.6)]>30,h.id+' '+skin+' '+Math.round(eye[1]-eye[Math.floor(eye.length*.6)]));
+  }
 });
 
 test('some hair comes with age, a high bun is never cut off, and hair covers every head',()=>{

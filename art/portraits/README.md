@@ -16,7 +16,7 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | Key | What it means |
 | --- | --- |
 | `id` | A name of its own. Never reuse or rename one: it decides who has the piece, so everybody with it would change. |
-| `layer` | `head`, `cloth`, `beard` or `hair`, stacked in that order. |
+| `layer` | `head`, `cloth`, `beard` or `hair`, stacked in that order. `mouth` and `ears` are features that go into a head. |
 | `frame` | Whom it fits, `man` or `woman`, or both as a list. Heads and cloth never fit both. |
 | `file` | The picture, from this folder. |
 | `suits` | Hair: `bun braids crop curls long shaved topknot`. Beard: `full short moustache`. Hair that suits nobody's style is still used when a style has no piece; a beard is not. `shaved` means no hair for a man. |
@@ -31,14 +31,19 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `broad` | Head only: how much wider hair and beard have to be, as `[1.07, 1.22]`, for a head far broader than the others. |
 | `dark` | Head only: how dark a brow is, from 0 to 255, when the shadows of the face are darker than 75. |
 | `grey` | Head only: 1 when the brows were painted grey. |
-| `iris` | Head only: 1 for eyes that keep their own colour, such as blue or green. Brown ones take the skin's. |
+| `iris` | Head only: where the eyes are, as `[middle of the left iris, middle of the right one, first row, row after the last]`. The irises can then have any colour, and the whites stay clear on every skin. |
 | `teeth` | Head only: 1 for a smile that shows them. |
-| `often` | How often it is worn next to an ordinary piece: 0.3 is three for every ten. Leave it out for an ordinary piece. For smiles, freckles, unusual ears and builds, and elaborate hair. |
+| `often` | How often it is worn next to an ordinary piece: 0.3 is three for every ten. Leave it out for an ordinary piece. For elaborate hair. Faces are all worn equally often; what is rare about somebody is a feature, see below. |
+| `neck` | Head only: how many pixels wider the neck is on either side, or below 0 narrower. |
+| `zone` | Feature only: boxes that say which part of the picture is the feature. |
 | `keep` | Circles `[x, y, radius]` that keep their own colour, such as a brooch. |
 | `darker` | Above 1 makes the middle colours darker, for a piece that was painted very light. |
 | `wide` | Head only: 1 or 2 for a jaw that is wider than the picture. |
 | `thick` | Head only: 1 for heavier brows. |
 | `brows`, `eyes`, `lips` | Boxes `[left, top, right, bottom]` on a head. They come from the frame; give them here only when a face differs. |
+
+## Features
+Freckles, eyes that are not brown, a big smile and battered ears can come with any face, so no face should have them painted on. `features/grin.png` and `features/ears.png` are whole heads from which only the `zone` is used. `art.js` says how many have them (`IRISES`, `FRECKLED`, `GRINS`); battered ears are earned, see `marks.js`.
 
 Everybody ranks all pieces by a number of their own and wears the highest, so a new piece changes only those who get it.
 
