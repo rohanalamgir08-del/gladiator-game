@@ -16,11 +16,12 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | Key | What it means |
 | --- | --- |
 | `id` | A name of its own. Never reuse or rename one: it decides who has the piece, so everybody with it would change. |
-| `layer` | `head`, `cloth`, `beard` or `hair`, stacked in that order. `mouth`, `lids` and `ears` are features that go into a head. |
+| `layer` | `head`, `cloth`, `beard` or `hair`, stacked in that order. `ears` is a feature that goes into a head. |
 | `frame` | Whom it fits, `man` or `woman`, or both as a list. Heads and cloth never fit both. |
 | `file` | The picture, from this folder. |
 | `suits` | Hair: `bun braids crop curls long shaved topknot`. Beard: `full short moustache`. Hair that suits nobody's style is still used when a style has no piece; a beard is not. `shaved` means no hair for a man. |
 | `older` | Head only: the id of the same person's face from the age of 33. |
+| `glad` | Head only: the id of the same person's smiling face. |
 | `only` | Keeps a piece from being chosen on its own, as for an older face. |
 | `from` | The age from which it is worn, as for a receding hairline. |
 | `through` | How much skin shows through, 0 to 1, for stubble and very short hair. |
@@ -43,7 +44,10 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `brows`, `eyes`, `lips` | Boxes `[left, top, right, bottom]` on a head. They come from the frame; give them here only when a face differs. |
 
 ## Features
-Freckles, eyes that are not brown, smiles and battered ears can come with any face, so no face should have them painted on. A smile is a `mouth` that suits `grin` or `smile`, together with `lids`: raised cheeks and lower eyelids, because a mouth alone looks false. `features/grin.png` and `features/ears.png` are whole heads from which only the `zone` is used. `art.js` says how many have them (`IRISES`, `FRECKLED`, `GRINS`, `SMILES`); battered ears are earned, see `marks.js`.
+Freckles, the colour of the eyes and battered ears can come with any face, so no face should have them painted on. `features/ears.png` is a whole head from which only the `zone` is used. `art.js` says how many have them (`IRISES`, `FRECKLED`); battered ears are earned, see `marks.js`.
+
+## Smiles
+A smile is always a whole portrait of the same person, painted that way: cheeks, eyelids and shadows change with it, and a mouth put onto a neutral face looks false. `glad` on a head names it, and it has `only`. `art.js` says who shows it (`GLAD`).
 
 Everybody ranks all pieces by a number of their own and wears the highest, so a new piece changes only those who get it.
 
