@@ -1014,7 +1014,7 @@ const passing=(id,not)=>C.rivals(save).filter(x=>!not.includes(x.id)).sort((x,y)
    those left out. The tutorial points at the page underneath, so it goes without. */
 function showDraw(list,passed=passing(list[0].fighterId,list.map(b=>b.opponentId)),after=''){
   if(save.lesson?.step)return;
-  SearchView.reveal($('draw'),{pairs:list.map(b=>({fighter:f(b.fighterId),foe:f(b.opponentId),note:Fights.odds(save,f(b.fighterId),f(b.opponentId))+(b.week===save.week?'':' in week '+b.week)})),passed,record,title:list.length===1?'Match booked':list.length+' matches booked',after});
+  SearchView.reveal($('draw'),{pairs:list.map(b=>({fighter:f(b.fighterId),foe:f(b.opponentId),note:Fights.odds(save,f(b.fighterId),f(b.opponentId),b)+(b.week===save.week?'':' in week '+b.week)})),passed,record,title:list.length===1?'Match booked':list.length+' matches booked',after});
 }
 // Fight Now: finds a fair match for one fighter, shows the search, and goes on to the match. Nothing is stored until it begins.
 function seekFight(id){
@@ -1179,7 +1179,7 @@ function watchOn(){$('fighters').classList.remove('waiting');$('feedPanel').hidd
 function showNext(b){
   const box=$('card'),on=(sel,fn)=>{box.querySelector(sel).onclick=fn;};
   const turned=card.turned===b.id;card.turned=b.id; // Coming back from the plan, the cards are face up already.
-  screen('card');box.innerHTML=Card.between(save,b,{record,back:turned?null:f=>{const h=V.schoolOf(save,f);return h?Emblem.html(h):IconArt.html('sword',72);},word:Follow.former(save,f(b.opponentId))?Follow.voice(save,f(b.opponentId),'before',f(b.fighterId)):'',odds:Fights.odds(save,f(b.fighterId),f(b.opponentId))});
+  screen('card');box.innerHTML=Card.between(save,b,{record,back:turned?null:f=>{const h=V.schoolOf(save,f);return h?Emblem.html(h):IconArt.html('sword',72);},word:Follow.former(save,f(b.opponentId))?Follow.voice(save,f(b.opponentId),'before',f(b.fighterId)):'',odds:Fights.odds(save,f(b.fighterId),f(b.opponentId),b)});
   box.querySelector('.faceoff').onclick=e=>e.currentTarget.classList.remove('turning');
   on('[data-card-go]',()=>startMatch(b.id,false,false,true));on('[data-card-plan]',()=>startMatch(b.id,false));
   on('[data-card-skip]',()=>{if(resolveFar(b))nextOnCard();else leaveCard();});on('[data-card-leave]',leaveCard);

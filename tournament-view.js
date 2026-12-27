@@ -45,7 +45,7 @@
   function lead(s,at){
     const {phase,mine,next}=at,box=(eyebrow,title,text,actions,plates='')=>'<section class="tour-lead" aria-label="What to do next"><p class="eyebrow">'+eyebrow+'</p><h2>'+title+'</h2>'+plates+'<div class="booking-actions">'+actions.join('')+'</div><div class="tour-words">'+text.map(x=>'<p>'+x+'</p>').join('')+'</div></section>';
     if(phase==='on'&&mine.length){
-      const x=mine[0],{a,b}=x.bout,me=C.inSchool(s,a)?a:b,foe=me===a?b:a,both=C.inSchool(s,foe),due=x.week<=s.week,f=s.fighters[me],o=s.fighters[foe],p=K.chance(s,f,o),bout=booked(s,x),others=mine.length-1;
+      const x=mine[0],{a,b}=x.bout,me=C.inSchool(s,a)?a:b,foe=me===a?b:a,both=C.inSchool(s,foe),due=x.week<=s.week,f=s.fighters[me],o=s.fighters[foe],p=C.likely(s,f,o,{...T.at(s,x.t,x.round),week:x.week,tour:x.key}),bout=booked(s,x),others=mine.length-1;
       const plates='<div class="plates">'+plate(s,me,x.t)+'<span>against</span>'+plate(s,foe,x.t)+'</div>',ready=C.readyWeek(s,me);
       const stakes=x.round===2?'The winner takes the tournament'+(T.prizeTitle(x.key)?' and earns the next match for the '+B.name(T.prizeTitle(x.key)):'')+'.':'The winner goes through to the '+round(x.round+1)+' in week '+T.roundWeek(x.t,x.round+1)+'.';
       const odds=both?'Both are yours, so one of them goes through.':p<.44?last(o)+' is more likely to win, '+E.overall(o)+' to '+E.overall(f)+' overall. Plan for it.':p>.56?last(f)+' is the favourite, '+E.overall(f)+' to '+E.overall(o)+' overall.':'They are closely matched, '+E.overall(f)+' to '+E.overall(o)+' overall.';

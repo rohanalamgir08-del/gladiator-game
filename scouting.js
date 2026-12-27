@@ -3,9 +3,9 @@
    scouts make of a pairing, which is blurred by how little they know. Never a chance in numbers.
    Reads a save and the engine, changes nothing. The HTML has no buttons of its own. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./manner.js'),require('./titles.js'),require('./economy.js'));
-  else root.Scouting=factory(root.Arena,root.People,root.Circuits,root.Manner,root.Titles,root.Economy);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,Manner,Belt,M){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./manner.js'),require('./titles.js'),require('./economy.js'),require('./career.js'));
+  else root.Scouting=factory(root.Arena,root.People,root.Circuits,root.Manner,root.Titles,root.Economy,root.Career);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,Manner,Belt,M,C){
   'use strict';
   const S=E.Styles,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const first=f=>f.name.split(' ')[0],names=(a,b)=>first(a)===first(b)?[a.name,b.name]:[first(a),first(b)],clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),top=list=>list.indexOf(Math.max(...list));
@@ -98,10 +98,10 @@
   const HINTS=[[{distance:'far'},'Staying far away will be important.'],[{distance:'middle'},'Middle distance is where to fight this.'],[{distance:'close'},'Getting close would help.'],[{tempo:'press'},'Pressing from the start would help.'],[{tempo:'wait'},'Patience will pay.']];
   function hints(a,b){const base=E.lean(a,b);return HINTS.map(([plan,text])=>({plan,text,by:E.lean(a,b,plan)-base})).sort((x,y)=>y.by-x.by);}
   // How likely a is to win, as the scouts see it. The less they know, the further off they can be. Never shown as a number.
-  const BOOK=.27; // What knowing the other better is worth; measured.
   function odds(s,a,b){
     const [,,blur]=confidence(Math.min(known(s,a),known(s,b)));
-    return clamp(chance(E.lean(a,b)-(E.suits(a,b)-suits(s,a,b))*.123+(S.studied(a,b)-S.studied(b,a))*BOOK)+(S.hash(a.id+b.id)-.5)*2*blur,.02,.98);
+    const p=clamp(C.likely(s,a,b),.01,.99); // How it really goes, and for people they have hardly seen without what suits them.
+    return clamp(chance(Math.log(p/(1-p))-(E.suits(a,b)-suits(s,a,b))*.123)+(S.hash(a.id+b.id)-.5)*2*blur,.02,.98);
   }
   // Who has the other figured out, when one of them does, or ''.
   function prepared(a,b){

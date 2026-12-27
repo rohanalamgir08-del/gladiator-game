@@ -623,24 +623,32 @@
      though not twice in a row.
      What looks even on paper often is not, because of how the two fight. So the match is tried out first (trials, never
      shown): even is how far from even it may turn out, floor what nobody is sent into, and tries how many opponents are
-     looked at before settling for the best of them. Whoever looks good after a few trials is tried more often (sure). */
-  const QUICK={close:.1,climb:.03,again:.025,weeks:4,rivals:2,trials:48,sure:120,even:.15,floor:.35,tries:10};
+     looked at before settling for the best of them. Whoever looks good after a few trials is tried more often (likely). */
+  const QUICK={close:.1,climb:.03,again:.025,weeks:4,rivals:2,trials:48,even:.15,floor:.35,tries:10};
   function metLately(s,f,id){
     const last=f.recent.findIndex(r=>r[1]===id);
     return last>=0&&s.week-f.recent[last][0]<=QUICK.weeks&&(last===0||P.grudge(f,id)<QUICK.rivals);
   }
-  // How often a would beat b, fought out in private. The same two in the same week always give the same answer.
-  function tryOut(s,a,b){
-    const ready=f=>{const start=P.starts(f,s.week,null);return start?{...f,start}:f;},rng=E.seeded(E.Styles.hash(a.id+b.id+s.week)*4294967296),sides=[ready(a),ready(b)];let won=0,n=0;
-    const until=most=>{for(;n<most;n++){const {winner}=E.run(E.createMatch(...sides,rng));won+=winner===0?1:winner===null?.5:0;}return won/n;};
-    const first=until(QUICK.trials);return first>=QUICK.floor&&first<=.5+QUICK.even?until(QUICK.sure):first;
+  /* How often a would beat b, fought out in private: what every label about a coming match is made from, since what the
+     numbers say on paper is off by some fifteen points. e: the event or booking, for its week, its editor and whether
+     somebody would begin it tired. most: how many matches at the most. The same match always gives the same answer, and a
+     pair is only tried again once something about one of them has changed. */
+  const TRIALS=120,tried=new Map();
+  function likely(s,a,b,e={},most=TRIALS){
+    const week=e.week??s.week,taste=e.region?Ring.editor(e).taste:'skill',start=f=>P.starts(f,week,(e.tour||e.cup)&&f.readyWeek>week?W.RULES.tired:null),sides=[a,b].map(f=>{const x=start(f);return x?{...f,start:x}:f;});
+    const key=[a.id,b.id,week,taste].join(' '),mark=E.Styles.hash(JSON.stringify(sides));let x=tried.get(key);
+    if(x?.mark!==mark){if(tried.size>400)tried.clear();tried.set(key,x={mark,won:0,n:0,rng:E.seeded(E.Styles.hash(key)*4294967296)});}
+    for(;x.n<most;x.n++){const {winner}=E.run(E.createMatch(...sides,x.rng,taste));x.won+=winner===0?1:winner===null?.5:0;}
+    return x.won/x.n;
   }
+  // The same for picking somebody: whoever looks bad after a few matches is not tried any further.
+  function tryOut(s,a,b,e){const first=likely(s,a,b,e,QUICK.trials);return first>=QUICK.floor&&first<=.5+QUICK.even?likely(s,a,b,e):first;}
   // Returns {best: {offer, opponentId, gap, again, win} or null, bad: whether there were opponents, but only bad ones}.
   function seek(s,id){
     const f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking),list=[],tried=[];
     const weigh=(offer,opponentId)=>{const gap=off(entry(s,opponentId)),again=metLately(s,f,opponentId);list.push({offer,opponentId,gap,score:gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb+(again?QUICK.again:0),again});};
     // The first of them that turns out even.
-    const even=few=>{for(const x of few.sort((a,b)=>a.score-b.score)){if(tried.length>=QUICK.tries)return null;if(tried.includes(x))continue;x.win=tryOut(s,f,entry(s,x.opponentId));tried.push(x);if(Math.abs(x.win-.5)<=QUICK.even)return x;}return null;};
+    const even=few=>{for(const x of few.sort((a,b)=>a.score-b.score)){if(tried.length>=QUICK.tries)return null;if(tried.includes(x))continue;x.win=tryOut(s,f,entry(s,x.opponentId),x.offer);tried.push(x);if(Math.abs(x.win-.5)<=QUICK.even)return x;}return null;};
     for(const o of open)if(!eligibility(s,id,o))weigh(o,o.opponentId);
     const here=even(list.filter(x=>x.gap<=QUICK.close&&!x.again));if(here)return {best:here,bad:false};
     // Whoever is on this week's calendar already, or resting for a Cup tie, is not asked.
@@ -1107,5 +1115,5 @@
   function forgetPlan(s,plan){s.plans=keptPlans(s).filter(p=>!samePlan(p,plan));if(!s.plans.length)delete s.plans;}
   function keepPlan(s,plan){if(!E.hasPlan(E.cleanPlan(plan)))return;s.plans=[...keptPlans(s).filter(p=>!samePlan(p,plan)),E.cleanPlan(plan)].slice(-KEPT);}
   const upcoming=(s,id)=>s.bookings.filter(b=>active(b)&&[b.fighterId,b.opponentId].includes(id)).sort((a,b)=>a.week-b.week);
-  return {restyle,onlyBad,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,cupChoose,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
+  return {restyle,likely,onlyBad,keptPlans,keepPlan,forgetPlan,beginFight,fightRound,begunFight,today,fullError,follow,TRIPS,tripKey,tripsLeft,wasThere,canGo,travel,renown,cupChoose,shareCup,makePeace,lastMatch,voteStones,raiseStatue,TIRED:W.RULES.tired,FAIR:W.RULES.fair,SAVE,SAVE_V4,SAVE_V3,SAVE_V2,LEGACY,RULES,blank,begin,saved,nameError,freeTowns,NAME_LENGTH,toSignature,readyToSign,nameMove,fresh,load,open,pack,persist,backupDue,roster,rivals,retired,inSchool,addFighter,join,joinError,places,terms,sign,scout,scoutError,market,convinced,willing,talks,topSchool:W.topSchool,yearEnds,closeYear,openYear,nextRound,upgradeFacility,release,OATH,swear,releaseError,setFree,retire,formerMember,fighter,record,xp,readyWeek,popularity,offers,eligibility,called,qualifier,answerSummons,putOffSummons,sinceColosseum,tight,atStake,tired,withdraw,cupTie,declineCup,finishTie,acceptTitle,refuseTitle,book,fairest,bookFairest,bookAll,duel,callOut,cancel,grudge,dilemma,decide,due,advance,matchup,recovery:W.recovery,complete,feud,crowdHeat,HEAT:House.HEAT,train,setGoal,trainGoal,trainAll,setAuto,setBattlePlan,upcoming};
 });
