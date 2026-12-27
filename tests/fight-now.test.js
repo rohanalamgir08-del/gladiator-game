@@ -33,10 +33,26 @@ test('turning back from Fight Now leaves the calendar as it was, whoever was bro
 });
 test('Fight Now looks for somebody new after a recent meeting, except between bitter rivals',()=>{
   const s=structuredClone(world);s.week=5;for(const o of s.offers)o.week+=4;
-  const first=C.fairest(s,'cassian').opponentId,f=s.fighters.cassian,met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};};
+  const first=C.fairest(s,'cassian').opponentId,f=s.fighters.cassian,met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};s.fighters[id].met={cassian:[record[1],record[0],record[2]]};};
   met(0,first,[1,0,0]);const next=C.fairest(s,'cassian');assert.notEqual(next.opponentId,first);assert(next.gap<=.13);
   met(1,first,[1,0,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);
   met(1,first,[2,1,0]);assert.equal(C.fairest(s,'cassian').opponentId,first);         // Bitter rivals.
   met(0,first,[2,1,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);      // But not twice in a row.
   f.recent=[[s.week-5,first,'win']];assert.equal(C.fairest(s,'cassian').opponentId,first); // Long enough ago.
+});
+test('Fight Now keeps out of matches that are lost most of the time, whatever they look like on paper',()=>{
+  const E=require('../engine'),dice=E.seeded(11),often=(a,b)=>{let n=0;for(let i=0;i<200;i++){const {winner}=E.run(E.createMatch(a,b,dice));n+=winner===0?1:winner===null?.5:0;}return n/200;};let poor=0,all=0;
+  for(const level of [58,64,70,76])for(const id of C.roster(world).map(f=>f.id)){
+    const s=structuredClone(world);shape(s.fighters[id],level);const x=C.fairest(s,id);if(!x)continue;
+    assert(x.win>=.35);assert.equal(C.fairest(s,id).opponentId,x.opponentId);all++;if(often(s.fighters[id],s.fighters[x.opponentId])<.28)poor++;
+  }
+  assert(all>20);assert(poor<=1,poor+' of '+all+' were bad matchups');
+});
+test('somebody with only bad matchups stays free, and is told apart from somebody without any opponent',()=>{
+  const s=structuredClone(world),f=s.fighters.cassian;
+  // Everybody they could meet is far better.
+  for(const x of C.rivals(s))shape(x,90);shape(f,58);
+  assert.equal(C.fairest(s,'cassian'),null);assert(C.onlyBad(s,'cassian'));assert.throws(()=>C.bookFairest(s,'cassian'),/bad matchup/);assert.equal(s.bookings.length,0);
+  const {bad}=C.bookAll(s);assert(bad.includes(f));assert(!C.due(s).some(b=>b.fighterId==='cassian'));
+  f.readyWeek=s.week+1;assert(!C.onlyBad(s,'cassian'));
 });

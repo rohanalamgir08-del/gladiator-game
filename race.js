@@ -281,7 +281,7 @@
   function routes(s,id,t=table(s)){
     const x=t.find(q=>q.id===id),i=t.indexOf(x),out=[];if(!x)return out;
     const here=members(s,id),left=weekIn(P.yearOf(s.week),RULES.day)-s.week,coming=ahead(s,id);if(left<=0)return out;
-    for(const m of coming)if(m.foe){const at=strength(s.fighters[m.foe]),gain=change(s,x,m.id,at,1);if(gain>.0015)out.push({kind:'match',...m,gain,risk:-change(s,x,m.id,at,0)});}
+    for(const m of coming)if(m.foe){const at=strength(s.fighters[m.foe]),gain=change(s,x,m.id,at,1);if(gain>.0015)out.push({...m,kind:'match',gain,risk:-change(s,x,m.id,at,0)});}
     const fit=here.filter(f=>f.readyWeek<s.week+left&&!coming.some(m=>m.id===f.id)).map(f=>({f,gain:change(s,x,f.id,Math.min(.9,Math.max(RULES.strong,strength(f)+.08)),1)})).sort((a,b)=>b.gain-a.gain);
     for(const {f,gain} of fit.slice(0,2))if(gain>.002)out.push({kind:'strong',id:f.id,gain});
     const own=x.people.filter(p=>s.fighters[p.id].schoolId===id),sixth=x.people[RULES.best-1],next=own.find(p=>x.people.indexOf(p)>=RULES.best);

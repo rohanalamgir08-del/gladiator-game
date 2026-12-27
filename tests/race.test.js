@@ -87,3 +87,12 @@ test('the race is saved, takes little room, and damaged ones are refused',()=>{
   const s=fresh();until(s,14);const o=C.open(C.pack(s));assert.deepEqual(o.race,s.race);assert(JSON.stringify(s.race).length<40000);
   const x=JSON.parse(C.pack(s));x.race.log[0][1]='nobody';assert.throws(()=>C.open(JSON.stringify(x)));
 });
+
+test('a title or tournament match ahead shows on the page of the season like any other',()=>{
+  const s=C.fresh(5);let seen=0;
+  for(const f of C.roster(s)){const foe=C.rivals(s).filter(x=>x.schoolId).sort((a,b)=>b.rating-a.rating)[0];for(const more of [{title:'grand'},{tour:'imperial',round:0}]){
+    const x=structuredClone(s);x.week=9;x.bookings=[{id:'b',week:11,circuit:3,region:'x',venue:'x',town:'x',fighterId:f.id,opponentId:foe.id,status:'booked',...more}];
+    const ways=R.routes(x,x.school.id);if(ways.some(w=>w.id===f.id&&w.foe===foe.id)){seen++;assert.equal(ways.find(w=>w.foe===foe.id).kind,'match');}
+  }}
+  assert(seen>0);
+});

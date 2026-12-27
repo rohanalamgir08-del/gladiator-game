@@ -5,13 +5,14 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,W,M,HV,House,H){
   'use strict';
   const PAGE=30;
-  const TABS={news:'News',schools:'Schools',fighters:'Fighters',past:'History'};
+  const TABS={news:'News',schools:'Schools',fighters:'Fighters',followed:'Following',past:'History'}; // game.js fills Following.
   const SORTS={overall:['Overall',f=>E.overall(f)],season:['Wins this year',(f,year)=>thisYear(f,year)[1]],wins:['Career wins',f=>f.record.win],popularity:['Popularity',f=>f.popularity],young:['Youngest',f=>-f.age]};
   const start=()=>({tab:'news',school:null,region:'',loadout:'',sort:'overall',past:'fame',name:null,shown:PAGE,allNews:false});
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const thisYear=(f,year)=>{const x=f.seasons[f.seasons.length-1];return x&&x[0]===year?x:[year,0,0,0,0];};
   const when=week=>'Year '+P.yearOf(week)+', week '+P.weekOfYear(week);
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+  const schoolOf=(s,f)=>W.school(s,f.schoolId)||null;
   const schoolName=(s,id)=>W.school(s,id)?.name||'For hire';
   const person=(s,id)=>'<button class="link" data-profile="'+esc(id)+'">'+esc(s.fighters[id].name)+'</button>';
   const house=(s,id)=>'<button class="link" data-school="'+esc(id)+'">'+esc(schoolName(s,id))+'</button>';
@@ -63,8 +64,8 @@
     return '<div class="filters">'+select('region','Region',[['','All regions'],...s.regions.map(r=>[r.id,r.id])])+select('loadout','Class',[['','All classes'],...Object.entries(E.CLASSES).map(([k,c])=>[k,c.name])])+select('sort','Order by',Object.entries(SORTS).map(([k,x])=>[k,x[0]]))+'</div><p class="muted">'+plural(list.length,'active fighter')+', yours included.</p>'+list.slice(0,view.shown).map(f=>row(s,f)).join('')+(list.length>view.shown?'<button data-more>Show more</button>':'');
   }
   function render(s,view){
-    const body={news:()=>news(s,view),schools:()=>view.school?schoolPage(s,view.school):schools(s),fighters:()=>fighters(s,view),past:()=>HV.page(s,view)}[view.tab]();
+    const body={news:()=>news(s,view),schools:()=>view.school?schoolPage(s,view.school):schools(s),fighters:()=>fighters(s,view),followed:()=>'<div id="followed"></div>',past:()=>HV.page(s,view)}[view.tab]();
     return '<div class="world-tabs" role="group" aria-label="World pages">'+Object.entries(TABS).map(([k,label])=>'<button data-world-tab="'+k+'" aria-pressed="'+(k===view.tab)+'">'+label+'</button>').join('')+'</div>'+body;
   }
-  return {start,render,when,schoolName,PAGE};
+  return {start,render,when,schoolName,schoolOf,PAGE};
 });
