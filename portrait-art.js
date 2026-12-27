@@ -69,13 +69,13 @@
   }
   const MID=55.5; // The middle of every face.
   /* Brows of somebody's own: thick is -1, 0 or 1 rows, lift moves them by a pixel. brows says which pixels they are made of. */
-  function groom(cells,brows,thick,lift){
+  function groom(cells,brows,thick,lift,at){
     if(!thick&&!lift)return cells;
     const out=cells.slice();
     for(let x=28;x<84;x++){
-      if(lift)for(let y=42;y<52;y++)out[y*W+x]=cells[(y-lift)*W+x];
-      let top=42;while(top<54&&!brows.has(out[top*W+x]))top++;
-      if(top===54||!thick)continue;
+      if(lift)for(let y=42+at;y<52+at;y++)out[y*W+x]=cells[(y-lift)*W+x];
+      let top=42+at;while(top<54+at&&!brows.has(out[top*W+x]))top++;
+      if(top===54+at||!thick)continue;
       if(thick>0)out[(top-1)*W+x]=out[top*W+x];else if(brows.has(out[(top+1)*W+x]))out[top*W+x]=out[(top-1)*W+x];
     }
     return out;
@@ -98,9 +98,9 @@
     return out;
   }
   // A mood moves the brows and the corners of the mouth by a pixel or two. brow below zero: down towards the nose.
-  function express(cells,brow,smile,mouth){
+  function express(cells,brow,smile,mouth,at){
     const out=cells.slice(),column=(x,from,to,by)=>{for(let y=from;y<to;y++)out[y*W+x]=cells[Math.max(from-2,Math.min(to,y-by))*W+x];};
-    for(let x=31;x<81;x++){const q=(Math.abs(x-MID)-3)/21,by=Math.round(-brow*(q<0?.6:.95-q*1.5));if(by)column(x,43,52,by);}
+    for(let x=31;x<81;x++){const q=(Math.abs(x-MID)-3)/21,by=Math.round(-brow*(q<0?.6:.95-q*1.5));if(by)column(x,43+at,52+at,by);}
     for(let x=42;x<70;x++){const q=Math.abs(x-MID),by=q<5?0:Math.round(-smile*(q<8?.45:.85));if(by)column(x,75+mouth,83+mouth,by);}
     return out;
   }
@@ -127,7 +127,13 @@
       // Up to three pixels at the sides, and all of them above the widest part.
       for(let k=1;k<(round.length?4:20);k++){clear(from-k,y);clear(to+k,y);}
     }
-    if(round.length)for(let x=0;x<W;x++){let y=0;while(y<34&&!hair[y*W+x])y++;if(y<34)for(let k=1;k<4&&k<=y;k++)clear(x,y-k);}
+    if(round.length)for(let x=0;x<W;x++){let y=0;while(y<34&&!hair[y*W+x])y++;if(y<34)for(let k=1;k<9&&k<=y;k++)clear(x,y-k);}
+  }
+  // Hair and beard for a head much broader than the others.
+  function widen(cells,by){
+    const out=new Uint8Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)out[y*W+x]=cells[y*W+Math.round(MID+(x-MID)/by)];
+    return out;
   }
   /* The finished portrait: {w, h, d}, with four numbers for each pixel, like a canvas has them. under(d) may draw what lies on
      the cloth, below beard and hair. */
@@ -141,9 +147,10 @@
       if(id){
         const {cells,inks}=open(id),paints=inks.map(colour),through=trait(id,'through');let q=cells;
         if(layer==='head'){
-          q=groom(q,new Set(inks.flatMap(([m],i)=>m==='b'?[i+1]:[])),r.thick||0,r.lift||0);
-          if(r.brow||r.smile)q=express(q,r.brow||0,r.smile||0,trait(id,'mouth'));
+          q=groom(q,new Set(inks.flatMap(([m],i)=>m==='b'?[i+1]:[])),r.thick||0,trait(id,'still')?0:r.lift||0,trait(id,'brow'));
+          if((r.brow||r.smile)&&!trait(id,'still'))q=express(q,r.brow||0,r.smile||0,trait(id,'mouth'),trait(id,'brow'));
         }
+        const broad=trait(r.head,'broad');if(broad&&(layer==='hair'||layer==='beard'))q=widen(q,broad[layer==='hair'?0:1]);
         if(layer!=='cloth')q=shape(q,tall,jaw);
         if(layer==='hair')tuck(d,q);
         for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -164,6 +171,6 @@
     }
     return {w:W,h:H,d};
   }
-  const trait=(id,key)=>byId.get(id)?.[key]||0; // What a piece brings along: wide, thick, mouth, through.
+  const trait=(id,key)=>byId.get(id)?.[key]||0; // What a piece brings along: wide, thick, mouth, brow, still, broad, through.
   return {W,H,SKIN,DYE,WOOL,SCARS,PIECES,trait,ready,head,piece,make};
 });

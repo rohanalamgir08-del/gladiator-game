@@ -6,7 +6,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const HOME=path.join(__dirname,'..','art','portraits'),OUT=path.join(__dirname,'..','portrait-pieces.js');
-const LAYERS=['head','cloth','beard','hair'],LEVELS={s:28,b:8,l:8,h:20,c:20}; // How many steps from dark to light.
+const LAYERS=['head','cloth','beard','hair'],LEVELS={s:18,b:8,l:8,h:20,c:20}; // How many steps from dark to light.
 // Any character but digits, quotes, the backslash and < can stand for a colour of a piece.
 const SIGNS=Array.from({length:94},(_,i)=>String.fromCharCode(33+i)).filter(c=>!/[0-9"'\\<`]/.test(c));
 
@@ -41,8 +41,9 @@ function material(piece,x,y,r,g,b){
   if(piece.layer==='cloth')return (piece.keep||[]).some(([u,v,q])=>(x-u)**2+(y-v)**2<=q*q)?'k':'c';
   const l=light(r,g,b),grey=Math.max(r,g,b)-Math.min(r,g,b);
   if(inside(piece.eyes,x,y)&&l>150&&grey<110)return 'k';
-  if(inside(piece.brows,x,y)&&l<75)return 'b';
-  if(inside(piece.lips,x,y)&&l>60&&g<r*.49)return 'l'; // Lips are redder than the skin around them.
+  if(inside(piece.brows,x,y)&&l<(piece.dark||75))return 'b';
+  if(piece.round){const [x0,y0,x1,y1]=piece.lips;if(l>40&&((x*2+1-x0-x1)/(x1-x0))**2+((y*2+1-y0-y1)/(y1-y0))**2<1)return 'l';}
+  else if(inside(piece.lips,x,y)&&l>60&&g<r*.49)return 'l'; // Lips are redder than the skin around them.
   return 's';
 }
 function pack(piece,image,[W,H]){
@@ -74,8 +75,8 @@ function build(home=HOME){
     if(ids.has(p.id))throw new Error('Two pieces are called '+p.id);ids.add(p.id);
     if(!LAYERS.includes(p.layer))throw new Error(p.id+': the layer has to be one of '+LAYERS.join(', '));
     const frames=[p.frame].flat();for(const f of frames)if(!list.frames[f])throw new Error(p.id+': there is no frame called '+f);
-    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,through,from}=piece;
-    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,through,from,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
+    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from}=piece;
+    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
   }
   for(const p of out)if(p.older&&!out.some(q=>q.id===p.older&&q.layer==='head'))throw new Error(p.id+': there is no head called '+p.older);
   return '/* Written by tools/build-portraits.js from art/portraits. Do not change it by hand. */\n(function(root,data){if(typeof module===\'object\'&&module.exports)module.exports=data;else root.PortraitPieces=data;})(typeof globalThis!==\'undefined\'?globalThis:this,{"size":'+

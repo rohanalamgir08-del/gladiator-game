@@ -25,6 +25,11 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `from` | The age from which it is worn, as for a receding hairline. |
 | `through` | How much skin shows through, 0 to 1, for stubble and very short hair. |
 | `mouth` | Head only: how many rows the mouth sits lower (or, below 0, higher) than on the first man. |
+| `brow` | Head only: the same for the brows. |
+| `still` | Head only: 1 for a face with so strong an expression of its own that no mood moves it. |
+| `round` | Head only: 1 where the skin is as red as the lips. The lips are then all inside the oval in `lips`. |
+| `broad` | Head only: how much wider hair and beard have to be, as `[1.07, 1.22]`, for a head far broader than the others. |
+| `dark` | Head only: how dark a brow is, from 0 to 255, when the shadows of the face are darker than 75. |
 | `keep` | Circles `[x, y, radius]` that keep their own colour, such as a brooch. |
 | `darker` | Above 1 makes the middle colours darker, for a piece that was painted very light. |
 | `wide` | Head only: 1 or 2 for a jaw that is wider than the picture. |
