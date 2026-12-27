@@ -5,7 +5,6 @@ const SearchView=(function(E,T,A){
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Milliseconds each passing face stays, about two and a half seconds together, and how long the opponent is shown.
   const STEPS=[90,90,90,90,90,90,100,120,150,190,240,300,370,450],FOUND=2200,STILL=1500;
-  const face=f=>'background-image:url('+A.portraitURL(f,2,'down')+')';
   /* passed: the rivals who go by. record(id) is a line of wins and losses. then() goes on to the match. */
   function mount(box,{fighter,foe,passed,record,then}){
     const card=(f,who)=>'<div class="faceoff-side"><small class="who">'+who+'</small>'+A.helmed(f)+'<b class="ovr">'+E.overall(f)+'</b><strong>'+esc(f.name)+'</strong><span>'+E.CLASSES[f.loadout].name+'</span><small>'+T.PLAIN[f.loadout]+'</small><small>'+record(f.id)+'</small></div>';
@@ -20,7 +19,7 @@ const SearchView=(function(E,T,A){
     };
     const step=i=>{
       if(i===STEPS.length||!passed.length)return reveal();
-      seat.querySelector('.portrait').style.cssText=face(passed[i%passed.length]);after(STEPS[i],()=>step(i+1));
+      seat.querySelector('.portrait').outerHTML=A.helmed(passed[i%passed.length]);after(STEPS[i],()=>step(i+1));
     };
     button.onclick=reveal;title.focus({preventScroll:true});
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)after(STILL,reveal);else step(0);

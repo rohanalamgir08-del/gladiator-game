@@ -1,0 +1,57 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs');
+const P=require('../portrait-art.js'),{build,OUT}=require('../tools/build-portraits.js');
+const base={head:'man1',cloth:'tunic-high',beard:'full-short',hair:'curls-short',skin:'tan',dye:'black',wool:'red'};
+const same=(a,b)=>Buffer.compare(Buffer.from(a.d.buffer),Buffer.from(b.d.buffer))===0;
+const pixel=(m,x,y)=>[...m.d.slice((y*m.w+x)*4,(y*m.w+x)*4+4)];
+
+test('the packed pieces are those in art/portraits',()=>assert.equal(fs.readFileSync(OUT,'utf8'),build(),'Run node tools/build-portraits.js'));
+
+test('every piece fills its place and nothing else',()=>{
+  for(const p of P.PIECES){
+    const m=P.make({[p.layer]:p.id}),[x0,y0,x1,y1]=p.box;let n=0;
+    for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(pixel(m,x,y)[3]){n++;assert(x>=x0&&x<x1&&y>=y0&&y<y1,p.id+' at '+x+','+y);}
+    assert(n>200,p.id);
+  }
+});
+
+test('skin, hair and cloth take their colour, and the brooch keeps its own',()=>{
+  const a=P.make(base);
+  const changed=(r,x,y)=>String(pixel(P.make({...base,...r}),x,y))!==String(pixel(a,x,y));
+  assert(changed({skin:'pale'},55,40)&&!changed({skin:'pale'},55,16)&&!changed({skin:'pale'},20,120));
+  assert(changed({dye:'grey'},55,16)&&changed({dye:'grey'},55,95)&&!changed({dye:'grey'},55,40));
+  assert(changed({wool:'blue'},20,120)&&!changed({wool:'blue'},97,116)&&!changed({wool:'blue'},55,40));
+});
+
+test('moods and builds move the face a little and leave the cloth alone',()=>{
+  const a=P.make(base);
+  for(const r of[{brow:-1.9},{brow:1.6},{smile:1.7},{smile:-1.6},{tall:3},{tall:-2},{jaw:2},{jaw:-2}]){
+    const b=P.make({...base,...r});assert(!same(a,b),JSON.stringify(r));
+    for(let y=118;y<130;y++)for(let x=0;x<112;x++)assert.deepEqual(pixel(b,x,y),pixel(a,x,y));
+    for(let y=20;y<125;y++)assert.equal(pixel(b,55,y)[3],255,'a hole at '+y);
+  }
+  assert(same(a,P.make(base)));
+});
+
+test('somebody keeps their pieces, and a style asks for one that suits it',()=>{
+  assert.equal(P.head('man','f12',false),P.head('man','f12',false));
+  assert.equal(P.head('man','f12',true),P.PIECES.find(p=>p.id===P.head('man','f12',false)).older);
+  assert.equal(P.piece('beard','man','f12','moustache',true),'');
+  assert(P.piece('hair','man','f12','topknot'),'any hair will do when none suits');
+  assert(new Set(Array.from({length:40},(_,i)=>P.piece('cloth','man','f'+i))).size>1);
+});
+
+test('everybody has a face, hair and cloth of their own kind',()=>{
+  for(const frame of['man','woman']){
+    assert(P.ready(frame));
+    for(let i=0;i<60;i++)for(const id of[P.head(frame,'f'+i,i%2),P.piece('cloth',frame,'f'+i),P.piece('hair',frame,'f'+i,'long')])assert(P.PIECES.find(p=>p.id===id).frame.includes(frame),id);
+  }
+  assert(!P.ready('horse'));
+});
+
+test('a new piece changes only those who get it',()=>{
+  const who=Array.from({length:300},(_,i)=>'f'+i),before=who.map(f=>P.piece('cloth','man',f));
+  P.PIECES.push({id:'new-cloak',layer:'cloth',frame:['man']});
+  const after=who.map(f=>P.piece('cloth','man',f));P.PIECES.pop();
+  assert(after.every((id,i)=>id==='new-cloak'||id===before[i]));
+  const share=after.filter(id=>id==='new-cloak').length/300;assert(share>.2&&share<.47,String(share));
+});

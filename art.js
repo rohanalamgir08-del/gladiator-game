@@ -1,4 +1,5 @@
-/* Original pixel art, drawn by code: one portrait per fighter and the school.
+/* Original pixel art, drawn by code: the school, everybody in the arena, and the portraits of those for whom there is no
+   drawn face yet. The other portraits are put together from drawn pieces by portrait-art.js.
    Placeholder art to set the mood until final art exists. Needs a browser canvas. */
 const Art=(()=>{
 'use strict';
@@ -63,6 +64,7 @@ const tone=(l,o)=>{let t=(o.amb??.34)+l*(o.k??.62);if(o.spec&&l>.86)t+=(l-.86)*o
 const METAL={k:.72,amb:.26,spec:2.4};
 
 /* ---- Portraits: 96 by 112 units ---- */
+
 // The starting school's looks are chosen by hand; everyone else gets one from their id, so it never changes.
 // Outside the arena nobody wears a helmet, so that a face can be known again.
 const CHOSEN={
@@ -105,14 +107,29 @@ function features(f){
   F.style??=pick(['bun','braids','crop','curls','curls','long','shaved','topknot'],9);
   if(F.style==='beard'){F.style='crop';F.chin='full';} // Beards once came with one kind of hair.
   F.chin??=smooth(f)?'':pick(['','','','full','short','moustache'],10);
-  return {...F,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
+  const out={...F,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
     band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0,...worn(f,seed)};
+  const art=recipe(f,out);return art?{...out,art}:out;
+}
+/* The drawn pieces for a face, or null where there are none yet (portrait-art.js says how they are put together). The look
+   stays what it was: the same kind of hair, beard, skin and cloth as far as there is a piece for it. Family share the head,
+   how it is built and the colours. */
+const TONES={skin1:['tan','pale'],skin2:['olive','tan'],skin3:['dark','deep']},DYES={hair1:'brown',hair2:'red',hair3:'grey',hair4:'black',hair5:'blond'},WOOLS={gold:'ochre',teal:'green'};
+function recipe(f,F){
+  const frame=smooth(f)?'woman':'man';if(!PortraitArt.ready(frame))return null;
+  const blood=f.kin?.id||f.id,from=seedOf(blood),pick=(list,n)=>list[Math.floor(hash(from,n,17)*list.length)],piece=PortraitArt.piece;
+  return {head:PortraitArt.head(frame,blood,F.lines>1),cloth:piece('cloth',frame,f.id),hair:F.style==='shaved'&&frame==='man'?'':piece('hair',frame,f.id,F.style),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
+    skin:pick(TONES[F.skin],20),dye:DYES[F.hair],wool:WOOLS[F.cloth]||F.cloth,tall:pick([-2,-1,0,1,2,3],21),jaw:pick([-2,-1,0,1,2],22)};
 }
 // F.helm: '' for the bare face, 'down' for the closed helmet of the arena, 'up' for its visor pushed over the brow. With
 // one of the last two everything stands lower, so that the crest has room; classes without a helmet keep their face.
 const ROOM=13;
 function portrait(F,S=1){
-  const p=new Px(96*S,112*S,S),room=F.helm?ROOM:0,sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron,k=F.cls;p.oy=room;
+  const p=new Px(96*S,112*S,S);p.oy=F.helm?ROOM:0;return body(p,F);
+}
+// Everything of a portrait, on a canvas that has its place and scale already.
+function body(p,F){
+  const S=p.s,sk=RAMP[F.art&&!F.helm?F.art.skin:F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron,k=F.cls;
   // Behind the body
   if(k==='Retiarius'){p.cap(11,20,17,112,1.7,1.7,RAMP.wood);for(const x of[4,10.6,17]){p.cap(x,4,x+(x-10.6)*-.05,20,1.5,1.5,me,METAL);p.poly([[x-3,7],[x,-1],[x+3,7]],me,{t:.8});}p.cap(4,20,17.5,20,1.6,1.6,me,METAL);}
   if(k==='Hoplomachus'){p.cap(10,16,15,112,1.7,1.7,RAMP.wood);p.poly([[5,17],[9.5,0],[14.5,17],[10,21]],ir,{t:x=>x<9.8?.9:.5});}
@@ -146,9 +163,28 @@ function portrait(F,S=1){
   if(k==='Thraex'||k==='Hoplomachus'){p.ell(12,106,19,19,cl,{amb:.42});p.ell(12,106,14,14,me,METAL);p.ell(12,106,5,5,cl);}
   if(k==='Thraex')p.poly([[86,112],[88,76],[80,58],[71,50],[84,52],[93,66],[94,112]],ir,{t:x=>x>88?.92:.55});
   if(F.helm&&!BARE.includes(k)){if(F.helm==='up')visorUp(p,F);else helmet(p,F);return p;}
-  head(p,F);wear(p,F);
-  if(!F.helm&&!BARE.includes(k)){p.s=S*.5;p.ox=104;p.oy=142;helmet(p,F);p.s=S;p.ox=p.oy=0;} // The helmet waits under the arm.
+  if(F.art&&S===2)bare(p,F);else{head(p,F);wear(p,F);}
+  if(!F.helm&&!BARE.includes(k)&&!p.ox){p.s=S*.5;p.ox=104;p.oy=142;helmet(p,F);p.s=S;p.ox=p.oy=0;} // The helmet waits under the arm.
   return p;
+}
+/* ---- Portraits from drawn pieces ----
+   A piece is 112 by 130 pixels. At two pixels to a unit its face is exactly as large as a drawn one, so FRAME, the units
+   at the top left of a piece, lets the two be mixed: marks are drawn on faces made of pieces, and faces drawn by code are
+   shown in the same frame. */
+const FRAME={w:56,h:65,x:20.25,y:14.45};
+for(const [k,v] of Object.entries(PortraitArt.SKIN))RAMP[k]=[0,.2,.42,.62,.82,1].map(t=>v[Math.round(t*(v.length-1))]); // For scars and closed eyes.
+const pieces=F=>PortraitArt.make({...F.art,brow:F.brow,smile:F.smile,paint:F.worn?.includes('paint'),streak:F.worn?.includes('streak')});
+// The portrait itself, face and shoulders.
+function framed(F){
+  const p=new Px(FRAME.w*2,FRAME.h*2,2);p.ox=-FRAME.x;p.oy=-FRAME.y;
+  if(!F.art)return body(p,{...F,framed:true});
+  p.d.set(pieces(F).d);wear(p,{...F,skin:F.art.skin,framed:true});return p;
+}
+// Only the head and the neck of the pieces, on the body of a whole portrait at two pixels to a unit.
+function bare(p,F){
+  const {w,h,d}=pieces({...F,art:{...F.art,cloth:''}}),X=Math.round(FRAME.x*2),Y=Math.round((FRAME.y+p.oy)*2);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]&&y<104)p.set(X+x,Y+y,[d[i],d[i+1],d[i+2]]);}
+  wear(p,{...F,skin:F.art.skin});
 }
 const BARE=['Retiarius','Dimachaerus','Home']; // 'Home' wears and carries nothing: gate-art.js dresses them.
 function head(p,F){
@@ -512,7 +548,7 @@ function scar(p,F,place){
     p.poly([...steps.map(q=>side(from,q)),...steps.map(q=>side(to,1-q))],sk,{line:0,dither:0,t});};
   slash(-wide*1.1,wide*1.25,.62); // Whole skin around it: no hair grows on a scar.
   slash(-wide*1.25,-wide*.3,1);slash(-wide*.5,wide*.75,.16);
-  if(!place)eye(p,F,1);
+  if(!place&&!F.art)eye(p,F,1);
 }
 function eye(p,F,s){
   const x=48+s*6.6;p.ell(x,41.2,3.8,2.3,RAMP.cream,{line:0,add:.25});p.ell(x+.6,41.2,1.75,2.2,RAMP[F.eyes],{line:0,amb:F.eyes==='hair1'?0:.22,k:.1});p.cap(x-3.6,39.6,x+3.6,39.6,.7,.7,RAMP[F.skin],{line:0,amb:0,k:.1});
@@ -524,27 +560,36 @@ const WEAR={
   torque(p){const gold=RAMP.gold;for(let i=0;i<=14;i++){const q=i/14;p.ell(36.5+q*23,64+Math.sin(q*Math.PI)*8.5,2.4,2.2,gold,{amb:i%2?.28:.5});}for(const x of[36.5,59.5])p.ell(x,63.8,3.2,3.2,gold,{amb:.5});},
   tablet(p){for(const x of[39,57])p.cap(x,64,48,75,.8,.8,RAMP.leather,{line:0});p.poly([[43,74],[53,74],[53,85],[48,88],[43,85]],RAMP.bronze,{t:(x,y)=>.9-(y-74)*.03});for(const y of[77,79.5,82])p.cap(45.4,y,50.6,y,.45,.45,RAMP.hair1,{line:0,amb:0,k:.1});},
   laurel(p){for(const s of[-1,1])for(let i=0;i<6;i++){const x=48+s*(2+i*2.9),y=27.5+i*i*.12-i*.2;p.ell(x+s*1.4,y-2.4,3.1,1.5,RAMP.gold,{rot:s*-.8,amb:.5});p.ell(x+s*1.7,y+1.5,2.9,1.4,RAMP.gold,{rot:s*.55,amb:.36});}p.ell(48,28,2.2,2.2,RAMP.red,{amb:.5});},
-  patch(p){p.cap(37,30.5,62.5,46.5,.95,.95,RAMP.hair1,{line:0});p.ell(54.8,41.2,6.2,5.6,RAMP.leather,{amb:.2});p.ell(54.8,41.2,1.1,1.1,RAMP.gold,{line:0,amb:.6});},
+  patch(p,F){if(F.art){p.cap(38,31.5,61.5,45.5,.7,.7,RAMP.hair1,{line:0});p.poly([[49.4,38],[60.4,38.4],[60,43.6],[56,46.6],[52.4,45.6],[49.6,42.4]],RAMP.leather,{t:(x,y)=>.42-(y-38)*.03});return;}
+    p.cap(37,30.5,62.5,46.5,.95,.95,RAMP.hair1,{line:0});p.ell(54.8,41.2,6.2,5.6,RAMP.leather,{amb:.2});p.ell(54.8,41.2,1.1,1.1,RAMP.gold,{line:0,amb:.6});},
   ribbon(p){const c=RAMP.red;p.cap(60,20,70,27,2.2,1.2,c,{amb:.5});p.cap(60,20,69.5,17,2.2,1.2,c,{amb:.5});p.cap(60.5,21,65,36,1.7,.9,c,{amb:.42});p.ell(60,20,3,3,c,{add:.15});}
 };
 function wear(p,F){
   if(!F.scars)return;
-  if(F.worn.includes('paint'))WEAR.paint(p,F);
+  if(F.worn.includes('paint')&&!F.art)WEAR.paint(p,F);
   for(const x of F.scars)scar(p,F,x);
-  for(const k of Object.keys(WEAR))if(k!=='paint'&&F.worn.includes(k))WEAR[k](p,F);
+  for(const k of Object.keys(WEAR))if(k!=='paint'&&!(k==='streak'&&F.art)&&F.worn.includes(k)){
+    // In the frame the chest is cut off, so what is worn there is drawn smaller: the ink on the neck, the tablet higher up.
+    // The drawn hair lies closer to the head, so the ribbon does too.
+    const kept=[p.s,p.ox,p.oy],place=F.framed&&{ink:[1,7.5,23.5],tablet:[1.4,-8.4,6.7]}[k]||F.art&&k==='ribbon'&&[p.s,p.ox-3.5,p.oy+6.5];
+    if(place)[p.s,p.ox,p.oy]=place;WEAR[k](p,F);[p.s,p.ox,p.oy]=kept;
+  }
 }
 
 /* ---- What the rest of the game uses ---- */
 const portraits=new Map();
-// A portrait as an image address. Each one is drawn once. scale: dots per unit, more for a closer look. helm: see portrait.
+// A portrait as an image address. Each one is made once. helm: see portrait; with a helmet it is a whole portrait at this
+// many dots to a unit, without one it is only face and shoulders. A face made of pieces waits for a drawn helmet with the
+// visor up, and stays bare until then, and so does everybody whose class wears none.
 function portraitURL(f,scale=1,helm=''){
-  const F=features(f);if(helm)F.helm=helm;const key=scale+JSON.stringify(F);
-  if(!portraits.has(key))portraits.set(key,portrait(F,scale).to(document.createElement('canvas')).toDataURL());
+  const F=features(f);helm=helmOf(f,F,helm);if(helm)F.helm=helm;const key=scale+JSON.stringify(F);
+  if(!portraits.has(key))portraits.set(key,(helm?portrait(F,scale):framed(F)).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
 // Whether this class wears a helmet, and the picture of somebody dressed for a match.
 const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
-const helmed=(f,helm='down')=>'<span class="portrait helmed" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm==='up'&&!hasHelmet(f)?'':helm)+')" aria-hidden="true"></span>';
+const helmOf=(f,F,helm)=>!hasHelmet(f)||F.art&&helm==='up'?'':helm;
+const helmed=(f,helm='down')=>'<span class="portrait'+(helmOf(f,features(f),helm)?' helmed':'')+'" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
 return {portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{helmet,visorUp,Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();

@@ -11,7 +11,7 @@
   const inWeeks=n=>n<=0?'this week':n===1?'next week':'in '+n+' weeks';
   const matches=n=>n+(n===1?' match':' matches'),{nth}=R,school=(s,id)=>House.find(s,id),mine=(s,id)=>id===s.school.id,name=(s,id)=>esc(school(s,id)?.name),weekOf=P.weekOfYear;
   const face=f=>A?'<span class="portrait" data-who="'+esc(f.id)+'" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>':'';
-  const member=m=>RA?'<span class="portrait" style="background-image:url('+RA.face(m.id)+')" aria-hidden="true"></span>':'';
+  const member=m=>RA?'<span class="portrait drawn" style="background-image:url('+RA.face(m.id)+')" aria-hidden="true"></span>':'';
   const emblem=(h,size)=>Em&&h?Em.html(h,size):'';
   const link=f=>'<button class="link" data-profile="'+esc(f.id)+'">'+esc(f.name)+'</button>';
   const to=(k,v)=>'data-race="'+k+':'+esc(v)+'"';
