@@ -5,7 +5,7 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const {plural}=H,BEST=5,PLAIN={training:1,medical:1};
   // The tile that is not a school of this world yet: its name and what it is like.
-  const OWN=['Your own school','Choose its name, town and emblem. A few unknown fighters, little money, and everything to prove.'];
+  const OWN=['Your own school','Choose its name, town, emblem and colours. A few unknown fighters, little money, and everything to prove.'];
   // What a career there is like, by stars.
   const CAREERS=[[5,'Stay on top'],[4,'Chase the top'],[3,'Break out of the middle'],[2,'Rebuild'],[0,'Start from the bottom']];
   const face=f=>'<span class="portrait" style="background-image:url('+A.portraitURL(f)+')" aria-hidden="true"></span>';
@@ -53,15 +53,23 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
         '<h3>What you take over</h3><div class="inside-only">'+takeover(x)+'</div><div class="profile-stats">'+stat('Reputation',Math.round(h.reputation)+' · #'+x.rank)+stat('Average overall',x.average)+money(x)+'</div><h3>Best fighters</h3>'+people(x.people)+(leaving?'<p class="muted">'+plural(leaving,'contract')+' '+(leaving===1?'ends':'end')+' this year. You decide who stays.</p>':'')+aim(kind,{twist,h,who:t?.who?.(x).id||null,foe:foe?.id||null})+'<button class="primary" data-begin>Take over '+esc(h.name)+'</button>';
     }
     const options=(all,now)=>all.map(x=>'<option'+(x===now?' selected':'')+'>'+esc(x)+'</option>').join('');
+    function colours(){
+      const design=Emblem.arms(school('own')),paints=Object.keys(Emblem.PAINT);
+      const select=(key,title,keys)=>{
+        const swatch=Emblem.PAINT[design[key]]?.[1]||'var(--gold)';
+        return '<label>'+title+'<select data-arm="'+key+'" style="border-left-color:'+swatch+'">'+options(keys,design[key])+'</select></label>';
+      };
+      return '<div class="arms-fields">'+select('one','Tunic & field',paints)+select('two','Second colour',paints)+select('field','Pattern',Emblem.fields)+select('trim','Trim',Emblem.trims)+'</div><p class="muted">Your emblem and colours are permanent once you open the gates.</p>';
+    }
     const ownCard=()=>{
       const r=s.regions.find(r=>r.id===own.region),n=Starts.OWN;
       return '<p>'+OWN[1]+'</p><label for="ownName">Name of the school</label><input id="ownName" type="text" maxlength="'+C.NAME_LENGTH+'" autocomplete="off" placeholder="House of the…" value="'+esc(own.name)+'"'+(error?' aria-invalid="true" aria-describedby="ownError"':'')+'>'+(error?'<p class="unmet" id="ownError">'+esc(error)+'</p>':'')+
-        '<fieldset class="crests"><legend>Emblem</legend>'+Object.keys(Emblem.OWN).map(k=>'<button data-crest="'+k+'" aria-pressed="'+(k===own.emblem)+'" aria-label="'+k[0].toUpperCase()+k.slice(1)+'">'+Emblem.html({id:'own',region:own.region,emblem:k})+'</button>').join('')+'</fieldset><label for="ownRegion">Region</label><select id="ownRegion">'+options(D.REGIONS.map(x=>x.id),own.region)+'</select><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p><label for="ownTown">Town</label><select id="ownTown">'+options(C.freeTowns(s,own.region),own.town)+'</select>'+
+        '<fieldset class="crests"><legend>Emblem</legend>'+Object.keys(Emblem.OWN).map(k=>'<button data-crest="'+k+'" aria-pressed="'+(k===own.emblem)+'" aria-label="'+k[0].toUpperCase()+k.slice(1)+'">'+Emblem.html({...school('own'),emblem:k})+'</button>').join('')+'</fieldset>'+colours()+'<label for="ownRegion">Region</label><select id="ownRegion">'+options(D.REGIONS.map(x=>x.id),own.region)+'</select><p class="muted">'+esc(r.desc)+' Known for '+r.classes.map(c=>E.CLASSES[c].name).join(' and ')+'.</p><label for="ownTown">Town</label><select id="ownTown">'+options(C.freeTowns(s,own.region),own.town)+'</select>'+
         '<h3>What you begin with</h3><p>'+n.beginners+' beginners of '+n.ages[0]+' to '+n.ages[1]+' from your region, and up to '+n.hands+' experienced hands nobody else has signed. You meet them when the gates open.</p><div class="profile-stats">'+stat('Reputation',Starts.NEW.reputation)+money(null).replace('First budget','Budget besides wages')+'</div>'+aim('own')+'<button class="primary" data-begin>Open the gates</button>';
     };
     /* The select screen: a tile for every school, one row for each region. The chosen school opens right under
        its row, with its stars and best-known fighters. */
-    const school=id=>id==='own'?{id,region:own.region,emblem:own.emblem}:s.schools[id];
+    const school=id=>id==='own'?{id,region:own.region,emblem:own.emblem,heraldry:own.heraldry}:s.schools[id];
     const title=id=>id==='own'?(own.name.trim()||OWN[0]):school(id).name;
     const tile=id=>'<button class="tile" data-pick="'+esc(id)+'" aria-pressed="'+(id===open)+'" aria-label="'+esc(title(id))+(ratings[id]?', '+ratings[id].stars+' out of 5 stars':'')+'">'+Emblem.html(school(id))+(ratings[id]?HV.stars(ratings[id].stars):'<strong>New</strong>')+'</button>';
     const row=(name,ids)=>'<h3>'+name+'</h3><div class="tiles">'+ids.map(tile).join('')+'</div>'+(ids.includes(open)?'<div class="chosen" aria-live="polite">'+chosen()+'</div>':'');
@@ -77,7 +85,7 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
       const draw=focus=>{
         picked=s.schools[open]?H.school(s,s.schools[open]):null;sign('');scene.redraw();
         stage.innerHTML=Emblem.html(school(open),'big')+(ratings[open]?'<p class="school-stars">'+HV.stars(ratings[open].stars)+'</p>':'');
-        page.innerHTML='<div class="start-grid'+(inside?' inside':'')+'"><section class="select"><h1>Choose your school</h1>'+alarm+rows().map(r=>row(...r)).join('')+'<p class="muted start-age">It is year '+P.yearOf(s.week)+', and the records go back '+W.RULES.pastYears+' years. '+age()+'</p><div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>'+cancel+'</button>':'')+'</div></section><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice"><button class="start-back" data-out>← All schools</button><h2>'+esc(title(open))+'</h2>'+(ratings[open]?HV.ratings(ratings[open].numbers):'')+detail()+'</section>'+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</div>';
+        page.innerHTML='<div class="start-grid'+(inside?' inside':'')+'"><section class="select"><h1>Choose your school</h1><p class="muted">Each school keeps its crest and colours. Start fresh to choose your own.</p>'+alarm+rows().map(r=>row(...r)).join('')+'<p class="muted start-age">It is year '+P.yearOf(s.week)+', and the records go back '+W.RULES.pastYears+' years. '+age()+'</p><div class="start-foot"><button data-again>Make another world</button>'+(onCancel?'<button data-cancel>'+cancel+'</button>':'')+'</div></section><section class="start-detail" id="startDetail" tabindex="-1" aria-label="Your choice"><button class="start-back" data-out>← All schools</button><h2>'+esc(title(open))+'</h2>'+(ratings[open]?HV.ratings(ratings[open].numbers):'')+detail()+'</section>'+(error&&open!=='own'?'<p class="unmet" role="alert">'+esc(error)+'</p>':'')+'</div>';
         const on=(sel,fn)=>page.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
         const turnPage=to=>{inside=to;error='';draw(to?'#startDetail':'[data-pick][aria-pressed=true]');box.scrollIntoView();};
         // The tile stays under the finger while the row that was open above it closes.
@@ -87,6 +95,11 @@ const StartView=(function(E,P,M,W,C,H,HV,Starts,D,A,S,Home,House,Emblem){
         on('[data-again]',raise);on('[data-cancel]',()=>{stop();onCancel();});on('[data-begin]',begin);
         const name=page.querySelector('#ownName');
         if(name){
+          page.querySelectorAll('[data-arm]').forEach(sel=>sel.onchange=()=>{
+            const key=sel.dataset.arm;
+            own.heraldry={...own.heraldry,[key]:sel.value};
+            draw('[data-arm='+key+']');
+          });
           name.oninput=()=>{own.name=name.value;};
           page.querySelector('#ownRegion').onchange=e=>{own.region=e.target.value;own.town=C.freeTowns(s,own.region)[0];draw('#ownRegion');};
           page.querySelector('#ownTown').onchange=e=>{own.town=e.target.value;};

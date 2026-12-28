@@ -655,22 +655,10 @@ label.choice{display:flex}
 .shy-list{border-top:2px solid var(--edge);margin-top:6px}.shy-list>summary{padding:12px 0;color:var(--gold)}.shy-list>summary small{display:block;color:var(--muted);padding-left:20px}.bigger{margin:12px 0 4px}.versus-foe.shy:not(.star) .portrait{filter:grayscale(.6) brightness(.85)}.shy-says{margin:2px 0 0}
 
 /* School standard and dye choices */
-#homeName{display:flex;align-items:center;gap:7px;min-height:42px;padding:2px 9px;pointer-events:auto}
+#homeName{display:flex;align-items:center;gap:7px;min-height:42px;padding:2px 9px;pointer-events:none}
 #homeName .emblem{width:28px;height:32px}
 #homeName span+span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .school-standard{width:80px;height:112px;image-rendering:pixelated}
-#heraldry{width:min(100%,450px);padding:14px;background:#29141e}
-.arms-preview,.arms-actions{display:flex;align-items:center;gap:12px}
-.arms-preview canvas{display:block;width:100px;height:140px;image-rendering:pixelated}
-.arms-preview h2{color:var(--gold);overflow-wrap:anywhere}
-.arms-preview p{font-size:15px;margin:6px 0}
-.arms-signs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}
-.arms-signs button{display:grid;place-content:center;padding:0;min-height:49px;background:#190e16;border:2px solid #60363b}
-.arms-signs button[aria-pressed=true]{background:#623423;border-color:var(--gold)}
-.arms-signs .emblem{width:40px;height:45px}
 .arms-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .arms-fields label{color:var(--gold);font-size:16px}
 .arms-fields select{margin-top:3px;width:100%;min-height:44px;background:var(--panel);border:2px solid #805448;border-left:14px solid;color:var(--ink);font-size:16px;text-transform:capitalize}
-.arms-actions{justify-content:space-between;gap:5px;margin-top:18px}
-.arms-actions button{font-size:16px;padding:6px;min-height:44px}
-.arms-actions [data-apply]{background:var(--gold);color:#29141e}
