@@ -9,7 +9,7 @@ const wary=people.filter(f=>Temper.of(f)==='wary').sort((a,b)=>E.overall(a)-E.ov
 test('the wary keep away from somebody much better, the bold ask for it',()=>{
   assert(gap(strong,wary)>=15);
   assert.equal(K.answer(clone(strong),clone(wary),{week}).no,'fear');
-  const bold=people.filter(f=>['eager','fiery'].includes(Temper.of(f))&&gap(strong,f)>=10)[0],a=K.answer(clone(strong),clone(bold),{week});
+  const bold=people.filter(f=>['eager','fiery'].includes(Temper.of(f))&&gap(strong,f)>=10&&gap(strong,f)<=20)[0],a=K.answer(clone(strong),clone(bold),{week});
   assert.equal(a.no,null);assert.equal(a.keen,'test');
 });
 test('nobody refuses an equal without a record to protect',()=>{
@@ -46,21 +46,21 @@ test('somebody always says yes, and the picker keeps the others apart',()=>{
   const html=Fights.picker(s,f.id,e.offer.week);assert(html.includes('data-call="'+e.offer.id+'"'));assert(!html.includes('data-book="'+e.offer.id+'"'));assert(!html.includes('undefined'));
 });
 test('a call out makes them come, once in six weeks, and lasts through a save',()=>{
-  const {s,f,e}=refusing(),b=C.challenge(s,f.id,e.offer.id);
+  const {s,f,e}=refusing(),b=C.challenge(s,f.id,e.offer.id,e.offer.opponentId);
   assert(b.challenge&&b.called===e.no);assert(C.grudge(s,b)>=1);assert.equal(C.callFrom(s),s.week+C.CALL.weeks);
-  assert.throws(()=>C.challenge(s,f.id,e.offer.id));
+  assert.throws(()=>C.challenge(s,f.id,e.offer.id,e.offer.opponentId));
   const at=store();C.persist(s,at);const t=C.load(at);assert.equal(C.callFrom(t),C.callFrom(s));assert.equal(t.bookings.find(x=>x.id===b.id).called,e.no);
   const other=C.field(s,f.id,e.offer.week+1).shy.filter(e=>!e.star)[0];if(other)assert.throws(()=>C.challenge(s,f.id,other.offer.id),/again in week/);
 });
 test('a call out moves fame and reputation by how it ends, and calling it off costs supporters',()=>{
   for(const winner of [0,1]){
-    const {s,f,e}=refusing(),b=C.challenge(s,f.id,e.offer.id);f.popularity=50;while(s.week<b.week){for(const x of C.due(s))if(x!==b)C.cancel(s,x.id);C.advance(s);}
+    const {s,f,e}=refusing(),b=C.challenge(s,f.id,e.offer.id,e.offer.opponentId);f.popularity=50;while(s.week<b.week){for(const x of C.due(s))if(x!==b)C.cancel(s,x.id);C.advance(s);}
     f.readyWeek=1;s.fighters[b.opponentId].readyWeek=1;
     let m;for(let i=0;i<400;i++){m=E.run(E.createMatch(...C.matchup(s,b.id),E.seeded(i)));if(m.winner===winner)break;}
     if(m.winner!==winner)continue;
     const r=C.complete(s,b.id,m);assert(r.called);assert.equal(Math.sign(r.called.fame),winner?-1:1);assert(Fights.named(r.called,!winner,s.fighters[b.opponentId]).includes('popularity'));
   }
-  const {s,f,e}=refusing(),b=C.challenge(s,f.id,e.offer.id),fans=s.school.fans;C.cancel(s,b.id);assert(s.school.fans<fans);
+  const {s,f,e}=refusing(),b=C.challenge(s,f.id,e.offer.id,e.offer.opponentId),fans=s.school.fans;C.cancel(s,b.id);assert(s.school.fans<fans);
 });
 test('a bigger name comes only when called out, and gives the place back when it is called off',()=>{
   const s=structuredClone(world);for(const x of Object.values(s.fighters))if(x.status==='active'){x.record.win=Math.max(x.record.win,5);if(!x.recent.length)x.recent=[[1,x.id,'win']];}

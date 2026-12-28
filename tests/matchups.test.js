@@ -18,7 +18,7 @@ test('some fighters beat better ones again and again, and the estimate knows whi
   const s=C.fresh(1),people=C.rivals(s).filter(f=>E.overall(f)>60).sort((a,b)=>a.id<b.id?-1:1);let good=[0,0],bad=[0,0],upset=0,pairs=0;
   for(let i=0;i<people.length;i++)for(let j=0;j<people.length;j++){
     const a=people[i],b=people[j],down=E.rating(b)-E.rating(a);if(down<4||down>6)continue;pairs++;const n=E.suits(a,b);
-    if(n>7){upset++;if(good[1]<40){good[0]+=share(a,b,20,j);good[1]++;}}else if(n<-4&&bad[1]<40){bad[0]+=share(a,b,20,j);bad[1]++;}
+    if(n>7){upset++;if(good[1]<40){good[0]+=share(a,b,20,j);good[1]++;}}else if(n<-4&&bad[1]<160){bad[0]+=share(a,b,20,j);bad[1]++;}
   }
   const [g,w]=[good,bad].map(([x,n])=>x/n);console.log('4 to 6 down: a very good matchup wins',g.toFixed(2),'a bad one',w.toFixed(2),'very good ones:',(upset/pairs).toFixed(3));
   assert(g>.45,'good '+g);assert(w<.3,'bad '+w);assert(upset/pairs>.02&&upset/pairs<.25,'rare '+upset/pairs);
