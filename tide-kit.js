@@ -3,14 +3,27 @@
 const TideKit=(()=>{
   const names=['harness','shoulders','helmet'],layers={},w=112,h=180;
   const active=typeof location!=='undefined'&&new URLSearchParams(location.search).get('outfit')==='tide';
+  const classes=['bulwark','secutor','thraex','hoplomachus','vanguard'];
+  function hasSet(key){return key==='dimachaerus'||classes.includes(key);}
   async function load(){
-    await Promise.all(names.map(async name=>{
+    await Promise.all([...names,"classes"].map(async name=>{
       const img=new Image();img.src='./art/tide/'+name+'.png';
       await img.decode();
-      if(img.naturalWidth!==w||img.naturalHeight!==h)throw Error('Unexpected size for '+name);
-      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+      const canvasHeight=name==='classes'?classes.length*h:h;
+      if(img.naturalWidth!==w||img.naturalHeight!==canvasHeight)throw Error('Unexpected size for '+name);
+      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=canvasHeight;
       const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
-      const pixels=ctx.getImageData(0,0,w,h).data;
+      const pixels=ctx.getImageData(0,0,w,canvasHeight).data;
+      if(name==='classes'){
+        classes.forEach((key,index)=>{
+          const size=w*h*4,split=key==='vanguard'?0:118*w*4;
+          const sheet=new Uint8ClampedArray(pixels.subarray(index*size,(index+1)*size));
+          const helmet=sheet.slice();helmet.fill(0,split);
+          sheet.fill(0,0,split);
+          layers[key]={helmet,shoulders:finishMetal(sheet,false)};
+        });
+        return;
+      }
       layers[name]=name==='helmet'?uprightCrest(pixels):pixels;
     }));
   }
@@ -122,11 +135,33 @@ const TideKit=(()=>{
       }
     }
   }
-  function dress(base,parts=names,tall=0,palette){
+  function classHelmet(key,palette){
+    const src=layers[key].helmet.slice();
+    if(palette&&key!=='secutor'){
+      const limit={bulwark:69,thraex:22,hoplomachus:58}[key];
+      for(let i=0;i<limit*w*4;i+=4){
+        const r=src[i],g=src[i+1],b=src[i+2];
+        if(!src[i+3])continue;
+        const blue=key==='hoplomachus'&&b>r;
+        if(!blue&&(r<2.9*g||b<.48*g))continue;
+        const t=Math.min(.999,blue?b/160:r/245)*(palette.length-1),lo=Math.floor(t);
+        for(let k=0;k<3;k++)src[i+k]=palette[lo][k]+(palette[lo+1][k]-palette[lo][k])*(t-lo);
+      }
+    }
+    return finishMetal(src,false);
+  }
+  function dress(base,parts=names,tall=0,palette,key='dimachaerus'){
+    const kit=layers[key];
     const d=new Uint8ClampedArray(w*h*4);
     d.set(base.d,20*w*4);
+    if(kit&&key!=='vanguard'&&parts.includes('helmet'))d.fill(0,0,109*w*4);
     for(const name of names){
       if(!parts.includes(name))continue;
+      if(kit&&name!=='harness'){
+        if(name==='helmet'&&key==='vanguard')continue;
+        wear(d,name==='helmet'?classHelmet(key,palette):kit.shoulders,name);
+        continue;
+      }
       let src=layers[name];
       if(name==='helmet'){
         src=finishMetal(fitHelmet(base.d,tall),false);
@@ -139,5 +174,5 @@ const TideKit=(()=>{
     const bottom=20+base.h;
     return {w,h:bottom,d:d.slice(0,bottom*w*4)};
   }
-  return {load,dress,names,enabled:()=>ready};
+  return {hasSet,load,dress,names,enabled:()=>ready};
 })();

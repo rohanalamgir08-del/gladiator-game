@@ -671,11 +671,11 @@ const portraits=new Map();
 // many dots to a unit, without one it is only face and shoulders. A face made of pieces waits for a drawn helmet with the
 // visor up, and stays bare until then, and so does everybody whose class wears none.
 function portraitURL(f,scale=1,helm=''){
-  const F=features(f);helm=helmOf(f,F,helm);if(helm)F.helm=helm;const tide=typeof TideKit!=='undefined'&&TideKit.enabled()&&F.art&&F.cls==='Dimachaerus'&&!smooth(f);
+  const F=features(f);helm=helmOf(f,F,helm);if(helm)F.helm=helm;const tide=typeof TideKit!=='undefined'&&TideKit.enabled()&&F.art&&TideKit.hasSet(f.loadout)&&!smooth(f);
   const key=(tide?'tide:':'')+scale+JSON.stringify(F);
   if(tide&&!portraits.has(key)){
-    const base=made({...F,art:{...F.art,cloth:'tunic-high',hair:'',shown:F.art.shown.filter(k=>k!=='laurel'&&k!=='ribbon')}});
-    const m=TideKit.dress(base,TideKit.names,F.art.tall,PortraitArt.WOOL[F.art.wool]),p=new Px(m.w,m.h);
+    const base=made({...F,art:{...F.art,cloth:'tunic-high',hair:f.loadout==='vanguard'?F.art.hair:'',shown:F.art.shown.filter(k=>k!=='laurel'&&k!=='ribbon')}});
+    const m=TideKit.dress(base,TideKit.names,F.art.tall,PortraitArt.WOOL[F.art.wool],f.loadout),p=new Px(m.w,m.h);
     p.d.set(m.d);
     portraits.set(key,p.to(document.createElement('canvas')).toDataURL());
   }
@@ -684,7 +684,7 @@ function portraitURL(f,scale=1,helm=''){
 }
 // Whether this class wears a helmet, and the picture of somebody dressed for a match.
 const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
-const helmOf=(f,F,helm)=>!hasHelmet(f)||F.art&&helm==='up'?'':helm;
+const helmOf=(f,F,helm)=>!hasHelmet(f)||F.art&&(helm==='up'||typeof TideKit!=='undefined'&&TideKit.enabled()&&TideKit.hasSet(f.loadout)&&!smooth(f))?'':helm;
 const helmed=(f,helm='down')=>'<span class="portrait'+(helmOf(f,features(f),helm)?' helmed':'')+'" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
 return {during,standards,portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{helmet,visorUp,Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
