@@ -6,7 +6,7 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes,root.Follow,root.Manner,root.Race);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep,Follow,Manner,Race){
   'use strict';
-  const RULES={schoolsPerRegion:5,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
+  const RULES={schoolsPerRegion:6,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:64,spread:12,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,arrivals:.5,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
@@ -14,6 +14,8 @@
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
   // hope: how many schools at the bottom may get a gifted newcomer each year, the chance for each, and their potential.
+  // prospects: how many of the young without a school there should be, and arrivals: the chance each week that one more comes while there are
+  // fewer. These and the schools of hope are for twenty schools and grow with the world; see growth in economy.js.
   // promise: how much potential newcomers have, the attributes a beginner of 19 starts with on average, and how
   // much of the potential already shows on their first day.
   // great: the best of an age. at: overall that counts as great; wait: weeks a free one is left for the player; name: how much less reputation a school needs to
@@ -481,7 +483,7 @@
   // Once a year a gifted newcomer may choose a rival near the bottom that has a place free, where they can fight at once.
   function hope(s){
     const {schools,chance,potential}=RULES.hope;
-    for(const home of Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation).slice(0,schools)){
+    for(const home of Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation).slice(0,Math.round(schools*M.growth(s)))){
       if(random(s)>=chance||members(s,home.id).length>=home.size)continue;
       const f=newcomer(s,home,undefined,between(s,...potential));s.yearDebuts++;
       news(s,'New hope for '+home.name+': '+f.name+', a gifted newcomer of '+f.age+', chooses to begin there.',[f.id]);
@@ -514,7 +516,7 @@
         if(f.potential>=90)news(s,'Word spreads of a gifted newcomer: '+f.name+', '+f.age+', of '+home.name+'.',[f.id]);
       }while(few());
     }
-    if(free.filter(f=>!f.schoolId&&f.age<=21).length<RULES.prospects&&random(s)<.5){newcomer(s,{region:choose(s,D.REGIONS).id});s.yearDebuts++;}
+    if(free.filter(f=>!f.schoolId&&f.age<=21).length<Math.round(RULES.prospects*M.growth(s))&&random(s)<RULES.arrivals*M.growth(s)){newcomer(s,{region:choose(s,D.REGIONS).id});s.yearDebuts++;}
     // Others whom nobody signs for a year drift out of the arena, with the usual notice.
     for(const f of free)if(!f.schoolId&&!stranded(f)&&f.freeSince<=s.week-P.YEAR_WEEKS&&random(s)<.05)f.retireWeek=P.lastDay(s.week);
   }

@@ -17,9 +17,9 @@
             out the next one that did not. votes has a figure for each member, 1 for last and 0 for out, or is '' when it was not close.
      past   earlier decisions, newest first: [year, field, last, out, votes, why] */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./world-data.js'));
-  else root.Race=factory(root.Arena,root.People,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.WorldData);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,Belt,Tour,House,D){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./schools.js'),require('./world-data.js'),require('./economy.js'));
+  else root.Race=factory(root.Arena,root.People,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.WorldData,root.Economy);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,Ring,Belt,Tour,House,D,M){
   'use strict';
   const RULES={
     weeks:[10,12,14,16],day:18,  // Weeks of the year with a ranking, and selection day.
@@ -30,7 +30,7 @@
     best:6,missing:.3,depth:[.24,.16],from:.45,          // Fighters who count in full, a missing one, and the share of the seventh and eighth above a mark.
     good:.5,                     // Merit that makes a season successful.
     strong:.6,                   // Strength of a strong opponent.
-    close:.0055,                 // Two schools this near each other are for the council to decide.
+    close:.0055,                 // Two schools this near each other are for the council to decide. Schools stand closer in a bigger world, so there it is less.
     wound:5                      // Years a school talks about a place it was refused.
   };
   const {clamp}=P,mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
@@ -224,7 +224,7 @@
     const t=table(s),list=listOf(s,t),before=latest(s),ids=order(list),f=field(s,ids),of=id=>t.find(x=>x.id===id);
     if(f.in.length<RULES.field)return [];
     let {last:to,out}=f,votes='',why=[];
-    if(out&&of(to).merit-of(out).merit<=RULES.close){
+    if(out&&of(to).merit-of(out).merit<=RULES.close/M.growth(s)){
       const all=COUNCIL.map(m=>leaning(s,m,of(to),of(out),true)),yes=all.filter(x=>x.v>=0).length;
       if(yes<3)[to,out]=[out,to];
       votes=all.map(x=>(x.v>=0)===(yes>=3)?1:0).join('');why=all.map(x=>x.why);

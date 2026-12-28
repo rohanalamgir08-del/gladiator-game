@@ -44,13 +44,13 @@ test('history names only what the records show',()=>{
   for(const y of s.years){assert(H.headline(s,y.year,known).length>10);const x=H.year(s,y.year,known);for(const k of x.farewells)assert.equal(P.yearOf(k.f.moves.at(-1).week),y.year);}
   for(const h of Object.values(s.schools)){const x=H.school(s,h);assert(H.KINDS[H.kind(x)]);clean(H.situation(x)+H.facts(s,x).join(' ')+HV.school(s,h));assert.equal(h.years.length,W.RULES.pastYears);}
   for(const past of Object.keys(HV.PAGES))clean(V.render(s,{...V.start(),tab:'past',past}));
-  const mean=Object.values(s.schools).reduce((a,h)=>a+h.reputation,0)/20;assert(mean>35&&mean<58,'reputation is a place among the schools: '+mean);
+  const mean=Object.values(s.schools).reduce((a,h)=>a+h.reputation,0)/24;assert(mean>35&&mean<58,'reputation is a place among the schools: '+mean);
 });
 test('the stars of schools make a ladder with one school on top and choices down to the bottom',()=>{
   assert.equal(Object.values(H.PARTS).reduce((a,[,n])=>a+n,0).toFixed(6),'1.000000');
   for(const s of [world(),W.generate(C.blank(1,5))]){
-    const all=Object.values(H.ratings(s)),stars=all.map(x=>x.stars).sort((a,b)=>b-a);assert.equal(all.length,20);
-    assert.equal(stars.filter(n=>n===5).length,1);assert.equal(stars.at(-1),1);assert(stars.filter(n=>n<=2).length>=5&&stars.filter(n=>n>=4).length<=5,stars.join());
+    const all=Object.values(H.ratings(s)),stars=all.map(x=>x.stars).sort((a,b)=>b-a);assert.equal(all.length,24);
+    assert.equal(stars.filter(n=>n===5).length,1);assert.equal(stars.at(-1),1);assert(stars.filter(n=>n<=2).length>=5&&stars.filter(n=>n>=4).length<=6,stars.join());
     for(const {stars,parts,numbers} of all){
       assert(H.LADDER.includes(stars));for(const x of [parts,numbers])assert.deepEqual(Object.keys(x).sort(),Object.keys(H.PARTS).sort());
       for(const n of Object.values(parts))assert(n>=0&&n<=1);for(const n of Object.values(numbers))assert(Number.isInteger(n)&&n>=0&&n<=99);
@@ -58,7 +58,7 @@ test('the stars of schools make a ladder with one school on top and choices down
   }
 });
 test('one great fighter lifts a school but does not make it a leading one, and a thin roster holds it back',()=>{
-  const s=world(),id=Object.entries(H.ratings(s)).sort((a,b)=>a[1].score-b[1].score)[0][0],was=H.ratings(s)[id],x=H.school(s,s.schools[id]),star=x.people.at(-1);shape(star,95);
+  const s=world(),id=Object.entries(H.ratings(s)).sort((a,b)=>a[1].score-b[1].score)[1][0],was=H.ratings(s)[id],x=H.school(s,s.schools[id]),star=x.people.at(-1);shape(star,95);
   const now=H.ratings(s)[id],top=H.notables(s,H.school(s,s.schools[id]))[0];assert(now.stars>was.stars&&now.stars<=4,now.stars);assert.equal(now.numbers.star,95);assert.equal(top.f,star);assert.equal(top.why,'Carries the school');
   const t=world(),big=schools(t).find(x=>x.people.length>=6),full=H.ratings(t)[big.h.id].numbers.fighters;for(const f of big.people.slice(2))f.schoolId=null;assert(H.ratings(t)[big.h.id].numbers.fighters<full);
 });
@@ -78,7 +78,7 @@ test('every way to begin leads to a sound career that saves and moves on',()=>{
   made.poor=take(world(),byPurse[0]);made.rich=take(world(),byPurse.at(-1));
   for(const h of Object.values(BASE.schools).slice(0,8))made[h.id]=C.begin(world(),{kind:'take',id:h.id});
   for(const [name,s] of Object.entries(made)){
-    const {school}=s;assert(C.roster(s).length>=4,name);assert.equal(Object.keys(s.schools).length,['ember','own'].includes(name)?20:19);assert(!s.schools[school.id]);
+    const {school}=s;assert(C.roster(s).length>=4,name);assert.equal(Object.keys(s.schools).length,['ember','own'].includes(name)?24:23);assert(!s.schools[school.id]);
     assert(C.roster(s).every(f=>f.scouted&&f.contract&&f.morale!==null),name);assert(M.wages(s,school.id)<=M.RULES.wageLimit+5,'a trainee may come on top, to have enough fighters');assert(M.spare(s)>=200,name+' '+M.spare(s));
     assert(s.offers.length>=20&&s.offers.every(o=>!C.inSchool(s,o.opponentId)));const st=store();C.persist(s,st);assert(C.saved(st));assert.deepEqual(C.load(st),s,name);
     assert(Starts.aim(s)&&!Starts.aim(s).done,name);clean(S.school(s));clean(V.render(s,{...V.start(),tab:'schools',school:school.id}));
@@ -107,15 +107,18 @@ test('aims are noticed once, and a powerhouse is held to its standard',()=>{
   assert.equal(p.start.kept,0);assert(p.school.fans<fans-10);assert(p.news.some(n=>n.text.includes('expected better')));
   const old=C.fresh(1);delete old.start;assert.equal(Starts.aim(old),null);C.advance(old);assert.equal(S.aim(old),'');
 });
-test('a career in a world of sixteen schools keeps the places it was made with, and a bigger world the same shares',()=>{
-  const {schoolsPerRegion}=W.RULES;let old;try{W.RULES.schoolsPerRegion=4;old=W.generate(C.blank(1,4));}finally{W.RULES.schoolsPerRegion=schoolsPerRegion;}
+test('a career in a world of sixteen or twenty schools keeps the places it was made with, and a bigger world the same shares',()=>{
+  const {schoolsPerRegion}=W.RULES,of=n=>{try{W.RULES.schoolsPerRegion=n;return W.generate(C.blank(1,4));}finally{W.RULES.schoolsPerRegion=schoolsPerRegion;}},old=of(4);
+  { // Twenty schools, as worlds had before 24.
+    const s=take(of(5),schools(of(5))[0]),st=store();assert.equal(M.size(s),1.25);assert.deepEqual([1,2,3].map(n=>Ring.top(s,n)),[100,50,30]);C.persist(s,st);const v=C.load(st);assert.deepEqual(v,s);for(let i=0;i<26;i++)next(v);assert.equal(H.homes(v).length,20);assert.equal(M.size(v),1.25);
+  }
   for(const s of [old,C.begin(structuredClone(old),{kind:'ember'}),take(structuredClone(old),schools(old)[0])]){
     assert.equal(M.size(s),1);assert.deepEqual([1,2,3].map(n=>Ring.top(s,n)),[80,40,24]);const stars=Object.values(H.ratings(s)).map(x=>x.stars).sort((a,b)=>b-a);assert.deepEqual(stars,H.LADDER.slice(0,stars.length));
     if(s.start){const st=store();C.persist(s,st);const v=C.load(st);assert.deepEqual(v,s);for(let i=0;i<26;i++)next(v);assert.equal(H.homes(v).length,H.homes(s).length);}
   }
-  for(const s of [BASE,take(world(),schools(BASE)[0]),C.begin(world(),{kind:'ember'})]){assert.equal(M.size(s),1.25);assert.deepEqual([1,2,3].map(n=>Ring.top(s,n)),[100,50,30]);}
-  const kinds=schools(BASE).map(H.kind);assert.equal(kinds.filter(k=>k==='powerhouse').length,3);assert.equal(schools(BASE).filter(H.nearTop).length,7);
-  for(const r of D.REGIONS)assert.equal(Object.values(BASE.schools).filter(h=>h.region===r.id&&BASE.schools[H.lore(h).foe]).length,4,'two pairs of old enemies');
+  for(const s of [BASE,take(world(),schools(BASE)[0]),C.begin(world(),{kind:'ember'})]){assert.equal(M.size(s),1.5);assert.deepEqual([1,2,3].map(n=>Ring.top(s,n)),[120,60,36]);}
+  const kinds=schools(BASE).map(H.kind);assert.equal(kinds.filter(k=>k==='powerhouse').length,4);assert.equal(schools(BASE).filter(H.nearTop).length,9);
+  for(const r of D.REGIONS)assert.equal(Object.values(BASE.schools).filter(h=>h.region===r.id&&BASE.schools[H.lore(h).foe]).length,6,'three pairs of old enemies');
   for(const r of D.REGIONS){assert(C.freeTowns(BASE,r.id).length>=3,'room for a new school and two great arenas');const towns=Ring.arenas(BASE,r.id).filter(a=>a.town).map(a=>a.town);assert.equal(new Set(towns).size,towns.length,r.id);}
 });
 test('careers from before builds, backgrounds and lore still load, show and carry on',()=>{

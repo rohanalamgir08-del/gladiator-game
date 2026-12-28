@@ -42,7 +42,7 @@ test('a school in the chase never buys the best fighter another school has',()=>
   assert.equal(buys(1),null);const f=buys(2);assert(f&&E.overall(f)===80,'one of two equals can go');
 });
 test('gifted newcomers join rivals at the bottom that have room, and nobody else',()=>{
-  const s=fresh(),before=new Set(Object.keys(s.fighters)),low=Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation).slice(0,W.RULES.hope.schools).map(h=>h.id),[least,most]=W.RULES.hope.potential;
+  const s=fresh(),before=new Set(Object.keys(s.fighters)),low=Object.values(s.schools).sort((a,b)=>a.reputation-b.reputation).slice(0,Math.round(W.RULES.hope.schools*M.growth(s))).map(h=>h.id),[least,most]=W.RULES.hope.potential;
   s.school.reputation=1;for(let i=0;i<20;i++)W.hope(s);
   const come=Object.values(s.fighters).filter(f=>!before.has(f.id));assert(come.length);
   for(const f of come){assert(low.includes(f.schoolId));assert(f.potential>=least&&f.potential<=most);assert.equal(f.born,f.potential);assert(E.overall(f)<f.potential);assert(s.news.some(x=>x.ids.includes(f.id)&&/New hope/.test(x.text)));}

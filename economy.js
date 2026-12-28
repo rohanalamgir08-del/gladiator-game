@@ -201,6 +201,8 @@
   // How big a world is, where 1 is sixteen schools: places in a list mean the same share of the world in all.
   // A school beside the others, such as one the player founds, does not count: every world has four regions of the same number.
   const size=s=>Math.max(1,Math.floor((1+Object.keys(s.schools||{}).length)/4)/4);
+  // The same for numbers that were tuned in worlds of twenty schools, which older and smaller worlds keep.
+  const growth=s=>Math.max(1,size(s)/1.25);
 
   /* ---- What is known about a fighter ---- */
   const known=(s,f)=>f.scouted||isOwn(s,f)||f.status==='retired';
@@ -319,5 +321,5 @@
   }
   const patronage=s=>Math.round(8+s.school.reputation*.2);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,NEEDS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    GAINS,gain,overRate,overFee,overPlan,nextWages,payOver,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,parting,owed,raise,raised,YEARS,limit,nextLimit,limitFor,starsNext,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    GAINS,gain,overRate,overFee,overPlan,nextWages,payOver,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,growth,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,parting,owed,raise,raised,YEARS,limit,nextLimit,limitFor,starsNext,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });
