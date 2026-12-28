@@ -675,7 +675,7 @@ function portraitURL(f,scale=1,helm=''){
   const key=(tide?'tide:':'')+scale+JSON.stringify(F);
   if(tide&&!portraits.has(key)){
     const base=made({...F,art:{...F.art,cloth:'',hair:'',shown:F.art.shown.filter(k=>k!=='laurel'&&k!=='ribbon')}});
-    const m=TideKit.dress(base),p=new Px(m.h,m.h),pad=(m.h-m.w)/2;
+    const m=TideKit.dress(base,TideKit.names,F.art.tall),p=new Px(m.h,m.h),pad=(m.h-m.w)/2;
     for(let y=0;y<m.h;y++)p.d.set(m.d.subarray(y*m.w*4,(y+1)*m.w*4),(y*m.h+pad)*4);
     portraits.set(key,p.to(document.createElement('canvas')).toDataURL());
   }

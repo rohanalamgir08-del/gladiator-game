@@ -15,20 +15,101 @@ const TideKit=(()=>{
   }
   let ready=false;
   if(active)load().then(()=>{ready=true;}).catch(console.warn);
-  // Preserve the renderer's own eyes, beard, mood and scars. Suppress hair only with helmet.
-  function dress(base,parts=names){
+  // Sample both sides of the jaw below the ears. Ignore sparse marks outside it.
+  function fitHelmet(face,tall){
+    const src=layers.helmet,out=new Uint8ClampedArray(src.length);
+    const edge=side=>{
+      let sum=0;
+      for(let y=74;y<=78;y++){
+        let x=18;
+        while(x<35&&!face[4*(w*y+(side?111-x:x))+3])x++;
+        sum+=x;
+      }
+      return Math.max(-4,Math.min(2,Math.round(sum/5)-30));
+    };
+    const shift=[edge(0),edge(1)];
+    for(let y=0;y<110;y++){
+      const row=y+Math.round(tall*Math.min(1,Math.max(0,(100-y)/22)));
+      if(row<0)continue;
+      const weight=Math.min(1,Math.max(0,(y-78)/18));
+      for(let x=10;x<102;x++){
+        const dx=Math.round(weight*(x<56?shift[0]:-shift[1]));
+        const i=4*(row*w+x-dx);
+        if(src[i+3])out.set(src.subarray(i,i+4),4*(y*w+x));
+      }
+    }
+    return out;
+  }
+  // Offsets are in portrait pixels. Darken only the material beneath a raised edge.
+  // Use the strongest overlapping shadow once to keep corners from going black.
+  const offsets={
+    helmet:[[0,1,40],[1,3,26],[2,6,13]],
+    shoulders:[[0,1,48],[1,3,33],[2,5,17]],
+    harness:[[0,1,42],[1,2,24],[2,3,10]],
+    tunic:[[0,-1,15]]
+  };
+  function wear(d,src,name){
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      if(src[i+3]){
+        d.set(src.subarray(i,i+4),i);
+        continue;
+      }
+      if(!d[i+3])continue;
+      let shade=0;
+      for(const [dx,dy,amount] of offsets[name]){
+        if(x>=dx&&src[i-4*(dy*w+dx)+3]){shade=amount;break;}
+      }
+      if(name==='helmet'&&y>=65&&y<104){
+        const side=x<56?-4:4;
+        if(src[i+side+3])shade=Math.max(shade,36);
+        else if(src[i+side*3+3])shade=Math.max(shade,17);
+      }
+      if(shade)for(let k=0;k<3;k++)d[i+k]*=1-shade/100;
+    }
+  }
+  // Keep the first fitting available for a direct comparison on the same face.
+  function original(d,src,name){
+    const offset=(name==='helmet'?2:1)*w*4;
+    for(let i=0;i<src.length;i+=4)if(src[i+3]){
+      const j=i+offset;
+      if(d[j+3]&&!src[j+3])for(let k=0;k<3;k++)d[j+k]*=.72;
+      d.set(src.subarray(i,i+4),i);
+    }
+  }
+  function finishMetal(src,shoulders){
+    // The raised lip covers the sliver of mantle above the right plate.
+    if(shoulders)for(let x=83;x<112;x++){
+      let y=116;
+      while(y<146&&!src[4*(w*y+x)+3])y++;
+      if(y>=146)continue;
+      const i=(w*y+x)*4;
+      src.set(src.subarray(i,i+4),i-w*4);
+    }
+    for(let i=0;i<src.length;i+=4)if(src[i+3]){
+      const x=(i/4)%w;
+      const edge=(!src[i-4*w+3]||!src[i+4*w+3]||(x>0&&!src[i-1])||(x<w-1&&!src[i+7]));
+      const light=src[i],factor=edge ? .66 : 1;
+      // Bring the deepest metal tones into the same warm shadows as the face.
+      for(let k=0;k<3;k++){
+        const v=src[i+k]*.90+light*.05+[5,3,8][k];
+        src[i+k]=Math.round(v*factor/12)*12;
+      }
+    }
+    return src;
+  }
+  function dress(base,parts=names,tall=0,compare=false){
     const d=new Uint8ClampedArray(w*h*4);
     d.set(base.d,20*w*4);
     for(const name of names){
       if(!parts.includes(name))continue;
-      const src=layers[name],dy=name==='helmet'?2:1;
-      for(let i=0;i<src.length;i+=4)if(src[i+3]){
-        const j=i+dy*w*4;
-        if(d[j+3]&&!src[j+3])for(let k=0;k<3;k++)d[j+k]*=.72;
-        d.set(src.subarray(i,i+4),i);
-      }
+      if(compare){original(d,layers[name],name);continue;}
+      let src=layers[name];
+      if(name==='helmet')src=finishMetal(fitHelmet(base.d,tall),false);
+      if(name==='shoulders')src=finishMetal(new Uint8ClampedArray(src),true);
+      wear(d,src,name);
     }
-    if(!parts.includes("tunic"))d.fill(0,150*w*4);
+    if(!parts.includes('tunic'))d.fill(0,150*w*4);
     return {w,h,d};
   }
   return {load,dress,names,enabled:()=>ready};
