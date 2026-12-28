@@ -6,6 +6,11 @@
   else root.People=factory(root.Arena,root.Development,root.Potential);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,T,Can){
   'use strict';
+  // Original saves and exhibition fighters use the first name as before.
+  const WOMEN=new Set(('Cassia Livia Octavia Valeria Junia Flavia Silvia Marcia Tullia Sabina Claudia Vesta Zaira Selma Imani Neferu Samira Yasmen Dalila Zuri Farah Halima Anit '+
+    'Hilda Sigrun Ragna Edda Yrsa Freya Runa Thyra Astrid Ingrid Greta Thea Daphne Phoebe Xanthe Ariadne Kalliope Ione Melina Eudora Zoe Galatea Myrto Tavia Lyra Sila Vira').split(' '));
+  const femaleName=name=>WOMEN.has(String(name).split(' ')[0]);
+  const female=f=>f.gender==null?femaleName(f.name):f.gender==='female';
   const YEAR_WEEKS=24, FIRST_YEAR=300; // Week 1 opens year 300. Earlier weeks are zero or negative.
   const XP={win:38,draw:24,loss:24};   // Earned by a local match, for everybody. Circuits.xp has the rest.
   const POINT_XP=10;                   // Saves from before XP stored training points.
@@ -224,5 +229,5 @@
     // Retired records are kept for good, so drop one-off opponents to keep saves small.
     for(const id of Object.keys(f.met))if(meetings(f,id)<RIVALRY)delete f.met[id];
   }
-  return {LETTERS,foldMarks,foldMoves,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,rescale,room,skillCap,quote,train,revalue,yearlyRate,rateFor,roomPace,speed,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
+  return {femaleName,female,LETTERS,foldMarks,foldMoves,foldNumbers,HIDDEN,mod,YEAR_WEEKS,FIRST_YEAR,XP,POINT_XP,yearOf,weekOfYear,empty,clamp,inverse,pick,normalize,bouts,rescale,room,skillCap,quote,train,revalue,yearlyRate,rateFor,roomPace,speed,stage,grow,retireChance,lastDay,lastYear,ENDS,endings,endsKnown,applyResult,WORK,workload,starts,meetings,isRivalry,GRUDGES,grudge,rivalries,retire};
 });

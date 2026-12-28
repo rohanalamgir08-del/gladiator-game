@@ -51,6 +51,9 @@
   const tell=(s,lines)=>{for(const {text,ids,own} of lines)news(s,text,ids,!!own||ids.some(id=>isOwn(s,s.fighters[id])));};
 
   /* ---- Making people ---- */
+  const FEMALE_SHARE={bulwark:10,secutor:20,hoplomachus:35,thraex:40,dimachaerus:50,vanguard:55};
+  const REGION_SHIFT={Aurelia:-10,Sareth:5,Vardania:-5,Thessara:10};
+  const femaleChance=(loadout,region)=>Math.max(5,FEMALE_SHARE[loadout]+(REGION_SHIFT[region]||0))/100;
   function newName(s,region,family){
     const used=new Set(everyone(s).map(f=>f.name));
     if(family){
@@ -161,7 +164,10 @@
     const base=Math.min(potential-11,promise.begins+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+(potential-80)*promise.shows+bell(s)*3);
     const attrs=Object.fromEntries(Object.keys(E.ATTRS).map((k,i)=>[k,Math.round(clamp(base-1.3+shape[i]+bell(s)*3,35,90))]));
     const [primary,second]=E.TECHNIQUES[loadout],id='f-'+s.nextId++;
-    const f=s.fighters[id]=P.normalize({id,name:newName(s,region,kin&&familyName(kin.f)),loadout,build,background,kin:kin&&{id:kin.f.id,relation:kin.relation},from:choose(s,region.towns),debut:age,attrs,traits:natures(s,past.traits),
+    // Independent deterministic draw so the next training or talent roll is untouched.
+    const female=random({seed:s.seed^0x52ab6231})<femaleChance(loadout,region.id);
+    const names={...region,first:region.first.filter(n=>P.femaleName(n)===female)};
+    const f=s.fighters[id]=P.normalize({id,gender:female?'female':'male',name:newName(s,names,kin&&familyName(kin.f)),loadout,build,background,kin:kin&&{id:kin.f.id,relation:kin.relation},from:choose(s,region.towns),debut:age,attrs,traits:natures(s,past.traits),
       techniques:Object.fromEntries(E.TECHNIQUES[loadout].map(t=>[t.id,t===primary||t===second?1:0])),
       age,birthWeek:between(s,1,P.YEAR_WEEKS),region:home.region,potential,popularity:between(s,1,8)+(past.traits.includes('showman')?3:0)+(kin?between(s,6,12):0),readyWeek:s.week,
       rating:M.START_RATING,hiddenTraits:hiddenTraits(s,past.hidden),freeSince:s.week,circuit:0});
@@ -641,5 +647,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });
