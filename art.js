@@ -79,10 +79,7 @@ const CHOSEN={
 };
 const KIND={bulwark:'Murmillo',vanguard:'Retiarius',thraex:'Thraex',secutor:'Secutor',dimachaerus:'Dimachaerus',hoplomachus:'Hoplomachus'};
 const BAREHEADED=['vanguard','dimachaerus'],GREY_FROM=36;
-// First names of women, who grow no beard.
-const SMOOTH=new Set(('Cassia Livia Octavia Valeria Junia Flavia Silvia Marcia Tullia Sabina Claudia Vesta Zaira Selma Imani Neferu Samira Yasmen Dalila Zuri Farah Halima Anit '+
-  'Hilda Sigrun Ragna Edda Yrsa Freya Runa Thyra Astrid Ingrid Greta Thea Daphne Phoebe Xanthe Ariadne Kalliope Ione Melina Eudora Zoe Galatea Myrto Tavia Lyra Sila Vira').split(' '));
-const smooth=f=>SMOOTH.has(String(f.name).split(' ')[0]);
+const smooth=f=>People.female(f);
 const seedOf=id=>[...id].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7);
 // The colours of somebody's helmet.
 const crest=id=>{const {metal,plume}=look({id});return {metal,plume};};
@@ -139,7 +136,13 @@ function features(f){
   F.chin??=smooth(f)?'':pick(['','','','full','short','moustache'],10);
   const out={...F,looks,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
     band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0,...worn(f,seed)};
-  const art=recipe(f,out);return art?{...out,art}:out;
+  const art=recipe(f,out);
+  // A fixed moustache cannot follow a moving upper lip. Keep the brow expression.
+  if(['moustache','full-short','full-long'].includes(art?.beard)){
+    out.looks=looks.filter(k=>k!=='soft'&&k!=='grin');
+    out.smile=Math.min(0,smile);
+  }
+  return art?{...out,art}:out;
 }
 /* The drawn pieces for a face, or null where there are none yet (portrait-art.js says how they are put together). The look
    stays what it was: the same kind of hair, beard, skin and cloth as far as there is a piece for it. Family share the head,
@@ -156,15 +159,27 @@ function headOf(F){const faces=PortraitArt.trait(F.art.head,'faces')||{};return 
 function recipe(f,F){
   const frame=smooth(f)?'woman':'man';if(!PortraitArt.ready(frame))return null;
   const blood=f.kin?.id||f.id,pick=(list,n,from=seedOf(blood))=>list[Math.floor(hash(from,n,17)*list.length)],{piece,head,trait}=PortraitArt,seed=seedOf(f.id),she=frame==='woman';
-  const face=head(frame,blood,F.lines>1),shown=SHOWN.filter(k=>F.worn?.split(' ').includes(k)).slice(0,2),own=(list,n)=>pick(list,n,seed);
+  // Reserve the new paintings for new arrivals. Use the same roll at every age.
+  let face=head(frame,blood,F.lines>1);
+  if(she&&f.gender==='female'){
+    // Only the two heavy-armour classes draw from the heavyweight portrait pool.
+    const heavyClass=f.loadout==='bulwark'||f.loadout==='secutor';
+    const power=heavyClass?({massive:.66,stocky:.44,muscular:.31}[F.physique]??.09):0;
+    const roll=hash(seedOf(blood),71,17);
+    if(roll<power)face=pick(['titaness','brawler'],72);
+    else if(roll<power+.08)face='regal';
+    if(F.lines>1)face=trait(face,'older')||face;
+  }
+  const shown=SHOWN.filter(k=>F.worn?.split(' ').includes(k)).slice(0,2),own=(list,n)=>pick(list,n,seed);
   // Wounds: a place for each, none under a patch.
   const free=PortraitArt.SCARS.map((_,i)=>i).filter(i=>!shown.includes('patch')||![0,2,8].includes(i)),first=Math.floor(hash(seed,26,17)*free.length);
   const scars=(F.scars||[]).map((_,i)=>free[(first+i*(1+Math.floor(hash(seed,27,17)*(free.length-1))))%free.length]);
-  const jaw=pick(she?[-3,-2,-1,-1]:[-2,-1,0,1,2],22)+trait(face,'wide');
-  return {head:face,cloth:piece('cloth',frame,f.id),hair:F.style==='shaved'&&!she?'':piece('hair',frame,f.id,F.style,false,f.age||20),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
+  const strong=['titaness','brawler','titaness-older'].includes(face);
+  const jaw=strong||face==='regal'?0:pick(she?[-3,-2,-1,-1]:[-2,-1,0,1,2],22)+trait(face,'wide');
+  return {head:face,cloth:strong?'tunic-high':piece('cloth',frame,f.id),hair:F.style==='shaved'&&!she?'':piece('hair',frame,f.id,F.style,false,f.age||20),beard:F.chin?piece('beard',frame,f.id,F.chin,true):'',
     skin:pick(TONES[F.skin],20),dye:DYES[F.hair],wool:WOOLS[F.cloth]||F.cloth,tall:pick([-2,-1,0,1,2,3],21),jaw,
     // A broad jaw sits on a strong neck, and a narrow one on a slim neck, more or less.
-    neck:Math.max(-3,Math.min(2,Math.round((jaw+(she?2:0))*.6)+trait(face,'neck')+pick([-1,0,1],28,seed))),
+    neck:strong?2:Math.max(-3,Math.min(2,Math.round((jaw+(she?2:0))*.6)+trait(face,'neck')+pick([-1,0,1],28,seed))),
     iris:eyesOf(F.skin,hash(seedOf(blood),29,17)*100),freckles:hash(seedOf(blood),30,17)*100<FRECKLED[F.skin],
     ears:F.ears?piece('ears',frame,f.id):'',side:F.ears===1?(hash(seed,32,17)<.5?-1:1):0,
     // Brows are their own, whoever they are related to.

@@ -5,6 +5,10 @@
     "woman": {"brows": [30, 45, 80, 51], "eyes": [32, 51, 79, 57], "lips": [43, 77, 67, 85]}
   },
   "pieces": [
+    {"id":"titaness","layer":"head","frame":"woman","file":"heads/titaness.png","only":"special","older":"titaness-older","dark":46,"iris":[42,68,52,54],"details":[[52,null,"w25 w40 e14 p0 e14 w40 w25"],[53,null,"w45 w65 e32 e43 e32 w65 w45"]],"brows":[30,44,81,50],"eyes":[31,50,80,57],"lips":[42,74,69,85]},
+    {"id":"regal","layer":"head","frame":"woman","file":"heads/regal.png","only":"special","smoothing":1,"darker":0.97,"dark":46,"iris":[43,68,53,55],"details":[[53,null,"w35 w50 e14 p0 e14 w50 w35"],[54,null,"w55 w75 e32 e43 e32 w75 w55"]],"brows":[30,44,81,50],"eyes":[31,50,80,57],"lips":[42,74,69,85]},
+    {"id":"brawler","layer":"head","frame":"woman","file":"heads/brawler.png","only":"special","dark":46,"iris":[42,68,52,54],"details":[[52,null,"w25 w40 e14 p0 e14 w40 w25"],[53,null,"w45 w65 e32 e43 e32 w65 w45"]],"brows":[30,44,81,50],"eyes":[31,50,80,57],"lips":[42,74,69,85]},
+    {"id":"titaness-older","layer":"head","frame":"woman","file":"heads/titaness-older.png","only":"older","dark":46,"iris":[42,68,52,54],"details":[[52,null,"w25 w40 e14 p0 e14 w40 w25"],[53,null,"w45 w65 e32 e43 e32 w65 w45"]],"brows":[30,44,81,50],"eyes":[31,50,80,57],"lips":[42,74,69,85]},
     {"id": "man1", "layer": "head", "frame": "man", "file": "heads/man1.png", "older": "man1-older", "iris": [43, 68, 52, 54]},
     {"id": "man1-older", "layer": "head", "frame": "man", "file": "heads/man1-older.png", "only": "older", "lips": [50, 74, 63, 84], "iris": [43, 68, 52, 54]},
     {"id": "man2", "layer": "head", "frame": "man", "file": "heads/man2.png", "brows": [30, 45, 81, 52], "lips": [41, 73, 63, 83], "older": "man2-older", "iris": [43, 67, 52, 54], "neck": 1},
