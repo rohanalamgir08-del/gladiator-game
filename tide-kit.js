@@ -1,7 +1,7 @@
 // Optional fitting room. PNGs share the native face grid, plus 20 rows above and 30 below.
 // Load only when requested. The regular game never waits on preview files.
 const TideKit=(()=>{
-  const names=['tunic','harness','shoulders','helmet'],layers={},w=112,h=180;
+  const names=['harness','shoulders','helmet'],layers={},w=112,h=180;
   const active=typeof location!=='undefined'&&new URLSearchParams(location.search).get('outfit')==='tide';
   async function load(){
     await Promise.all(names.map(async name=>{
@@ -29,7 +29,11 @@ const TideKit=(()=>{
     };
     const shift=[edge(0),edge(1)];
     for(let y=0;y<110;y++){
-      const row=y+Math.round(tall*Math.min(1,Math.max(0,(100-y)/22)));
+      // Shorten only the crown and plume. Keep the face and cheek guards at native scale.
+      const brow=59-tall;
+      if(y<22)continue;
+      const row=y<brow ? 11+Math.round((y-22)*48/(brow-22))
+        : y+Math.round(tall*Math.min(1,Math.max(0,(100-y)/22)));
       if(row<0)continue;
       const weight=Math.min(1,Math.max(0,(y-78)/18));
       for(let x=10;x<102;x++){
@@ -46,7 +50,6 @@ const TideKit=(()=>{
     helmet:[[0,1,40],[1,3,26],[2,6,13]],
     shoulders:[[0,1,48],[1,3,33],[2,5,17]],
     harness:[[0,1,42],[1,2,24],[2,3,10]],
-    tunic:[[0,-1,15]]
   };
   function wear(d,src,name){
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -66,15 +69,6 @@ const TideKit=(()=>{
         else if(src[i+side*3+3])shade=Math.max(shade,17);
       }
       if(shade)for(let k=0;k<3;k++)d[i+k]*=1-shade/100;
-    }
-  }
-  // Keep the first fitting available for a direct comparison on the same face.
-  function original(d,src,name){
-    const offset=(name==='helmet'?2:1)*w*4;
-    for(let i=0;i<src.length;i+=4)if(src[i+3]){
-      const j=i+offset;
-      if(d[j+3]&&!src[j+3])for(let k=0;k<3;k++)d[j+k]*=.72;
-      d.set(src.subarray(i,i+4),i);
     }
   }
   function finishMetal(src,shoulders){
@@ -98,19 +92,25 @@ const TideKit=(()=>{
     }
     return src;
   }
-  function dress(base,parts=names,tall=0,compare=false){
+  function dress(base,parts=names,tall=0){
     const d=new Uint8ClampedArray(w*h*4);
     d.set(base.d,20*w*4);
     for(const name of names){
       if(!parts.includes(name))continue;
-      if(compare){original(d,layers[name],name);continue;}
       let src=layers[name];
       if(name==='helmet')src=finishMetal(fitHelmet(base.d,tall),false);
       if(name==='shoulders')src=finishMetal(new Uint8ClampedArray(src),true);
+      // Seat the plates on the robe seam and keep straps below the neckline.
+      if(name!=='helmet'){
+        const drop=name==='shoulders'?3:5;
+        const fitted=new Uint8ClampedArray(src.length);
+        fitted.set(src.subarray(0,src.length-drop*w*4),drop*w*4);
+        src=fitted;
+      }
       wear(d,src,name);
     }
-    if(!parts.includes('tunic'))d.fill(0,150*w*4);
-    return {w,h,d};
+    // The equipment sheets have extra margins. Return only the original portrait rectangle.
+    return {w,h:base.h,d:d.slice(20*w*4,(20+base.h)*w*4)};
   }
   return {load,dress,names,enabled:()=>ready};
 })();
