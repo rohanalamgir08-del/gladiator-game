@@ -6,7 +6,7 @@
 <small>BRONZE &amp; BANNER</small><h1>Dimachaerus · Original robes</h1>
 <nav></nav><section><label><input type="checkbox" id="compare"> Show robes alone</label></section><main></main><p id="status">Loading portrait pieces…</p>
 <a href="./?outfit=tide">Try on male Dimachaerus portraits in game</a> <a href="./">Regular game</a>
-<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="tide-kit.js?v=3"></script>
+<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="tide-kit.js?v=4"></script>
 <script>
 const faces=[['man1','tan','crop-short',''],['man17','deep','coils',''],['man21','olive','curls-short','moustache'],['man5-older','fair','receding','full-short'],['man3','bronze','crop-military',''],['man10','dark','waves-long','']];
 const controls=['Harness','Shoulders','Helmet'];
@@ -22,5 +22,5 @@ function draw(){
   canvas.getContext('2d').putImageData(new ImageData(d,w,h),0,0);main.append(canvas);
  }
 }
-TideKit.load().then(()=>{draw();nav.onchange=draw;document.getElementById("compare").onchange=draw;document.getElementById('status').textContent='Six existing game faces. Switch off the helmet to restore hair. Original 112 × 130 framing.'}).catch(e=>document.getElementById('status').textContent=e.message);
+TideKit.load().then(()=>{draw();nav.onchange=draw;document.getElementById("compare").onchange=draw;document.getElementById('status').textContent='Six existing game faces. Switch off the helmet to restore hair.'}).catch(e=>document.getElementById('status').textContent=e.message);
 </script></html>

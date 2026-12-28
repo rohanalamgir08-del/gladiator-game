@@ -29,11 +29,7 @@ const TideKit=(()=>{
     };
     const shift=[edge(0),edge(1)];
     for(let y=0;y<110;y++){
-      // Shorten only the crown and plume. Keep the face and cheek guards at native scale.
-      const brow=59-tall;
-      if(y<22)continue;
-      const row=y<brow ? 11+Math.round((y-22)*48/(brow-22))
-        : y+Math.round(tall*Math.min(1,Math.max(0,(100-y)/22)));
+      const row=y+Math.round(tall*Math.min(1,Math.max(0,(100-y)/22)));
       if(row<0)continue;
       const weight=Math.min(1,Math.max(0,(y-78)/18));
       for(let x=10;x<102;x++){
@@ -100,17 +96,11 @@ const TideKit=(()=>{
       let src=layers[name];
       if(name==='helmet')src=finishMetal(fitHelmet(base.d,tall),false);
       if(name==='shoulders')src=finishMetal(new Uint8ClampedArray(src),true);
-      // Seat the plates on the robe seam and keep straps below the neckline.
-      if(name!=='helmet'){
-        const drop=name==='shoulders'?3:5;
-        const fitted=new Uint8ClampedArray(src.length);
-        fitted.set(src.subarray(0,src.length-drop*w*4),drop*w*4);
-        src=fitted;
-      }
       wear(d,src,name);
     }
-    // The equipment sheets have extra margins. Return only the original portrait rectangle.
-    return {w,h:base.h,d:d.slice(20*w*4,(20+base.h)*w*4)};
+    // Keep the full crest. Clip everything below the last native robe row.
+    const bottom=20+base.h;
+    return {w,h:bottom,d:d.slice(0,bottom*w*4)};
   }
   return {load,dress,names,enabled:()=>ready};
 })();
