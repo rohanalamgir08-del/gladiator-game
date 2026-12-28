@@ -45,6 +45,7 @@ GitHub Pages serves main, root; commit and push to main, wait for the Pages work
 - world-data.js: regions, towns, the established schools and their stories, legends, backgrounds, fighter names.
 - world.js: world generation, the weekly step (rival matches, training, birthdays, newcomers, year end), news.
 - morale.js: what moves the morale of the player's fighters and what it changes.
+- consent.js: whether an opponent wants a match, why not, and what they say. career.js asks it (`field`, `challenge`).
 - circuits.js: the road from the Pits to the Colosseum: who qualifies for each level, where events are held, what they pay and how long a fighter rests. Change `LEVELS` to retune the climb.
 - road-view.js: the road with the player's fighters on it, and the letters that call them to the next level.
 - venues.js: draws the arena of each level, and the road.
@@ -256,6 +257,14 @@ All numbers are first guesses, checked in simulated careers. They sit at the top
 - **What it does.** Accuracy changes by at most 2 points either way: against an equal, about 53% wins at the top and 46% at the bottom. Inspired fighters renew for 10% less, unhappy ones ask 15% more, and bitter ones will not renew. Leaving the school resets it.
 - **Dilemmas** come at most every 4 weeks, in practice about four a year, one at a time. Each answer states its effects. Moving on without an answer takes the last one, which never costs money. A fighter sent out before recovering starts at 80 condition and 85 stamina.
 - **Grudges** grow from repeat meetings: Rivals after two, Bitter rivals after three and Sworn enemies after five, the last two only if each has won. Crowd takings rise by 25% per level, and both fighters gain a little extra popularity. The calendar brings back old opponents of a similar standard more often; about one match in five is a grudge match. A grudge does not change how the two fight.
+
+### Who wants the match (consent.js, provisional)
+- An opponent on the calendar may say no for two reasons: **fear**, when your fighter is clearly better or they have a record to protect, and **scorn**, when they stand far higher in the rankings. Temper decides how much each counts: the wary, dry, gentle and humble mind danger, the proud and boastful mind their standing, the eager and fiery mind nothing much. About one in eight says no, mostly far weaker ones.
+- Rivals, prospects who want a big name, and veterans on a losing run always come. A famous opponent and the Colosseum make a yes likelier, so a great fighter does not run out of opponents. If everybody on a week's list would refuse, whoever minds least comes.
+- It looks at overall, rankings and results, never at styles or the chance to win, so a refusal gives no matchup away.
+- The list of opponents shows the willing. The others wait in a closed section below it. First among them, if there is one, is a bigger name (`bigger` in career.js): the best ranked rival up to 12 overall better who ranks at least twice as high, is free and is not on the calendar. If called out, they take the place of somebody at one of the week's events. A fair match is asked of the willing first. Titles, tournaments, the Cup, qualifying matches, sworn matches and dilemmas are never refused.
+- **A call out** (`CALL` in career.js) makes somebody come, once every 6 weeks for a school. It is a public challenge (`challenge` on a booking, with `called` for the reason; `called` on a save is the week of the last one): crowd takings rise like one more level of grudge, and calling it off costs morale and supporters. Winning against somebody who scorned you brings 6 popularity and 1 reputation, losing costs 3 and a half. Winning against somebody afraid brings 2 popularity, losing costs 6 and 1.
+- Checked with fair booking for five years in four worlds, from the top school and one in the middle: 97 and 112 matches a year against 100 and 107 without refusals, and the same share of wins. Fighters of 85 and more kept about four willing opponents a week.
 
 ### Who knocks at the gate (gate.js)
 One knock at a time, the first between weeks 4 and 16 and then at least 8 weeks apart, with a chance of 15% a week. Nobody comes while the school is full or a long story is open. `RULES.weights` says how often each kind comes; the latest two kinds do not repeat. Only the diva is certain to be good. Whoever is new to the world waits with the status `gate`, which keeps them out of every list, until the player has answered. Turned away, they join a rival or the market.

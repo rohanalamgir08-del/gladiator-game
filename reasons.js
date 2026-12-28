@@ -1,9 +1,9 @@
 /* Reasons to pick an opponent, and how close a fighter is to a place in a tournament. Only reads a save: every
    reason is a fact the game already keeps, and none changes a match. Uses no randomness and no browser. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./world.js'),require('./career.js'),require('./spirit.js'));
-  else root.Reasons=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Titles,root.Tournaments,root.World,root.Career,root.Spirit);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,Belt,T,W,C,Spirit){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./people.js'),require('./economy.js'),require('./circuits.js'),require('./titles.js'),require('./tournaments.js'),require('./world.js'),require('./career.js'),require('./spirit.js'),require('./consent.js'));
+  else root.Reasons=factory(root.Arena,root.People,root.Economy,root.Circuits,root.Titles,root.Tournaments,root.World,root.Career,root.Spirit,root.Consent);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,P,M,Ring,Belt,T,W,C,Spirit,Consent){
   'use strict';
   const first=f=>f.name.split(' ')[0],last=f=>f.name.split(' ').at(-1),plural=(n,w)=>n+' '+w+(n===1?'':'s');
 
@@ -77,7 +77,7 @@
   const crowns=(s,f)=>Belt.KEYS.filter(k=>s.titles[k].reigns.some(r=>r[0]===f.id));
   const COUNT=['','one','two','three','four','five','six','seven','eight','nine','ten'],word=n=>COUNT[n]||String(n);
   const GOALS=[1,3,5,10,25,50,100];
-  function reasons(s,f,offer,at=line(s)){
+  function reasons(s,f,offer,at=line(s),stands=C.placesNow(s)){
     const x=s.fighters[offer.opponentId],event=offer.title||offer.tour||offer.cup,out=[],add=(score,key,tag,text,tone='')=>out.push({key,tag,text,score,tone});
     if(C.inSchool(s,x.id))return out;
     const met=f.met[x.id],n=P.meetings(f,x.id),[w=0,l=0,d=0]=met||[],before=f.recent.find(r=>r[1]===x.id),A=first(f),B=first(x);
@@ -122,12 +122,13 @@
     else if(x.turn)add(x.turn[0]==='slump'?68:61,'turn',Spirit.TURNS[x.turn[0]].name,B+(x.turn[0]==='slump'?' fights '+-E.TURNING.slump+' overall below their best for now.':x.turn[0]==='second'?' fights '+E.TURNING.second+' overall above their best this year.':' is improving fast this year.'),x.turn[0]==='slump'?'':'fame');
     else if(lost>=4)add(30,'slump','Lost '+lost+' in a row',B+' has lost the last '+word(lost)+' matches.','');
     if(offer.town&&x.from===offer.town)add(35,'home','Hometown favourite',B+' grew up in '+offer.town+'. The crowd will be on their side.','');
+    const keen=event?null:Consent.KEEN[C.answer(s,f,x,offer,stands).keen]?.(f,x);if(keen)add(56,'keen',...keen,'heat');
     if(x.age-f.age>=10)add(28,'veteran','Old hand',B+' is '+x.age+', '+(x.age-f.age)+' years older than '+A+'.','');
     return out.sort((a,b)=>b.score-a.score);
   }
   /* What every match on the list would bring says nothing about whom to pick, so it is told once: {shared, lists}. */
   function board(s,f,offers){
-    const at=line(s),all=offers.map(o=>reasons(s,f,o,at)),climbs=[...new Map(all.flat().filter(r=>r.tone==='climb').map(r=>[r.key+r.tag,r])).values()],has=(l,c)=>l.some(r=>r.key===c.key&&r.tag===c.tag);
+    const at=line(s),stands=C.placesNow(s),all=offers.map(o=>reasons(s,f,o,at,stands)),climbs=[...new Map(all.flat().filter(r=>r.tone==='climb').map(r=>[r.key+r.tag,r])).values()],has=(l,c)=>l.some(r=>r.key===c.key&&r.tag===c.tag);
     const shared=all.length<2?[]:climbs.map(c=>({...c,all:all.every(l=>has(l,c)),share:all.filter(l=>has(l,c)).length/all.length})).filter(c=>c.share>=.6);
     return {me:chance(s,f,at),shared,lists:all.map((l,i)=>{
       const miss=shared.find(c=>c.key==='place'&&!has(l,c));

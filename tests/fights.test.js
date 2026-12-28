@@ -11,7 +11,7 @@ test('a week lists its matches, who is free and who is resting, each fighter onc
 test('the opponents offered are exactly the ones that can be booked',()=>{
   const s=fresh();C.book(s,'cassian','1-0');
   for(const f of C.roster(s))for(let w=1;w<=4;w++){
-    const ids=[...F.picker(s,f.id,w).matchAll(/data-book="([^"]+)"/g)].map(m=>m[1]).sort();
+    const ids=[...F.picker(s,f.id,w).matchAll(/data-book="([^"]+)"/g)].map(m=>m[1]).concat(C.field(s,f.id,w).shy.filter(e=>!e.star).map(e=>e.offer.id)).sort();
     assert.deepEqual(ids,C.offers(s).filter(o=>o.week===w&&!C.eligibility(s,f.id,o)).map(o=>o.id).sort());
   }
   assert.match(F.picker(s,'cassian',2),/also has a match in week 1/);
