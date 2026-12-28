@@ -33,11 +33,28 @@
     const attributes=Object.keys(E.ATTRS),skills=[...E.CLASSES[f.loadout].skills,...E.FOCUS[f.loadout]];
     return {attribute:attributes[n%attributes.length],skill:skills[Math.floor(n/64)%skills.length]};
   }
-  // Reasons a step is cheaper for this fighter: [{label, percent}].
+  // Permanent physique is independent of class, tactical build and talent.
+  // Stable IDs also give existing saves the same result without consuming world RNG.
+  const PHYSIQUES={
+    athletic:{name:'Athletic',costs:{}},
+    lean:{name:'Lean',costs:{speed:-10,endurance:-10,strength:15}},
+    muscular:{name:'Muscular',costs:{power:-10,speed:-10,endurance:15}},
+    stocky:{name:'Stocky',costs:{strength:-10,power:-10,speed:15}},
+    massive:{name:'Massive',costs:{strength:-15,resilience:-10,speed:15,endurance:10}}
+  };
+  function physique(f){
+    let n=2166136261;
+    for(const c of 'physique:'+f.id)n=Math.imul(n^c.charCodeAt(0),16777619);
+    const roll=((n^(n>>>16))>>>0)%10;
+    return roll<3?'athletic':roll<5?'lean':roll<7?'muscular':roll<9?'stocky':'massive';
+  }
+  // Reasons a step changes price for this fighter: [{label, percent}].
   function strengths(f,kind,key){
     const list=[],add=(label,percent)=>list.push({label,percent}),cls=E.CLASSES[f.loadout].name,trait=t=>E.TRAITS[t].name;
     const traits=(f.traits||[]).filter(t=>Object.hasOwn(E.TRAITS,t));
     if(kind==='attribute'){
+      const body=PHYSIQUES[physique(f)];
+      if(body.costs[key])add(body.name+' physique',body.costs[key]);
       if(E.CLASSES[f.loadout].lean.includes(key))add(cls,PERCENT.classAttribute);
       for(const t of traits)if(TRAIT_NATURE[t]?.[1]===key)add(trait(t),PERCENT.traitAttribute);
       if(talent(f).attribute===key)add('Natural talent',PERCENT.talent);
@@ -168,5 +185,5 @@
     return {cost:steps.reduce((a,s)=>a+s.cost,0),steps};
   }
   const goalError=f=>chosenGoal(f)?route(f,f.goal[1],f.goal[2]).error||'':'';
-  return {RULES,TRAIT_NATURE,PERCENT,boldness,talent,strengths,percent,mastered,rise,status,room,bodyCap,skillCap,steepness,learnMoves,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
+  return {PHYSIQUES,physique,RULES,TRAIT_NATURE,PERCENT,boldness,talent,strengths,percent,mastered,rise,status,room,bodyCap,skillCap,steepness,learnMoves,cost,quote,train,chosenGoal,nextStep,goalMet,goalError,route};
 });

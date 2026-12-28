@@ -62,6 +62,11 @@
   // {kind, name, desc, lines} for a key such as class:bulwark, build:bulwark:wall, trait:steady, hidden:loyal or taste:courage.
   function about(key){
     const [kind,id,sub]=key.split(':');
+    if(kind==='physique'){
+      const body=T.PHYSIQUES[id];
+      return {kind:'Physique',name:body.name,desc:id==='athletic'?'No change to attribute XP costs.':'Changes attribute XP costs. Potential stays the same.',
+        lines:Object.entries(body.costs).map(([k,n])=>[n<0,E.ATTRS[k]+' costs '+Math.abs(n)+'% '+(n<0?'less':'more')+' XP'])};
+    }
     if(kind==='class'){const c=E.CLASSES[id];return {kind:'Class',name:c.name,desc:c.equipment+'. '+c.desc,lines:classLines(id)};}
     if(kind==='style')return {kind:'Fighting style',name:E.Styles.title(id),desc:E.Styles.described(id),lines:[[null,'Comes from how they really fight, and changes with their matches, their training and their age']]};
     if(kind==='build'){const b=E.BUILDS[id][sub];return {kind:E.CLASSES[id].name+' build',name:b.name,desc:b.desc,lines:buildLines(b)};}
@@ -72,7 +77,7 @@
     return {kind:'Fighting trait',name:E.TRAITS[id].name,desc:'',lines:traitLines(id)};
   }
   // The page of the Guide that says more.
-  const guide=key=>{const [kind,id]=key.split(':');return {class:'classes',build:'classes',style:'match',taste:'match',term:Terms.ALL[id]?.page}[kind]||'morale';};
+  const guide=key=>{const [kind,id]=key.split(':');return {physique:'skills',class:'classes',build:'classes',style:'match',taste:'match',term:Terms.ALL[id]?.page}[kind]||'morale';};
   const box=key=>{
     const x=about(key);
     return '<p class="panel-kind">'+x.kind+'</p><h3>'+esc(x.name)+'</h3>'+(x.desc?'<p>'+esc(x.desc)+'</p>':'')+
@@ -89,7 +94,7 @@
   // Everything about somebody's character on their page, each kind under its own name: who they are, and how they fight.
   function nature(f,known){
     const group=(name,tags)=>tags?'<div class="trait-group"><small>'+name+'</small><div>'+tags+'</div></div>':'';
-    return group('Personality',temper(f))+group('Build',E.buildOf(f)?word('build:'+f.loadout+':'+f.build,'trait'):'')+group('Fighting traits',traits({...f,hiddenTraits:[]},false))+group('Hidden trait',known&&f.hiddenTraits.length?traits({...f,traits:[]},true):'');
+    return group('Personality',temper(f))+group('Physique',word('physique:'+T.physique(f),'trait'))+group('Build',E.buildOf(f)?word('build:'+f.loadout+':'+f.build,'trait'):'')+group('Fighting traits',traits({...f,hiddenTraits:[]},false))+group('Hidden trait',known&&f.hiddenTraits.length?traits({...f,traits:[]},true):'');
   }
 
   // One line on who gives the verdict. ed comes from editor in circuits.js; mood is whom they seem to like so far.
@@ -121,5 +126,6 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     window.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
   }
-  return {word,TRAITS,about,guide,box,term,role,temper,traits,nature,editor,start};
+  const physique=f=>word('physique:'+T.physique(f),'role');
+  return {physique,word,TRAITS,about,guide,box,term,role,temper,traits,nature,editor,start};
 });

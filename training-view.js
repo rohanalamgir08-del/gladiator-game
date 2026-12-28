@@ -164,11 +164,16 @@
     return box(kind('Technique',l),text+needs+(s.open?cheaper+dear+buyButton(f,node,(l===2?'★ ':'')+x.verb):'')+goal);
   }
   // What to upgrade: the body, then the two boards of the class.
+  function physiqueNote(f){
+    const body=T.PHYSIQUES[T.physique(f)];
+    const changes=Object.entries(body.costs).map(([k,n])=>'<span class="nowrap">'+E.ATTRS[k]+' '+(n>0?'+':'−')+Math.abs(n)+'%</span>');
+    return '<p class="mv-style"><b>'+body.name+' physique</b> · '+(changes.length?'XP cost<br>'+changes.join(' · '):'No physique modifier')+'</p>';
+  }
   function medals(f,at){
     const one=(key,pic,name,n)=>'<button data-branch="'+key+'" aria-pressed="'+(key===at.branch)+'">'+icon(pic,32)+'<span>'+name+'</span>'+(n===''?'':'<b>'+n+'</b>')+'</button>',body=one('body','body','Body',Math.round(E.body(f))),boards=BOARDS[f.loadout];
     const done=T.mastered(f),style=E.styleOf(f);
     return '<div class="up-medals three" role="group" aria-label="What to upgrade">'+body+Object.entries(boards).map(([k,b])=>one(k,b.icon,b.name,Object.keys(b.at).filter(x=>!Object.hasOwn(E.DISCIPLINES,x)&&E.level(f,E.technique(f,x))===3).length+' ★')).join('')+'</div>'+
-      '<p class="mv-style">'+(style?'<b>'+E.STYLES[style].name+'.</b> '+E.STYLES[style].desc:done?'Master what belongs together, and a way of fighting will show.':'Master a technique, and a way of fighting will show.')+'</p>';
+      (at.branch==='body'?physiqueNote(f):'<p class="mv-style">'+(style?'<b>'+E.STYLES[style].name+'.</b> '+E.STYLES[style].desc:done?'Master what belongs together, and a way of fighting will show.':'Master a technique, and a way of fighting will show.')+'</p>');
   }
   function tree(f,view){
     const at=settle(f,view),[kind,key]=(at.node||'').split(':');

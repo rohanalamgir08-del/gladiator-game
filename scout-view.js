@@ -66,7 +66,7 @@
     const d=deal(s,f,view.years),{t,how}=d,room=Math.max(0,M.limit(s)-M.wages(s,s.school.id)),over=t.error?'':t.over.fee?S.coin(t.over.fee)+' a week':t.over.next?S.coin(t.over.next)+' a week from next year':'',[tone,title,why]=verdict(s,f,d),offer=Interest.bid(s,f),known=M.known(s,f),error=C.scoutError(s,f.id);
     const weekly=(label,n,cls='')=>'<div><small>'+label+'</small><strong'+(cls?' class="'+cls+'"':'')+'>'+S.coin(n)+'</strong><small>a week</small></div>',once=(label,value)=>'<p class="scout-once"><span>'+label+'</span><strong>'+value+'</strong></p>';
     return '<article class="scout-card" aria-label="'+esc(f.name)+'">'+
-      '<div class="scout-who">'+face(f)+'<div><h3>'+esc(f.name)+'</h3><p>'+(Info?Info.role(f):E.CLASSES[f.loadout].name)+'</p><small>'+T.PLAIN[f.loadout]+' · <span class="nowrap">Age '+f.age+'</span> · '+'<span class="nowrap">'+f.record.win+'–'+f.record.loss+'</span></small></div><b class="up-ovr">'+E.overall(f)+'<small>overall</small></b></div>'+
+      '<div class="scout-who">'+face(f)+'<div><h3>'+esc(f.name)+'</h3><p>'+(Info?Info.role(f)+' · '+Info.physique(f):E.CLASSES[f.loadout].name)+'</p><small>'+T.PLAIN[f.loadout]+' · <span class="nowrap">Age '+f.age+'</span> · '+'<span class="nowrap">'+f.record.win+'–'+f.record.loss+'</span></small></div><b class="up-ovr">'+E.overall(f)+'<small>overall</small></b></div>'+
       growth(s,f)+
       '<ul class="scout-best" aria-label="Best at">'+best(f).map(([k,name,n])=>'<li>'+(Icon?Icon.html(k,30):'')+'<span>'+name+'</span><b>'+n+'</b></li>').join('')+'</ul>'+
       '<p class="muted scout-fit">'+fits(s,f)+(known&&f.hiddenTraits.length&&Info?' '+Info.traits({...f,traits:[]},true):'')+'</p>'+
