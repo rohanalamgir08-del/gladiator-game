@@ -99,16 +99,16 @@ test('some hair comes with age, a high bun is never cut off, and hair covers eve
   }
 });
 
-test('a smile is a whole face in the place of the neutral one',()=>{
-  const glad=P.PIECES.filter(p=>p.glad);assert(glad.length>=6);
-  for(const p of glad){
-    const q=P.PIECES.find(o=>o.id===p.glad),a=P.make({head:p.id,skin:'tan'}),b=P.make({head:q.id,skin:'tan'});assert.equal(q.only,'glad');assert.deepEqual(q.frame,p.frame);
+test('a painted expression is a whole face in the place of the neutral one',()=>{
+  const painted=P.PIECES.flatMap(p=>Object.values(p.faces||{}).map(id=>[p,id]));assert(painted.length>=6);
+  for(const [p,id] of painted){
+    const q=P.PIECES.find(o=>o.id===id),a=P.make({head:p.id,skin:'tan'}),b=P.make({head:q.id,skin:'tan'});assert.equal(q.only,'face');assert.deepEqual(q.frame,p.frame);
     let off=0;for(let i=3;i<a.d.length;i+=4)if(a.d[i]!==b.d[i])off++;assert(off<160,p.id+': the outline moves by '+off); // Hair and cloth have to fit both.
   }
 });
 
 test('narrow smiling eyes keep a pupil and two shaded whites across skin tones',()=>{
-  for(const [head,left,right,y] of [['man20-glad',43,67,54],['woman21-glad',43,68,53],['man23',43,67,54]]){
+  for(const [head,left,right,y] of [['man20-soft',43,67,54],['woman21-grin',43,68,53],['man23',43,67,54]]){
     for(const skin of Object.keys(P.SKIN)){
       const face=P.make({head,skin,iris:'blue'});
       for(const x of [left,right]){
@@ -150,7 +150,7 @@ test('each eye has one compact pupil and a lit catchlight even in a squint',()=>
 
 test('cheek light follows the cheekbone across skin palettes',()=>{
   for(const skin of Object.keys(P.SKIN)){
-    for(const head of ['man20-glad','woman21-glad','man23']){
+    for(const head of ['man20-soft','woman21-grin','man23']){
       const face=P.make({head,skin});
       const green=(x,y)=>pixel(face,x,y)[1];
       assert(green(70,60)>green(65,60),head+' upper cheek '+skin);
@@ -168,7 +168,7 @@ test('lower eyelid shadows taper and the lip seam stays darker than the lower li
         assert(pixel(m,x,57)[1]<pixel(m,x,59)[1],head+' '+skin);
       }
     }
-    for(const [head,y] of [['man20',79],['man20-glad',77],['man23',76]]){
+    for(const [head,y] of [['man20',79],['man20-soft',77],['man23',76]]){
       const m=P.make({head,skin});
       for(let x=51;x<=59;x++){
         assert(pixel(m,x,y)[1]<pixel(m,x,y+1)[1],head+' '+skin+' '+x);

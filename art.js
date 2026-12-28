@@ -97,17 +97,19 @@ function look(f){
   if(F.hair&&f.age>=GREY_FROM)F.hair='hair3';
   return F;
 }
-/* The bare face of a portrait. Everything follows from the id, like the rest of the look, so nobody ever changes into
-   somebody else. Family share skin, hair, eyes and the shape of the face. The temper sets the brows and the mouth. */
+let career=()=>null; // The save, for what is going on around somebody.
+const during=get=>{career=get;};
+/* The bare face of a portrait. Everything but the expression follows from the id, like the rest of the look, so nobody ever
+   changes into somebody else. Family share skin, hair, eyes and the shape of the face. */
 function features(f){
   const F=look(f),seed=seedOf(f.id),blood=f.kin?seedOf(f.kin.id):seed,pick=(list,n,from=seed)=>list[Math.floor(hash(from,n,17)*list.length)];
-  // A temper sets the brows and the mouth, and a turning point shows for as long as it lasts.
-  const own=Temper.TEMPERS[Temper.of(f)],[up,glad]={slump:[1.6,-1.6],break:[.3,1.2],prime:[.3,1.2],second:[.3,1.2]}[f.turn?.[0]]||[0,0],brow=own.brow+up,smile=Math.max(-1.6,Math.min(1.7,own.smile+glad)),age=f.age||20;
+  // The brows and the mouth, and which painting of this face would show it best; see expression.js.
+  const {looks,brow,smile}=Expression.of(f,career()),age=f.age||20;
   F.hair??=age>=GREY_FROM?'hair3':pick(['hair1','hair1','hair4','hair4','hair2','hair5'],8,blood);
   F.style??=pick(['bun','braids','crop','curls','curls','long','shaved','topknot'],9);
   if(F.style==='beard'){F.style='crop';F.chin='full';} // Beards once came with one kind of hair.
   F.chin??=smooth(f)?'':pick(['','','','full','short','moustache'],10);
-  const out={...F,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
+  const out={...F,looks,brow,smile,jaw:pick([-1.6,-.6,.4,1.6],11,blood),nose:pick([-.7,0,.9],12,blood),eyes:pick(['hair1','hair1','leather','teal','blue'],13,blood),
     band:pick(['metal','cloth','','' ],14),paint:hash(seed,15,17)<.16,spots:hash(seed,16,17)<.18,ring:hash(seed,17,17)<.22,lines:age>=33?2:age>=29?1:0,...worn(f,seed)};
   const art=recipe(f,out);return art?{...out,art}:out;
 }
@@ -121,10 +123,8 @@ const SHOWN=['laurel','patch','torque','ribbon','paint','ink','tablet','streak']
    that colour; the first takes the rest. */
 const IRISES={skin1:{brown:0,dark:28,hazel:9,blue:8,green:5,grey:5,amber:3},skin2:{dark:0,brown:36,hazel:6,amber:5,green:3},skin3:{dark:0,brown:18,amber:4,hazel:2}},FRECKLED={skin1:14,skin2:6,skin3:2};
 function eyesOf(skin,roll){const [[rest],...others]=Object.entries(IRISES[skin]);for(const [k,n] of others)if((roll-=n)<0)return k;return rest;}
-// From here on somebody shows the painted smile of their face, where it has one. A broad smile takes an eager or boastful
-// fighter, or a gentle or humble one while things go well; a mild one also comes to the gentle on any day.
-const GLAD=1.2,MILD=.8;
-function headOf(F){const {trait}=PortraitArt,smiling=trait(F.art.head,'glad');return smiling&&F.smile>=(trait(smiling,'mild')?MILD:GLAD)?smiling:F.art.head;}
+// The head that shows the expression: the first painting of it that this face has, or else the ordinary one.
+function headOf(F){const faces=PortraitArt.trait(F.art.head,'faces')||{};return faces[(F.looks||[]).find(k=>faces[k])]||F.art.head;}
 function recipe(f,F){
   const frame=smooth(f)?'woman':'man';if(!PortraitArt.ready(frame))return null;
   const blood=f.kin?.id||f.id,pick=(list,n,from=seedOf(blood))=>list[Math.floor(hash(from,n,17)*list.length)],{piece,head,trait}=PortraitArt,seed=seedOf(f.id),she=frame==='woman';
@@ -628,5 +628,5 @@ const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
 const helmOf=(f,F,helm)=>!hasHelmet(f)||F.art&&helm==='up'?'':helm;
 const helmed=(f,helm='down')=>'<span class="portrait'+(helmOf(f,features(f),helm)?' helmed':'')+'" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
-return {portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{helmet,visorUp,Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
+return {during,portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{helmet,visorUp,Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();
