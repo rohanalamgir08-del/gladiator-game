@@ -92,7 +92,7 @@ function look(f){
   const own=CHOSEN[f.id]||{skin:CHOSEN[f.kin?.id]?.skin||pick(['skin1','skin2','skin3'],1,f.kin?seedOf(f.kin.id):seed),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
     ...(BAREHEADED.includes(f.loadout)?{hair:pick(['hair1','hair1','hair2'],6),style:pick(['bun','braids','crop','beard'],7)}:{})};
   if(f.heirloom)Object.assign(own,crest(f.kin.id)); // The helmet of a parent keeps its colours.
-  const F={...own,cls:KIND[f.loadout]};
+  const F={...own,cls:KIND[f.loadout],physique:Body.of(f)};
   if(F.style==='beard'){if(smooth(f))F.style='crop';else F.wrap=false;}
   if(F.hair&&f.age>=GREY_FROM)F.hair='hair3';
   return F;
@@ -335,13 +335,22 @@ function net(p,x,y){
   p.poly([[x-1.8,y-1],[x+1.8,y-1],[x+7,y+6],...[...hem].reverse(),[x-5.4,y+6]],RAMP.cream,{dither:0,t:(u,v)=>{const a=u-x,b=v-y;return every(a+b)||every(a-b)?.8:0;}});
   for(const h of hem)p.ell(...h,1.4,1.4,RAMP.iron);
 }
+// Radii in sprite units. Keep joints fixed so weapons, poses and hit timing line up.
+const FRAMES={
+  lean:    {chest:5.8,waist:4.7,arm:.83,leg:.88,neck:2.3},
+  athletic:{chest:7,waist:5.6,arm:1,leg:1,neck:2.8},
+  muscular:{chest:8.7,waist:5.5,arm:1.26,leg:1.1,neck:3.3},
+  stocky:  {chest:8,waist:7.4,arm:1.08,leg:1.21,neck:3.4},
+  massive: {chest:10,waist:8.4,arm:1.36,leg:1.32,neck:4}
+};
 function figure(p,F,x,y,dir,P){
+  const {chest,waist,arm,leg,neck}=FRAMES[F.physique]||FRAMES.athletic;
   const k=F.cls,sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron;
   p.ox=x;p.oy=y;p.flip=dir;
-  const limb=(a,b,r,s,c,o)=>p.cap(a[0],a[1],b[0],b[1],r,s,c,o),{hd,ch,hp}=P,sh=[ch[0],ch[1]+1];
+  const limb=(a,b,r,s,c,o,scale=arm)=>p.cap(a[0],a[1],b[0],b[1],r*scale,s*scale,c,o),{hd,ch,hp}=P,sh=[ch[0],ch[1]+1];
   const blade=(h,a,L,w,c)=>p.cap(h[0],h[1],h[0]+Math.cos(a)*L,h[1]+Math.sin(a)*L,w,w*.6,c,{amb:.6});
   // Far side: back leg, shield arm
-  limb(hp,P.kb,4.4,3.4,sk,{add:-.12});limb(P.kb,P.fb,3.2,2.2,sk,{add:-.12});p.cap(P.fb[0]-1,P.fb[1]-1,P.fb[0]+4,P.fb[1]-1,1.7,1.4,le);
+  limb(hp,P.kb,4.4,3.4,sk,{add:-.12},leg);limb(P.kb,P.fb,3.2,2.2,sk,{add:-.12},leg);p.cap(P.fb[0]-1,P.fb[1]-1,P.fb[0]+4,P.fb[1]-1,1.7,1.4,le);
   limb(sh,P.es,3.2,2.8,sk,{add:-.1});limb(P.es,P.hs,2.7,2.2,sk,{add:-.1});
   const S=P.hs;
   if(k==='Murmillo'||k==='Secutor'){const b=P===POSE.down;p.poly(b?[[S[0]-10,-3],[S[0]+8,-5],[S[0]+8,-1],[S[0]-10,0]]:[[S[0],S[1]-15],[S[0]+5,S[1]-14],[S[0]+7,S[1]+2],[S[0]+5,S[1]+17],[S[0],S[1]+18]],cl,{t:u=>u<S[0]+3?.75:.5});if(!b){p.ell(S[0]+5,S[1]+2,3,3.6,me,METAL);}}
@@ -352,15 +361,15 @@ function figure(p,F,x,y,dir,P){
 net(p,...S);
   }
   // Torso, kilt, near leg
-  p.cap(ch[0],ch[1]+2,hp[0],hp[1]-3,7,5.6,sk);if(F.wrap)p.cap(ch[0]-2,ch[1]+4,ch[0]+3,ch[1]+4,4.6,4.4,cl);
-  limb(hp,P.kf,4.8,3.6,sk);limb(P.kf,P.ff,3.4,2.4,sk);p.cap(P.ff[0]-1,P.ff[1]-1,P.ff[0]+4,P.ff[1]-1,1.8,1.5,le);
-  if(!F.hair)limb([lerp(P.kf[0],P.ff[0],.1),lerp(P.kf[1],P.ff[1],.1)],[lerp(P.kf[0],P.ff[0],.75),lerp(P.kf[1],P.ff[1],.75)],3.4,2.7,me,METAL);
-  const d=P===POSE.down||hp[1]>-12;
-  if(d)p.cap(hp[0]-4,hp[1],hp[0]+7,hp[1]-2,5,5.4,cl);else p.poly([[hp[0]-6,hp[1]-4],[hp[0]+6,hp[1]-4],[hp[0]+8,hp[1]+8],[hp[0],hp[1]+10],[hp[0]-8,hp[1]+7]],cl,{t:u=>.6-(u-hp[0])*.03});
-  p.cap(hp[0]-5.4,hp[1]-4,hp[0]+5.4,hp[1]-4,2.1,2.1,me,METAL);
+  p.cap(ch[0],ch[1]+2,hp[0],hp[1]-3,chest,waist,sk);if(F.wrap)p.cap(ch[0]-2,ch[1]+4,ch[0]+3,ch[1]+4,chest-2.4,chest-2.6,cl);
+  limb(hp,P.kf,4.8,3.6,sk,{},leg);limb(P.kf,P.ff,3.4,2.4,sk,{},leg);p.cap(P.ff[0]-1,P.ff[1]-1,P.ff[0]+4,P.ff[1]-1,1.8,1.5,le);
+  if(!F.hair)limb([lerp(P.kf[0],P.ff[0],.1),lerp(P.kf[1],P.ff[1],.1)],[lerp(P.kf[0],P.ff[0],.75),lerp(P.kf[1],P.ff[1],.75)],3.4,2.7,me,METAL,leg);
+  const d=P===POSE.down||hp[1]>-12,belt=waist+.4;
+  if(d)p.cap(hp[0]-4,hp[1],hp[0]+7,hp[1]-2,belt-1,belt-.6,cl);else p.poly([[hp[0]-belt,hp[1]-4],[hp[0]+belt,hp[1]-4],[hp[0]+belt+2,hp[1]+8],[hp[0],hp[1]+10],[hp[0]-belt-2,hp[1]+7]],cl,{t:u=>.6-(u-hp[0])*.03});
+  p.cap(hp[0]-belt+.6,hp[1]-4,hp[0]+belt-.6,hp[1]-4,2.1,2.1,me,METAL);
   // Head
   const [hx,hy]=hd;
-  p.cap(ch[0]+.5,ch[1]-3,hx,hy+3,2.8,2.8,sk);
+  p.cap(ch[0]+.5,ch[1]-3,hx,hy+3,neck,neck,sk);
   if(F.hair){const ha=RAMP[F.hair];p.ell(hx-1,hy-1,6,6.4,ha);if(F.style==='bun')p.ell(hx-5,hy-5,3,3,ha);if(F.style==='braids')p.cap(hx-4,hy,hx-7,hy+11,2,1.4,ha);p.ell(hx+1.2,hy+.6,4.7,5.6,sk);p.ell(hx,hy-4,5.4,3.2,ha,{line:0});if(F.style==='beard')p.ell(hx+2.4,hy+4,3.6,2.8,ha);p.ell(hx+3.6,hy,.9,.9,ha,{line:0,amb:0,k:0});p.cap(hx-5,hy-2.6,hx+5,hy-2.4,.9,.9,cl,{line:0,add:.1});}
   else{
     if(k==='Murmillo'||k==='Hoplomachus'||k==='Thraex')for(let i=0;i<6;i++)p.cap(hx,hy-4,hx+Math.cos(-2.9+i*.42)*13,hy-4+Math.sin(-2.9+i*.42)*11,2,2.3,pl,{soft:1,amb:.36});
