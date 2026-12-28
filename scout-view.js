@@ -18,7 +18,7 @@
     const how=usual.need.error?'no':t.error?'money':more?'extra':'ready';
     return {t,usual,how,left:M.spare(s,M.wages(s,s.school.id)+t.wage)-t.fee};
   }
-  const TABS={affordable:['Affordable',(s,f,d)=>(d.how==='ready'||d.how==='extra')&&d.left>=0,''],willing:['Want to join',(s,f)=>C.convinced(s,f),'Nobody wants to join you yet. Winning matches raises your reputation.'],young:['Young',(s,f)=>f.age<=YOUNG,'No free agent is '+YOUNG+' or younger. New ones arrive through the year.'],all:['Everyone',()=>true,'There are no free agents right now. New ones arrive through the year.']};
+  const TABS={affordable:['Affordable',(s,f,d)=>(d.how==='ready'||d.how==='extra')&&(d.left>=0||!d.t.fee),''],willing:['Want to join',(s,f)=>C.convinced(s,f),'Nobody wants to join you yet. Winning matches raises your reputation.'],young:['Young',(s,f)=>f.age<=YOUNG,'No free agent is '+YOUNG+' or younger. New ones arrive through the year.'],all:['Everyone',()=>true,'There are no free agents right now. New ones arrive through the year.']};
   // Why nobody is affordable: the first thing in the way.
   function broke(s){
     const wages=M.wages(s,s.school.id),n=C.roster(s).length;

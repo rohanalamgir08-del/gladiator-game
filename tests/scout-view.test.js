@@ -35,3 +35,9 @@ test('a longer contract that is too much keeps the fighter on the card but not i
   const count=C.market(s).filter(x=>fits(x,3)).length;assert.match(V.page(s,view),new RegExp('Affordable <b>'+count+'</b>'));
   view.pick=null;assert(!V.line(s,view).list.some(x=>x.f===f));
 });
+test('a small school whose budget is spoken for still sees the beginners who come for free',()=>{
+  const s=fresh();for(const f of C.roster(s).slice(4))C.release(s,f.id);s.school.money=0;s.school.treasury=0;
+  const {list}=V.line(s,V.start());assert(M.spare(s)<0);assert(list.length);
+  for(const {f} of list){assert.equal(C.terms(s,f.id,1).fee,0);C.sign(structuredClone(s),f.id,1);}
+  assert.equal(list.length,C.market(s).filter(f=>!C.terms(s,f.id,1).error).length);
+});

@@ -28,6 +28,16 @@ test('the week lists every match, and offers no third journey',()=>{
   assert.match(board(s,{due:[],free:3}),/Add a fair match for all 3/);
 });
 const dice=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+test('a letter calls a counter a counter, not by the move it answered',()=>{
+  const all=C.rivals(career()),random=dice(5);let counters=0;
+  for(let i=0;i<120;i++){
+    const m=E.run(E.createMatch(all[i%all.length],all[(i*7+3)%all.length],random)),story=M.tell(m,PLAIN).join(' ');
+    // A knockdown of the opponent is always told, so the biggest one names what caused it.
+    const best=E.moments(m,8).filter(x=>x.fighter===0).sort((x,y)=>y.down-x.down||y.amount-x.amount)[0];if(!best?.down)continue;
+    if(best.counter){counters++;assert.match(story,/ counter\b/);}else assert(best.technique==='swing'||story.includes(E.techniqueName(m.sides[0].fighter,best.technique)),story);
+  }
+  assert(counters);
+});
 const PLAIN={chance:.5,big:false,grudge:0,slide:0,streak:0,temper:'dry'};
 test('everybody free gets a turn when there are not enough places, whoever is weaker too',()=>{
   const s=career(),n={},random=dice(9);

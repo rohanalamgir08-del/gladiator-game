@@ -94,7 +94,7 @@
     const told=[best(0),best(1)].filter(Boolean).filter(m=>m.down||m.amount>=8).sort((x,y)=>x.order-y.order);
     let before=0;
     for(const m of told){
-      const name=E.techniqueName(match.sides[m.fighter].fighter,m.technique),more={when:m.round===before?'moments later':m.round===1?'early on':'in the '+NTH[m.round]+' round',move:name==='Wild swing'?pick(WILD):pick(GOOD)+' '+name};
+      const name=m.counter?'counter':E.techniqueName(match.sides[m.fighter].fighter,m.technique),more={when:m.round===before?'moments later':m.round===1?'early on':'in the '+NTH[m.round]+' round',move:name==='Wild swing'?pick(WILD):pick(GOOD)+' '+name};
       if(m.fighter===1){say(m.down?SAY.fell:SAY.hurt,more);if(m.down&&!(match.method==='knockout'&&!own&&m===told.at(-1)))say(SAY.rose);}
       else say(m.down?SAY.floors:SAY.hurts,more);
       before=m.round;
