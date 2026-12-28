@@ -42,14 +42,14 @@ const Emblem=(()=>{
     redyard(f,l,c){for(const [x,y,x2,y2] of [[-7,0,-9,-11],[-2.5,-1,-3,-15],[2.5,-1,3,-14.5],[7,1,9,-10]])l(c,'M'+x+' '+y+'L'+x2+' '+y2,false,4.4);l(c,'M7 9L15 1',false,4.6);f(c,'M-9 -2H9V8Q8 16 0 16Q-8 16 -9 7Z');},
     wolf(f,l,c){both(f,c,'M1 -8L12 -17L14 -3L9 8L0 17L-1 0Z');both(f,'black','M8 -9.500L11 -13L11.5 -6Z');both(f,'gold','M3 -1L10 -4L8 1Z');f('white','M-4 6H4L2.5 13L0 16L-2.5 13Z');f('black','M-3 11H3L0 15.500Z');},
     boar(f,l,c){both(f,c,'M7 -8L15 -15L14 -3Z');f(c,'M-10 -9Q0 -15 10 -9Q14 2 8 12Q0 18 -8 12Q-14 2 -10 -9Z');f('clay','M-6.5 5Q0 1 6.5 5V11Q0 15 -6.5 11Z');both(f,'black',circle(3,8,1.5));both(f,'black','M4 -4L9 -5L8 -1Z');both(l,'white','M8 10Q15 9 14 1',3);f('black','M-3 -16L0 -10L3 -16L2 -7H-2Z');},
-    quarry(f,l,c){f(c,'M-15 5L-9 1H15V13L9 17H-15Z');f('iron','M-15 5H9V17H-15Z');l('brown','M-9 5L7 -13',false,3.4);f('black','M-2 -17Q12 -16 16 -3Q8 -11 -4 -13Z');},
+    quarry(f,l,c){f('white','M-15 -9H9V15H-15Z');f('iron','M9 -9L15 -15V9L9 15Z');f('cream','M-15 -9H-10V15H-15Z');f('white','M-15 -9L-8 -15H15L9 -9Z');l('iron','M9 -9V-3L15 -9',false,1.4);},
     frost(f,l,c){around(6,a=>{l(c,'M0 0L'+turn(16,0,a).join(' '),false,2.8);for(const m of [-1,1])l(c,'M'+turn(8.5,0,a).join(' ')+'L'+turn(13,m*5,a).join(' '),false,2.2);},-Math.PI/2);f('white',star(6,5,3));},
-    spear(f,l,c){l('brown','M-14 14L-5 5',false,3.6);l('brown','M2 1L9 -7',false,3.6);f('brown','M-8 4L-3 0L-4 3L0 4L-4 9Z');f('brown','M-1 -1L4 -4L6 1L2 5L2 2Z');f('iron','M5 -9L17 -17L10 -4Z');l(c,'M4 -7L10 0',false,3);l(c,'M-13 5L-6 12',false,2.6);},
+    spear(f,l,c){l('brown','M-15 15L-4 4',false,4.8);l(c,'M-15 15L-5 5',false,2.7);f(c,'M-7 6L-3 0L-3 4L0 4L-5 9Z');l(c,'M2 -3L8 -9',false,4.1);f(c,'M-1 -2L2 -7L2 -3L6 -3L3 1Z');f('iron','M5 -10L17 -18L12 -4Z');f('white','M6 -10L17 -18L9 -8Z');},
     marble(f,l,c){f(c,'M-11 -8H11V-4H-11Z');f(c,'M-8 -4H8V11H-8Z');for(const x of [-4,0,4])l('iron','M'+x+' -3V11',false,1.3);f(c,'M-12 11H12V16H-12Z');both(l,c,circle(9,-11,3.2),2.6);f(c,'M-10 -16H10V-12H-10Z');},
     serpent(f,l,c){l('brown','M0 -15V17',false,3);l(c,'M-6 16Q10 15 7 8Q4 4 -3 3Q-10 1 -8 -4Q-5 -9 3 -8Q10 -8 8 -13',false,4.4);f(c,leaf(11,-9,-2.6,13,5));f('red',circle(4,-13,1.3));f('gold',circle(0,-16,3));},
     falcon(f,l,c){both(f,c,'M0 -4Q6 -14 18 -14L16 -8L17 -6L13 -3L13.5 0L9 2L8 5L3 6Z');f(c,'M-4 -7Q0 -13 4 -7L4 7L7 16L0 13L-7 16L-4 7Z');f('gold','M-2 -7H2L0 -2.500Z');both(f,'black',circle(2.2,-8.5,1));},
     thorn(f,l,c){l('green','M0 17Q-5 9 0 3',false,3.2);f('green',leaf(-2,11,-.5,13,5));f('green',leaf(-2,13,3.6,12,4.5));both(f,c,'M0 -14Q10 -18 12 -8Q13 2 0 5Z');f('wine','M-6 -8Q0 -15 6 -8Q5 -1 0 -1Q-5 -1 -6 -8Z');f(c,'M-3.5 -7Q0 -11 3.5 -7Q2 -3 0 -3Q-2 -3 -3.5 -7Z');l('iron','M-1 6L-7 3M0 13L6 15',false,2.2);},
-    longhall(f,l,c){f(c,'M-13 -2H13V14H-13Z');f('red','M-17 0L-9 -13H9L17 0Z');both(l,'gold','M9 -12L13 -17',2.6);f('black','M-4 14V6Q0 1 4 6V14Z');both(f,'blue',circle(9,7,3.3));both(f,'gold',circle(9,7,1.2));},
+    longhall(f,l,c){f(c,'M-17 -4L0 -15L17 -4L14 -2L0 -11L-14 -2Z');l(c,'M-14 -2H14M-14 8H14',false,1.7);for(const x of [-12,-4,4,12])l(c,'M'+x+' -1V8',false,2);l(c,'M0 -15V-18',false,1.5);for(const x of [-10,0,10]){f(c,circle(x,13,3.8));f('green',circle(x,13,1.3));}},
     bull(f,l,c){both(f,'cream','M6 -8Q14 -7 13 -17Q21 -5 9 0Z');both(f,c,'M7 -5L16 -2L9 3Z');f(c,'M-9 -10Q0 -13 9 -10L6 7Q5 15 0 15Q-5 15 -6 7Z');both(f,'black','M3 -3L7.5 -4L6.5 0Z');l('gold',circle(0,14,3.3),false,2);both(f,'black',circle(2.5,9,1.2));},
     ember(f,l,c){f(c,'M1 -17Q3 -9 9 -4Q15 3 10 11Q6 17 0 17Q-7 17 -11 10Q-14 3 -7 -4Q-6 0 -4 1Q-5 -9 1 -17Z');f('gold','M1 -4Q8 4 6 10Q4 15 0 15Q-6 15 -6 9Q-6 5 -3 4Q-1 2 1 -4Z');f('cream','M0 6Q4 10 2 14H-2Q-4 10 0 6Z');},
     // For schools the player founds.
@@ -66,8 +66,8 @@ const Emblem=(()=>{
   const LOOK={
     laurel:['purple','purple','plain','gold'],lion:['red','wine','half','gold'],bronzegate:['wine','gold','high','gold'],barracks:['green','red','slant','white'],dawn:['blue','orange','low','gold'],ironoath:['wine','red','quarters','iron'],
     blacksail:['cream','teal','low','clay'],tide:['night','teal','low','ice'],twomoons:['night','purple','half','white'],scorpion:['gold','orange','slant','black'],salt:['teal','teal','plain','ice'],lantern:['night','night','plain','iron'],
-    redyard:['cream','cream','plain','red'],wolf:['night','blue','slant','iron'],boar:['green','green','plain','brown'],quarry:['red','wine','low','white'],frost:['blue','night','stripe','ice'],spear:['gold','cream','quarters','red'],
-    marble:['blue','night','band','white'],serpent:['cream','gold','low','green'],falcon:['orange','red','chevron','cream'],thorn:['cream','iron','half','red'],longhall:['green','brown','low','gold'],bull:['red','gold','high','brown'],
+    redyard:['cream','cream','plain','red'],wolf:['night','blue','slant','iron'],boar:['green','green','plain','brown'],quarry:['red','wine','plain','white'],frost:['blue','night','stripe','ice'],spear:['gold','cream','plain','red'],
+    marble:['blue','night','band','white'],serpent:['cream','gold','low','green'],falcon:['orange','red','chevron','cream'],thorn:['cream','iron','half','red'],longhall:['green','brown','plain','gold'],bull:['red','gold','high','brown'],
     ember:['wine','black','low','orange']
   };
   const OWN={star:['blue','night','half','gold'],anvil:['red','wine','low','iron'],tower:['green','green','plain','cream'],key:['purple','night','slant','gold'],oak:['cream','gold','low','green'],hammer:['orange','red','quarters','white'],crown:['teal','night','chevron','gold'],eye:['black','wine','band','cream']};
@@ -106,7 +106,7 @@ const Emblem=(()=>{
     const [a,b,division,ink]=(own?OWN:LOOK)[base],d=h.heraldry||{};
     const sign=Object.hasOwn(OWN,d.sign)?d.sign:base;
     const one=Object.hasOwn(PAINT,d.one)?d.one:a,two=Object.hasOwn(PAINT,d.two)?d.two:b;
-    const field=Object.hasOwn(FIELD,d.field)?d.field:division,trim=trims.includes(d.trim)?d.trim:'gold';
+    const field=Object.hasOwn(FIELD,d.field)?d.field:division,trim=trims.includes(d.trim)?d.trim:(!own&&['quarry','spear'].includes(base)?'iron':'gold');
     let mark=sign===base?ink:OWN[sign][3];
     if((sign!==base||one!==a||two!==b||field!==division)&&(mark===one||field!=="plain"&&mark===two))mark=['cream','gold','white','ice'].includes(one)?'black':'cream';
     return {base,sign,one,two,field,trim,mark};
