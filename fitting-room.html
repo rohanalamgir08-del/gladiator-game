@@ -1,26 +1,33 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fitting room · Bronze &amp; Banner</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;padding:24px 16px 48px;background:#1c1014;color:#ffedcc;max-width:900px;font:16px system-ui}h1{font:normal clamp(27px,5vw,40px) Georgia;margin:10px 0}small,a{color:#edbb71}small{letter-spacing:.16em}nav,section{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}label,a{padding:10px 12px;border:1px solid #825742;border-radius:5px}label{cursor:pointer}input{accent-color:#edbb71}main{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}canvas{width:100%;background:#400d1a;image-rendering:pixelated;border:1px solid #ac7442}a{display:inline-block;text-decoration:none}p{color:#d2bdad;line-height:1.5} @media(max-width:580px){main{grid-template-columns:repeat(2,1fr)}}
+*{box-sizing:border-box}body{margin:auto;padding:24px 16px 48px;background:#1c1014;color:#ffedcc;max-width:900px;font:16px system-ui}h1{font:normal clamp(27px,5vw,40px) Georgia;margin:10px 0}small,a{color:#edbb71}small{letter-spacing:.16em}select{color:#ffedcc;background:#321a20;border:1px solid #825742;padding:10px;border-radius:5px;font:inherit;max-width:100%;margin-top:12px}label[for]{padding:0;border:none}figure{margin:0;min-width:0}figcaption{text-align:center;font:16px Georgia;margin:5px 0 12px;color:#edbb71}nav,section{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}label,a{padding:10px 12px;border:1px solid #825742;border-radius:5px}label{cursor:pointer}input{accent-color:#edbb71}main{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}canvas{width:100%;background:#400d1a;image-rendering:pixelated;border:1px solid #ac7442}a{display:inline-block;text-decoration:none}p{color:#d2bdad;line-height:1.5} @media(max-width:580px){main{grid-template-columns:repeat(2,1fr)}}
 </style>
-<small>BRONZE &amp; BANNER</small><h1>Dimachaerus · Original robes</h1>
-<nav></nav><section><label><input type="checkbox" id="compare"> Show robes alone</label></section><main></main><p id="status">Loading portrait pieces…</p>
+<small>BRONZE &amp; BANNER</small><h1>Dimachaerus · School colors</h1>
+<label for="school">School</label> <select id="school"><option value="">Mixed schools</option></select><nav></nav><section><label><input type="checkbox" id="compare"> Show robes alone</label></section><main></main><p id="status">Loading portrait pieces…</p>
 <a href="./?outfit=tide">Try on male Dimachaerus portraits in game</a> <a href="./">Regular game</a>
-<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="tide-kit.js?v=4"></script>
+<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="world-data.js"></script><script src="emblem-art.js"></script><script src="art.js?v=103-tide5"></script><script src="tide-kit.js?v=5"></script>
 <script>
 const faces=[['man1','tan','crop-short',''],['man17','deep','coils',''],['man21','olive','curls-short','moustache'],['man5-older','fair','receding','full-short'],['man3','bronze','crop-military',''],['man10','dark','waves-long','']];
+Art.during(()=>null);
+const school=document.getElementById('school');
+const samples=['laurel','tide','lion','barracks','scorpion','salt'];
+for(const item of WorldData.SCHOOLS)school.add(new Option(item.name,item.id));
 const controls=['Harness','Shoulders','Helmet'];
 const nav=document.querySelector('nav'),main=document.querySelector('main');
 nav.innerHTML=controls.map((label,i)=>'<label><input type="checkbox" checked value="'+TideKit.names[i]+'"> '+label+'</label>').join('');
 function draw(){
  const parts=document.getElementById('compare').checked?[]:[...nav.querySelectorAll(':checked')].map(el=>el.value);
  main.replaceChildren();
- for(const [head,skin,hair,beard] of faces){
-  const base=PortraitArt.make({head,skin,hair:parts.includes('helmet')?'':hair,beard,cloth:'tunic-high',wool:'red',dye:head.includes('older')?'grey':'black'});
-  const {w,h,d}=TideKit.dress(base,parts);
+ for(const [index,[head,skin,hair,beard]] of faces.entries()){
+  const team=WorldData.SCHOOLS.find(item=>item.id===(school.value||'s-'+samples[index]));
+  const wool='school-'+Emblem.arms(team).one;
+  const base=PortraitArt.make({head,skin,hair:parts.includes('helmet')?'':hair,beard,cloth:'tunic-high',wool,dye:head.includes('older')?'grey':'black'});
+  const {w,h,d}=TideKit.dress(base,parts,0,PortraitArt.WOOL[wool]);
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-  canvas.getContext('2d').putImageData(new ImageData(d,w,h),0,0);main.append(canvas);
+  canvas.getContext('2d').putImageData(new ImageData(d,w,h),0,0);const figure=document.createElement('figure'),caption=document.createElement('figcaption');
+  caption.textContent=team.name;figure.append(canvas,caption);main.append(figure);
  }
 }
-TideKit.load().then(()=>{draw();nav.onchange=draw;document.getElementById("compare").onchange=draw;document.getElementById('status').textContent='Six existing game faces. Switch off the helmet to restore hair.'}).catch(e=>document.getElementById('status').textContent=e.message);
+TideKit.load().then(()=>{draw();school.onchange=draw;nav.onchange=draw;document.getElementById("compare").onchange=draw;document.getElementById('status').textContent='Six existing game faces. Switch off the helmet to restore hair.'}).catch(e=>document.getElementById('status').textContent=e.message);
 </script></html>

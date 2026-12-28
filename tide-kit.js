@@ -88,13 +88,30 @@ const TideKit=(()=>{
     }
     return src;
   }
-  function dress(base,parts=names,tall=0){
+  // Use the red channel of the original horsehair as a shading map. The bronze
+  // socket overlaps the bottom of the fan, so exclude metal before tinting.
+  function dyePlume(src,palette){
+    if(!palette)return;
+    for(let y=8;y<=44;y++)for(let x=28;x<84;x++){
+      const i=4*(y*w+x),red=src[i];
+      if(!src[i+3]||src[i+1]>.34*red||src[i+2]<.60*src[i+1])continue;
+      if(y>37&&(x<50||x>61))continue;
+      const tone=Math.min(4.95,Math.max(.2,(red-20)/43))*(palette.length-1)/5,lo=Math.floor(tone);
+      for(let k=0;k<3;k++){
+        src[i+k]=Math.round(palette[lo][k]+(palette[lo+1][k]-palette[lo][k])*(tone-lo));
+      }
+    }
+  }
+  function dress(base,parts=names,tall=0,palette){
     const d=new Uint8ClampedArray(w*h*4);
     d.set(base.d,20*w*4);
     for(const name of names){
       if(!parts.includes(name))continue;
       let src=layers[name];
-      if(name==='helmet')src=finishMetal(fitHelmet(base.d,tall),false);
+      if(name==='helmet'){
+        src=finishMetal(fitHelmet(base.d,tall),false);
+        dyePlume(src,palette);
+      }
       if(name==='shoulders')src=finishMetal(new Uint8ClampedArray(src),true);
       wear(d,src,name);
     }
