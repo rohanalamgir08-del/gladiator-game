@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="script-src 'self' file:"><meta name="theme-color" content="#3a1622"><title>Bronze & Banner</title>
-<link rel="stylesheet" href="./style.css?v=101">
+<link rel="stylesheet" href="./style.css?v=101arms">
 <script defer src="./techniques.js?v=101"></script>
 <script defer src="./temper.js?v=101"></script>
 <script defer src="./styles.js?v=101"></script>
@@ -44,19 +44,19 @@
 <script defer src="./portrait-pieces.js?v=101"></script>
 <script defer src="./portrait-art.js?v=101"></script>
 <script defer src="./expression.js?v=101"></script>
-<script defer src="./art.js?v=101p"></script>
+<script defer src="./art.js?v=101arms"></script>
 <script defer src="./keep-view.js?v=101"></script>
-<script defer src="./emblem-art.js?v=101"></script>
+<script defer src="./emblem-art.js?v=101arms"></script>
 <script defer src="./map-art.js?v=101"></script>
 <script defer src="./stone-art.js?v=101"></script>
 <script defer src="./venues.js?v=101"></script>
-<script defer src="./arena-view.js?v=101"></script>
+<script defer src="./arena-view.js?v=101arms"></script>
 <script defer src="./feed-view.js?v=101"></script>
 <script defer src="./icon-art.js?v=101"></script>
 <script defer src="./training-view.js?v=101"></script>
 <script defer src="./commentary.js?v=101"></script>
 <script defer src="./fame-view.js?v=101"></script>
-<script defer src="./history-view.js?v=101"></script>
+<script defer src="./history-view.js?v=101arms"></script>
 <script defer src="./world-view.js?v=101"></script>
 <script defer src="./terms.js?v=101"></script>
 <script defer src="./info-view.js?v=101"></script>
@@ -96,7 +96,7 @@
 <script defer src="./start-view.js?v=101"></script>
 <script defer src="./lesson-view.js?v=101"></script>
 <script defer src="./guide-view.js?v=101"></script>
-<script defer src="./game.js?v=101"></script>
+<script defer src="./game.js?v=101arms"></script>
 </head>
 <body>
 <main id="app">
@@ -108,7 +108,7 @@
 <header class="hud"><div class="hud-title"><p id="yearLine"></p><h1 id="weekTitle">Week 1</h1></div><div class="summary" id="summary"></div><button class="help" data-guide="" aria-label="Open the Guide">?</button><button id="advance" class="primary">Next week</button></header>
 <nav class="subnav" id="subnav" aria-label="Pages in this part"><button data-view="homeView" data-in="school">Grounds</button><button data-view="schoolView" data-in="school">Money</button><button data-view="wallView" data-in="school">Wall</button><button data-view="tableView" data-in="school">Table</button><button data-view="courtView" data-in="school">Courtyard</button><button data-view="careersView" data-in="school" class="saves" aria-label="Careers">Careers</button><button data-view="calendarView" data-in="matches">Fights</button><button data-view="eventsView" data-in="matches">Big events</button><button data-view="championsView" data-in="matches">Champions</button><button data-view="mapView" data-in="matches">Map</button><button data-view="rosterView" data-in="fighters">Roster</button><button data-view="trainingView" data-in="fighters">Training</button></nav>
 <p id="notice" role="status" class="notice"></p>
-<section id="homeView" class="home"><div class="scene"><canvas id="scene" role="img" aria-label="Your gladiator school"></canvas><p id="homeName"></p><div id="signs"></div></div><div id="weekStrip" class="week-strip"></div><aside id="homePanel" class="home-panel" tabindex="-1" aria-label="Details"><button class="panel-close" id="homeClose" aria-label="Close">×</button><div id="homeInfo"></div><div id="digest" class="digest" hidden></div></aside></section>
+<section id="homeView" class="home"><div class="scene"><canvas id="scene" role="img" aria-label="Your gladiator school"></canvas><button id="homeName" type="button"></button><div id="signs"></div></div><div id="weekStrip" class="week-strip"></div><aside id="homePanel" class="home-panel" tabindex="-1" aria-label="Details"><button class="panel-close" id="homeClose" aria-label="Close">×</button><div id="homeInfo"></div><div id="digest" class="digest" hidden></div></aside></section>
 <section id="wallView" class="wall-page" hidden aria-label="The street wall"></section>
 <section id="courtView" class="court-page" hidden aria-label="The courtyard"></section>
 <section id="tableView" class="table-page" hidden aria-label="The school’s table"></section>
@@ -129,6 +129,7 @@
 <section id="marketView" class="panel" hidden><div class="section-head"><h2>Scouting</h2><span id="marketRoom"></span></div><div id="market"></div></section>
 <section id="ranksView" class="panel" hidden><div class="section-head"><h2>Rankings</h2></div><div id="ranks"></div></section>
 <section id="worldView" class="panel" hidden><div class="section-head"><h2>The world</h2></div><div id="world"></div></section>
+<dialog id="heraldry" class="picker-box" aria-labelledby="armsTitle"></dialog>
 <dialog id="picker" class="picker-box" aria-label="Choose an opponent"></dialog>
 <dialog id="draw" class="picker-box draw-box" aria-label="New match"></dialog>
 <dialog id="risk" class="picker-box" aria-label="Before this match"></dialog>

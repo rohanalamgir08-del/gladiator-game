@@ -79,14 +79,14 @@ const Emblem=(()=>{
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){let n=0;for(let j=0;j<FINE;j++)for(let i=0;i<FINE;i++)n+=d[((y*FINE+j)*W*FINE+x*FINE+i)*4+3];out[y*W+x]=n>255*FINE*FINE*.45?1:0;}
     return out;
   }
-  function draw(region,[one,two,division,colour],sign){
+  function draw(region,[one,two,division,colour,trim="gold"],sign){
     const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const g=canvas.getContext('2d'),dot=(x,y,c)=>{g.fillStyle=c;g.fillRect(x,y,1,1);};
     const shield=raster(g=>g.fill(new Path2D(SHIELD[region]||SHIELD.Aurelia))),second=raster(g=>g.fill(new Path2D(FIELD[division])));
     const in_=(m,x,y)=>x>=0&&y>=0&&x<W&&y<H&&m[y*W+x]===1,edge=(m,x,y,n)=>{for(let i=1;i<=n;i++)if(!in_(m,x-i,y)||!in_(m,x+i,y)||!in_(m,x,y-i)||!in_(m,x,y+i))return true;return false;};
     for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(in_(shield,x,y)){
       const p=PAINT[in_(second,x,y)?two:one];
       if(edge(shield,x,y,1))dot(x,y,OUTLINE);
-      else if(edge(shield,x,y,3))dot(x,y,PAINT.gold[x+y<34?2:x+y>62?0:1]);
+      else if(edge(shield,x,y,3))dot(x,y,PAINT[trim][x+y<34?2:x+y>62?0:1]);
       else dot(x,y,edge(shield,x,y,4)?p[0]:p[1]);
     }
     // Each part of the sign has an outline, so it stands out from any field.
@@ -97,17 +97,58 @@ const Emblem=(()=>{
     };
     const fill=place((g,path,mirror)=>{if(mirror)g.scale(-1,1);g.fill(path);}),line=place((g,path,mirror,width=2.4)=>{if(mirror)g.scale(-1,1);g.lineWidth=width;g.stroke(path);});
     SIGNS[sign](fill,line,colour);
-    return canvas.toDataURL();
+    return canvas;
+  }
+  // Only store choices. Old saves and unchanged schools inherit their historic arms.
+  const trims=['gold','iron','cream','clay'];
+  function arms(h){
+    const own=h.id==='own',id=String(h.id).replace(/^s-/,''),base=own?(Object.hasOwn(OWN,h.emblem)?h.emblem:'star'):Object.hasOwn(LOOK,id)?id:'ember';
+    const [a,b,division,ink]=(own?OWN:LOOK)[base],d=h.heraldry||{};
+    const sign=Object.hasOwn(OWN,d.sign)?d.sign:base;
+    const one=Object.hasOwn(PAINT,d.one)?d.one:a,two=Object.hasOwn(PAINT,d.two)?d.two:b;
+    const field=Object.hasOwn(FIELD,d.field)?d.field:division,trim=trims.includes(d.trim)?d.trim:'gold';
+    let mark=sign===base?ink:OWN[sign][3];
+    if((sign!==base||one!==a||two!==b||field!==division)&&(mark===one||field!=="plain"&&mark===two))mark=['cream','gold','white','ice'].includes(one)?'black':'cream';
+    return {base,sign,one,two,field,trim,mark};
   }
   const known=new Map();
-  // The emblem of a school as an image address. Each one is drawn once.
-  function url(h){
-    const own=h.id==='own',sign=own?(Object.hasOwn(OWN,h.emblem||'')?h.emblem:'star'):h.id==='ember'?'ember':String(h.id).replace(/^s-/,''),look=own?OWN[sign]:LOOK[sign]||LOOK.ember,key=h.region+'|'+sign;
-    if(!known.has(key))known.set(key,draw(h.region,look,SIGNS[sign]?sign:'ember'));
+  function shield(h){
+    const {one,two,field,mark,trim,sign}=arms(h),look=[one,two,field,mark,trim],key=[h.region,sign,...look].join('|');
+    if(!known.has(key)){
+      if(known.size>=100)known.clear();
+      const canvas=draw(h.region,look,sign);
+      known.set(key,{canvas,url:canvas.toDataURL()});
+    }
     return known.get(key);
   }
+  const url=h=>shield(h).url;
   const html=(h,size='')=>'<span class="emblem'+(size?' '+size:'')+'" style="background-image:url('+url(h)+')" aria-hidden="true"></span>';
-  // The main colour of a school's shield, as [r,g,b], for its banners.
-  const colour=h=>{const own=h.id==='own',look=own?OWN[h.emblem]||OWN.star:LOOK[String(h.id).replace(/^s-/,'')]||LOOK.ember,c=PAINT[look[0]][1];return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));};
-  return {url,html,colour,LOOK,OWN};
+  const colour=h=>{const c=PAINT[arms(h).one][1];return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));};
+  // A woven standard with a bronze rail, folded cloth and up to five victory stars.
+  function standard(h,wins){
+    const {one,two,trim}=arms(h),a=PAINT[one],b=PAINT[two],t=PAINT[trim];
+    const canvas=document.createElement('canvas');canvas.width=60;canvas.height=84;
+    const g=canvas.getContext('2d'),rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    for(let x=5;x<55;x++){
+      const edge=Math.min(x-5,54-x),end=72+Math.floor(edge/2),fold=[3,4,42,43].includes(x-5);
+      rect(x,5, 1,end-5,OUTLINE);
+      if(!edge)continue;
+      rect(x,5,1,end-6,edge===1?t[1]:edge<6?b[fold?0:1]:a[edge<9?0:1]);
+      rect(x,end-5,1,2,t[1]);
+    }
+    rect(1,3,58,4,OUTLINE);rect(2,4,56,2,t[0]);rect(2,4,56,1,t[2]);
+    for(const x of [1,55,9,45,27]){
+      rect(x,1,5,7,OUTLINE);rect(x+1,2,3,5,x===1||x===55?t[1]:b[1]);rect(x+1,2,3,1,t[2]);
+    }
+    g.drawImage(shield(h).canvas,6,10);
+    const count=Math.min(5,wins);
+    for(let i=0;i<count;i++){
+      const x=Math.round(30+(i-(count-1)/2)*8);
+      rect(x-3,66,7,3,OUTLINE);rect(x-1,64,3,7,OUTLINE);
+      rect(x-2,67,5,1,'#ffd263');rect(x,65,1,5,'#ffd263');rect(x,66,1,2,'#fff6bf');
+    }
+    return canvas;
+  }
+  const banner=(s,h)=>standard(h,s.cup?.past.filter(row=>row[1]===h.id).length||0);
+  return {url,html,colour,LOOK,OWN,arms,banner,PAINT,trims,fields:Object.keys(FIELD)};
 })();

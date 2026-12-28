@@ -269,6 +269,48 @@ function renderFeast(){
 /* ---- The school grounds ---- */
 const scene=H.scene($('scene'),()=>save.school.facilities,()=>H.time(save),spots=>document.querySelectorAll('#signs .sign').forEach(b=>{const [x,y]=spots[b.dataset.place];const half=b.offsetWidth/2+4;b.style.left='clamp('+half+'px,'+x*100+'%,100% - '+half+'px)';b.style.top=y*100+'%';b.classList.toggle('above',b.dataset.place==='gate');}));
 function lookInto(change){Object.assign(home,change);renderHome();if(home.open)$('homePanel').focus({preventScroll:true});}
+function editArms(){
+  const box=$('heraldry'),h=save.school,original={...h,heraldry:null};
+  const wins=SchoolsCup.wins(save,c=>c.school===h.id).length;
+  let draft=Emblem.arms(h);
+  const label=k=>k[0].toUpperCase()+k.slice(1);
+  const options=(key,keys)=>keys.map(k=>'<option value="'+k+'">'+label(k)+'</option>').join('');
+  const select=(key,title,keys)=>'<label>'+title+'<select data-arm="'+key+'">'+options(key,keys)+'</select></label>';
+  const paints=Object.keys(Emblem.PAINT);
+  box.innerHTML='<div class="arms-preview"><div></div><section><h2 id="armsTitle">'+esc(h.name)+'</h2><p>'+esc(h.region)+' · '+wins+' Schools Cup '+(wins===1?'win':'wins')+'</p><p>Each win adds a star, up to five.</p></section></div>'+
+    '<div class="arms-signs" role="group" aria-label="Emblem"></div>'+
+    '<div class="arms-fields">'+select('one','Tunic & field',paints)+select('two','Second colour',paints)+select('field','Pattern',Emblem.fields)+select('trim','Trim',Emblem.trims)+'</div>'+
+    '<div class="arms-actions"><button data-original>Original</button><button data-cancel>Cancel</button><button data-apply>Save colours</button></div>';
+  const signs=box.querySelector('.arms-signs');
+  for(const k of new Set([draft.base,...Object.keys(Emblem.OWN)])){
+    const button=document.createElement('button');button.dataset.sign=k;
+    button.setAttribute('aria-label',k===draft.base?'Founding emblem':label(k));
+    button.onclick=()=>{draft.sign=k;preview();};signs.append(button);
+  }
+  function preview(){
+    const sample={...h,heraldry:draft};
+    box.querySelector('.arms-preview div').replaceChildren(Emblem.banner(save,sample));
+    for(const btn of signs.children){
+      const sign=btn.dataset.sign;
+      btn.setAttribute('aria-pressed',sign===draft.sign);
+      btn.innerHTML=Emblem.html({...h,heraldry:{...draft,sign}});
+    }
+    for(const sel of box.querySelectorAll('[data-arm]')){
+      const key=sel.dataset.arm;sel.value=draft[key];
+      sel.style.borderLeftColor=Emblem.PAINT[draft[key]]?.[1]||'var(--gold)';
+    }
+  }
+  box.querySelectorAll('[data-arm]').forEach(sel=>sel.onchange=()=>{draft[sel.dataset.arm]=sel.value;preview();});
+  box.querySelector('[data-original]').onclick=()=>{draft=Emblem.arms(original);preview();};
+  box.querySelector('[data-cancel]').onclick=()=>box.close();
+  box.querySelector('[data-apply]').onclick=()=>{
+    box.close();if(moved()||save.school!==h)return;
+    const {one,two,field,trim,sign}=draft;
+    h.heraldry={one,two,field,trim,sign};
+    persist();renderHall();
+  };
+  preview();box.showModal();box.scrollTop=0;
+}
 function renderHome(){
   const box=$('homeView');
   const labels=H.signs(save,null);
@@ -277,7 +319,10 @@ function renderHome(){
   $('scene').setAttribute('aria-label','Your gladiator school, '+{day:'by day',dusk:'at dusk',night:'at night'}[H.time(save)]);
   $('homePanel').classList.toggle('open',home.open);$('homePanel').classList.toggle('inside',!!home.place);
   $('homeInfo').innerHTML=home.place?H.place(save,home.place):H.week(save,met);
-  $('homeName').textContent=save.school.name;
+  const name=$('homeName');
+  name.innerHTML=Emblem.html(save.school)+'<span>'+esc(save.school.name)+'</span><small>✎</small>';
+  name.setAttribute('aria-label',save.school.name+' · Edit school colours');
+  name.onclick=editArms;
   document.body.classList.toggle('to-do',H.time(save)!=='night');
   $('weekStrip').innerHTML=H.strip(save);renderDigest();
   const on=(sel,fn)=>box.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));

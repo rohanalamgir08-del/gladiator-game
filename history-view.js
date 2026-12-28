@@ -52,7 +52,7 @@
   // Emblem, name and stars of a school, and what the stars are made of.
   function crest(s,h,line=''){
     const r=H.ratings(s)[h.id];
-    return '<div class="crest">'+emblem(h,'mid')+'<div><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p>'+stars(r.stars)+'</div></div>'+ratings(r.numbers);
+    return '<div class="crest">'+(Emblem?'<img class="school-standard" alt="" src="'+Emblem.banner(s,h).toDataURL()+'">':'')+'<div><h3>'+esc(h.name)+'</h3><p class="muted">'+(h.town?esc(h.town)+', ':'')+esc(h.region)+line+'</p>'+stars(r.stars)+'</div></div>'+ratings(r.numbers);
   }
   const ratings=numbers=>'<dl class="parts">'+Object.entries(H.PARTS).map(([k,[name]])=>'<div><dt>'+name+'</dt><dd><span class="meter" aria-hidden="true"><i style="width:'+numbers[k]+'%"></i></span>'+numbers[k]+'</dd></div>').join('')+'</dl>';
 

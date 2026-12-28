@@ -93,12 +93,40 @@ function look(f){
     ...(BAREHEADED.includes(f.loadout)?{hair:pick(['hair1','hair1','hair2'],6),style:pick(['bun','braids','crop','beard'],7)}:{})};
   if(f.heirloom)Object.assign(own,crest(f.kin.id)); // The helmet of a parent keeps its colours.
   const F={...own,cls:KIND[f.loadout],physique:Body.of(f)};
+  const school=house(f);
+  if(school)F.cloth='school-'+Emblem.arms(school).one;
   if(F.style==='beard'){if(smooth(f))F.style='crop';else F.wrap=false;}
   if(F.hair&&f.age>=GREY_FROM)F.hair='hair3';
   return F;
 }
 let career=()=>null; // The save, for what is going on around somebody.
-const during=get=>{career=get;};
+const house=f=>{
+  const s=career();
+  if(!s||!f.schoolId||typeof Emblem==='undefined')return null;
+  return f.schoolId===s.school.id?s.school:s.schools?.[f.schoolId];
+};
+const during=get=>{
+  career=get;
+  if(typeof Emblem==='undefined')return;
+  // The same colour steps dye both the tunic and the arena skirt.
+  for(const [name,paint] of Object.entries(Emblem.PAINT)){
+    const [shade,base,light]=paint.map(hex),darker=k=>shade.map(c=>Math.round(c*k));
+    PortraitArt.WOOL['school-'+name]=RAMP['school-'+name]=[darker(.32),darker(.65),shade,base,light,light.map(c=>Math.round(c*.78+55))];
+  }
+};
+// Stamp the two standards once on the venue backdrop, behind the moving figures.
+function standards(back,fighters,time){
+  const s=career();
+  fighters.forEach((f,i)=>{
+    const h=house(f);if(!h)return;
+    const cv=document.createElement('canvas');cv.width=20;cv.height=28;
+    const ctx=cv.getContext('2d');ctx.drawImage(Emblem.banner(s,h),0,0,20,28);
+    const pixels=ctx.getImageData(0,0,20,28).data,left=i?back.w-24:4;
+    const light=time==='day'?1:time==='dusk'?.86:.7;
+    for(let j=0;j<pixels.length;j+=4)if(pixels[j+3])
+      back.set(left+(j/4)%20,2+Math.floor(j/80),[pixels[j]*light,pixels[j+1]*light,pixels[j+2]*light],pixels[j+3]/255);
+  });
+}
 /* The bare face of a portrait. Everything but the expression follows from the id, like the rest of the look, so nobody ever
    changes into somebody else. Family share skin, hair, eyes and the shape of the face. */
 function features(f){
@@ -637,5 +665,5 @@ const hasHelmet=f=>!BAREHEADED.includes(f.loadout);
 const helmOf=(f,F,helm)=>!hasHelmet(f)||F.art&&helm==='up'?'':helm;
 const helmed=(f,helm='down')=>'<span class="portrait'+(helmOf(f,features(f),helm)?' helmed':'')+'" data-who="'+String(f.id).replace(/[&<"]/g,'')+'" style="background-image:url('+portraitURL(f,2,helm)+')" aria-hidden="true"></span>';
 // kit: the drawing tools, for map-art.js and stone-art.js.
-return {during,portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{helmet,visorUp,Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
+return {during,standards,portrait,portraitURL,hasHelmet,helmed,school,arena,arenaBack,gate,arenaFrame,POSE,mix,near,shift,look,features,kit:{helmet,visorUp,Px,RAMP,C,BAYER,hex,hash,lerp,clamp,noise,fbm,box,veil,arch,hall,tower,bush,amphitheatre,darken,figure,backdrop,column,roof,cypress,amphora}};
 })();

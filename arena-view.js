@@ -75,7 +75,7 @@ const ArenaView=(function(A){
     const width=()=>Math.ceil(box.clientWidth/unit);
     function backdrop(){
       if(!box.clientWidth)return;
-      unit=box.clientWidth<700?2:3;back=Venues.inside(venue,width(),HIGH,hour);
+      unit=box.clientWidth<700?2:3;back=Venues.inside(venue,width(),HIGH,hour);A.standards(back,fighters,hour);
       canvas.style.width=width()*unit+'px';box.style.height=HIGH*unit+'px';
     }
     // Where each fighter should be at this moment.
