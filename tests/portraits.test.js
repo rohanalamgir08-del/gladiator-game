@@ -106,3 +106,73 @@ test('a smile is a whole face in the place of the neutral one',()=>{
     let off=0;for(let i=3;i<a.d.length;i+=4)if(a.d[i]!==b.d[i])off++;assert(off<160,p.id+': the outline moves by '+off); // Hair and cloth have to fit both.
   }
 });
+
+test('narrow smiling eyes keep a pupil and two shaded whites across skin tones',()=>{
+  for(const [head,left,right,y] of [['man20-glad',43,67,54],['woman21-glad',43,68,53],['man23',43,67,54]]){
+    for(const skin of Object.keys(P.SKIN)){
+      const face=P.make({head,skin,iris:'blue'});
+      for(const x of [left,right]){
+        assert.deepEqual(pixel(face,x,y-1).slice(0,3),[22,14,14],head+' pupil');
+        for(const side of [-1,1]){
+          const [r,g,b]=pixel(face,x+side*2,y);
+          assert(g>145&&r-g<35&&g>b,head+' white on '+skin);
+          const iris=pixel(face,x+side,y);
+          assert(iris[2]>iris[0],head+' iris');
+        }
+      }
+    }
+  }
+});
+
+test('skin palettes keep the nose bridge distinct from the cheek',()=>{
+  for(const skin of Object.keys(P.SKIN)){
+    const m=P.make({head:'woman11',skin});
+    assert(pixel(m,54,61)[1]>pixel(m,52,61)[1],skin);
+    assert(pixel(m,52,61)[1]>pixel(m,57,61)[1],skin);
+  }
+});
+
+test('each eye has one compact pupil and a lit catchlight even in a squint',()=>{
+  const heads=require('../art/portraits/pieces.json').pieces.filter(p=>p.layer==='head');
+  for(const {id,iris:[left,right,top,end]} of heads){
+    for(const iris of ['dark','blue']){
+      const face=P.make({head:id,skin:'pale',iris});
+      for(const x of [left,right]){
+        const col=Array.from({length:end-top},(_,i)=>pixel(face,x,top+i));
+        assert.deepEqual(col[0].slice(0,3),[22,14,14],id+' pupil under upper lid');
+        assert.equal(col.filter(([r,g,b])=>r===22&&g===14&&b===14).length,1,id+' pupil');
+        const [r,g,b]=pixel(face,x-1,top);
+        assert((r+g+b)/3>110,id+' glint');
+      }
+    }
+  }
+});
+
+test('cheek light follows the cheekbone across skin palettes',()=>{
+  for(const skin of Object.keys(P.SKIN)){
+    for(const head of ['man20-glad','woman21-glad','man23']){
+      const face=P.make({head,skin});
+      const green=(x,y)=>pixel(face,x,y)[1];
+      assert(green(70,60)>green(65,60),head+' upper cheek '+skin);
+      assert(green(67,62)>green(71,63),head+' lower cheek '+skin);
+      assert(green(70,60)<green(37,60),head+' shadow side '+skin);
+    }
+  }
+});
+
+test('lower eyelid shadows taper and the lip seam stays darker than the lower lip',()=>{
+  for(const skin of Object.keys(P.SKIN)){
+    for(const head of ['woman11','woman13']){
+      const m=P.make({head,skin});
+      for(const x of [40,70]){
+        assert(pixel(m,x,57)[1]<pixel(m,x,59)[1],head+' '+skin);
+      }
+    }
+    for(const [head,y] of [['man20',79],['man20-glad',77],['man23',76]]){
+      const m=P.make({head,skin});
+      for(let x=51;x<=59;x++){
+        assert(pixel(m,x,y)[1]<pixel(m,x,y+1)[1],head+' '+skin+' '+x);
+      }
+    }
+  }
+});

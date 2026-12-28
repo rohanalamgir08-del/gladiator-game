@@ -34,6 +34,8 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `dark` | Head only: how dark a brow is, from 0 to 255, when the shadows of the face are darker than 75. |
 | `grey` | Head only: 1 when the brows were painted grey. |
 | `iris` | Head only: where the eyes are, as `[middle of the left iris, middle of the right one, first row, row after the last]`, and how far an iris reaches on either side of its middle where that is more than 1. The irises can then have any colour, and the whites stay clear on every skin. |
+| `smoothing` | Passes over nearby skin tones before packing (default 3). Use 1 where shallow shadows disappear. |
+| `details` | Optional pixel rows after classification. Each row is `[y,x,"s70 s82"]` with material letters and tones from 0 to 100. A null x centers an odd-length row on each iris. A dot leaves a pixel unchanged. |
 | `teeth` | Head only: 1 for a smile that shows them. |
 | `often` | How often it is worn next to an ordinary piece: 0.3 is three for every ten. Leave it out for an ordinary piece. For elaborate hair. Faces are all worn equally often; what is rare about somebody is a feature, see below. |
 | `neck` | Head only: how many pixels wider the neck is on either side, or below 0 narrower. |
