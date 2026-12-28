@@ -21,8 +21,7 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 | `file` | The picture, from this folder. |
 | `suits` | Hair: `bun braids crop curls long shaved topknot`. Beard: `full short moustache`. Hair that suits nobody's style is still used when a style has no piece; a beard is not. `shaved` means no hair for a man. |
 | `older` | Head only: the id of the same person's face from the age of 33. |
-| `glad` | Head only: the id of the same person's smiling face. |
-| `mild` | On a smiling face: 1 for a closed, relaxed smile. It shows sooner than a broad one. |
+| `faces` | Head only: paintings of the same person with another expression, such as `{"grin": "man21-grin"}`. The names are those of `LOOKS` in expression.js: `soft`, `grin`, `fierce`, `guarded` and `low`. Any of them can be missing. |
 | `only` | Keeps a piece from being chosen on its own, as for an older face. |
 | `from` | The age from which it is worn, as for a receding hairline. |
 | `through` | How much skin shows through, 0 to 1, for stubble and very short hair. |
@@ -48,7 +47,7 @@ which checks the pieces and writes `portrait-pieces.js`, the only file the game 
 Freckles, the colour of the eyes and battered ears can come with any face, so no face should have them painted on. `features/ears.png` is a whole head from which only the `zone` is used. `art.js` says how many have them (`IRISES`, `FRECKLED`); battered ears are earned, see `marks.js`.
 
 ## Smiles
-A smile is always a whole portrait of the same person, painted that way: cheeks, eyelids and shadows change with it, and a mouth put onto a neutral face looks false. `glad` on a head names it, and it has `only`. `art.js` says who shows it (`GLAD` for a broad smile, `MILD` for a closed one).
+An expression is always a whole portrait of the same person, painted that way: cheeks, eyelids and shadows change with it, and a mouth put onto a neutral face looks false. To add one, save it as `heads/<id>-<look>.png`, give it a line of its own with `"only": "face"` and `"still": 1`, and name it in `faces` of the ordinary head (and of its `older` one, if it has a painting too). expression.js says who shows it, and when.
 
 Lips are found by being redder than skin that is just as light, inside the oval in `lips`. Skin inside a patch of light or shade is evened out while packing, so grain in a picture does no harm.
 

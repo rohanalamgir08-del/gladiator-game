@@ -99,10 +99,10 @@ test('some hair comes with age, a high bun is never cut off, and hair covers eve
   }
 });
 
-test('a smile is a whole face in the place of the neutral one',()=>{
-  const glad=P.PIECES.filter(p=>p.glad);assert(glad.length>=6);
-  for(const p of glad){
-    const q=P.PIECES.find(o=>o.id===p.glad),a=P.make({head:p.id,skin:'tan'}),b=P.make({head:q.id,skin:'tan'});assert.equal(q.only,'glad');assert.deepEqual(q.frame,p.frame);
+test('a painted expression is a whole face in the place of the neutral one',()=>{
+  const painted=P.PIECES.flatMap(p=>Object.values(p.faces||{}).map(id=>[p,id]));assert(painted.length>=6);
+  for(const [p,id] of painted){
+    const q=P.PIECES.find(o=>o.id===id),a=P.make({head:p.id,skin:'tan'}),b=P.make({head:q.id,skin:'tan'});assert.equal(q.only,'face');assert.deepEqual(q.frame,p.frame);
     let off=0;for(let i=3;i<a.d.length;i+=4)if(a.d[i]!==b.d[i])off++;assert(off<160,p.id+': the outline moves by '+off); // Hair and cloth have to fit both.
   }
 });
