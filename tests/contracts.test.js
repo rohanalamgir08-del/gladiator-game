@@ -33,7 +33,7 @@ test('stars raise the wage limit when a year begins, and it never falls by more 
   s.school.stars=5;s.school.now=2;assert.equal(M.limit(s),145);assert.equal(M.nextLimit(s),135);
   while(P.weekOfYear(s.week)<P.YEAR_WEEKS)C.advance(s);assert.equal(s.school.stars,5);C.advance(s);assert(s.school.stars>=4&&s.school.stars<=5);assert.equal(M.limit(s),M.limitFor(s.school.stars));
   if(s.school.stars<5)assert(s.news.some(n=>/wage limit falls/.test(n.text)));
-  const x=H.standingOf(s);assert(x.place>=1&&x.place<=x.of&&x.of===21);clean(V.school(s));
+  const x=H.standingOf(s);assert(x.place>=1&&x.place<=x.of&&x.of===25);clean(V.school(s));
   const h=House.chasers(s)[0];h.stars=5;assert.equal(House.limit(s,h),145);
   delete s.school.stars;delete s.school.now;assert.equal(typeof C.open(C.pack(s)).school.stars,'number','older careers get theirs');
 });

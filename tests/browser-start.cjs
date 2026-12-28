@@ -13,9 +13,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
  // Nothing is stored yet: from the menu, the years go by, then the choice.
  await page.locator('[data-menu=fresh]').click();
  await page.locator('.chronicle li').nth(3).waitFor();await shot('n-years');assert.equal(await save(),null);
- await page.locator('.tile').first().waitFor();assert.equal(await page.locator('.tile').count(),21);await shot('n-select',true);await fits('on the select screen');
+ await page.locator('.tile').first().waitFor();assert.equal(await page.locator('.tile').count(),25);await shot('n-select',true);await fits('on the select screen');
+ for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});assert(await page.locator('.tile').evaluateAll(a=>a.every(e=>{const s=e.querySelector('.star-bar');return !s||s.offsetWidth<=e.clientWidth;})),width+': the stars of a school fit on its tile');}await page.setViewportSize({width:390,height:844});
  // Every school has an emblem of its own and stars, and the chosen one shows its notable fighters.
- const looks=await page.locator('.tile .emblem').evaluateAll(a=>a.map(e=>e.style.backgroundImage));assert(looks.every(x=>x.startsWith('url("data:image/png')));assert.equal(new Set(looks).size,21);
+ const looks=await page.locator('.tile .emblem').evaluateAll(a=>a.map(e=>e.style.backgroundImage));assert(looks.every(x=>x.startsWith('url("data:image/png')));assert.equal(new Set(looks).size,25);
  const ids=await page.locator('.tile').evaluateAll(a=>a.map(e=>e.dataset.pick));assert.equal(ids.at(-1),'own');assert(!ids.includes('ember'));
  for(const id of ids.slice(0,-1)){
    await pick(id);assert.equal(await page.locator('.tile[aria-pressed=true]').count(),1);const n=await page.locator('.tile[aria-pressed=true] .star-bar').getAttribute('aria-label');assert.match(n,/^[\d.]+ out of 5 stars$/);assert.equal(await page.locator('#startStage .star-bar').getAttribute('aria-label'),n);assert(await page.locator('.chosen .notables .why').count()>=2);assert.match(await text('.chosen .career'),/^(Stay on top|Chase the top|Break out of the middle|Rebuild|Start from the bottom)$/);const bars=await page.locator('.chosen .parts dd').allTextContents();assert.equal(bars.length,8);assert.match(await text('.chosen .takeover'),/^To spend[\d,]+ dnWages\d+ \/ \d+Fighters\d+ of 10Average age\d+Contracts ending\d+Champions\d+$/);assert(bars.every(t=>/^\d{1,2}$/.test(t)),bars.join());

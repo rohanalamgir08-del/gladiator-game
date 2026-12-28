@@ -64,7 +64,7 @@ test('a vote about your school: the scroll, the votes and the unfinished busines
   // The year after, somebody of that school asks for a match.
   const rival=Object.values(s.schools).filter(h=>W.members(s,h.id).length>4)[0].id;s.race.past[0]=[300,s.race.pick.field.filter(id=>id!=='ember').slice(0,7).concat(rival),rival,'ember','11100','11111'];House.wound(s.school,s.schools[rival],300);
   until(s,28);const o=s.offers.find(o=>o.seat);assert(o,'unfinished business');assert.equal(s.fighters[o.opponentId].schoolId,rival);
-  const f=C.roster(s).find(f=>!C.eligibility(s,f.id,o));if(f)assert.match(FV.picker(s,f.id,o.week),/Unfinished business/);
+  const f=C.roster(s).find(f=>!C.eligibility(s,f.id,o)&&!C.answer(s,f,s.fighters[o.opponentId],o).no);assert(f,'somebody they would meet');assert.match(FV.picker(s,f.id,o.week),/Unfinished business/);
 });
 test('marks tell champions, regions, streaks and first times',()=>{
   const s=fresh(),x=s.race.past[0],holder=s.cup.past[0][1];assert(R.marks(s,holder,true).holder);assert.equal(Object.values(s.schools).filter(h=>R.marks(s,h.id).region).length,4);

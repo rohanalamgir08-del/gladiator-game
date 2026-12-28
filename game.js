@@ -14,7 +14,7 @@ const BUILD=document.currentScript.src.split('?v=')[1]||'';
 let mapView=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---- Storing the career being played ----
-   It is in localStorage, which an iPhone limits to about 2.5 million characters, some twenty busy years. A career
+   It is in localStorage, which an iPhone limits to about 2.5 million characters, some fifteen to twenty busy years. A career
    that no longer fits goes to IndexedDB instead and leaves localStorage, so whatever is in localStorage is current. */
 let storing=0,stashed=false,failed=false;
 /* Only one tab plays at a time. Every store leaves the name of its tab, so any other tab sees that the career has moved

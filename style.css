@@ -338,6 +338,8 @@ button.info.trait{border:0;box-shadow:none;padding:3px 8px;color:var(--ink);text
 
 /* What can be done now: a picture, a number and a word */
 .tiles{display:flex;gap:6px;flex:0 0 100%;min-width:0}.home-panel .tiles{margin:14px 0 4px}.home-panel .tiles .tile{width:auto;margin:0}.tile{flex:1;min-width:0;display:grid;justify-items:center;gap:1px;padding:6px 2px;background:var(--inset);border:2px solid var(--edge);box-shadow:none;line-height:1}.tile strong{font-size:21px;color:var(--gold)}.tile span{font-size:16px;color:var(--muted);white-space:nowrap}.tile.good{border-color:#4f8a50}.tile.good strong{color:var(--green)}.tile.bad strong{color:var(--red)}
+/* Six schools of a region: two rows of three on a phone, so that emblems and stars have room. */
+@media(max-width:540px){.select .tiles:has(.tile:nth-child(6)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:899px){#signs .sign :is(.level,.badge span){display:none}#signs .sign{font-size:17px}.week-strip [data-week]:not(.tile){position:relative;padding-right:22px}.week-strip [data-week]:not(.tile)>span[aria-hidden]{position:absolute;right:4px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:26px}}
 .card-side{margin-left:auto;display:grid;justify-items:end;gap:4px}.card-side .rating{line-height:1}.card-side .circuit{font-size:16px}.fighter-card .record{white-space:nowrap;color:var(--ink)}
 .fold>summary small{margin-left:auto;padding:0 12px;color:var(--gold);font:17px/1.2 var(--text)}.fold>summary h2 small{padding:0 0 0 8px;color:var(--muted);text-transform:none}
