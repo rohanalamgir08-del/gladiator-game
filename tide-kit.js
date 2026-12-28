@@ -10,11 +10,31 @@ const TideKit=(()=>{
       if(img.naturalWidth!==w||img.naturalHeight!==h)throw Error('Unexpected size for '+name);
       const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
       const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
-      layers[name]=ctx.getImageData(0,0,w,h).data;
+      const pixels=ctx.getImageData(0,0,w,h).data;
+      layers[name]=name==='helmet'?uprightCrest(pixels):pixels;
     }));
   }
   let ready=false;
   if(active)load().then(()=>{ready=true;}).catch(console.warn);
+  // Keep the center horsehair bundle and the curved bronze crown beneath it.
+  // The source crest starts on row 11 and meets the socket on row 42.
+  function uprightCrest(src){
+    const out=new Uint8ClampedArray(src);
+    const crown=[6,6,6,8,12,13,16,18,21];
+    for(let y=0;y<=38;y++){
+      const row=11+Math.round((y-5)*31/37);
+      const half=y<7?5:y<10?9:y<17?10:y<22?9:y<27?8:y<32?7:6;
+      for(let x=24;x<88;x++){
+        const side=Math.abs(x-55.5),i=(w*y+x)*4;
+        if(y>=30&&side<crown[y-30])continue;
+        out.fill(0,i,i+4);
+        if(y<5||side>=half)continue;
+        const from=(w*row+x)*4;
+        out.set(src.subarray(from,from+4),i);
+      }
+    }
+    return out;
+  }
   // Sample both sides of the jaw below the ears. Ignore sparse marks outside it.
   function fitHelmet(face,tall){
     const src=layers.helmet,out=new Uint8ClampedArray(src.length);
@@ -92,7 +112,7 @@ const TideKit=(()=>{
   // socket overlaps the bottom of the fan, so exclude metal before tinting.
   function dyePlume(src,palette){
     if(!palette)return;
-    for(let y=8;y<=44;y++)for(let x=28;x<84;x++){
+    for(let y=0;y<=44;y++)for(let x=28;x<84;x++){
       const i=4*(y*w+x),red=src[i];
       if(!src[i+3]||src[i+1]>.34*red||src[i+2]<.60*src[i+1])continue;
       if(y>37&&(x<50||x>61))continue;
