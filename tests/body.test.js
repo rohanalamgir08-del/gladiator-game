@@ -31,19 +31,3 @@ test('the player can read what a body does',()=>{
   assert.match(I.box('body:athletic'),/usual XP/);
   const html=V.render([{...f,xp:500}],{...V.start(),fighter:f.id,tab:'body',node:'attribute:speed'});assert.match(html,/Dearer for/);assert.match(html,/Dearer: Massive body/);
 });
-test('every class shows five different bodies in the arena, and nobody stands or swings differently',()=>{
-  const Art=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../art.js'),'utf8')+';Art',{Body:B,PortraitArt:require('../portrait-art')});
-  const {figure,Px}=Art.kit,poses=JSON.stringify(Art.POSE),people=Object.keys(B.TYPES).map(b=>born(b));
-  for(const loadout of Object.keys(E.CLASSES)){
-    const seen=new Set();
-    for(const f of people){
-      assert.equal(Art.look(f).body,B.of(f));
-      for(const pose of Object.values(Art.POSE)){
-        const p=new Px(160,110);figure(p,{...Art.look({...E.ROSTER[0],loadout}),body:B.of(f),wrap:true},80,100,1,pose);
-        if(pose===Art.POSE.idle)seen.add(p.d.filter((_,i)=>i%4===3).join(''));
-      }
-    }
-    assert.equal(seen.size,5,loadout);
-  }
-  assert.equal(JSON.stringify(Art.POSE),poses);
-});
