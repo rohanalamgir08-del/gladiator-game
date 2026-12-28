@@ -146,11 +146,11 @@
       sign===0?'<form class="signing" data-sign="'+t.id+'"><label for="signName">This move can be the signature. What is it called?</label><div><input id="signName" type="text" maxlength="26" autocomplete="off" placeholder="The Emperor’s Hammer"><button>Name it</button></div></form>':
       sign?'<p class="muted">Can become the signature once it works '+plural(sign,'more time')+'.</p>':'');
   }
-  // What makes a step cheaper or dearer for this fighter, and by how much in all.
+  // What makes a step cheaper or dearer for this fighter. Only attributes say why, since the boards need the room.
   function nature(f,what,key){
     const n=T.percent(f,what,key),why=T.strengths(f,what,key);if(!why.length)return '';
     const who=esc(f.name.split(' ')[0]),names=sign=>why.filter(x=>x.percent*sign>0).map(x=>x.label).join(', '),less=names(-1),more=names(1);
-    return '<p class="discount'+(n>0?' dear':'')+'">'+(n?Math.abs(n)+'% '+(n<0?'cheaper':'dearer')+' for '+who:'The usual price for '+who)+'<small>'+(less?'Cheaper: '+less:'')+(less&&more?'. ':'')+(more?'Dearer: '+more:'')+'</small></p>';
+    return '<p class="discount'+(n>0?' dear':'')+'">'+(n<0?'Cheaper for ':n>0?'Dearer for ':'The usual price for ')+who+(what==='attribute'?'<small>'+(less?'Cheaper: '+less:'')+(less&&more?'. ':'')+(more?'Dearer: '+more:'')+'</small>':'')+'</p>';
   }
   function panel(f,node,sign){
     const x=describe(f,node),cheaper=nature(f,x.kind,x.key),q=T.quote(f,x.kind,x.key);

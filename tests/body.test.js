@@ -28,5 +28,5 @@ test('the player can read what a body does',()=>{
   const f=born('massive');
   assert.match(I.nature(f,false),/Body type<\/small>.*Massive/);assert.match(I.box('body:massive'),/Strength costs 15% less XP/);assert.match(I.box('body:massive'),/Endurance costs 10% more XP/);
   assert.match(I.box('body:athletic'),/usual XP/);
-  const html=V.render([{...f,xp:500}],{...V.start(),fighter:f.id,tab:'body',node:'attribute:speed'});assert.match(html,/15% dearer/);assert.match(html,/Dearer: Massive body/);
+  const html=V.render([{...f,xp:500}],{...V.start(),fighter:f.id,tab:'body',node:'attribute:speed'});assert.match(html,/Dearer for/);assert.match(html,/Dearer: Massive body/);
 });
