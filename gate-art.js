@@ -21,7 +21,7 @@ const DRESS={
   toga(p){p.poly([[28,68],[41,70],[48,76],[55,70],[68,68],[82,80],[86,112],[10,112],[14,80]],RAMP.cream,{t:fold(.62,.08)});p.poly([[56,68],[70,69],[80,78],[46,112],[14,112]],RAMP.cream,{t:fold(.82,.1)});p.cap(56,69,14,111,1.8,1.8,RAMP.purple,{line:0,add:.1});}
 };
 DRESS.dark=(p,F)=>DRESS.cloak(p,{...F,cloth:'iron'});
-const MOOD={plain:{},hard:{brow:-1.8,smile:-1.2},sad:{brow:1.5,smile:-1.1},glad:{brow:.6,smile:1.6},wary:{brow:-.6,smile:-.2}};
+const MOOD={plain:{},hard:{looks:['fierce'],brow:-1.8,smile:-1.2},sad:{looks:['low'],brow:1.5,smile:-1.1},glad:{looks:['grin','soft'],brow:.6,smile:1.6},wary:{looks:['guarded'],brow:-.6,smile:-.2}};
 const bare={jaw:0,nose:0,eyes:'hair1',band:'',brow:0,smile:0,chin:'',scars:[],worn:''};
 // People who are not fighters, and so are nowhere in the save.
 const EXTRAS={

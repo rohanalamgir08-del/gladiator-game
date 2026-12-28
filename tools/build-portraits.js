@@ -4,7 +4,7 @@
    A pixel is stored as what it is made of and how light it is, never as a colour (only what is kept, such as eyes and
    brooches, has one), so the game can give any skin, hair and cloth to any piece. */
 'use strict';
-const fs=require('fs'),path=require('path'),zlib=require('zlib');
+const fs=require('fs'),path=require('path'),zlib=require('zlib'),{LOOKS}=require('../expression.js');
 const HOME=path.join(__dirname,'..','art','portraits'),OUT=path.join(__dirname,'..','portrait-pieces.js');
 const LAYERS=['head','cloth','beard','hair','ears'],LEVELS={s:30,b:8,l:8,h:20,c:20,e:8,w:5,p:2,t:6}; // How many steps from dark to light.
 // Any character but digits, quotes, the backslash and < can stand for a colour of a piece.
@@ -180,10 +180,11 @@ function build(home=HOME){
     if(!LAYERS.includes(p.layer))throw new Error(p.id+': the layer has to be one of '+LAYERS.join(', '));
     if(p.often!==undefined&&!(p.often>0&&p.often<=1))throw new Error(p.id+': often has to be above 0 and at most 1');
     const frames=[p.frame].flat();for(const f of frames)if(!list.frames[f])throw new Error(p.id+': there is no frame called '+f);
-    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,glad,mild}=piece;
-    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,glad,mild,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
+    const piece={...list.frames[frames[0]],...p,frame:frames},{id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,faces}=piece;
+    out.push({id,layer,frame,suits,older,only,wide,thick,mouth,brow,still,broad,through,from,often,neck,faces,...pack(piece,readPNG(fs.readFileSync(path.join(home,p.file)),p.file),list.size)});
   }
-  for(const p of out)for(const id of[p.older,p.glad])if(id&&!out.some(q=>q.id===id&&q.layer==='head'))throw new Error(p.id+': there is no head called '+id);
+  for(const p of out)for(const id of[p.older,...Object.values(p.faces||{})])if(id&&!out.some(q=>q.id===id&&q.layer==='head'))throw new Error(p.id+': there is no head called '+id);
+  for(const p of out)for(const look in p.faces||{})if(!Object.hasOwn(LOOKS,look))throw new Error(p.id+': '+look+' is not one of '+Object.keys(LOOKS).join(', '));
   return '/* Written by tools/build-portraits.js from art/portraits. Do not change it by hand. */\n(function(root,data){if(typeof module===\'object\'&&module.exports)module.exports=data;else root.PortraitPieces=data;})(typeof globalThis!==\'undefined\'?globalThis:this,{"size":'+
     JSON.stringify(list.size)+',"signs":'+JSON.stringify(SIGNS.join(''))+',"pieces":[\n'+out.map(p=>JSON.stringify(p)).join(',\n')+'\n]});\n';
 }

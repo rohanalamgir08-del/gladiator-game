@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine'),P=require('../people'),W=require('../world'),R=require('../race'),RV=require('../race-view'),V=require('../cup-view'),EV=require('../events-view'),FV=require('../fights-view'),House=require('../schools'),K=require('../cup'),C=require('../career');
-const WORLDS=[3,5].map(n=>C.fresh(n)),fresh=()=>structuredClone(WORLDS[0]);
+const WORLDS=[7,5].map(n=>C.fresh(n)),fresh=()=>structuredClone(WORLDS[0]);
 const bad=/undefined|NaN|\bnull\b|\[object/;
 const clear=s=>{for(let b;b=C.due(s)[0];)C.complete(s,b.id,E.run(E.createMatch(...C.matchup(s,b.id),()=>.4)));};
 const until=(s,week)=>{s.dilemmas.last=1e6;while(s.week<week){clear(s);if(C.cupTie(s))C.finishTie(s);C.advance(s);}};

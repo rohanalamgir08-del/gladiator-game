@@ -3,6 +3,7 @@
 'use strict';
 const E=Arena,C=Career,P=People,V=WorldView,M=Economy,S=SchoolView,T=TrainingView,H=HomeView,R=MapView,HV=HistoryView,Info=InfoView,Ring=Circuits,Belt=TitleView,Tour=TournamentView,Cup=CupView,Mood=Morale,Fights=FightsView,Events=EventsView,Ranks=RankingsView,Page=FighterView,Scouts=ScoutView,Feast=FeastView,Stones=FameView,Card=CardView,$=id=>document.getElementById(id);
 let save=null,canSave=true,storageWarning='',selected,releasing=false,bargain={},warnedSkip=false,view='homeView';
+Art.during(()=>save);
 let worldView=V.start(),ranksView=Ranks.start(),marketView=Scouts.start();
 let training=T.start();
 let home={place:null,open:false},cameFrom='rosterView',cameAt=null; // The building looked into, and where Back leads from a fighter: the page, and {y, pick} for how far down and whose list of opponents was open.
@@ -157,8 +158,8 @@ function openProfile(id){
 }
 // The portrait on its own, as large as the screen allows. A click on the picture puts the helmet on and off; one anywhere else puts it away.
 function zoom(a,on=false){
-  const box=$('zoom'),has=Art.hasHelmet(a),picture='<img src="'+Art.portraitURL(a,3,on?'down':'')+'" alt="">';
-  box.innerHTML='<button type="button" class="panel-close" aria-label="Close">X</button>'+(has?'<button type="button" class="try-helmet">'+picture+'<span>'+(on?'Tap to take the helmet off':'Tap to put the helmet on')+'</span></button>':picture)+'<h2>'+esc(a.name)+'</h2>'+Page.nick(a)+'<p>'+Temper.TEMPERS[Temper.of(a)].name+' · Age '+a.age+'</p>';
+  const box=$('zoom'),has=Art.hasHelmet(a),mood=Expression.of(a,save),picture='<img src="'+Art.portraitURL(a,3,on?'down':'')+'" alt="">';
+  box.innerHTML='<button type="button" class="panel-close" aria-label="Close">X</button>'+(has?'<button type="button" class="try-helmet">'+picture+'<span>'+(on?'Tap to take the helmet off':'Tap to put the helmet on')+'</span></button>':picture)+'<h2>'+esc(a.name)+'</h2>'+Page.nick(a)+'<p>'+Temper.TEMPERS[Temper.of(a)].name+' · Age '+a.age+'</p>'+(on||!mood.why?'':'<p class="muted">'+mood.name+': '+esc(mood.why)+'.</p>');
   box.setAttribute('aria-label',a.name);box.onclick=()=>box.close();
   const turn=box.querySelector('.try-helmet');if(turn)turn.onclick=e=>{e.stopPropagation();zoom(a,!on);box.querySelector('.try-helmet').focus();};
   if(!box.open)box.showModal();
