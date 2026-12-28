@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitting room · Bronze &amp; Banner</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px 16px 48px;background:#1c1014;color:#ffedcc;max-width:900px;font:16px system-ui}h1{font:normal clamp(27px,5vw,40px) Georgia;margin:10px 0}small,a{color:#edbb71}small{letter-spacing:.16em}nav,section{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}label,a{padding:10px 12px;border:1px solid #825742;border-radius:5px}label{cursor:pointer}input{accent-color:#edbb71}main{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}canvas{width:100%;background:#400d1a;image-rendering:pixelated;border:1px solid #ac7442}a{display:inline-block;text-decoration:none}p{color:#d2bdad;line-height:1.5} @media(max-width:580px){main{grid-template-columns:repeat(2,1fr)}}
+</style>
+<small>BRONZE &amp; BANNER</small><h1>Dimachaerus · School of the Tide</h1>
+<nav></nav><main></main><p id="status">Loading portrait pieces…</p>
+<a href="./?outfit=tide">Try on male Dimachaerus portraits in game</a> <a href="./">Regular game</a>
+<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="tide-kit.js"></script>
+<script>
+const faces=[['man1','tan','crop-short',''],['man17','deep','coils',''],['man21','olive','curls-short','moustache'],['man5-older','fair','receding','full-short'],['man3','bronze','crop-military',''],['man10','dark','waves-long','']];
+const controls=['Tide tunic','Harness','Shoulders','Helmet'];
+const nav=document.querySelector('nav'),main=document.querySelector('main');
+nav.innerHTML=controls.map((label,i)=>'<label><input type="checkbox" checked value="'+TideKit.names[i]+'"> '+label+'</label>').join('');
+function draw(){
+ const parts=[...nav.querySelectorAll(':checked')].map(el=>el.value);
+ main.replaceChildren();
+ for(const [head,skin,hair,beard] of faces){
+  const base=PortraitArt.make({head,skin,hair:parts.includes('helmet')?'':hair,beard,cloth:parts.includes('tunic')?'':'tunic-high',wool:'red',dye:head.includes('older')?'grey':'black'});
+  const {w,h,d}=TideKit.dress(base,parts);
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  canvas.getContext('2d').putImageData(new ImageData(d,w,h),0,0);main.append(canvas);
+ }
+}
+TideKit.load().then(()=>{draw();nav.onchange=draw;document.getElementById('status').textContent='Six existing game faces. Switch off the helmet to restore hair. The original red tunic ends at the old portrait crop.'}).catch(e=>document.getElementById('status').textContent=e.message);
+</script></html>

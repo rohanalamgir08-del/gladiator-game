@@ -671,7 +671,14 @@ const portraits=new Map();
 // many dots to a unit, without one it is only face and shoulders. A face made of pieces waits for a drawn helmet with the
 // visor up, and stays bare until then, and so does everybody whose class wears none.
 function portraitURL(f,scale=1,helm=''){
-  const F=features(f);helm=helmOf(f,F,helm);if(helm)F.helm=helm;const key=scale+JSON.stringify(F);
+  const F=features(f);helm=helmOf(f,F,helm);if(helm)F.helm=helm;const tide=typeof TideKit!=='undefined'&&TideKit.enabled()&&F.art&&F.cls==='Dimachaerus'&&!smooth(f);
+  const key=(tide?'tide:':'')+scale+JSON.stringify(F);
+  if(tide&&!portraits.has(key)){
+    const base=made({...F,art:{...F.art,cloth:'',hair:'',shown:F.art.shown.filter(k=>k!=='laurel'&&k!=='ribbon')}});
+    const m=TideKit.dress(base),p=new Px(m.h,m.h),pad=(m.h-m.w)/2;
+    for(let y=0;y<m.h;y++)p.d.set(m.d.subarray(y*m.w*4,(y+1)*m.w*4),(y*m.h+pad)*4);
+    portraits.set(key,p.to(document.createElement('canvas')).toDataURL());
+  }
   if(!portraits.has(key))portraits.set(key,(helm?portrait(F,scale):framed(F)).to(document.createElement('canvas')).toDataURL());
   return portraits.get(key);
 }
