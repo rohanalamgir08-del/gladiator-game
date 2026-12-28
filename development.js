@@ -2,9 +2,9 @@
    One set of rules for the player's fighters and every rival. Works on one fighter
    object at a time. All prices and discounts are provisional. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./techniques.js'));
-  else root.Development=factory(root.Arena,root.Techniques);
-})(typeof globalThis!=='undefined'?globalThis:this,function(E,D){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./engine.js'),require('./techniques.js'),require('./body.js'));
+  else root.Development=factory(root.Arena,root.Techniques,root.Body);
+})(typeof globalThis!=='undefined'?globalThis:this,function(E,D,Body){
   'use strict';
   const RULES={
     bodyMargin:3,           // Attributes stop growing by themselves when overall is this close to potential. Craft covers the rest.
@@ -33,7 +33,7 @@
     const attributes=Object.keys(E.ATTRS),skills=[...E.CLASSES[f.loadout].skills,...E.FOCUS[f.loadout]];
     return {attribute:attributes[n%attributes.length],skill:skills[Math.floor(n/64)%skills.length]};
   }
-  // Reasons a step is cheaper for this fighter: [{label, percent}].
+  // Reasons a step is cheaper for this fighter, or dearer when percent is above 0: [{label, percent}].
   function strengths(f,kind,key){
     const list=[],add=(label,percent)=>list.push({label,percent}),cls=E.CLASSES[f.loadout].name,trait=t=>E.TRAITS[t].name;
     const traits=(f.traits||[]).filter(t=>Object.hasOwn(E.TRAITS,t));
@@ -41,6 +41,7 @@
       if(E.CLASSES[f.loadout].lean.includes(key))add(cls,PERCENT.classAttribute);
       for(const t of traits)if(TRAIT_NATURE[t]?.[1]===key)add(trait(t),PERCENT.traitAttribute);
       if(talent(f).attribute===key)add('Natural talent',PERCENT.talent);
+      const body=Body.type(f);if(body.price[key])add(body.name+' body',body.price[key]);
       return list;
     }
     const t=kind==='technique'?E.technique(f,key):null,skill=t?t.skill:key;
