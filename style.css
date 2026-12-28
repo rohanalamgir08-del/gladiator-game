@@ -67,7 +67,10 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 @media(min-width:900px){.home{display:grid;grid-template-columns:minmax(0,1fr) 370px}.week-strip{display:none}.home-panel{position:relative;border-left:3px solid var(--strong)}.home-panel:not(.inside) .panel-close{display:none}}
 
 /* People */
-.portrait{flex:none;display:block;width:64px;height:64px;background:linear-gradient(#6fb9dc,#c9e8d8 75%,#e6bf82 75%);background-size:96px 112px;background-position:50% -12px;background-repeat:no-repeat;background-color:#a9d6dc;border:2px solid var(--strong);image-rendering:pixelated}
+.portrait{flex:none;display:block;width:64px;height:64px;background:linear-gradient(#6fb9dc,#c9e8d8 75%,#e6bf82 75%);background-size:96px 112px;background-position:50% -12px;background-repeat:no-repeat;background-color:#7a221e;border:2px solid var(--strong);image-rendering:pixelated}
+/* Face and shoulders, 112 by 130 (portrait-art.js), fill whatever frame they get. Only whole portraits, with a helmet or drawn
+   by code (.drawn), use the sizes given for each place. */
+.portrait:not(.helmed,.drawn){background-size:cover!important;background-position:50% 30%!important}
 .fighter-top{display:flex;align-items:center;gap:12px;text-align:left}.fighter-identity{flex:1;min-width:0}.fighter-name{font-size:25px;line-height:1;line-height:1.05;overflow-wrap:anywhere}.class-label{color:var(--muted)}.rating{text-align:center;font-size:32px;line-height:.9;color:var(--gold);font-family:var(--title)}.rating small{display:block;font-family:var(--text);color:var(--muted)}
 .star-bar{position:relative;display:inline-block;font:15px/1.2 system-ui,sans-serif;color:var(--off);white-space:nowrap}.star-bar i{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap}.star-bar .could{color:#a87b45}.star-bar .unsure{color:#8d7f8c}.star-bar .now{color:var(--red)}.stars span[aria-hidden]{color:var(--muted)}
 .roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}.fighter-card{display:block;width:100%;text-align:left;padding:10px;border-color:transparent;background:var(--inset);line-height:1.2}.card-line{line-height:1.1;margin-top:5px}
@@ -77,9 +80,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;ma
 .panel.fighter-head{padding-bottom:0;margin-bottom:0;border-bottom:0}.fighter-head:not([hidden])~.panel{margin-top:0;border-top:0}
 .picker{display:flex;gap:6px;align-items:stretch;margin-bottom:12px}.picker select{flex:1;min-width:0;margin:0}.picker button{white-space:nowrap}.picker [data-step]{width:46px;padding:0;font-size:28px}
 /* A click on the picture opens it large. */
-button.portrait{padding:0;box-shadow:none;cursor:zoom-in}button.portrait:hover:not(:disabled){background-color:#a9d6dc;border-color:var(--gold)}
+button.portrait{padding:0;box-shadow:none;cursor:zoom-in}button.portrait:hover:not(:disabled){background-color:#8f2c25;border-color:var(--gold)}
 .zoom-box{width:min(94vw,528px,60dvh);max-width:none;max-height:none;margin:auto;padding:0 0 12px;background:var(--panel);color:var(--ink);border:3px solid var(--gold);text-align:center;cursor:zoom-out}.zoom-box::backdrop{background:#080306d9}
-.zoom-box img{display:block;width:100%;height:auto;aspect-ratio:6/7;margin-bottom:12px;background:linear-gradient(#6fb9dc,#c9e8d8);image-rendering:pixelated}.zoom-box h2{padding:0 8px}.zoom-box p{margin:4px 0 0;color:var(--muted)}
+.zoom-box img{display:block;width:100%;height:auto;aspect-ratio:112/130;object-fit:contain;margin-bottom:12px;background:#7a221e;image-rendering:pixelated}.zoom-box h2{padding:0 8px}.zoom-box p{margin:4px 0 0;color:var(--muted)}
 #fighterCard .portrait{width:112px;height:132px;background-size:115px 134px}#fighterCard .fighter-name{font:26px/1.05 var(--title);text-transform:uppercase}#fighterCard .rating{font-size:46px}#xpBalance{display:block;font-size:26px;line-height:1.1;color:var(--gold)}#fighterCard{margin-bottom:6px}
 .fighter-tabs{margin:0 -16px;padding:0 12px}.fighter-tabs b{display:inline-block;min-width:20px;background:var(--green);color:#14240f;font-size:17px;line-height:20px;margin-left:2px}
 @media(max-width:540px){#fighterCard .portrait{width:92px;height:108px;background-size:96px 112px}#fighterCard .fighter-name{font-size:21px}}

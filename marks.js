@@ -12,6 +12,7 @@
   'use strict';
   const RULES={
     scars:[3,10],      // Times stopped early that leave the first and the second scar.
+    ears:[45,70],      // Hard matches that ruin the first and the second ear.
     patch:8,           // Knockouts suffered that cost an eye.
     run:10,losses:5,   // Wins in a row for the ribbon, and losses in a row before a win for the white streak.
     ahead:2,           // Wins more than losses against a sworn enemy, for the red paint.
@@ -21,9 +22,12 @@
   const last=(f,test)=>f.recent.find(test),lifeOf=(f,kind)=>f.life.find(x=>x[1]===kind);
   const early=f=>P.endings(f,'loss').slice(0,-1).reduce((a,n)=>a+n,0),floored=f=>P.endings(f,'loss')[P.ENDS.indexOf('knockout')];
   const stoppedBy=f=>{const x=last(f,r=>r[2]==='loss'&&E.isEarly(r[3]));return x?[x[0],x[1]]:[null,null];};
+  // A hard match went all the way to the decision or was lost.
+  const wasHard=r=>r[2]==='loss'||!E.isEarly(r[3]),hard=f=>P.endings(f,'win').pop()+P.endings(f,'loss').reduce((a,n)=>a+n,0);
   // earned(s,f): [week, id] once they have it, else null. tells: where it came from, as pieces like those of life.js.
   const KINDS={
     scar:{name:'The scar',most:2,earned:(s,f,n)=>early(f)>=RULES.scars[n]?(n===0&&lifeOf(f,'fall')?[lifeOf(f,'fall')[0],lifeOf(f,'fall')[2]]:stoppedBy(f)):null,tells:id=>id?['Left by ',{id},', who stopped them early.']:['From a match that was stopped early.']},
+    ears:{name:'The battered ear',most:2,earned(s,f,n){if(hard(f)<RULES.ears[n])return null;const x=last(f,wasHard);return x?[x[0],x[1]]:[null,null];},tells:id=>['Swollen for good after years of hard matches'+(id?', the last of them against ':'.'),...(id?[{id},'.']:[])]},
     patch:{name:'The eye patch',earned(s,f){if(floored(f)<RULES.patch)return null;const x=last(f,r=>r[2]==='loss'&&r[3]==='knockout');return x?[x[0],x[1]]:[null,null];},tells:id=>id?['One knockout too many, against ',{id},'.']:['One knockout too many.']},
     ribbon:{name:'The red ribbon',earned:(s,f)=>f.bestStreak>=RULES.run?[(f.life.find(x=>x[1]==='run')||[null])[0],null]:null,tells:()=>['Tied on by a child in the crowd after ten wins in a row.']},
     streak:{name:'The white streak',earned:(s,f)=>f.recent[0]?.[2]==='win'&&f.recent.length>RULES.losses&&f.recent.slice(1,RULES.losses+1).every(r=>r[2]==='loss')?[f.recent[0][0],f.recent[0][1]]:null,tells:id=>['Lost '+RULES.losses+' in a row, would not stop, and beat ',{id},'.']},
