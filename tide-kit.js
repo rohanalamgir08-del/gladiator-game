@@ -8,7 +8,7 @@ const TideKit=(()=>{
   const individual=['hoplomachus','vanguard','dimachaerus'].flatMap(key=>['harness','shoulders'].map(name=>key+'-'+name));
   async function load(){
     await Promise.all([...names,'classes','murmillo','secutor-kit','thraex-kit',...individual].map(async name=>{
-      const img=new Image();img.src='./art/tide/'+name+(['secutor-kit','thraex-kit','hoplomachus-shoulders','classes'].includes(name)?'-v3':['vanguard-shoulders','dimachaerus-shoulders','murmillo'].includes(name)?'-v2':'')+'.png';
+      const img=new Image();img.src='./art/tide/'+name+(name==='classes'?'-v4':['secutor-kit','thraex-kit','hoplomachus-shoulders'].includes(name)?'-v3':['vanguard-shoulders','dimachaerus-shoulders','murmillo'].includes(name)?'-v2':'')+'.png';
       await img.decode();
       const canvasHeight=name==='classes'?classes.length*h:h;
       if(img.naturalWidth!==w||img.naturalHeight!==canvasHeight)throw Error('Unexpected size for '+name);
