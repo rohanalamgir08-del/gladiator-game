@@ -6,7 +6,7 @@ const TideKit=(()=>{
   const classes=['bulwark','secutor','thraex','hoplomachus','vanguard'];
   function hasSet(key){return key==='dimachaerus'||classes.includes(key);}
   async function load(){
-    await Promise.all([...names,"classes"].map(async name=>{
+    await Promise.all([...names,'classes','murmillo'].map(async name=>{
       const img=new Image();img.src='./art/tide/'+name+'.png';
       await img.decode();
       const canvasHeight=name==='classes'?classes.length*h:h;
@@ -14,6 +14,16 @@ const TideKit=(()=>{
       const canvas=document.createElement('canvas');canvas.width=w;canvas.height=canvasHeight;
       const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
       const pixels=ctx.getImageData(0,0,w,canvasHeight).data;
+      // The Murmillo sprite stores the strap 64 rows above its final position.
+      if(name==='murmillo'){
+        const cut=112*w*4;
+        const harness=new Uint8ClampedArray(w*h*4);
+        harness.set(pixels.subarray(0,cut),64*w*4);
+        const shoulders=new Uint8ClampedArray(pixels);
+        shoulders.fill(0,0,cut);
+        layers.murmillo={harness,shoulders};
+        return;
+      }
       if(name==='classes'){
         classes.forEach((key,index)=>{
           const size=w*h*4,split=key==='vanguard'?0:118*w*4;
@@ -157,6 +167,10 @@ const TideKit=(()=>{
     if(kit&&key!=='vanguard'&&parts.includes('helmet'))d.fill(0,0,109*w*4);
     for(const name of names){
       if(!parts.includes(name))continue;
+      if(key==='bulwark'&&name!=='helmet'){
+        wear(d,layers.murmillo[name],name);
+        continue;
+      }
       if(kit&&name!=='harness'){
         if(name==='helmet'&&key==='vanguard')continue;
         wear(d,name==='helmet'?classHelmet(key,palette):kit.shoulders,name);
