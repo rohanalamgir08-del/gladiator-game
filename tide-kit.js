@@ -163,7 +163,32 @@ const TideKit=(()=>{
   }
   // Return the fully aligned transparent sprite used for this portrait.
   // Export/import uses these same coordinates, with no packed rows or extra scaling.
+  function fullStrap(src,key){
+    const out=new Uint8ClampedArray(src);
+    // Continue the straight section beyond the original end, preserving the clasp.
+    const [start,slope,reverse]={
+      bulwark:[67,.65],secutor:[64,.50],thraex:[65,.58],
+      hoplomachus:[67,.55,true],vanguard:[81,.48,true],dimachaerus:[53,.65]
+    }[key];
+    function extend(flip){
+      const col=x=>flip?111-x:x;
+      for(let x=start+1;x<105;x++){
+        const rise=Math.round((x-start)*slope);
+        for(let y=150;y<165;y++){
+          const from=((y-rise)*w+col(start))*4,to=(y*w+col(x))*4;
+          if(src[from+3])out.set(src.subarray(from,from+4),to);
+        }
+      }
+    }
+    extend(reverse);
+    if(key==='dimachaerus')extend(true);
+    return out;
+  }
   function piece(base,name,tall=0,palette,key='dimachaerus'){
+    const src=nativePiece(base,name,tall,palette,key);
+    return name==='harness'&&base.h===145?fullStrap(src,key):src;
+  }
+  function nativePiece(base,name,tall=0,palette,key='dimachaerus'){
     const kit=layers[key],custom=layers[key==='bulwark'?'murmillo':key+'-kit'];
     if(name==='helmet'&&key==='vanguard')return new Uint8ClampedArray(w*h*4);
     if(layers[key+'-'+name])return new Uint8ClampedArray(layers[key+'-'+name]);
