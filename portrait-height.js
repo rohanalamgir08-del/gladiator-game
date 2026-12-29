@@ -28,6 +28,26 @@ const PortraitHeight=(()=>{
         d[to+3]=255;
       }
     }
+    // The neckline shadow ends in a shallow hanging fold between the two diagonals.
+    // Sample this fighter's wool so the new ridge follows the school palette.
+    const wool=i=>d.slice((129*W+i)*4,(129*W+i)*4+3);
+    const dark=wool(32),mid=wool(54),light=wool(47);
+    const left= [20,21,22,23,23,23,23,23,24,24,25,25,26,26,27,28,28,28,29,29,30,30,31];
+    const right=[35,38,40,43,46,47,44,44,43,42,42,41,40,40,39,38,38,37,37,37,36,36,36];
+    const ridge=[145,146,147,148,149,150,151,151,152,152,153,153,153,153,153,153,152,152,151,151,150,149,148,147];
+    for(let i=0;i<ridge.length;i++){
+      const x=22+i;
+      for(let y=ridge[i]-23;y<h;y++){
+        const at=(y*W+x)*4,depth=y+20-ridge[i];
+        const row=y-122;
+        if(x<left[row]||x>right[row])continue;
+        const strength=depth<0?.42:depth<2?.88:depth<4?.68:depth<6?.25:depth<8?.08:depth<10?.31:.5;
+        for(let k=0;k<3;k++){
+          const high=mid[k]+(light[k]-mid[k])*.4;
+          d[at+k]=Math.round(dark[k]+strength*(high-dark[k]));
+        }
+      }
+    }
     return {w:W,h,d};
   }
   return {lengthen};
