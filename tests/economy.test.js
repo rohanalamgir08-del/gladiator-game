@@ -160,3 +160,20 @@ test('a signing that does not fit says what is asked next to what there is',()=>
   const t=C.terms(s,other.id,1),[,cost,have]=t.error.match(/come to ([\d,]+) dn\. You have ([\d,]+) dn to spend\.$/);
   assert.equal(Number(have),30);assert.equal(Number(cost.replace(',','')),t.fee+t.wage*M.weeksLeft(s));
 });
+
+test('the going rate tapers for stars and leaves existing contracts alone',()=>{
+  const fighter=n=>shape({loadout:'thraex',rating:M.START_RATING,popularity:0},n);
+  const veteran=fighter(88),star=fighter(95);
+  assert.equal(M.wage(veteran),33);
+  assert.equal(M.wage(star),55);
+  star.contract={wage:100,until:301};
+  star.popularity=100;
+  assert.equal(M.wage(star,true),55);
+  assert.equal(M.wage(star),67);
+  star.rating=3000;
+  assert(M.wage(star)>67);
+  assert(M.wage(star)<75);
+  assert.deepEqual(star.contract,{wage:100,until:301});
+  const rates=Array.from({length:40},(_,i)=>M.wage({...fighter(60+i),rating:3000,popularity:100}));
+  assert(rates.every((n,i)=>n<=75&&(!i||n>=rates[i-1])));
+});

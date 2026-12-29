@@ -221,7 +221,10 @@
   // The going weekly wage. Better, better known and higher ranked fighters ask for more. home: without the part for their fame.
   function wage(f,home=false){
     const {fame,standing}=asks(f);
-    return Math.max(2,Math.round(4*Math.exp((E.overall(f)-60)*.075)*(home?1:fame)*standing));
+    const price=4*Math.exp((E.overall(f)-60)*.075)*(home?1:fame)*standing;
+    // Above 55 dn, taper the premium toward 20 more. Keep room for teammates even at a small school.
+    const premium=Math.max(0,price-55);
+    return Math.max(2,Math.round(Math.min(price,55)+20*premium/(20+premium)));
   }
   /* Fighters the player raised do not charge the school for their fame. They came before anybody knew them and have
      never left, and lose it for the next contract when the player refuses them a raise. */
