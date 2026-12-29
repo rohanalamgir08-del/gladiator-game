@@ -8,7 +8,7 @@ const TideKit=(()=>{
   const individual=['hoplomachus','vanguard','dimachaerus'].flatMap(key=>['harness','shoulders'].map(name=>key+'-'+name));
   async function load(){
     await Promise.all([...names,'classes','murmillo','secutor-kit','thraex-kit',...individual].map(async name=>{
-      const img=new Image();img.src='./art/tide/'+name+(['classes','secutor-kit'].includes(name)?'-v4':['thraex-kit','hoplomachus-shoulders','vanguard-shoulders','dimachaerus-shoulders'].includes(name)?'-v3':['murmillo','vanguard-harness'].includes(name)?'-v2':'')+'.png';
+      const img=new Image();img.src='./art/tide/'+name+(['classes','secutor-kit','dimachaerus-shoulders','vanguard-shoulders'].includes(name)?'-v4':['thraex-kit','hoplomachus-shoulders'].includes(name)?'-v3':['murmillo','vanguard-harness'].includes(name)?'-v2':'')+'.png';
       await img.decode();
       const canvasHeight=name==='classes'?classes.length*h:h;
       if(img.naturalWidth!==w||img.naturalHeight!==canvasHeight)throw Error('Unexpected size for '+name);
@@ -219,7 +219,19 @@ const TideKit=(()=>{
     if(kit&&key!=='vanguard'&&parts.includes('helmet'))d.fill(0,0,109*w*4);
     for(const name of names){
       if(!parts.includes(name)||name==='helmet'&&key==='vanguard')continue;
-      wear(d,overrides[name]||piece(base,name,tall,palette,key),name);
+      const sprite=overrides[name]||piece(base,name,tall,palette,key);
+      // The open helmet covers the ears. Hide tiny slivers of the original ear
+      // outside the cheek guards, without touching the uncovered face.
+      if(key==='dimachaerus'&&name==='helmet'){
+        for(let y=81;y<=94;y++)for(let side=0;side<2;side++){
+          const col=x=>side?111-x:x;
+          let x=12;
+          while(x<35&&!sprite[(y*w+col(x))*4+3])x++;
+          if(x===35)continue;
+          for(let k=12;k<x;k++)d.fill(0,(y*w+col(k))*4,(y*w+col(k)+1)*4);
+        }
+      }
+      wear(d,sprite,name);
     }
     // Keep the full crest. Clip everything below the last native robe row.
     const bottom=20+base.h;
