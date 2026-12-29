@@ -187,13 +187,18 @@
   /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
   /* match     the most a match can move
      fighters  how much the two who met count; the names of the schools are the rest. Beating somebody much weaker impresses nobody.
-     overall   the part of that which comes from their overall, the rest from Elo; point: what one point of overall is worth, as in ODDS of cup.js
+     overall   the part of that which comes from their overall, the rest from Elo; point: the steepness of the public expectation curve.
+     Reputation has a stricter expectation than fight odds, so a school that routinely picks weaker opponents cannot
+     earn the same prestige with a merely decent win rate. This applies to every school and does not change the fight itself.
      How their ways of fighting suit each other never counts: a clever win is worth all of it. */
-  const REPUTATION={match:.8,fighters:.8,overall:.7,point:.127};
+  const REPUTATION={match:.8,fighters:.95,overall:.9,point:.21};
+  // The 30-year starting history was calibrated separately to give each new career a varied, established world.
+  const HISTORICAL_REPUTATION={match:.8,fighters:.8,overall:.7,point:.127};
   // weight: how much a match counts, for a loss that everybody was waiting for.
-  function shiftReputation(a,b,winner,fighters,weight=1){
-    const byName=expected(a.reputation,b.reputation,50),{overall,point}=REPUTATION,byRank=fighters?overall/(1+Math.exp(point*(E.overall(fighters[1])-E.overall(fighters[0]))))+(1-overall)*expected(fighters[0].rating,fighters[1].rating,ELO.spread):byName;
-    const score=winner===null?.5:winner===0?1:0,change=REPUTATION.match*weight*(score-(byRank*REPUTATION.fighters+byName*(1-REPUTATION.fighters)));
+  function shiftReputation(a,b,winner,fighters,weight=1,historical=false){
+    const rules=historical?HISTORICAL_REPUTATION:REPUTATION;
+    const byName=expected(a.reputation,b.reputation,50),{overall,point}=rules,byRank=fighters?overall/(1+Math.exp(point*(E.overall(fighters[1])-E.overall(fighters[0]))))+(1-overall)*expected(fighters[0].rating,fighters[1].rating,ELO.spread):byName;
+    const score=winner===null?.5:winner===0?1:0,change=rules.match*weight*(score-(byRank*rules.fighters+byName*(1-rules.fighters)));
     a.reputation=clamp(a.reputation+change,0,100);b.reputation=clamp(b.reputation-change,0,100);
   }
   const schoolRank=(s,home)=>[s.school,...Object.values(s.schools)].filter(h=>h.reputation>home.reputation).length+1;
@@ -310,7 +315,7 @@
   const GRUDGE_CROWD=.25;
   /* Nobody pays much to see a mismatch: the pay falls with every point of overall above EASY.from that a fighter is
      better than the opponent, down to EASY.least. Titles, tournaments and Cup ties always pay in full. */
-  const EASY={from:6,to:18,least:.5};
+  const EASY={from:3,to:15,least:.5};
   const worth=(f,opponent)=>1-(1-EASY.least)*clamp((E.overall(f)-E.overall(opponent)-EASY.from)/(EASY.to-EASY.from),0,1);
   const crowd=(s,f,opponent,heat=0,draw=1)=>Math.round((2.2+f.popularity*.09+opponent.popularity*.045)*draw*(.5+s.school.fans/100)*1.15*(1+heat*GRUDGE_CROWD));
   // won and draw come from the event: the prize money, and how much its arena multiplies the crowd.

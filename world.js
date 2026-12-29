@@ -288,6 +288,8 @@
   }
   // Write a finished match into both careers and both schools. Used for every match in the world.
   // Rivals have no named events, so a match of theirs counts as the level both have reached.
+  // World setup uses the previously calibrated historical reputation rules. All matches after setup use the live rules.
+  const makingHistory=new WeakSet();
   function settle(s,match,event){
     const people=match.sides.map(x=>s.fighters[x.fighter.id]);
     const result=match.winner===null?'draw':match.winner===0?'win':'loss',results=[result,P.inverse(result)];
@@ -305,7 +307,7 @@
       if(f.ways?.open&&!isOwn(s,f))restyle(s,f,Manner.take(f,Manner.own(f),s.week));
     });
     const homes=people.map(f=>school(s,f.schoolId));
-    if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people,toppled(s,homes,match.winner)?RULES.toppled:1);
+    if(homes[0]&&homes[1]&&homes[0]!==homes[1])M.shiftReputation(...homes,match.winner,people,toppled(s,homes,match.winner)?RULES.toppled:1,makingHistory.has(s));
     const held=match.winner!==null&&['title','crown'].includes(event.circuit)&&Belt.KEYS.some(k=>s.titles[k].bout?.at.circuit===event.circuit&&s.titles[k].holder===people[1-match.winner].id&&[s.titles[k].bout.a,s.titles[k].bout.b].includes(people[match.winner].id));
     for(const text of House.met(s,...homes,match.winner,people,held))news(s,text,people.map(f=>f.id),homes.includes(s.school));
     M.rate(...people,match.winner);
@@ -632,7 +634,8 @@
     for(const h of Object.values(s.schools))House.settle(s,h,roll(s));
     Laurels.open(s);
     while(s.week<now){
-      step(s);if(P.weekOfYear(s.week)!==1)continue;
+      makingHistory.add(s);try{step(s);}finally{makingHistory.delete(s);}
+      if(P.weekOfYear(s.week)!==1)continue;
       // The rounds of the present year are left out: a new career starts with everybody still for hire. Later ones are held by career.js.
       if(s.week<now)for(let i=0;i<RULES.fair.rounds;i++){fairOffers(s);settleBids(s);}
       yield P.yearOf(s.week-1);
