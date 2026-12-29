@@ -5,8 +5,9 @@ const TideKit=(()=>{
   const active=typeof location!=='undefined'&&new URLSearchParams(location.search).get('outfit')==='tide';
   const classes=['bulwark','secutor','thraex','hoplomachus','vanguard'];
   function hasSet(key){return key==='dimachaerus'||classes.includes(key);}
+  const individual=['hoplomachus','vanguard','dimachaerus'].flatMap(key=>['harness','shoulders'].map(name=>key+'-'+name));
   async function load(){
-    await Promise.all([...names,'classes','murmillo','secutor-kit','thraex-kit'].map(async name=>{
+    await Promise.all([...names,'classes','murmillo','secutor-kit','thraex-kit',...individual].map(async name=>{
       const img=new Image();img.src='./art/tide/'+name+(['secutor-kit','thraex-kit'].includes(name)?'-v2':'')+'.png';
       await img.decode();
       const canvasHeight=name==='classes'?classes.length*h:h;
@@ -160,34 +161,34 @@ const TideKit=(()=>{
     }
     return finishMetal(src,false);
   }
-  function dress(base,parts=names,tall=0,palette,key='dimachaerus'){
+  // Return the fully aligned transparent sprite used for this portrait.
+  // Export/import uses these same coordinates, with no packed rows or extra scaling.
+  function piece(base,name,tall=0,palette,key='dimachaerus'){
+    const kit=layers[key],custom=layers[key==='bulwark'?'murmillo':key+'-kit'];
+    if(name==='helmet'&&key==='vanguard')return new Uint8ClampedArray(w*h*4);
+    if(layers[key+'-'+name])return new Uint8ClampedArray(layers[key+'-'+name]);
+    if(custom&&name!=='helmet')return new Uint8ClampedArray(custom[name]);
+    if(kit&&name!=='harness')return name==='helmet'?classHelmet(key,palette):kit.shoulders.slice();
+    let src=layers[name];
+    if(name==='helmet'){
+      src=finishMetal(fitHelmet(base.d,tall),false);
+      dyePlume(src,palette);
+    }
+    if(name==='shoulders')src=finishMetal(new Uint8ClampedArray(src),true);
+    return new Uint8ClampedArray(src);
+  }
+  function dress(base,parts=names,tall=0,palette,key='dimachaerus',overrides={}){
     const kit=layers[key];
     const d=new Uint8ClampedArray(w*h*4);
     d.set(base.d,20*w*4);
     if(kit&&key!=='vanguard'&&parts.includes('helmet'))d.fill(0,0,109*w*4);
     for(const name of names){
-      if(!parts.includes(name))continue;
-      const custom=layers[key==='bulwark'?'murmillo':key+'-kit'];
-      if(custom&&name!=='helmet'){
-        wear(d,custom[name],name);
-        continue;
-      }
-      if(kit&&name!=='harness'){
-        if(name==='helmet'&&key==='vanguard')continue;
-        wear(d,name==='helmet'?classHelmet(key,palette):kit.shoulders,name);
-        continue;
-      }
-      let src=layers[name];
-      if(name==='helmet'){
-        src=finishMetal(fitHelmet(base.d,tall),false);
-        dyePlume(src,palette);
-      }
-      if(name==='shoulders')src=finishMetal(new Uint8ClampedArray(src),true);
-      wear(d,src,name);
+      if(!parts.includes(name)||name==='helmet'&&key==='vanguard')continue;
+      wear(d,overrides[name]||piece(base,name,tall,palette,key),name);
     }
     // Keep the full crest. Clip everything below the last native robe row.
     const bottom=20+base.h;
     return {w,h:bottom,d:d.slice(0,bottom*w*4)};
   }
-  return {hasSet,load,dress,names,enabled:()=>ready};
+  return {hasSet,load,dress,piece,names,enabled:()=>ready};
 })();
