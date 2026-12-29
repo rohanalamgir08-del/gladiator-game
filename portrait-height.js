@@ -28,26 +28,30 @@ const PortraitHeight=(()=>{
         d[to+3]=255;
       }
     }
-    // The neckline shadow ends in a shallow hanging fold between the two diagonals.
-    // Sample this fighter's wool so the new ridge follows the school palette.
-    const wool=i=>d.slice((129*W+i)*4,(129*W+i)*4+3);
-    const dark=wool(32),mid=wool(54),light=wool(47);
-    const left= [20,21,22,23,23,23,23,23,24,24,25,25,26,26,27,28,28,28,29,29,30,30,31];
-    const right=[35,38,40,43,46,47,44,44,43,42,42,41,40,40,39,38,38,37,37,37,36,36,36];
-    const ridge=[145,146,147,148,149,150,151,151,152,152,153,153,153,153,153,153,152,152,151,151,150,149,148,147];
-    for(let i=0;i<ridge.length;i++){
-      const x=22+i;
-      for(let y=ridge[i]-23;y<h;y++){
-        const at=(y*W+x)*4,depth=y+20-ridge[i];
-        const row=y-122;
-        if(x<left[row]||x>right[row])continue;
-        const strength=depth<0?.42:depth<2?.88:depth<4?.68:depth<6?.25:depth<8?.08:depth<10?.31:.5;
-        for(let k=0;k<3;k++){
-          const high=mid[k]+(light[k]-mid[k])*.4;
-          d[at+k]=Math.round(dark[k]+strength*(high-dark[k]));
-        }
+    // Follow the pull of the right shoulder pin across the chest. Each row
+    // gives the leading edge, highlight, half-tone and trailing crease.
+    const sweep=[
+      [45,46,53,55],[42,44,51,54],[39,41,49,53],[36,39,47,52],
+      [33,36,45,51],[30,33,43,50],[27,31,41,49],[24,29,39,48],
+      [22,27,37,47],[21,26,35,46],[20,25,33,45],[19,24,31,44],
+      [19,24,29,43],[19,24,27,42],[18,23,25,41],[17,22,22,40],
+      [16,21,21,39]
+    ];
+    const tones=[32,54,45,47].map(x=>base.d.slice((129*W+x)*4,(129*W+x)*4+3));
+    sweep.forEach(([edge,lit,end,crease],i)=>{
+      const y=128+i;
+      for(let x=23+Math.floor(i*.45);x<edge-1;x++){
+        const at=(y*W+x)*4;
+        const shade=i===0?0.55:i===1?0.8:1;
+        for(let k=0;k<3;k++)d[at+k]=Math.round(tones[1][k]*shade);
       }
-    }
+      for(let x=edge-1;x<crease;x++){
+        const at=(y*W+x)*4;
+        const level=x<lit-2?1:x<lit?2:x<end?3:x<end+4?2:x<crease-2?1:0;
+        const fade=Math.max(0,Math.min(4,Math.floor((i-2)/3)));
+        for(let k=0;k<3;k++)d[at+k]=Math.round(tones[level][k]*(1-fade*.065));
+      }
+    });
     return {w:W,h,d};
   }
   return {lengthen};
