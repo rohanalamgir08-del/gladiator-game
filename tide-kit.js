@@ -8,7 +8,7 @@ const TideKit=(()=>{
   const individual=['hoplomachus','vanguard','dimachaerus'].flatMap(key=>['harness','shoulders'].map(name=>key+'-'+name));
   async function load(){
     await Promise.all([...names,'classes','murmillo','secutor-kit','thraex-kit',...individual].map(async name=>{
-      const img=new Image();img.src='./art/tide/'+name+(name==='classes'?'-v4':['secutor-kit','thraex-kit','hoplomachus-shoulders'].includes(name)?'-v3':['vanguard-shoulders','dimachaerus-shoulders','murmillo'].includes(name)?'-v2':'')+'.png';
+      const img=new Image();img.src='./art/tide/'+name+(['classes','secutor-kit'].includes(name)?'-v4':['thraex-kit','hoplomachus-shoulders','vanguard-shoulders','dimachaerus-shoulders'].includes(name)?'-v3':['murmillo','vanguard-harness'].includes(name)?'-v2':'')+'.png';
       await img.decode();
       const canvasHeight=name==='classes'?classes.length*h:h;
       if(img.naturalWidth!==w||img.naturalHeight!==canvasHeight)throw Error('Unexpected size for '+name);
@@ -59,30 +59,40 @@ const TideKit=(()=>{
     }
     return out;
   }
-  // Sample both sides of the jaw below the ears. Ignore sparse marks outside it.
+  // Keep the brow and ear cups aligned. Move the lower guards smoothly with each jaw.
   function fitHelmet(face,tall){
     const src=layers.helmet,out=new Uint8ClampedArray(src.length);
     const edge=side=>{
       let sum=0;
       for(let y=74;y<=78;y++){
-        let x=18;
-        while(x<35&&!face[4*(w*y+(side?111-x:x))+3])x++;
+        let x=18;while(x<35&&!face[(y*w+(side?111-x:x))*4+3])x++;
         sum+=x;
       }
-      return Math.max(-4,Math.min(2,Math.round(sum/5)-30));
+      return Math.max(-2,Math.min(2,Math.round(sum/5)-30));
     };
-    const shift=[edge(0),edge(1)];
-    for(let y=0;y<110;y++){
-      const row=y+Math.round(tall*Math.min(1,Math.max(0,(100-y)/22)));
-      if(row<0)continue;
-      const weight=Math.min(1,Math.max(0,(y-78)/18));
-      for(let x=10;x<102;x++){
-        const dx=Math.round(weight*(x<56?shift[0]:-shift[1]));
-        const i=4*(row*w+x-dx);
-        if(src[i+3])out.set(src.subarray(i,i+4),4*(y*w+x));
+    const shifts=[edge(0),edge(1)];
+    for(let y=0;y<99;y++){
+      const row=y+Math.round(tall*Math.min(1,Math.max(0,(100-y)/22)))+(y>=84?Math.round((y-84)*2/14):0);
+      if(row<0||row>=101)continue;
+      const weight=Math.min(1,Math.max(0,(y-82)/15));
+      for(let side=0;side<2;side++){
+        const shift=Math.round(weight*shifts[side]);
+        for(let x=10;x<56;x++){
+          const sx=x-shift;
+          if(sx<0||sx>55)continue;
+          const i=(row*w+(side?111-sx:sx))*4;
+          if(src[i+3])out.set(src.subarray(i,i+4),(y*w+(side?111-x:x))*4);
+        }
       }
     }
-    return out;
+    const cleaned=out.slice();
+    // Remove detached pixels and spurs. Keep the dark outline of each guard continuous.
+    for(let y=1;y<99;y++)for(let x=1;x<w-1;x++){
+      const i=(y*w+x)*4;if(!out[i+3])continue;
+      const n=[-w,w,-1,1].filter(d=>out[i+d*4+3]).length;
+      if(n===0||(n===1&&y>=65))cleaned.fill(0,i,i+4);
+    }
+    return cleaned;
   }
   // Offsets are in portrait pixels. Darken only the material beneath a raised edge.
   // Use the strongest overlapping shadow once to keep corners from going black.
