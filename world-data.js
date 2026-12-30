@@ -36,6 +36,34 @@
       first:list('Lysander Thea Nikos Daphne Andros Phoebe Kleon Xanthe Damon Ariadne Pyrros Kalliope Leandros Ione Theron Melina Stavros Eudora Linos Zoe Hektor Galatea Orestes Myrto'),
       last:list('Kallis Therakis Lyros Argyros Petrakos Myron Xenakis Doukas Kyrios Selinos Alkaios Pallas Melanthos Delios Euandros Phaidros Kastor Lykos Nereus Zephyros Theodorou Aetos Damaris Philon')}
   ];
+  // Additional names are deliberately distinct by region; the original pools stay in circulation.
+  // These are fictional in-world cultures, not a reconstruction of historical naming rules.
+  const NAMES={
+    Aurelia:{
+      male:'Aemilian Agrippa Appius Atticus Augustus Caelian Caius Cato Celsus Cinna Claudius Cornelius Crispus Darius Drusus Faustus Felix Festus Flavian Gaius Hadrian Horatius Iulius Julian Justus Laelius Livius Longinus Lucius Magnus Marius Maximin Nerva Octavian Ovid Paullus Petronius Priscus Remus Romanus Salvius Scaeva Seneca Silvan Sosius Tacitus Tiberius Valens Vibius',
+      female:'Aemilia Agrippina Albina Antonia Aquila Aurelia Caecilia Caelia Camilla Carina Celsa Clara Cornelia Crispina Decima Domitia Drusilla Fabia Faustina Felicia Floriana Fulvia Hadriana Helena Honoria Iulia Lavinia Licinia Lucretia Lucilla Marcella Maxima Minervina Nerilla Octaviana Paulina Petronia Prisca Romana Rufina Severina Tertia Ulpia Valentina Vibia Vitellia',
+      last:'Atilian Aquilius Aurelan Balbus Bassian Bellator Caelianus Camillus Carinus Cassian Celer Claudian Cotta Crispian Curian Decian Domitian Fabius Falco Faustian Felician Flavian Florus Fulvius Gracchan Hadrianus Herennius Honoratus Iulian Justian Laevinus Licinian Longus Lucillian Lupus Magnian Manlius Marian Maxentian Messalian Nason Nerian Octavian Pacatian Paetian Palladius Paternus Petronian Placidus Pompeian Priscian Proculus Rufian Sabellian Saturnian Scipion Silvanus Sulpician Tarquinian Terentian Ulpian Valerian Vespasian Vettius Victorinus Vinician'},
+    Sareth:{
+      male:'Adil Ahmar Akil Amin Anwar Asim Ayman Aziz Badr Bahir Basel Bashir Dahan Darim Fadil Farid Fathi Ghali Hadi Hakim Harun Hasan Hatem Hazim Ishaq Jalal Jamil Jawad Kamal Karim Khaled Latif Malik Marwan Mazin Munir Nabhan Nasir Numan Qadir Qasim Rami Rayan Riad Safir Salim Shadi Suhail Tahir Tamim Waleed Yamin Zayd Ziyad',
+      female:'Adira Afra Aisha Alima Amal Amira Anisa Aziza Bahira Basma Dalia Dania Dina Fadia Fara Fariha Habiba Hala Hana Hania Hessa Huda Inaya Jamila Karima Khadija Lamia Layan Leila Lina Maha Malika Mariam Maya Mina Nadia Nahla Naila Nasima Nura Rania Raya Reem Rima Safia Sahar Salma Sana Soraya Talia Yasira Zahra Zayna',
+      last:'Adaran Ahmar Alwan Ambari Ankar Aram Ashari Azmar Bahram Basri Baylan Beshar Darzi Dhamar Durani Faran Feroz Ghassan Hadari Hamdan Harkan Harazi Hazar Ibrani Iskar Jassir Jaziri Juman Kadari Kafren Kalsar Kandari Kharim Khoran Maisar Malek Mandari Marazi Masran Mazari Mersan Nadari Nahram Nahrin Nasran Nayari Nimar Ordan Qadari Qamar Qasran Radan Rahmani Ravash Rihani Sabari Sahlan Sakhri Sarafi Shamal Sharan Shiraz Simari Sufari Talar Tamari Tazir Zafari Zaydan Zerwan'},
+    Vardania:{
+      male:'Aldric Alrik Arvid Balen Beric Bjorn Brand Einar Eldric Eirik Falk Fenrik Folke Geir Gorm Grim Gudrik Hakon Harald Hrolf Hroth Ivar Jarl Jorund Keld Knut Kolvar Leoric Magnus Njal Oddar Olaf Orm Oskar Ragnar Rasmus Rurik Sigurd Skald Sten Stig Sven Taran Thoren Torsten Trygve Ulf Valdar Varg Vidar Viggo Wulf Yngvar',
+      female:'Adel Aelva Alva Anja Arna Asa Asdis Asta Bera Birna Dagny Disa Eira Elin Embla Eydis Frida Gerda Gerd Isla Jorunn Kara Katla Liv Maera Maja Nanna Olva Rannveig Rika Roska Sanna Sif Signe Sigrid Solveig Sunniva Svea Tora Tove Turid Unna Valdis Vigdis Ylva Ylvi Yngra',
+      last:'Alder Ashfell Bearclaw Birchwood Bjarnson Blackpine Blakemoor Broadfell Coldbrook Crowmere Dale Eastfold Eikson Elkwood Emberfell Falkson Farholt Fenmarch Flint Folden Forestholm Frostmere Galdar Gormson Grimhall Hafnar Hailstone Halfdan Hardwick Havenshield Hrafnson Hult Ironfell Jarnson Kaldvik Karlsun Keldson Langholt Leafholm Lindar Loften Mirkwood Mornfell Northmere Oakenfell Ormsen Rannor Redbrook Rimeholt Rorikson Sandholm Sigvar Skeld Skjorn Snowmere Stoneridge Strand Sund Tarnson Thornfell Torsen Valdsen Vintermark Voss Westfold Wick Wyrmholt'},
+    Thessara:{
+      male:'Adonis Adrastos Aeson Agathon Aias Alexandros Alkander Anaxos Apollon Ariston Basilios Chariton Chrysanthos Cleon Damianos Deimos Dorion Eirenos Epandros Eryx Evander Heron Iason Isidoros Kallias Kosmas Kratos Lakon Leon Leonidas Lykander Makarion Menandros Milon Nestor Olynthos Orion Pankros Pelion Perseus Philemon Phokas Sokrates Solon Thales Theon Timon Xenon Zeno',
+      female:'Aella Agatha Althea Amara Anassa Andromeda Antea Anthea Arete Artemis Astraia Berenike Charis Chloe Clea Damaris Danae Delia Despina Dione Eirene Elara Electra Erato Eryne Euanthe Gaia Harmonia Hestia Iliana Irene Ianthe Kallista Kleio Korinna Kyra Laia Leda Lysandra Medea Nerea Nika Nyssa Olympia Phaedra Philia Selene Thalia Theano Xenia',
+      last:'Achaion Adranos Agelaios Akrides Alexiou Amphion Andron Antiphos Ariston Arkadios Asterion Athanou Atreion Baros Basilides Bion Charon Chrysos Damaskos Demetrios Dorian Drakon Eirenios Erythros Galanis Helikon Herakles Heronidis Ikaros Ioneos Istrios Kallion Karpos Keleos Keryon Kimon Kleides Korax Kouris Kreonides Lakonides Leonis Lydios Makedon Mavros Menaios Miletos Myrion Naukles Nestorides Okeanos Olympos Orpheos Palaios Pankrates Phaion Pharos Phileas Pylades Rhexos Rhodios Sideris Solonides Spyridon Stathis Telamon Thalassos Theonides Timaios Xanthos Zenonides'}
+  };
+  for(const r of REGIONS){
+    const n=NAMES[r.id];
+    r.extraMale=list(n.male);r.extraFemale=list(n.female);
+    r.last=[...new Set([...r.last,...list(n.last)])];
+  }
+  // A small separate pool for arrivals from across the sea. They register in a local region.
+  const OVERSEAS={id:'Across the sea',male:list('Aren Ardash Arvan Belen Daren Darvan Elian Eran Farzan Ilyan Jahan Kavan Kian Maran Navid Oran Ravan Soren Taran Varin Veyran Zaran'),female:list('Alara Anara Anwen Arina Darya Elara Elin Esra Farina Ivara Jaina Jora Liora Maika Mira Nasrin Neria Nivara Ravia Saira Selin Vanya Zaria'),last:list('Avaran Barakai Daravan Elvani Eravan Farsani Galvaran Hanari Istravan Jorani Kavaran Kestari Laranis Maravai Navaran Orvani Ravari Sarevan Tavarani Vardesai Zoravan')};
+  const MARKET_ORIGINS={trial:'Provincial trial',patron:'Patron recommendation',foreign:'Overseas arrival'};
   /* The established schools. Name, home, founding story and tradition are the same in every world;
      each world leaves one out of every region, so two of its three pairs of old enemies are always there, and
      the simulated years decide who is rich, ruined or champion.
@@ -107,5 +135,5 @@
     redyard:['youth',70],wolf:['local',62],boar:['strong',48],quarry:['outcast',38],frost:['loyal',32],spear:['proven',58],
     marble:['clever',36],serpent:['outcast',44],falcon:['youth',54],thorn:['show',32],longhall:['loyal',60],bull:['strong',68]
   }).map(([id,[taste,warmth]])=>['s-'+id,{taste,warmth}]));
-  return {REGIONS,SCHOOLS,CHARACTER,LEGENDS,BACKGROUNDS};
+  return {REGIONS,SCHOOLS,CHARACTER,LEGENDS,BACKGROUNDS,OVERSEAS,MARKET_ORIGINS};
 });

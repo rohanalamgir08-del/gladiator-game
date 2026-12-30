@@ -54,18 +54,21 @@
   const FEMALE_SHARE={bulwark:10,secutor:20,hoplomachus:35,thraex:40,dimachaerus:50,vanguard:55};
   const REGION_SHIFT={Aurelia:-10,Sareth:5,Vardania:-5,Thessara:10};
   const femaleChance=(loadout,region)=>Math.max(5,FEMALE_SHARE[loadout]+(REGION_SHIFT[region]||0))/100;
+  // Only the initial choice consumes world RNG. Collisions never change later talent rolls.
+  // Walk the whole local pool before suffixing a name; kin always keep their family name.
   function newName(s,region,family){
-    const used=new Set(everyone(s).map(f=>f.name));
-    if(family){
-      const names=region.first.map(x=>x+' '+family).filter(x=>!used.has(x));if(names.length)return choose(s,names);
-    }
-    for(let i=0;i<60;i++){
-      // After many generations, a family name may come from another region.
-      const name=choose(s,region.first)+' '+choose(s,(i<30?region:choose(s,D.REGIONS)).last);
+    const used=new Set(everyone(s).map(f=>f.name)),first=region.first,last=family?[family]:region.last;
+    const startFirst=between(s,0,first.length-1),startLast=family?0:between(s,0,last.length-1);
+    for(let i=0;i<first.length*last.length;i++){
+      const name=first[(startFirst+i)%first.length]+' '+last[(startLast+Math.floor(i/first.length))%last.length];
       if(!used.has(name))return name;
     }
-    const base=choose(s,region.first)+' '+choose(s,region.last);
+    const base=first[startFirst]+' '+last[startLast];
     for(let n=2;;n++)if(!used.has(base+' '+n))return base+' '+n;
+  }
+  function givenNames(region,female){
+    const old=region.first.filter(n=>P.femaleName(n)===female),extra=female?region.extraFemale:region.extraMale;
+    return [...new Set([...old,...extra])];
   }
   // How somebody was when they first came to the player's school, to look back on.
   const arrived=f=>{f.signed??=[E.overall(f),f.potential,f.peak];};
@@ -166,7 +169,7 @@
     const [primary,second]=E.TECHNIQUES[loadout],id='f-'+s.nextId++;
     // Independent deterministic draw so the next training or talent roll is untouched.
     const female=random({seed:s.seed^0x52ab6231})<femaleChance(loadout,region.id);
-    const names={...region,first:region.first.filter(n=>P.femaleName(n)===female)};
+    const names={...region,first:givenNames(region,female)};
     const f=s.fighters[id]=P.normalize({id,gender:female?'female':'male',name:newName(s,names,kin&&familyName(kin.f)),loadout,build,background,kin:kin&&{id:kin.f.id,relation:kin.relation},from:choose(s,region.towns),debut:age,attrs,traits:natures(s,past.traits),
       techniques:Object.fromEntries(E.TECHNIQUES[loadout].map(t=>[t.id,t===primary||t===second?1:0])),
       age,birthWeek:between(s,1,P.YEAR_WEEKS),region:home.region,potential,popularity:between(s,1,8)+(past.traits.includes('showman')?3:0)+(kin?between(s,6,12):0),readyWeek:s.week,
@@ -176,6 +179,23 @@
     // A rival with little room under its wage limit pays a beginner what is left.
     if(home.id)sign(s,f,home,between(s,2,3),home===s.school?M.wage(f):clamp(House.limit(s,home)-M.wages(s,home.id),1,M.wage(f)));
     if(kin&&!given)news(s,f.name+', '+RELATION[kin.relation]+' of '+kin.f.name+', enters the arena'+(home.id?' with '+school(s,home.id).name:' and is looking for a school')+'.',[f.id,kin.f.id]);
+    return f;
+  }
+
+  // Special routes use an independent draw and the existing arrival slot, not an extra recruit.
+  // They do not change underlying ability, potential or contract terms.
+  function marketArrival(s,home,stories=true){
+    const f=newcomer(s,home);
+    if(!stories||f.kin)return f;
+    const rng={seed:s.seed^0x7b9d2043,fighters:s.fighters},draw=random(rng);
+    if(draw<.08)f.marketOrigin='trial';
+    else if(draw<.14&&['volunteer','scholar'].includes(f.background))f.marketOrigin='patron';
+    else if(draw<.20&&['Sareth','Thessara'].includes(f.region)){
+      f.marketOrigin='foreign';
+      const pool=D.OVERSEAS;
+      f.name=newName(rng,{first:f.gender==='female'?pool.female:pool.male,last:pool.last});
+    }
+    if(f.marketOrigin)news(s,D.MARKET_ORIGINS[f.marketOrigin]+': '+f.name+', '+f.age+', is available to schools in '+f.region+'.',[f.id]);
     return f;
   }
 
@@ -563,7 +583,7 @@
         if(f.potential>=90)news(s,'Word spreads of a gifted newcomer: '+f.name+', '+f.age+', of '+home.name+'.',[f.id]);
       }while(few());
     }
-    if(free.filter(f=>!f.schoolId&&f.age<=21).length<Math.round(RULES.prospects*M.growth(s))&&random(s)<RULES.arrivals*M.growth(s)){newcomer(s,{region:choose(s,D.REGIONS).id});s.yearDebuts++;}
+    if(free.filter(f=>!f.schoolId&&f.age<=21).length<Math.round(RULES.prospects*M.growth(s))&&random(s)<RULES.arrivals*M.growth(s)){marketArrival(s,{region:choose(s,D.REGIONS).id},!makingHistory.has(s));s.yearDebuts++;}
     // Others whom nobody signs for a year drift out of the arena, with the usual notice.
     for(const f of free)if(!f.schoolId&&!stranded(f)&&f.freeSince<=s.week-P.YEAR_WEEKS&&random(s)<.05)f.retireWeek=P.lastDay(s.week);
   }
@@ -693,5 +713,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {ordinaryTerms,recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {ordinaryTerms,recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,marketArrival,newName,givenNames,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

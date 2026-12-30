@@ -224,7 +224,7 @@
   function scoutConfidence(s,f){
     if(known(s,f))return 'Confirmed';
     const bouts=P.bouts(f);
-    if(bouts<8||(bouts<12&&f.age<=23))return 'Limited evidence';
+    if(bouts<8||(bouts<12&&f.age<=23))return f.marketOrigin==='trial'?'Trial report':'Limited evidence';
     if(bouts>=35||(f.age>=29&&bouts>=15))return 'Established';
     return 'Some evidence';
   }
