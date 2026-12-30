@@ -39,7 +39,7 @@ const ArmorMaterials=(()=>{
   secutor:[[[2,127],[11,131],[19,135],[25,139],[33,143]],[[0,137],[6,139],[15,144],[22,148],[29,150]]],
   thraex:[[[0,135],[6,137],[15,134],[22,136],[27,139],[34,132]],[[0,143],[8,144],[14,145],[21,148],[29,141]]],
   hoplomachus:[[[78,143],[86,143],[93,140],[104,133],[111,131]]],
-  vanguard:[[[80,140],[83,140.5],[87,140],[90,138.5],[93,135.5],[96,132.5],[99,129.5],[102,128],[104,126.5],[108,126],[111,126]],[[85,146],[88,148],[91,148],[94,146],[97,145],[99,143],[102,140.5],[104,140],[107,138],[111,138]]],
+  vanguard:[[[80,140],[83,140.5],[87,140],[90,138.5],[93,135.5],[96,132.5],[99,129.5],[102,128],[104,126.5],[108,126],[111,126]],[[82,145],[84,146.5],[86,147.5],[88,148],[91,148],[94,146],[97,145],[99,143],[102,140.5],[104,140],[107,138],[111,138]]],
   dimachaerus:[[[2,127],[5,128],[9,130],[13,132],[17,134],[21,136],[25,138],[29,140]],[[0,135],[4,137],[8,139],[12,141],[16,143],[20,145],[24,147],[27,147]],[[0,145],[4,146],[8,148],[12,150],[16,152],[19,153],[22,154]]]
  };
  function near(x,y,path,width){
@@ -62,11 +62,7 @@ const ArmorMaterials=(()=>{
    case 'thraex':return (y>=37&&x>=51&&x<=60)||(y>=21&&y<=28&&x>=52&&x<=57)||
     (y>=34&&y<=36&&x>=43&&x<=68)||near(x,y,[[5,72],[15,70],[27,66],[40,63],[55,61],[70,63],[84,67],[96,71],[107,72]],1.8);
    case 'hoplomachus':return (x>=52&&x<=59)||(y<=39&&x>=48&&x<=63)||
-    near(x,y,[[11,79],[22,71],[36,66],[55,62],[74,66],[90,71],[100,79]],1.7)||
-    // Inlay on the inner cheek seams and the central chin plates only.
-    near(y,x,[[91,36],[95,38],[99,39],[104,40],[109,42]],1.05)||
-    near(y,x,[[91,74],[95,73],[99,72],[104,71],[109,69]],1.05)||
-    near(x,y,[[42,109],[46,111],[50,112],[55,114],[60,112.5],[65,111],[69,109]],1.15);
+    near(x,y,[[11,79],[22,71],[36,66],[55,62],[74,66],[90,71],[100,79]],1.7);
    case 'dimachaerus':return (y<=46&&x>=49&&x<=62)||near(x,y,[[23,54],[26,54.5],[28,52.5],[30,52.5],[32,50.5],[36,48.5],[40,47.5],[44,46.5],[48,46.5],[55,46],[63,46],[68,47],[73,48.5],[78,50],[82,52.5],[86,53],[88,56]],1.85)||near(x,y,[[21,65],[25,63],[30,61],[35,59],[40,58],[48,57.5],[56,57.5],[66,57.5],[73,59],[78,59],[82,61.5],[86,63.5],[91,65]],1.85);
    default:return false;
   }
@@ -114,7 +110,7 @@ const ArmorMaterials=(()=>{
      const wing=(x<=20||x>=92)&&y>=70;
      accent=(accent&&wing)||faceSide;
     }
-    // Hoplomachus uses the central pillar, crosswise brim and inner cheek inlays.
+    // Hoplomachus uses the central pillar, crosswise brim only.
     if(key==='hoplomachus')accent=false;
     accent ||= trim(key,x,y);
    }
@@ -133,8 +129,8 @@ const ArmorMaterials=(()=>{
    }
    if(distance[p]===1)mask[p]=3;else if(accent)mask[p]=2;
    // The recessed lower-left shoulder rim needs its own continuous light band.
-   if(name==='shoulders'&&key==='vanguard'&&y>=142&&y<=148&&
-      x>=left[y]+1&&x<=left[y]+2&&distance[p]>1)mask[p]=4;
+   if(name==='shoulders'&&key==='vanguard'&&y>=140&&y<=148&&distance[p]>1&&
+      x>=left[y]+1&&x<=[81,81,80,81,82,84,85,88,90][y-140])mask[p]=4;
   }
   return mask;
  }
@@ -149,7 +145,7 @@ const ArmorMaterials=(()=>{
     out.set(color([l,l,l],primary==='bronze'?'burnished':primary),i);
    }else if((mask[p]===2||mask[p]===4)&&primary!==secondary){
     const l=.25*metalSource[i]+.60*metalSource[i+1]+.15*metalSource[i+2];
-    const t=Math.round(Math.min(205,Math.max(mask[p]===4?142:0,65+.68*l)));
+    const t=Math.round(Math.min(205,Math.max(mask[p]===4?160:0,65+.68*l)));
     out.set(color([t,t,t],id==='bronze'?'burnished':id),i);
    }else if(id!=='bronze')out.set(color([metalSource[i],metalSource[i+1],metalSource[i+2]],id),i);
   }
