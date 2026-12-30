@@ -2,19 +2,19 @@
 <title>Full-body fitting room · Bronze &amp; Banner</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#1b1014;color:#ffedcc;max-width:800px;font:15px system-ui;padding:18px}a{color:#edbb71}h1{font:32px Georgia;margin:14px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}section{display:grid;align-content:start;gap:15px}label{display:grid;gap:6px}select{width:100%;min-width:0;background:#331c22;color:inherit;border:1px solid #926444;border-radius:5px;font:inherit;padding:10px}figure{margin:0;text-align:center;border:1px solid #986342;background:radial-gradient(ellipse,#55192a,#300914);border-radius:3px}canvas{display:block;margin:auto;height:min(78vh,850px);max-width:100%;object-fit:contain;image-rendering:pixelated}p{margin:0;color:#dbc1a9;line-height:1.5}input{accent-color:#e4b464} @media(max-width:600px){body{padding:12px}main{grid-template-columns:1fr;gap:12px}canvas{height:55svh}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}select{font-size:16px;padding:7px}h1{font-size:25px;margin:9px 0}p{grid-column:1/-1}}
-</style>
+.looks{grid-column:1/-1;display:flex;gap:8px}button{font:inherit;flex:1;padding:9px;color:#ffe6bc;background:#46212b;border:1px solid #bb8957;border-radius:5px;cursor:pointer}button:hover{background:#663143}select:disabled{opacity:.55}</style>
 <a href="material-lab.html?v=8">← Material lab</a><h1>Full-body fitting room</h1>
-<main><figure><canvas width="248" height="648" aria-label="Athletic fighter wearing school colors"></canvas></figure><section>
-<label>Upper body<select id="upper"><option value="top">Draped tunic</option><option value="off">Shirtless</option></select></label><label>Lower body<select id="lower"><option value="skirt">Tunic over trousers</option><option value="off">Trousers</option></select></label><label>Helmet<select id="kit"><option value="none">No helmet</option><option value="bulwark">Murmillo</option><option value="secutor">Secutor</option><option value="thraex">Thraex</option><option value="hoplomachus">Hoplomachus</option><option value="dimachaerus">Dimachaerus</option></select></label>
+<main><figure><canvas width="248" height="648" aria-label="Athletic fighter preview"></canvas></figure><section>
+<div class="looks"><button id="reset">Base</button><button id="uniform">School attire</button></div><label>Upper body<select id="upper"><option value="top">Draped tunic</option><option value="off">Shirtless</option></select></label><label>Lower drape<select id="lower"><option value="skirt">School drape</option><option value="off">None</option></select></label><label>Helmet<select id="kit"><option value="none">No helmet</option><option value="bulwark">Murmillo</option><option value="secutor">Secutor</option><option value="thraex">Thraex</option><option value="hoplomachus">Hoplomachus</option><option value="dimachaerus">Dimachaerus</option></select></label>
 <label>School<select id="school"></select></label><label>Primary metal<select id="primary"></select></label><label>Accent metal<select id="accent"></select></label>
-<label>Trousers<select id="pants"><option value="brown">Brown</option><option value="charcoal">Charcoal</option></select></label>
+<label>Legwear<select id="pants"><option value="wrap">Linen wrap</option><option value="brown">Brown trousers</option><option value="charcoal">Charcoal trousers</option></select></label>
 <label>Footwear<select id="foot"><option value="sandals">Sandals</option><option value="feet">Barefoot</option></select></label>
-<label>Buckle<select id="buckle"><option value="on">Bronze</option><option value="off">None</option></select></label>
+<label>Belt<select id="belt"><option value="off">None</option><option value="on">Leather</option></select></label><label>Buckle<select id="buckle"><option value="on">Bronze</option><option value="off">None</option></select></label>
 <p id="status">Loading portrait…</p></section></main>
 <script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="world-data.js"></script><script src="emblem-art.js"></script><script src="art.js?v=103-tide6"></script><script src="tide-kit.js?v=20"></script><script src="portrait-height.js?v=5"></script><script src="armor-materials.js?v=8"></script><script>
 Art.during(()=>null);
 const el=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),layers={};
-for(const name of ['base','top','skirt','belt','pants','feet','sandals','buckle']){
+for(const name of ['wrap','base','top','skirt','belt','pants','feet','sandals','buckle']){
  const image=new Image();image.src='athletic-'+name+'.png';layers[name]=image;
 }
 for(const t of WorldData.SCHOOLS)el('school').add(new Option(t.name,t.id));
@@ -35,13 +35,20 @@ function render(){
  }
  ctx.putImageData(frame,0,0);
  ctx.globalCompositeOperation='destination-over';
- ctx.drawImage(layers.base,0,0);
+ if(el('pants').value==='wrap'){
+  ctx.drawImage(layers.base,0,0,248,244,0,0,248,244);
+  ctx.drawImage(layers.base,0,244,54,125,0,244,54,125);
+  ctx.drawImage(layers.base,188,244,60,125,188,244,60,125);
+ }else ctx.drawImage(layers.base,0,0);
  ctx.drawImage(layers[el('foot').value],0,0);
- if(el('pants').value==='charcoal'){const c=document.createElement('canvas');c.width=248;c.height=648;const q=c.getContext('2d');q.drawImage(layers.pants,0,0);const f=q.getImageData(0,0,248,648);for(let i=0;i<f.data.length;i+=4){const l=f.data[i]*.29+f.data[i+1]*.5+f.data[i+2]*.13;f.data[i]=l;f.data[i+1]=l;f.data[i+2]=l*1.12}q.putImageData(f,0,0);ctx.drawImage(c,0,0)}else
+ if(el('pants').value==='wrap')ctx.drawImage(layers.wrap,0,0);
+ else if(el('pants').value==='charcoal'){const c=document.createElement('canvas');c.width=248;c.height=648;const q=c.getContext('2d');q.drawImage(layers.pants,0,0);const f=q.getImageData(0,0,248,648);for(let i=0;i<f.data.length;i+=4){const l=f.data[i]*.29+f.data[i+1]*.5+f.data[i+2]*.13;f.data[i]=l;f.data[i+1]=l;f.data[i+2]=l*1.12}q.putImageData(f,0,0);ctx.drawImage(c,0,0)}else
  ctx.drawImage(layers.pants,0,0);
  ctx.globalCompositeOperation='source-over';
- ctx.drawImage(layers.belt,0,0);
- if(el('buckle').value==='on')ctx.drawImage(layers.buckle,0,0);
+ const belted=el('belt').value==='on';
+ el('buckle').disabled=!belted;
+ if(belted)ctx.drawImage(layers.belt,0,0);
+ if(belted&&el('buckle').value==='on')ctx.drawImage(layers.buckle,0,0);
  d.set(ctx.getImageData(0,0,248,648).data);
  const base=PortraitHeight.lengthen(PortraitArt.make({head:'man1',skin:'tan',hair:'',beard:'',cloth:'tunic-high',wool,dye:'black'}),palette);
  const bare=key==='none',k=bare?'bulwark':key,helmet=ArmorMaterials.prepare(base,palette,k).helmet;
@@ -54,5 +61,15 @@ function render(){
  el('primary').disabled=el('accent').disabled=bare;
  el('status').textContent='Athletic build · '+(bare?'Choose a helmet to try metal finishes.':'Metal finishes apply to the helmet.');
 }
-Promise.all([...Object.values(layers).map(i=>i.decode()),TideKit.load()]).then(()=>{render();document.querySelectorAll('select').forEach(s=>s.onchange=render)}).catch(e=>el('status').textContent=e.message);
+function outfit(dressed){
+ el('upper').value=dressed?'top':'off';
+ el('lower').value=dressed?'skirt':'off';
+ el('foot').value=dressed?'sandals':'feet';
+ el('pants').value='wrap';
+ el('belt').value=dressed?'on':'off';
+ el('buckle').value='on';
+ el('kit').value='none';
+ render();
+}
+Promise.all([...Object.values(layers).map(i=>i.decode()),TideKit.load()]).then(()=>{outfit(false);el("reset").onclick=()=>outfit(false);el("uniform").onclick=()=>outfit(true);document.querySelectorAll('select').forEach(s=>s.onchange=render)}).catch(e=>el('status').textContent=e.message);
 </script></html>
