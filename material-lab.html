@@ -3,11 +3,13 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:24px 16px 48px;background:#1c1014;color:#ffedcc;max-width:1000px;font:16px system-ui}h1,h2{font:normal 28px Georgia;margin:10px 0}h1{font-size:36px}a,small{color:#edbb71}p{color:#d2bdad;line-height:1.45}select{color:#ffedcc;background:#321a20;border:1px solid #825742;padding:10px;border-radius:5px;font:inherit;max-width:100%}label{display:grid;gap:5px}nav{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 30px}figure{margin:0;min-width:0}canvas{width:100%;display:block;background:#400d1a;image-rendering:pixelated;border:1px solid #ac7442}figcaption{text-align:center;font:16px Georgia;margin:8px 0 14px;color:#edbb71}.swatches{display:flex;height:8px;margin-top:5px}.swatches span{flex:1}#custom{max-width:260px}#status{font-size:14px}@media(max-width:680px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<a href="fitting-room.html?kit=bulwark">← Armor fitting room</a><h1>Material lab</h1><p>Same Murmillo, same equipment. Compare the metal finishes, then try an accent metal on the rims and fittings.</p>
-<nav><label>School<select id="school"></select></label><label>Primary metal<select id="primary"></select></label><label>Accent metal<select id="accent"></select></label></nav>
+<a href="fitting-room.html?kit=bulwark">← Armor fitting room</a><h1>Material lab</h1><p>Compare the same equipment within each class. Compare the metal finishes, then try an accent metal on the rims and fittings.</p>
+<nav><label>Class<select id="kit"><option value="bulwark">Murmillo</option><option value="secutor">Secutor</option><option value="thraex">Thraex</option></select></label><label>School<select id="school"></select></label><label>Primary metal<select id="primary"></select></label><label>Accent metal<select id="accent"></select></label></nav>
 <div id="custom"></div><h2>Single metal finishes</h2><section id="single"></section><h2>Mixed metal studies</h2><section id="mixed"></section><p id="status">Loading equipment…</p>
-<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="world-data.js"></script><script src="emblem-art.js"></script><script src="art.js?v=103-tide6"></script><script src="tide-kit.js?v=20"></script><script src="portrait-height.js?v=5"></script><script src="armor-materials.js?v=2"></script><script>
+<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="world-data.js"></script><script src="emblem-art.js"></script><script src="art.js?v=103-tide6"></script><script src="tide-kit.js?v=20"></script><script src="portrait-height.js?v=5"></script><script src="armor-materials.js?v=3"></script><script>
 Art.during(()=>null);
+const kit=document.getElementById('kit');
+kit.value='bulwark';
 const school=document.getElementById('school'),primary=document.getElementById('primary'),accent=document.getElementById('accent');
 for(const team of WorldData.SCHOOLS)school.add(new Option(team.name,team.id));
 school.value='s-laurel';
@@ -16,7 +18,7 @@ primary.value='obsidian';accent.value='gold';
 const mixes=[['obsidian','gold','Obsidian + gold'],['white','gold','White steel + gold'],['silver','bronze','Silver + bronze'],['blue','silver','Blue steel + silver'],['iron','copper','Iron + copper'],['blackened','silver','Blackened iron + silver']];
 let base,palette,prepared;
 function makeFigure(p,a,label){
- const {w,h,d}=ArmorMaterials.dress(base,palette,prepared,p,a);
+ const {w,h,d}=ArmorMaterials.dress(base,palette,prepared,p,a,kit.value);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.setAttribute('aria-label',label);
  canvas.getContext('2d').putImageData(new ImageData(d,w,h),0,0);
  const fig=document.createElement('figure'),caption=document.createElement('figcaption');caption.textContent=label;fig.append(canvas,caption);return fig;
@@ -25,10 +27,10 @@ function custom(){const p=ArmorMaterials.metals.find(m=>m.id===primary.value),a=
 function draw(){
  const team=WorldData.SCHOOLS.find(t=>t.id===school.value),wool='school-'+Emblem.arms(team).one;
  palette=PortraitArt.WOOL[wool];base=PortraitHeight.lengthen(PortraitArt.make({head:'man1',skin:'tan',hair:'',beard:'',cloth:'tunic-high',wool,dye:'black'}),palette);
- prepared=ArmorMaterials.prepare(base,palette);
+ prepared=ArmorMaterials.prepare(base,palette,kit.value);
  document.getElementById('single').replaceChildren(...ArmorMaterials.metals.map(m=>makeFigure(m.id,m.id,m.label)));
  document.getElementById('mixed').replaceChildren(...mixes.map(([p,a,l])=>makeFigure(p,a,l)));
  custom();
 }
-TideKit.load().then(()=>{draw();school.onchange=draw;primary.onchange=accent.onchange=custom;document.getElementById('status').textContent='Experimental Murmillo palettes. School colors, geometry and original bronze remain unchanged.'}).catch(e=>document.getElementById('status').textContent=e.message);
+TideKit.load().then(()=>{draw();school.onchange=kit.onchange=draw;primary.onchange=accent.onchange=custom;document.getElementById('status').textContent='Experimental class palettes. School colors, geometry and original bronze remain unchanged.'}).catch(e=>document.getElementById('status').textContent=e.message);
 </script></html>

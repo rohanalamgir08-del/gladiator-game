@@ -1,4 +1,4 @@
-// Experimental Murmillo material ramps. Native 112x180 equipment layers only.
+// Experimental class-specific material ramps. Native 112x180 equipment layers only.
 // The bronze baseline retains its metal pixels; plume cleanup is shared.
 const ArmorMaterials=(()=>{
  const metals=[
@@ -36,14 +36,27 @@ const ArmorMaterials=(()=>{
  }
  // Explicit material regions for the initial Murmillo; no global image tint.
  // Protect the horsehair using its own silhouette boundary.
- function classify(name,src){
+ function classify(name,src,key='bulwark'){
   const mask=new Uint8Array(src.length/4);
-  const top=Array(112).fill(180),bottom=Array(112).fill(-1),right=Array(180).fill(-1);
-  for(let y=0;y<180;y++)for(let x=0;x<112;x++)if(src[(y*112+x)*4+3]){top[x]=Math.min(top[x],y);bottom[x]=Math.max(bottom[x],y);right[y]=Math.max(right[y],x);}
+  const top=Array(112).fill(180),bottom=Array(112).fill(-1),right=Array(180).fill(-1),left=Array(180).fill(112);
+  for(let y=0;y<180;y++)for(let x=0;x<112;x++)if(src[(y*112+x)*4+3]){top[x]=Math.min(top[x],y);bottom[x]=Math.max(bottom[x],y);right[y]=Math.max(right[y],x);left[y]=Math.min(left[y],x);}
+  const buckleColors=key==='bulwark'?['255,233,170','211,133,53','144,70,30']:['255,227,164','246,188,105','223,152,70','197,122,53','138,70,37'];
+  const buckleBounds={bulwark:[38,48,136,146],secutor:[34,46,136,148],thraex:[37,45,139,147]}[key];
   for(let p=0;p<mask.length;p++){
    const i=p*4,x=p%112,y=Math.floor(p/112),r=src[i],g=src[i+1],b=src[i+2];
    if(!src[i+3])continue;
    if(name==='helmet'){
+    if(key!=='bulwark'){
+     // Thraex horsehair is isolated above the griffin; use the source's
+     // continuous crest contour rather than the color of school dye.
+     if(key==='thraex'&&y<=20&&y<line(x,[[39,20],[44,20],[48,16],[53,15],[59,15],[64,18],[69,21],[73,21]]))continue;
+     const edge=(y>=top[x]+1&&y<=top[x]+2)||(y>=bottom[x]-2&&y<=bottom[x]-1)||(y>=25&&((x>=left[y]+1&&x<=left[y]+2)||(x>=right[y]-2&&x<=right[y]-1)));
+     const ridge=x>=52&&x<=56&&y>=22&&y<=114;
+     const rim=key==='secutor'?y>=60&&y<=63:Math.abs(y-line(x,[[5,72],[15,70],[27,66],[40,63],[55,61],[70,63],[84,67],[96,71],[107,72]]))<=1.8;
+     const rear=key==='thraex'&&(x<=19||x>=94)&&y>=70&&y>=bottom[x]-2;
+     const crestBase=key==='thraex'&&x>=43&&x<=68&&y>=34&&y<=36;
+     mask[p]=edge||ridge||rim||rear||crestBase?2:1;continue;
+    }
     if(TideKit.murPlume(x,y))continue;
     const front=line(x,[[2,79],[5,78],[10,71],[15,67],[20,64],[25,62],[30,59],[35,58],[40,55],[45,54],[50,53],[56,53],[63,54],[70,55],[75,57],[80,59],[85,61],[90,63],[95,66],[100,70],[105,76],[109,79]]);
     const ridge=y>=29&&y<=105&&x>=53+(y>99?Math.floor((y-99)/3):0)&&x<=58-(y>99?Math.floor((y-99)/3):0);
@@ -51,10 +64,21 @@ const ArmorMaterials=(()=>{
     // The rear lip is the continuous lower edge of each flared wing.
     // Select two metal rows immediately inside the silhouette, not the
     // outline shadow or neighboring cheek guard.
-    const rear=(x<=25||x>=86)&&y>=79&&y<=93&&y>=bottom[x]-2&&y<=bottom[x]-1;
-    const rim=Math.abs(y-front)<=1.3&&y>=50&&y<=81;
-    mask[p]=ridge||socket||rim||rear?2:1;
+    const rear=(x<=25||x>=86)&&y>=78&&y<=93&&y>=bottom[x]-3&&y<=bottom[x]-1;
+    const rim=Math.abs(y-front)<=2&&y>=50&&y<=82;
+    const crown=line(x,[[24,57],[28,53],[32,49],[36,47],[40,44],[44,43],[48,42],[52,41],[56,41],[60,43],[64,43],[68,44],[72,46],[76,48],[80,51],[84,54]]);
+    const crownRim=x>=24&&x<=84&&Math.abs(y-crown)<=1;
+    mask[p]=ridge||socket||rim||rear||crownRim?2:1;
    }else if(name==='shoulders'){
+    if(key!=='bulwark'){
+     // Separate the plate contours from their broad reflective surfaces.
+     const tracks=key==='secutor'?
+      [[[0,128],[10,132],[20,137],[34,144]],[[0,137],[10,141],[20,146],[30,151]]]:
+      [[[0,135],[8,137],[13,134],[20,138],[30,141]],[[0,143],[10,144],[20,148],[28,150]]];
+     const seam=tracks.some(t=>x<=t.at(-1)[0]&&Math.abs(y-line(x,t))<=.8);
+     const edge=(y===top[x]+1||y===bottom[x]-1||(x===right[y]-1&&x>1));
+     mask[p]=seam||edge?2:1;continue;
+    }
     // Exact pixel tracks of the two overlapping plate lips. Highlights
     // elsewhere (including raised rivets) belong to the primary metal.
     const seam1=[-1,-1,-1,130,130,131,131,132,132,133,133,134,134,135,135,136,136,137,137,138,138,139,139,140,140,141,142,143,144];
@@ -67,7 +91,7 @@ const ArmorMaterials=(()=>{
     mask[p]=lip1||lip2||topEdge||bottomEdge||rightEdge?2:1;
    }else if(name==='harness'){
     // Only the metal buckle, not its leather center or leather strap.
-    if(x>=37&&x<=52&&y>=134&&y<=148&&r>=120&&g>=78&&g>=r*.59)mask[p]=2;
+    if(buckleBounds&&x>=buckleBounds[0]&&x<=buckleBounds[1]&&y>=buckleBounds[2]&&y<=buckleBounds[3]&&buckleColors.includes([r,g,b].join(',')))mask[p]=2;
    }
   }
   return mask;
@@ -82,16 +106,16 @@ const ArmorMaterials=(()=>{
   }
   return out;
  }
- function prepare(base,palette){
+ function prepare(base,palette,key='bulwark'){
   return Object.fromEntries(TideKit.names.map(name=>{
-   const src=TideKit.piece(base,name,0,palette,'bulwark');
-   const metalSource=name==='helmet'?TideKit.piece(base,name,0,null,'bulwark'):src;
-   return [name,{src,metalSource,mask:classify(name,src)}];
+   const src=TideKit.piece(base,name,0,palette,key);
+   const metalSource=name==='helmet'?TideKit.piece(base,name,0,null,key):src;
+   return [name,{src,metalSource,mask:classify(name,src,key)}];
   }));
  }
- function dress(base,palette,prepared,primary,secondary=primary){
+ function dress(base,palette,prepared,primary,secondary=primary,key='bulwark'){
   const overrides=Object.fromEntries(Object.entries(prepared).map(([name,{src,mask,metalSource}])=>[name,recolor(src,mask,primary,secondary,metalSource)]));
-  return TideKit.dress(base,TideKit.names,0,palette,'bulwark',overrides);
+  return TideKit.dress(base,TideKit.names,0,palette,key,overrides);
  }
  return {metals,prepare,dress,classify,recolor};
 })();
