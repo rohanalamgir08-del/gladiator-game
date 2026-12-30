@@ -62,7 +62,11 @@ const ArmorMaterials=(()=>{
    case 'thraex':return (y>=37&&x>=51&&x<=60)||(y>=21&&y<=28&&x>=52&&x<=57)||
     (y>=34&&y<=36&&x>=43&&x<=68)||near(x,y,[[5,72],[15,70],[27,66],[40,63],[55,61],[70,63],[84,67],[96,71],[107,72]],1.8);
    case 'hoplomachus':return (x>=52&&x<=59)||(y<=39&&x>=48&&x<=63)||
-    near(x,y,[[11,79],[22,71],[36,66],[55,62],[74,66],[90,71],[100,79]],1.7);
+    near(x,y,[[11,79],[22,71],[36,66],[55,62],[74,66],[90,71],[100,79]],1.7)||
+    // Inlay on the inner cheek seams and the central chin plates only.
+    near(y,x,[[91,36],[95,38],[99,39],[104,40],[109,42]],1.05)||
+    near(y,x,[[91,74],[95,73],[99,72],[104,71],[109,69]],1.05)||
+    near(x,y,[[42,109],[46,111],[50,112],[55,114],[60,112.5],[65,111],[69,109]],1.15);
    case 'dimachaerus':return (y<=46&&x>=49&&x<=62)||near(x,y,[[23,54],[26,54.5],[28,52.5],[30,52.5],[32,50.5],[36,48.5],[40,47.5],[44,46.5],[48,46.5],[55,46],[63,46],[68,47],[73,48.5],[78,50],[82,52.5],[86,53],[88,56]],1.85)||near(x,y,[[21,65],[25,63],[30,61],[35,59],[40,58],[48,57.5],[56,57.5],[66,57.5],[73,59],[78,59],[82,61.5],[86,63.5],[91,65]],1.85);
    default:return false;
   }
@@ -110,7 +114,7 @@ const ArmorMaterials=(()=>{
      const wing=(x<=20||x>=92)&&y>=70;
      accent=(accent&&wing)||faceSide;
     }
-    // Hoplomachus has only the central pillar and the crosswise brim inlay.
+    // Hoplomachus uses the central pillar, crosswise brim and inner cheek inlays.
     if(key==='hoplomachus')accent=false;
     accent ||= trim(key,x,y);
    }
@@ -128,6 +132,9 @@ const ArmorMaterials=(()=>{
     accent ||= seams[key]?.some(path=>near(col,y,path,key==='vanguard'?1.1:1.15));
    }
    if(distance[p]===1)mask[p]=3;else if(accent)mask[p]=2;
+   // The recessed lower-left shoulder rim needs its own continuous light band.
+   if(name==='shoulders'&&key==='vanguard'&&y>=142&&y<=148&&
+      x>=left[y]+1&&x<=left[y]+2&&distance[p]>1)mask[p]=4;
   }
   return mask;
  }
@@ -136,13 +143,13 @@ const ArmorMaterials=(()=>{
   const out=src.slice();
   if(primary==='bronze'&&secondary==='bronze')return out;
   for(let p=0;p<mask.length;p++)if(mask[p]){
-   const i=p*4,id=mask[p]===2?secondary:primary;
+   const i=p*4,id=mask[p]===2||mask[p]===4?secondary:primary;
    if(mask[p]===3&&primary!==secondary){
     const l=Math.round(10+metalSource[i+1]*.18);
     out.set(color([l,l,l],primary==='bronze'?'burnished':primary),i);
-   }else if(mask[p]===2&&primary!==secondary){
+   }else if((mask[p]===2||mask[p]===4)&&primary!==secondary){
     const l=.25*metalSource[i]+.60*metalSource[i+1]+.15*metalSource[i+2];
-    const t=Math.round(Math.min(205,65+.68*l));
+    const t=Math.round(Math.min(205,Math.max(mask[p]===4?142:0,65+.68*l)));
     out.set(color([t,t,t],id==='bronze'?'burnished':id),i);
    }else if(id!=='bronze')out.set(color([metalSource[i],metalSource[i+1],metalSource[i+2]],id),i);
   }
