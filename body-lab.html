@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:auto;background:#1b1014;color:#ffedcc;max-width:800px;font:15px system-ui;padding:18px}a{color:#edbb71}h1{font:32px Georgia;margin:14px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}section{display:grid;align-content:start;gap:15px}label{display:grid;gap:6px}select{width:100%;min-width:0;background:#331c22;color:inherit;border:1px solid #926444;border-radius:5px;font:inherit;padding:10px}figure{margin:0;text-align:center;border:1px solid #986342;background:radial-gradient(ellipse,#55192a,#300914);border-radius:3px}canvas{display:block;margin:auto;height:min(78vh,850px);max-width:100%;object-fit:contain;image-rendering:pixelated}p{margin:0;color:#dbc1a9;line-height:1.5}input{accent-color:#e4b464} @media(max-width:600px){body{padding:12px}main{grid-template-columns:1fr;gap:12px}canvas{height:55svh}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}select{font-size:16px;padding:7px}h1{font-size:25px;margin:9px 0}p{grid-column:1/-1}}
 .looks{grid-column:1/-1;display:flex;gap:8px}button{font:inherit;flex:1;padding:9px;color:#ffe6bc;background:#46212b;border:1px solid #bb8957;border-radius:5px;cursor:pointer}button:hover{background:#663143}select:disabled{opacity:.55}</style>
 <a href="material-lab.html?v=8">← Material lab</a><h1>Full-body fitting room</h1>
-<main><figure><canvas width="320" height="648" aria-label="Fighter preview"></canvas></figure><section>
+<main><figure><canvas width="384" height="648" aria-label="Fighter preview"></canvas></figure><section>
 <div class="looks"><button id="reset">Base</button><button id="uniform">School attire</button></div><label>Build<select id="build"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="muscular">Muscular</option><option value="stocky">Stocky</option><option value="massive">Massive</option></select></label><label>Upper body<select id="upper"><option value="top">Draped tunic</option><option value="off">Shirtless</option></select></label><label>Lower drape<select id="lower"><option value="skirt">School drape</option><option value="off">None</option></select></label><label>Helmet<select id="kit"><option value="none">No helmet</option><option value="bulwark">Murmillo</option><option value="secutor">Secutor</option><option value="thraex">Thraex</option><option value="hoplomachus">Hoplomachus</option><option value="dimachaerus">Dimachaerus</option></select></label>
 <label>School<select id="school"></select></label><label>Primary metal<select id="primary"></select></label><label>Accent metal<select id="accent"></select></label>
 <label>Legwear<select id="pants"><option value="wrap">Linen wrap</option><option value="brown">Brown trousers</option><option value="charcoal">Charcoal trousers</option></select></label>
@@ -55,50 +55,100 @@ function fitAnkles(d){
   }
  }
 }
-// Ratios at neck, chest, waist, hip, thigh, knee, calf and ankle.
+// Source landmarks in the layered 248 x 648 sprite. Use the same coordinates
+// for the figure and all worn pieces, with extra space for hands on either side.
 const builds={
- athletic:[1,1,1,1,1,1,1,1],
- lean:[1,.90,.84,.89,.88,.94,.91,1],
- muscular:[1,1.17,1.02,1.07,1.11,1.04,1.09,1],
- stocky:[1,1.09,1.23,1.17,1.15,1.06,1.10,1],
- massive:[1,1.27,1.31,1.26,1.24,1.14,1.17,1]
+ // neck, chest, waist, hips, arm, hand, thigh, knee, calf, ankle, foot, stance, height, contrast
+ athletic:[1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+ lean:[.95,.91,.86,.90,.88,.94,.88,.92,.86,.94,.96,.94,1,.93],
+ muscular:[1.09,1.18,1.04,1.09,1.23,1.14,1.18,1.10,1.21,1.09,1.12,1.09,1,1.15],
+ stocky:[1.14,1.20,1.26,1.19,1.24,1.24,1.21,1.19,1.29,1.23,1.21,1.17,.925,.77],
+ massive:[1.35,1.49,1.35,1.34,1.52,1.52,1.36,1.32,1.48,1.34,1.37,1.34,1.014,1.2]
 };
-function fitBuild(d,key){
- const widths=builds[key],knots=[118,175,260,315,382,440,494,550];
- const out=new Uint8ClampedArray(320*648*4);
- let n=1;
- for(let y=0;y<648;y++){
-  while(n<7&&y>knots[n])n++;
-  const t=Math.min(1,Math.max(0,(y-knots[n-1])/(knots[n]-knots[n-1])));
-  const scale=widths[n-1]+(widths[n]-widths[n-1])*t;
-  for(let x=0;x<320;x++){
-   const dx=x-159.5;
-   let sx=dx/scale;
-   if(y>=256&&y<=285&&Math.abs(dx)<48){
-    const radius=Math.abs(dx),core=17,edge=48;
-    sx=Math.sign(dx)*(radius<=core?radius:core+(radius-core)*(edge/scale-core)/(edge-core));
+function curve(y,pts){
+ for(let n=1;n<pts.length;n++){
+  const [a,b]=pts[n-1],[c,e]=pts[n];
+  if(y<=c)return b+(e-b)*Math.max(0,(y-a)/(c-a));
+ }
+ return pts.at(-1)[1];
+}
+function fitBuild(d,key,cloth){
+ const [neck,chest,waist,hip,arm,hand,thigh,knee,calf,ankle,foot,stance,height,contrast]=builds[key];
+ const out=new Uint8ClampedArray(384*648*4),center=121.5;
+ const legwear=el('pants').value,shoes=el('foot').value==='sandals';
+ for(let row=0;row<648;row++){
+  const y=Math.round(curve(row,[[0,0],[635-517*height-118,0],[635-517*height,118],[635-68*foot,567],[635,635],[648,648]]));
+  const torso=curve(y,[[98,1],[121,neck],[150,chest],[191,chest],[250,waist],[286,waist],[318,hip],[370,hip]]);
+  const leg=curve(y,[[350,hip],[391,thigh],[438,knee],[488,calf],[509,calf],[550,ankle],[598,foot]]);
+  const legMix=Math.min(1,Math.max(0,(y-346)/75));
+  const armMix=Math.min(1,Math.max(0,(y-197)/45));
+  const palm=curve(y,[[293,0],[320,1]]);
+  const armWidth=arm+(hand-arm)*palm;
+  const reach=curve(y,[[195,chest],[255,Math.max(arm,waist)],[325,Math.max(hip,arm)]]);
+  const radius=curve(y,[[196,77],[237,84],[265,90],[316,100],[380,100]]);
+  const wrist=curve(y,[[0,0],[243,243],[318,318],[318+48*hand,366],[420,420]]);
+  for(let x=0;x<384;x++){
+   const dx=x-191.5,sign=Math.sign(dx),a=Math.abs(dx);
+   let u=a/torso,v=y;
+   if(y>=256&&y<=285&&a<48)u=a<=17?a:17+(a-17)*(48/torso-17)/31;
+   if(y>=346){
+    const pivot=sign<0?55:49;
+    u+=(pivot+(a-pivot*stance)/leg-u)*legMix;
    }
-   if(y>370){
-    const blend=Math.min(1,(y-370)/65);
-    sx+=(dx<0?-1:1)*56*(1-1/scale)*blend;
+   if(y>=197&&y<396){
+    // At the hip the robe may reach beyond the inner edge of the arm.
+    // Sample hands independently, leaving the skirt intact behind them.
+    const cut=curve(y,[[197,58],[227,sign<0?59:57],[240,61],[270,59],[305,73],[340,77],[366,80]]);
+    const armX=radius+(a-radius*reach)/armWidth;
+    const ax=a/torso+(armX-a/torso)*armMix;
+    const ay=Math.round(wrist);
+    const ai=4*(ay*248+Math.round(center+sign*ax));
+    if(ax>cut&&ay<366&&ax<121&&(y<241||d[ai+3])){
+     u=ax;v=ay;
+    }else if(y>=220&&y<366&&u>cut)continue;
    }
-   if(y>202&&y<385){
-    const blend=Math.min(1,(y-202)/52,(385-y)/40);
-    const arm=widths[1],edge=69;
-    if(Math.abs(sx)>edge)sx+=Math.sign(dx)*(Math.abs(sx)-edge)*(scale/arm-1)*blend;
-   }
-   const col=Math.round(123.5+sx);
+   const col=Math.round(center+sign*u);
    if(col<0||col>=248)continue;
-   const i=4*(248*y+col);
-   if(d[i+3])out.set(d.subarray(i,i+4),4*(320*y+x));
+   const i=4*(248*v+col),j=4*(384*row+x);
+   if(!d[i+3])continue;
+   out.set(d.subarray(i,i+4),j);
+   // Adjust only exposed skin. Stocky softens abdominal contrast while
+   // the heavier shoulder and calf planes cast deeper shadows on Massive.
+   if((v>=255&&v<=285&&Math.abs(col-center)<61)||v<125||contrast===1||cloth[i+3]||d[i+1]<=d[i+2]||d[i]<70)continue;
+   const side=Math.abs(col-center);
+   const torsoSkin=v<257&&side<60,armSkin=side>60&&v<360;
+   const legSkin=v>374&&(v>490||legwear==='wrap')&&(!shoes||v<536);
+   if(!torsoSkin&&!armSkin&&!legSkin)continue;
+   const strength=torsoSkin&&v>199?1.2:1;
+   const shade=(contrast-1)*(d[i+1]-121)*strength;
+   const depth=(v>=180&&v<201&&torsoSkin||v>=492&&v<528&&legSkin||v>207&&v<243&&armSkin)?(chest-1)*19:0;
+   for(let c=0;c<3;c++)out[j+c]+=Math.round(shade-depth);
   }
  }
- return new ImageData(out,320,648);
+ return new ImageData(out,384,648);
+}
+// Continue the strap around both flanks. Turn the ends upward and darken
+// the last few pixels to show the belt curving away from the viewer.
+function wrapBelt(d){
+ const source=d.slice();
+ for(let x=64;x<=180;x++){
+  const left=x<122,t=left?80-x:x-164;
+  if(t<=0)continue;
+  const bend=Math.round(3*(t/16)**2);
+  for(let y=260;y<=280;y++){
+   const end=65+Math.max(0,Math.round((269-y)/4));
+   if(x<end||x>244-end)continue;
+   const i=4*(248*(y-bend)+x),from=4*(248*y+(left?79-t%5:165+t%5));
+   const fade=Math.max(.28,1-.72*(t/15)**2);
+   for(let c=0;c<3;c++)d[i+c]=Math.round(source[from+c]*fade);
+   d[i+3]=255;
+  }
+ }
 }
 
 function render(){
  const team=WorldData.SCHOOLS.find(t=>t.id===el('school').value),wool='school-'+Emblem.arms(team).one,palette=PortraitArt.WOOL[wool],key=el('kit').value;
- ctx.clearRect(0,0,320,648);
+ ctx.clearRect(0,0,384,648);
  const upper=el('upper').value==='top',lower=el('lower').value==='skirt';
  if(upper)ctx.drawImage(layers.top,0,0);
  if(lower)ctx.drawImage(layers.skirt,0,0);
@@ -110,6 +160,7 @@ function render(){
   const t=Math.max(0,Math.min(3.999,(.3*r+.45*g+.25*b-9)/35)),j=Math.floor(t);
   for(let c=0;c<3;c++)d[i+c]=palette[j][c]+(palette[j+1][c]-palette[j][c])*(t-j);
  }
+ const cloth=d.slice();
  ctx.putImageData(frame,0,0);
  ctx.globalCompositeOperation='destination-over';
  if(el('pants').value==='wrap'){
@@ -135,8 +186,9 @@ function render(){
   const i=4*(y*112+x),j=4*(y*248+x+68);
   if(portrait.d[i+3])d.set(portrait.d.subarray(i,i+4),j);
  }
+ if(belted)wrapBelt(d);
  fitAnkles(d);
- ctx.putImageData(fitBuild(d,el('build').value),0,0);
+ ctx.putImageData(fitBuild(d,el('build').value,cloth),0,0);
  el('primary').disabled=el('accent').disabled=bare;
  el('status').textContent=''+(bare?'Choose a helmet to try metal finishes.':'Metal finishes apply to the helmet.');
 }
