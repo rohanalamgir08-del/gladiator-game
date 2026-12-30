@@ -2,10 +2,10 @@
 <title>Full-body fitting room · Bronze &amp; Banner</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#1b1014;color:#ffedcc;max-width:800px;font:15px system-ui;padding:18px}a{color:#edbb71}h1{font:32px Georgia;margin:14px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}section{display:grid;align-content:start;gap:15px}label{display:grid;gap:6px}select{width:100%;min-width:0;background:#331c22;color:inherit;border:1px solid #926444;border-radius:5px;font:inherit;padding:10px}figure{margin:0;text-align:center;border:1px solid #986342;background:radial-gradient(ellipse,#55192a,#300914);border-radius:3px}canvas{display:block;margin:auto;height:min(78vh,850px);max-width:100%;object-fit:contain;image-rendering:pixelated}p{margin:0;color:#dbc1a9;line-height:1.5}input{accent-color:#e4b464} @media(max-width:600px){body{padding:12px}main{grid-template-columns:1fr;gap:12px}canvas{height:55svh}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}select{font-size:16px;padding:7px}h1{font-size:25px;margin:9px 0}p{grid-column:1/-1}}
-.looks{grid-column:1/-1;display:flex;gap:8px}button{font:inherit;flex:1;padding:9px;color:#ffe6bc;background:#46212b;border:1px solid #bb8957;border-radius:5px;cursor:pointer}button:hover{background:#663143}select:disabled{opacity:.55}</style>
+.looks{grid-column:1/-1;display:flex;gap:8px}button{font:inherit;flex:1;padding:9px;color:#ffe6bc;background:#46212b;border:1px solid #bb8957;border-radius:5px;cursor:pointer}button:hover{background:#663143}select:disabled{opacity:.55}figure{position:sticky;top:8px;align-self:start}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}section p,#random{grid-column:1/-1}select{width:100%;min-width:0}label{min-width:0}@media(max-width:600px){figure{top:0;z-index:1}canvas{height:46svh}section{gap:8px}}@media(min-width:601px) and (max-width:730px){section{grid-template-columns:1fr}}</style>
 <a href="material-lab.html?v=8">← Material lab</a><h1>Full-body fitting room</h1>
 <main><figure><canvas width="384" height="648" aria-label="Fighter preview"></canvas></figure><section>
-<div class="looks"><button id="reset">Base</button><button id="uniform">School attire</button></div><label>Build<select id="build"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="muscular">Muscular</option><option value="stocky">Stocky</option><option value="massive">Massive</option></select></label><label>Upper body<select id="upper"><option value="top">Draped tunic</option><option value="off">Shirtless</option></select></label><label>Lower drape<select id="lower"><option value="skirt">School drape</option><option value="off">None</option></select></label><label>Helmet<select id="kit"><option value="none">No helmet</option><option value="bulwark">Murmillo</option><option value="secutor">Secutor</option><option value="thraex">Thraex</option><option value="hoplomachus">Hoplomachus</option><option value="dimachaerus">Dimachaerus</option></select></label>
+<div class="looks"><button id="reset">Base</button><button id="uniform">School attire</button></div><label>Build<select id="build"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="muscular">Muscular</option><option value="stocky">Stocky</option><option value="massive">Massive</option></select></label><label>Face<select id="head"></select></label><label>Skin tone<select id="skin"></select></label><label>Hair<select id="hair"></select></label><label>Beard<select id="beard"></select></label><label>Hair color<select id="dye"></select></label><button id="random">Random face</button><label>Upper body<select id="upper"><option value="top">Draped tunic</option><option value="off">Shirtless</option></select></label><label>Lower drape<select id="lower"><option value="skirt">School drape</option><option value="off">None</option></select></label><label>Helmet<select id="kit"><option value="none">No helmet</option><option value="bulwark">Murmillo</option><option value="secutor">Secutor</option><option value="thraex">Thraex</option><option value="hoplomachus">Hoplomachus</option><option value="dimachaerus">Dimachaerus</option></select></label>
 <label>School<select id="school"></select></label><label>Primary metal<select id="primary"></select></label><label>Accent metal<select id="accent"></select></label>
 <label>Legwear<select id="pants"><option value="wrap">Linen wrap</option><option value="brown">Brown trousers</option><option value="charcoal">Charcoal trousers</option></select></label>
 <label>Footwear<select id="foot"><option value="sandals">Sandals</option><option value="feet">Barefoot</option></select></label>
@@ -20,6 +20,52 @@ for(const name of ['barefeet','wrap','base','top','skirt','belt','pants','sandal
 for(const t of WorldData.SCHOOLS)el('school').add(new Option(t.name,t.id));
 for(const id of ['primary','accent'])for(const m of ArmorMaterials.metals)el(id).add(new Option(m.label,m.id));
 el('school').value='s-laurel';el('primary').value='blackened';el('accent').value='gold';
+const names={head:'Face',hair:'Hair',beard:'Beard',skin:'Skin tone',dye:'Hair color'};
+const labelFor=id=>id.replace(/^man(\d+)/,'Face $1').replaceAll('-',' ').replace(/^./,c=>c.toUpperCase());
+const choices={};
+for(const id of Object.keys(names)){
+ const list=id==='skin'?Object.keys(PortraitArt.SKIN):id==='dye'?Object.keys(PortraitArt.DYE):
+ PortraitArt.PIECES.filter(p=>p.layer===id&&p.frame.includes('man')).map(p=>p.id);
+ if(id==='hair'||id==='beard')list.unshift('');
+ choices[id]=list;
+ for(const value of list)el(id).add(new Option(value?labelFor(value):id==='hair'?'Shaved':'Clean shaven',value));
+ el(id).value=list[0];
+}
+function shuffleFace(){
+ for(const [id,list] of Object.entries(choices))el(id).value=list[Math.floor(Math.random()*list.length)];
+ el('kit').value='none';render();
+}
+// Match the original tan body lighting to the portrait's nine reference values.
+const tones={};
+for(const [key,ramp] of Object.entries(PortraitArt.SKIN)){
+ tones[key]=Array.from({length:256},(_,g)=>{
+  const ref=PortraitArt.SKIN.tan;
+  let n=1;while(n<8&&g>ref[n][1])n++;
+  const t=(n-1+Math.max(0,Math.min(1,(g-ref[n-1][1])/(ref[n][1]-ref[n-1][1]))))/8;
+  const u=t*(ramp.length-1),j=Math.min(ramp.length-2,Math.floor(u));
+  return ramp[j].map((c,k)=>Math.round((c+(ramp[j+1][k]-c)*(u-j))*Math.min(1,g/20)));
+ });
+}
+function matchSkin(d,cloth){
+ const skin=el('skin').value;
+ if(skin==='tan')return;
+ const wrap=el('pants').value==='wrap',shoes=el('foot').value==='sandals';
+ for(let i=109*248*4;i<d.length;i+=4){
+  if(!d[i+3]||cloth[i+3])continue;
+  const y=Math.floor(i/992),x=(i/4)%248,r=d[i],g=d[i+1],b=d[i+2];
+  if(y>=258&&y<490&&x>=(y<300?56:45)&&x<=(y<300?185:199)){
+   if(!wrap)continue;
+   if(y<371){
+    const hem=x<92?334+(x-57)*.18:x<145?370:322+Math.abs(x-163)*.36;
+    if(y>=264&&y<=hem&&(g>r*.706||g-b<16||y>=275&&y<321))continue;
+   }
+  }
+  if(shoes&&y>=536&&(g<73||r<143||b<54))continue;
+  const color=tones[skin][g];
+  for(let k=0;k<3;k++)d[i+k]=color[k];
+ }
+}
+
 // Fill the cloth beneath the belt and bridge the sleeve seam before dyeing.
 function fitCloth(d,upper,lower){
  const copy=(x,y,u,v)=>d.copyWithin((y*248+x)*4,(v*248+u)*4,(v*248+u+1)*4);
@@ -160,7 +206,7 @@ function render(){
   const t=Math.max(0,Math.min(3.999,(.3*r+.45*g+.25*b-9)/35)),j=Math.floor(t);
   for(let c=0;c<3;c++)d[i+c]=palette[j][c]+(palette[j+1][c]-palette[j][c])*(t-j);
  }
- const cloth=d.slice();
+ const cloth=new Uint8ClampedArray(d);
  ctx.putImageData(frame,0,0);
  ctx.globalCompositeOperation='destination-over';
  if(el('pants').value==='wrap'){
@@ -174,23 +220,37 @@ function render(){
  else if(el('pants').value==='charcoal'){const c=document.createElement('canvas');c.width=248;c.height=648;const q=c.getContext('2d');q.drawImage(layers.pants,0,0);const f=q.getImageData(0,0,248,648);for(let i=0;i<f.data.length;i+=4){const l=f.data[i]*.29+f.data[i+1]*.5+f.data[i+2]*.13;f.data[i]=l;f.data[i+1]=l;f.data[i+2]=l*1.12}q.putImageData(f,0,0);ctx.drawImage(c,0,0)}else
  ctx.drawImage(layers.pants,0,0);
  ctx.globalCompositeOperation='source-over';
+ const skinFrame=ctx.getImageData(0,0,248,648);
+ matchSkin(skinFrame.data,cloth);
+ ctx.putImageData(skinFrame,0,0);
  const belted=el('belt').value==='on';
  el('buckle').disabled=!belted;
  if(belted)ctx.drawImage(layers.belt,0,0);
  if(belted&&el('buckle').value==='on')ctx.drawImage(layers.buckle,0,0);
  d.set(ctx.getImageData(0,0,248,648).data);
- const base=PortraitHeight.lengthen(PortraitArt.make({head:'man1',skin:'tan',hair:'',beard:'',cloth:'tunic-high',wool,dye:'black'}),palette);
+ const open=key==='none'||key==='dimachaerus';
+ const face={head:el('head').value,skin:el('skin').value,hair:key==='none'?el('hair').value:'',beard:open?el('beard').value:'',cloth:'tunic-high',wool,dye:el('dye').value};
+ const raw=PortraitArt.make(face),base=PortraitHeight.lengthen(raw,palette);
+ const plain=open&&(face.beard||face.hair)?PortraitArt.make({...face,hair:'',beard:''}).d:null;
  const bare=key==='none',k=bare?'bulwark':key,helmet=ArmorMaterials.prepare(base,palette,k).helmet;
  const portrait=TideKit.dress(base,bare?[]:['helmet'],0,palette,k,{helmet:ArmorMaterials.recolor(helmet.src,helmet.mask,el('primary').value,el('accent').value,helmet.metalSource)});
- for(let y=0;y<119;y++)for(let x=0;x<112;x++){
+ for(let y=0;y<(plain?149:119);y++)for(let x=0;x<112;x++){
   const i=4*(y*112+x),j=4*(y*248+x+68);
+  if(y>=119){
+   const q=i-20*112*4;
+   if(!raw.d[q+3]||raw.d[q]===plain[q]&&raw.d[q+1]===plain[q+1]&&raw.d[q+2]===plain[q+2])continue;
+   d.set(raw.d.subarray(q,q+4),j);continue;
+  }
   if(portrait.d[i+3])d.set(portrait.d.subarray(i,i+4),j);
  }
  if(belted)wrapBelt(d);
  fitAnkles(d);
  ctx.putImageData(fitBuild(d,el('build').value,cloth),0,0);
  el('primary').disabled=el('accent').disabled=bare;
- el('status').textContent=''+(bare?'Choose a helmet to try metal finishes.':'Metal finishes apply to the helmet.');
+ el('hair').disabled=!bare;
+ el('beard').disabled=el('head').disabled=el('dye').disabled=!open;
+ el('status').textContent=bare?'':open?'The helmet covers the hair.':'Remove the helmet to see the selected face.';
+ 
 }
 function outfit(dressed){
  el('upper').value=dressed?'top':'off';
@@ -202,5 +262,5 @@ function outfit(dressed){
  el('kit').value='none';
  render();
 }
-Promise.all([...Object.values(layers).map(i=>i.decode()),TideKit.load()]).then(()=>{outfit(false);el("reset").onclick=()=>outfit(false);el("uniform").onclick=()=>outfit(true);document.querySelectorAll('select').forEach(s=>s.onchange=render)}).catch(e=>el('status').textContent=e.message);
+Promise.all([...Object.values(layers).map(i=>i.decode()),TideKit.load()]).then(()=>{outfit(false);el("random").onclick=shuffleFace;el("reset").onclick=()=>outfit(false);el("uniform").onclick=()=>outfit(true);document.querySelectorAll('select').forEach(s=>s.onchange=render)}).catch(e=>el('status').textContent=e.message);
 </script></html>
