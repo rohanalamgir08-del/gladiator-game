@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full-body fitting room · Bronze &amp; Banner</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#1b1014;color:#ffedcc;max-width:800px;font:15px system-ui;padding:18px}a{color:#edbb71}h1{font:32px Georgia;margin:14px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}section{display:grid;align-content:start;gap:15px}label{display:grid;gap:6px}select{width:100%;min-width:0;background:#331c22;color:inherit;border:1px solid #926444;border-radius:5px;font:inherit;padding:10px}figure{margin:0;text-align:center;border:1px solid #986342;background:radial-gradient(ellipse,#55192a,#300914);border-radius:3px}canvas{display:block;margin:auto;height:min(78vh,850px);max-width:100%;object-fit:contain;image-rendering:pixelated}p{margin:0;color:#dbc1a9;line-height:1.5}input{accent-color:#e4b464} @media(max-width:600px){body{padding:12px}main{grid-template-columns:1fr;gap:12px}canvas{height:55svh}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}select{font-size:16px;padding:7px}h1{font-size:25px;margin:9px 0}p{grid-column:1/-1}}
+</style>
+<a href="material-lab.html?v=7">← Material lab</a><h1>Full-body fitting room</h1>
+<main><figure><canvas width="248" height="648" aria-label="Athletic fighter wearing school colors"></canvas></figure><section>
+<label>Helmet<select id="kit"><option value="none">No helmet</option><option value="bulwark">Murmillo</option><option value="secutor">Secutor</option><option value="thraex">Thraex</option><option value="hoplomachus">Hoplomachus</option><option value="dimachaerus">Dimachaerus</option></select></label>
+<label>School<select id="school"></select></label><label>Primary metal<select id="primary"></select></label><label>Accent metal<select id="accent"></select></label>
+<p id="status">Loading portrait…</p></section></main>
+<script src="portrait-pieces.js"></script><script src="portrait-art.js"></script><script src="world-data.js"></script><script src="emblem-art.js"></script><script src="art.js?v=103-tide6"></script><script src="tide-kit.js?v=20"></script><script src="portrait-height.js?v=5"></script><script src="armor-materials.js?v=7"></script><script>
+Art.during(()=>null);
+const el=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),body=new Image();
+body.src='athletic-laurel.png';
+for(const t of WorldData.SCHOOLS)el('school').add(new Option(t.name,t.id));
+for(const id of ['primary','accent'])for(const m of ArmorMaterials.metals)el(id).add(new Option(m.label,m.id));
+el('school').value='s-laurel';el('primary').value='blackened';el('accent').value='gold';
+function render(){
+ const team=WorldData.SCHOOLS.find(t=>t.id===el('school').value),wool='school-'+Emblem.arms(team).one,palette=PortraitArt.WOOL[wool],key=el('kit').value;
+ ctx.clearRect(0,0,248,648);ctx.drawImage(body,0,0);
+ const frame=ctx.getImageData(0,0,248,648),d=frame.data;
+ for(let i=0;i<248*427*4;i+=4){
+  const r=d[i],g=d[i+1],b=d[i+2];
+  if(!d[i+3]||b<=g||b<r*.75)continue;
+  const t=Math.max(0,Math.min(3.999,(.3*r+.45*g+.25*b-9)/35)),j=Math.floor(t);
+  for(let c=0;c<3;c++)d[i+c]=palette[j][c]+(palette[j+1][c]-palette[j][c])*(t-j);
+ }
+ const base=PortraitHeight.lengthen(PortraitArt.make({head:'man1',skin:'tan',hair:'',beard:'',cloth:'tunic-high',wool,dye:'black'}),palette);
+ const bare=key==='none',k=bare?'bulwark':key,helmet=ArmorMaterials.prepare(base,palette,k).helmet;
+ const portrait=TideKit.dress(base,bare?[]:['helmet'],0,palette,k,{helmet:ArmorMaterials.recolor(helmet.src,helmet.mask,el('primary').value,el('accent').value,helmet.metalSource)});
+ for(let y=0;y<119;y++)for(let x=0;x<112;x++){
+  const i=4*(y*112+x),j=4*(y*248+x+68);
+  if(portrait.d[i+3])d.set(portrait.d.subarray(i,i+4),j);
+ }
+ ctx.putImageData(frame,0,0);
+ el('primary').disabled=el('accent').disabled=bare;
+ el('status').textContent='Athletic build · Tunic and sandals. '+(bare?'Choose a helmet to try metal finishes.':'Metal finishes apply to the helmet.');
+}
+Promise.all([body.decode(),TideKit.load()]).then(()=>{render();document.querySelectorAll('select').forEach(s=>s.onchange=render)}).catch(e=>el('status').textContent=e.message);
+</script></html>
