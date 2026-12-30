@@ -16,7 +16,7 @@ const HomeView=(function(E,M,C,S,A,Mood,Belt,Cup,Events,Interest,Starts,Icon,Tem
     const n=M.level(s,k),x=M.FACILITIES[k],error=M.upgradeError(s,k);
     return '<p class="level">Level '+n+' of '+M.MAX_LEVEL+'</p><p>'+x.effect(n)+'</p>'+(n>=M.MAX_LEVEL?'<p class="muted">Fully upgraded.</p>':'<p class="muted">Level '+(n+1)+': '+x.effect(n+1)+'</p>'+'<button class="primary" data-upgrade="'+k+'"'+(error?' disabled':'')+'>Upgrade for '+S.coin(M.COSTS[n+1])+'</button>'+(error?'<p class="unmet">'+esc(error)+'</p>':''));
   }
-  const byPotential=(s,a,b)=>M.potential(s,b)[1]-M.potential(s,a)[1]||a.age-b.age;
+  const byPotential=(s,a,b)=>M.scoutPotential(s,b)[1]-M.scoutPotential(s,a)[1]||a.age-b.age;
   // The tower when no free agent would come: who is closest, and what would change their mind.
   function nobody(s){
     const near=C.market(s).map(f=>({f,x:Interest.of(s,f,s.school)})).sort((a,b)=>b.x.total-a.x.total||E.overall(b.f)-E.overall(a.f))[0];

@@ -219,6 +219,22 @@
     return [clamp(f.potential+off-6,now,99),clamp(f.potential+off+6,now,99)];
   }
 
+  // Player-facing scouting estimate. Experience and age narrow the uncertainty;
+  // the older fixed estimate above stays in wage calculations and rival selection.
+  function scoutConfidence(s,f){
+    if(known(s,f))return 'Confirmed';
+    const bouts=P.bouts(f);
+    if(bouts<8||(bouts<12&&f.age<=23))return 'Limited evidence';
+    if(bouts>=35||(f.age>=29&&bouts>=15))return 'Established';
+    return 'Some evidence';
+  }
+  function scoutPotential(s,f){
+    if(known(s,f))return potential(s,f);
+    const confidence=scoutConfidence(s,f),width=confidence==='Limited evidence'?10:confidence==='Established'?4:7,
+      spread=width-2,offset=hash(f.id)%(spread*2+1)-spread,now=E.overall(f);
+    return [clamp(f.potential+offset-width,now,99),clamp(f.potential+offset+width,now,99)];
+  }
+
   /* ---- Contracts ---- */
   const wages=(s,id)=>Object.values(s.fighters).reduce((a,f)=>a+(f.status==='active'&&f.schoolId===id&&f.contract?f.contract.wage:0),0);
   // What success adds to a wage. Titles, defenses and tournament wins all raise Elo, so winners cost more to keep.
@@ -329,5 +345,5 @@
   }
   const patronage=s=>Math.round(8+s.school.reputation*.2);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,NEEDS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    GAINS,gain,overRate,overFee,overPlan,nextWages,payOver,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,growth,known,potential,wages,wage,wanted,refusal,inTalks,terms,severance,parting,owed,raise,raised,YEARS,limit,nextLimit,limitFor,starsNext,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    GAINS,gain,overRate,overFee,overPlan,nextWages,payOver,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,growth,known,potential,scoutPotential,scoutConfidence,wages,wage,wanted,refusal,inTalks,terms,severance,parting,owed,raise,raised,YEARS,limit,nextLimit,limitFor,starsNext,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });

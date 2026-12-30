@@ -12,11 +12,11 @@
 
   /* ---- Stars: gold for ability now, pale for what they could become ---- */
   function stars(s,f){
-    const now=E.starRating(E.overall(f)),[low,high]=M.potential(s,f).map(E.starRating),most=Math.max(now,high),least=Math.max(now,low);
+    const now=E.starRating(E.overall(f)),[low,high]=M.scoutPotential(s,f).map(E.starRating),most=Math.max(now,high),least=Math.max(now,low);
     const could=f.status==='retired'||most===now?'':least===most?', could reach '+most:', could reach '+least+' to '+most;
     return '<span class="star-bar" role="img" aria-label="'+now+' out of 5 stars'+could+'"><i class="could'+(least===most?'':' unsure')+'" style="width:'+most*20+'%">★★★★★</i><i class="now" style="width:'+now*20+'%">★★★★★</i>★★★★★</span>'+(least===most?'':'<span aria-hidden="true">?</span>');
   }
-  const potential=(s,f)=>{const [a,b]=M.potential(s,f);return a===b?String(a):a+' to '+b;};
+  const potential=(s,f)=>{const [a,b]=M.scoutPotential(s,f);return a===b?String(a):a+' to '+b;};
 
   /* ---- Morale: a face and a word, for the player's own fighters ---- */
   const FACES={good:['.........','.##...##.','.##...##.','.........','.........','#.......#','##.....##','.#######.','..#####..'],even:['.........','.##...##.','.##...##.','.........','.........','.........','.#######.','.#######.','.........'],low:['.........','.##...##.','.##...##.','.........','.........','..#####..','.#######.','##.....##','#.......#']};
