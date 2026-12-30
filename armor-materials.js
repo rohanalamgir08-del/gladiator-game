@@ -39,8 +39,8 @@ const ArmorMaterials=(()=>{
   secutor:[[[2,127],[11,131],[19,135],[25,139],[33,143]],[[0,137],[6,139],[15,144],[22,148],[29,150]]],
   thraex:[[[0,135],[6,137],[15,134],[22,136],[27,139],[34,132]],[[0,143],[8,144],[14,145],[21,148],[29,141]]],
   hoplomachus:[[[78,143],[86,143],[93,140],[104,133],[111,131]]],
-  vanguard:[[[80,142],[86,142],[92,139],[99,131],[111,127]],[[84,150],[91,149],[102,142],[111,139]]],
-  dimachaerus:[[[0,128],[8,131],[20,137],[30,144]],[[0,135],[8,139],[17,144],[27,149]]]
+  vanguard:[[[80,140],[83,141],[87,140],[91,138],[95,134],[99,130],[103,127],[108,126],[111,126]],[[85,147],[89,148],[93,148],[97,146],[101,143],[105,139],[109,138],[111,138]]],
+  dimachaerus:[[[2,127],[5,128],[9,130],[13,132],[17,134],[21,136],[25,138],[29,140]],[[0,135],[4,137],[8,139],[12,141],[16,143],[20,145],[24,147],[27,147]],[[0,145],[4,146],[8,148],[12,150],[16,152],[19,153],[22,154]]]
  };
  function near(x,y,path,width){
   return x>=path[0][0]&&x<=path.at(-1)[0]&&Math.abs(y-line(x,path))<=width;
@@ -55,7 +55,7 @@ const ArmorMaterials=(()=>{
  function trim(key,x,y){
   switch(key){
    case 'bulwark':
-    return (y<=30&&x>=50&&x<=61)||(y<=40&&x>=52&&x<=60)||
+    return (y<=30&&x>=50&&x<=61)||(y<=54&&x>=52&&x<=60)||
      (y>=54&&y<=104&&Math.abs(x-55.5)<=Math.max(.5,3.5-Math.max(0,y-98)/2))||
      near(x,y,[[2,79],[10,71],[20,64],[30,59],[40,55],[50,53],[60,53],[70,55],[80,59],[90,63],[100,70],[109,79]],1.8);
    case 'secutor':return (x>=51&&x<=59)||near(x,y,[[16,65],[24,63],[44,62],[70,62],[89,63],[96,65]],1.7);
@@ -63,7 +63,7 @@ const ArmorMaterials=(()=>{
     (y>=34&&y<=36&&x>=43&&x<=68)||near(x,y,[[5,72],[15,70],[27,66],[40,63],[55,61],[70,63],[84,67],[96,71],[107,72]],1.8);
    case 'hoplomachus':return (x>=52&&x<=59)||(y<=39&&x>=48&&x<=63)||
     near(x,y,[[11,79],[22,71],[36,66],[55,62],[74,66],[90,71],[100,79]],1.7);
-   case 'dimachaerus':return (y<=46&&x>=49&&x<=62)||near(x,y,[[21,66],[30,60],[42,58],[56,58],[70,58],[82,60],[91,66]],1.4);
+   case 'dimachaerus':return (y<=46&&x>=49&&x<=62)||near(x,y,[[22,55],[26,53],[30,50],[36,48],[42,46],[48,46],[56,46],[63,46],[70,47],[76,49],[82,51],[86,54],[89,56]],.85)||near(x,y,[[21,66],[30,60],[42,58],[56,58],[70,58],[82,60],[91,66]],1.4);
    default:return false;
   }
  }
@@ -91,12 +91,19 @@ const ArmorMaterials=(()=>{
   for(let p=0;p<mask.length;p++)if(mask[p]){
    const x=p%112,y=Math.floor(p/112);
    let accent=distance[p]===2||distance[p]===3;
-   if(name==='helmet')accent ||= trim(key,x,y);
+   if(name==='helmet'){
+    // Murmillo keeps its brim and lower guard trim but the crown edge is plain.
+    if(key==='bulwark'&&y<line(x,[[2,79],[10,71],[20,64],[30,59],[40,55],[50,53],[60,53],[70,55],[80,59],[90,63],[100,70],[109,79]])-1)accent=false;
+    // Hoplomachus has only the central pillar and the crosswise brim inlay.
+    if(key==='hoplomachus')accent=false;
+    accent ||= trim(key,x,y);
+   }
    else if(key==='bulwark'){
     accent ||= near(x,y,[[3,129],[23,139],[28,144]],1)||near(x,y,[[0,138],[24,150],[26,148]],1);
    }else{
     const col=key==='dimachaerus'?Math.min(x,111-x):x;
-    accent ||= seams[key]?.some(path=>near(col,y,path,1.15));
+    if(key==='dimachaerus'||key==='vanguard')accent=distance[p]===2||(distance[p]===3&&y>=148);
+    accent ||= seams[key]?.some(path=>near(col,y,path,key==='vanguard'?0.95:1.15));
    }
    if(distance[p]===1)mask[p]=3;else if(accent)mask[p]=2;
   }
