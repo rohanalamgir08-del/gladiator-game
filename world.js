@@ -497,11 +497,27 @@
       news(s,'New hope for '+home.name+': '+f.name+', a gifted newcomer of '+f.age+', chooses to begin there.',[f.id]);
     }
   }
+  // Ordinary free agency only. A school's tradition still matters more than
+  // a class gap. Count announced departures as openings for next season.
+  function recruitmentFit(s,home,f,all){
+    const staying=all.filter(x=>x.retireWeek==null);
+    const same=staying.filter(x=>x.loadout===f.loadout).length;
+    const specialist=home.taste==='loyal'&&home.favours===f.loadout;
+    const coverage=same===0?5:specialist?0:same>=3?-7:same===2?-3:0;
+    const interest=clamp((Interest.of(s,f,home).total-Interest.RULES.signs)/4,-6,4);
+    // Use the public estimate even if the player paid for a scouting report.
+    let upside=0;
+    if(f.age<=23&&(home.taste==='youth'||home.ambition?.key==='future')){
+      const [lo,hi]=M.potential(s,{...f,scouted:false});
+      upside=clamp(((lo+hi)/2-E.overall(f)-8)/4,0,5);
+    }
+    return coverage+interest+upside;
+  }
   function shop(s,home,market){
     let best=null,high=-Infinity;const all=members(s,home.id);
     for(const f of market){
       if(f.schoolId||!House.canSign(s,home,f,all))continue;
-      const score=House.score(s,home,f,random(s)*8);
+      const score=House.score(s,home,f,random(s)*8)+(makingHistory.has(s)?0:recruitmentFit(s,home,f,all));
       if(score>high){high=score;best=f;}
     }
     return best;
@@ -637,7 +653,11 @@
       makingHistory.add(s);try{step(s);}finally{makingHistory.delete(s);}
       if(P.weekOfYear(s.week)!==1)continue;
       // The rounds of the present year are left out: a new career starts with everybody still for hire. Later ones are held by career.js.
-      if(s.week<now)for(let i=0;i<RULES.fair.rounds;i++){fairOffers(s);settleBids(s);}
+      if(s.week<now){
+        makingHistory.add(s);
+        try{for(let i=0;i<RULES.fair.rounds;i++){fairOffers(s);settleBids(s);}}
+        finally{makingHistory.delete(s);}
+      }
       yield P.yearOf(s.week-1);
     }
     s.fighters={...waiting,...s.fighters};Object.assign(s,{offers,bookings});
@@ -650,5 +670,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

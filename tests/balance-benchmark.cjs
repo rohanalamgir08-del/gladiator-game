@@ -40,7 +40,13 @@ for(let year=1;year<=+years;year++){
     if(w===R.RULES.day+1){rank=R.table(s,s.week-1).findIndex(x=>x.id===s.school.id)+1;qualified=s.race.pick?.field.includes(s.school.id);}
     C.advance(s);if(s.books.lastWeek.relief)relief++;
   }
+  const rivals=Object.values(s.schools).map(h=>{
+    const team=W.members(s,h.id);
+    return {classes:new Set(team.map(f=>f.loadout)).size,second:team.map(E.overall).sort((a,b)=>b-a)[1]||0,
+      size:team.length,liked:team.filter(f=>require('../schools').likes(h,f)).length,
+      crowded:Math.max(0,...Object.keys(E.CLASSES).map(k=>team.filter(f=>f.loadout===k).length))>=4};
+  });
   const save=C.pack(s);s=C.load({getItem:()=>save});
-  console.log(JSON.stringify({year,fights,wins,relief,rank,qualified,cupTies,averageAdvantage:added?gaps/added:null,
+  console.log(JSON.stringify({year,rivals,fights,wins,relief,rank,qualified,cupTies,averageAdvantage:added?gaps/added:null,
     money:s.school.money,treasury:s.school.treasury,wages:M.wages(s,s.school.id),rep:s.school.reputation,roster:roster(),saveChars:save.length}));
 }
