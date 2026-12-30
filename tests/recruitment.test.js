@@ -44,3 +44,28 @@ test('the open market prefers an equally skilled missing class and respects capa
   for(let seed=1;seed<=40;seed++){s.seed=seed;W.fairOffers(s);}
   assert.equal(other.bid,null);assert.equal(f.bid,null);
 });
+test('ordinary market protects a minimum allowance for another roster slot',()=>{
+  const {s,h,f,all}=fixture(),M=require('../economy'),H=require('../schools');
+  all.push({...all[0],id:'mate4'});
+  all.forEach(x=>{x.contract={wage:2,until:1};x.loadout='secutor';s.fighters[x.id]=x;});
+  h.size=8;h.wealth=1;shape(f,72);f.age=24;
+  const wage=M.wage(f),limit=H.limit(s,h);
+  all[0].contract.wage=limit-wage-6;
+  assert.equal(W.ordinaryTerms(s,h,f,all).error,true);
+  all[0].contract.wage-=12;
+  assert.ok(W.ordinaryTerms(s,h,f,all).wage>=wage);
+  shape(f,90);
+  assert.equal(W.ordinaryTerms(s,h,f,all),null);
+});
+test('ordinary offers respect the same willingness threshold as the player',()=>{
+  const {s,h,f,all}=fixture(),I=require('../interest'),M=require('../economy');
+  all.push({...all[0],id:'mate4'});
+  all.forEach(x=>{x.contract={wage:2,until:1};s.fighters[x.id]=x;});
+  h.size=8;h.reputation=70;shape(f,72);f.age=26;
+  all.forEach(x=>{shape(x,72);x.loadout='thraex';});
+  assert.equal(W.ordinaryTerms(s,h,f,all).error,true);
+  all.forEach(x=>{shape(x,45);x.loadout='secutor';});
+  const t=W.ordinaryTerms(s,h,f,all);
+  assert.ok(!t.error);
+  assert.ok(I.of(s,f,h,{extra:(t.wage-M.wage(f))/M.wage(f)}).total>=I.RULES.signs);
+});

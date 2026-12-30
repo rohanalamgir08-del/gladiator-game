@@ -456,7 +456,7 @@
       if(random(s)>=RULES.fair.joins)continue;
       // Nobody goes straight back to the school that has just let them go.
       const pick=shop(s,home,actives(s).filter(f=>!f.schoolId&&f.retireWeek===null&&!f.bid&&!(left(f)?.week===s.week&&left(f).schoolId===home.id)));if(!pick)continue;
-      if(openly(pick))Interest.offer(s,home,pick,s.week,roll(s));else pick.bid={schoolId:home.id,wage:M.wage(pick),week:s.week};
+      marketOffer(s,home,pick,s.week);
     }
   }
   const tellSigned=(s,f,home)=>{if(E.overall(f)>=80)news(s,home.name+' signs '+f.name+' ('+E.overall(f)+')'+(House.likes(home,f)?'. It likes '+House.taste(home).kind(home):'')+'.',[f.id]);};
@@ -513,10 +513,32 @@
     }
     return coverage+interest+upside;
   }
+  // Keep enough room for inexpensive recruits until a school can field six.
+  // Existing star recruitment and emergency roster-floor rules are unchanged.
+  function ordinaryTerms(s,home,f,all=members(s,home.id)){
+    if(makingHistory.has(s)||Interest.isStar(s,f)||all.length<RULES.playerFloor)return null;
+    const usual=M.wage(f),reserve=2*Math.max(0,6-all.length-1);
+    const left=House.limit(s,home)-M.wages(s,home.id)-reserve;
+    const ceiling=Math.min(left,openly(f)?Math.round(usual*(1+Interest.RULES.bid.extra)):usual);
+    if(ceiling<usual)return {error:true};
+    const price=Interest.price(s,f,home,{wage:usual});
+    const wage=Math.max(usual,Math.round(usual*(1+price.extra)));
+    if(price.error||wage>ceiling||Interest.of(s,f,home,{wage:usual,extra:(wage-usual)/usual}).total<Interest.RULES.signs)return {error:true};
+    return {wage,ceiling};
+  }
+  function marketOffer(s,home,f,week){
+    const terms=ordinaryTerms(s,home,f);
+    if(terms?.error)return false;
+    if(openly(f)){
+      Interest.offer(s,home,f,week,roll(s));
+      if(terms)f.bid.wage=clamp(f.bid.wage,terms.wage,terms.ceiling);
+    }else f.bid={schoolId:home.id,wage:M.wage(f),week};
+    return true;
+  }
   function shop(s,home,market){
     let best=null,high=-Infinity;const all=members(s,home.id);
     for(const f of market){
-      if(f.schoolId||!House.canSign(s,home,f,all))continue;
+      if(f.schoolId||!House.canSign(s,home,f,all)||ordinaryTerms(s,home,f,all)?.error)continue;
       const score=House.score(s,home,f,random(s)*8)+(makingHistory.has(s)?0:recruitmentFit(s,home,f,all));
       if(score>high){high=score;best=f;}
     }
@@ -532,10 +554,11 @@
       do{
         const pick=random(s)<(House.taste(home)?.market??.65)?shop(s,home,market.filter(f=>!f.schoolId&&!f.bid)):null;
         if(pick){
-          if(openly(pick)&&!few()&&s.books){Interest.offer(s,home,pick,s.week+1,roll(s));continue;}
+          if(openly(pick)&&!few()&&s.books){marketOffer(s,home,pick,s.week+1);continue;}
           sign(s,pick,home,between(s,1,3));n++;tellSigned(s,pick,home);
           continue;
         }
+        if(!makingHistory.has(s)&&!few()&&M.wages(s,home.id)>=House.limit(s,home))break;
         const f=newcomer(s,home);n++;s.yearDebuts++;
         if(f.potential>=90)news(s,'Word spreads of a gifted newcomer: '+f.name+', '+f.age+', of '+home.name+'.',[f.id]);
       }while(few());
@@ -670,5 +693,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {ordinaryTerms,recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

@@ -13,7 +13,7 @@ C.begin(s,{kind:'take',id:ordered[start==='rich'?0:start==='poor'?ordered.length
 const roster=()=>C.roster(s).map(E.overall).sort((a,b)=>b-a);
 console.log(JSON.stringify({seed:+seed,policy,start,school:s.school.name,roster:roster(),rep:s.school.reputation,money:s.school.money}));
 for(let year=1;year<=+years;year++){
-  let fights=0,wins=0,relief=0,rank,qualified,cupTies=0,gaps=0,added=0;
+  let marketWeeks=0,freeWeeks=0,ordinaryOffers=0,lowInterest=0,overspent=0; let fights=0,wins=0,relief=0,rank,qualified,cupTies=0,gaps=0,added=0;
   for(let w=1;w<=P.YEAR_WEEKS;w++){
     for(const f of C.talks(s))if(f.age<32&&!C.terms(s,f.id,1).error)C.sign(s,f.id,1);
     const hire=C.roster(s).length<9&&C.market(s).filter(f=>f.age<=27&&!C.terms(s,f.id,1).error).sort((a,b)=>E.overall(b)-E.overall(a))[0];
@@ -39,14 +39,21 @@ for(let year=1;year<=+years;year++){
     if(C.cupTie(s)){C.finishTie(s);cupTies++;}
     if(w===R.RULES.day+1){rank=R.table(s,s.week-1).findIndex(x=>x.id===s.school.id)+1;qualified=s.race.pick?.field.includes(s.school.id);}
     C.advance(s);if(s.books.lastWeek.relief)relief++;
+    const H=require('../schools'),I=require('../interest');
+    marketWeeks++;
+    freeWeeks+=C.market(s).filter(f=>E.overall(f)>=75&&E.overall(f)<90).length;
+    for(const f of C.market(s)){const b=I.bid(s,f);if(b&&!I.isStar(s,f)){
+      ordinaryOffers++;if(I.of(s,f,b.home,{extra:(b.wage-M.wage(f))/M.wage(f)}).total<I.RULES.signs)lowInterest++;
+    }}
+    overspent+=Object.values(s.schools).filter(h=>M.wages(s,h.id)>H.limit(s,h)).length;
   }
   const rivals=Object.values(s.schools).map(h=>{
     const team=W.members(s,h.id);
-    return {classes:new Set(team.map(f=>f.loadout)).size,second:team.map(E.overall).sort((a,b)=>b-a)[1]||0,
+    return {wealth:h.wealth,rep:h.reputation,limit:require("../schools").limit(s,h),wages:M.wages(s,h.id),classes:new Set(team.map(f=>f.loadout)).size,second:team.map(E.overall).sort((a,b)=>b-a)[1]||0,
       size:team.length,liked:team.filter(f=>require('../schools').likes(h,f)).length,
       crowded:Math.max(0,...Object.keys(E.CLASSES).map(k=>team.filter(f=>f.loadout===k).length))>=4};
   });
   const save=C.pack(s);s=C.load({getItem:()=>save});
-  console.log(JSON.stringify({year,rivals,fights,wins,relief,rank,qualified,cupTies,averageAdvantage:added?gaps/added:null,
+  console.log(JSON.stringify({year,rivals,marketWeeks,freeWeeks,ordinaryOffers,lowInterest,overspent,fights,wins,relief,rank,qualified,cupTies,averageAdvantage:added?gaps/added:null,
     money:s.school.money,treasury:s.school.treasury,wages:M.wages(s,s.school.id),rep:s.school.reputation,roster:roster(),saveChars:save.length}));
 }
