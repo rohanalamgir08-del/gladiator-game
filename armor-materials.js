@@ -1,5 +1,5 @@
 // Experimental Murmillo material ramps. Native 112x180 equipment layers only.
-// The bronze baseline is deliberately byte-for-byte unchanged.
+// The bronze baseline retains its metal pixels; plume cleanup is shared.
 const ArmorMaterials=(()=>{
  const metals=[
   ['bronze','Bronze','4d2c19 935326 cf9148 f5ce86'],
@@ -23,7 +23,7 @@ const ArmorMaterials=(()=>{
   // Bronze red channel is not a reliable brightness proxy. Use the original
   // visible light and retain the darkest cavities, regardless of material.
   const l=.25*r+.60*g+.15*b;
-  if(l<14)return rgb;
+  if(l<14){const neutral=byId[id].ramp[0];return neutral.map(v=>Math.round(v*l/20));}
   const t=clamp((l-10)/218,0,1);
   const ramp=byId[id].ramp,p=t*(ramp.length-1),lo=Math.min(ramp.length-2,Math.floor(p));
   return ramp[lo].map((v,k)=>Math.round(v+(ramp[lo+1][k]-v)*(p-lo)));
@@ -38,25 +38,33 @@ const ArmorMaterials=(()=>{
  // Protect the horsehair using its own silhouette boundary.
  function classify(name,src){
   const mask=new Uint8Array(src.length/4);
+  const top=Array(112).fill(180),bottom=Array(112).fill(-1),right=Array(180).fill(-1);
+  for(let y=0;y<180;y++)for(let x=0;x<112;x++)if(src[(y*112+x)*4+3]){top[x]=Math.min(top[x],y);bottom[x]=Math.max(bottom[x],y);right[y]=Math.max(right[y],x);}
   for(let p=0;p<mask.length;p++){
    const i=p*4,x=p%112,y=Math.floor(p/112),r=src[i],g=src[i+1],b=src[i+2];
    if(!src[i+3])continue;
    if(name==='helmet'){
-    // The plume sweeps down the left side. Bound its actual silhouette so
-    // red reflections on the bronze visor are not mistaken for horsehair.
-    const plumeEdge=line(y,[[0,64],[24,65],[26,50],[31,47],[36,38],[41,31],[47,25],[53,19],[58,13],[66,6]]);
-    if(y<=66&&x<=plumeEdge)continue;
-    const brim=line(x,[[0,80],[8,73],[20,65],[35,56],[48,53],[56,53],[67,55],[80,59],[92,66],[104,74],[111,80]]);
+    if(TideKit.murPlume(x,y))continue;
+    const front=line(x,[[2,79],[5,78],[10,71],[15,67],[20,64],[25,62],[30,59],[35,58],[40,55],[45,54],[50,53],[56,53],[63,54],[70,55],[75,57],[80,59],[85,61],[90,63],[95,66],[100,70],[105,76],[109,79]]);
     const ridge=y>=29&&y<=105&&x>=53+(y>99?Math.floor((y-99)/3):0)&&x<=58-(y>99?Math.floor((y-99)/3):0);
     const socket=(x>=51&&x<=61&&y>=25&&y<=30);
-    const rim=Math.abs(y-brim)<=1.5&&y>=50&&y<=82;
-    mask[p]=ridge||socket||rim?2:1;
+    // The rear lip is the continuous lower edge of each flared wing.
+    // Select two metal rows immediately inside the silhouette, not the
+    // outline shadow or neighboring cheek guard.
+    const rear=(x<=25||x>=86)&&y>=79&&y<=93&&y>=bottom[x]-2&&y<=bottom[x]-1;
+    const rim=Math.abs(y-front)<=1.3&&y>=50&&y<=81;
+    mask[p]=ridge||socket||rim||rear?2:1;
    }else if(name==='shoulders'){
-    // The plate bevels retain a separate accent; highlights are kept within
-    // the physical edges rather than recoloring the interior highlights.
-    const edge=[-112,112,-1,1].some(d=>!src[(p+d)*4+3]);
-    const bevel=g>=142&&r>=190&&(x<31&&y>=118&&y<=159);
-    mask[p]=edge||bevel?2:1;
+    // Exact pixel tracks of the two overlapping plate lips. Highlights
+    // elsewhere (including raised rivets) belong to the primary metal.
+    const seam1=[-1,-1,-1,130,130,131,131,132,132,133,133,134,134,135,135,136,136,137,137,138,138,139,139,140,140,141,142,143,144];
+    const seam2=[138,139,139,140,140,141,141,142,142,143,143,144,144,145,145,146,146,147,147,148,148,149,149,150,150,150,148];
+    const lip1=x<seam1.length&&seam1[x]>0&&y>=seam1[x]-1&&y<=seam1[x];
+    const lip2=x<seam2.length&&y>=seam2[x]-1&&y<=seam2[x];
+    const topEdge=x>=4&&y>=top[x]+1&&y<=top[x]+2;
+    const bottomEdge=y>=bottom[x]-3&&y<=bottom[x]-2;
+    const rightEdge=x>=right[y]-2&&x<=right[y]-1;
+    mask[p]=lip1||lip2||topEdge||bottomEdge||rightEdge?2:1;
    }else if(name==='harness'){
     // Only the metal buckle, not its leather center or leather strap.
     if(x>=37&&x<=52&&y>=134&&y<=148&&r>=120&&g>=78&&g>=r*.59)mask[p]=2;

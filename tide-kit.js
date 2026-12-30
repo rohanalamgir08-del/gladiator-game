@@ -156,9 +156,36 @@ const TideKit=(()=>{
       }
     }
   }
+  // Exact right-hand contour of the Murmillo's swept horsehair, in native
+  // sprite pixels. Rows where it meets the crown stop before the metal.
+  const murPlumeEnd=[-1,-1,-1,-1,52,56,60,63,63,63,63,63,63,64,64,64,64,64,64,63,63,63,62,62,62,61,49,47,45,44,42,41,39,37,36,34,33,33,32,31,31,30,29,29,28,27,27,26,25,25,24,23,23,22,22,21,20,19,18,16,14,13,11,10,8,6,5];
+  function murPlume(x,y){return y>=0&&y<murPlumeEnd.length&&x<=murPlumeEnd[y];}
+  function colorMurmilloPlume(src,palette){
+    const original=src.slice();
+    const stops=palette||[[18,9,17],[52,13,22],[92,20,26],[137,29,36],[184,43,44],[236,76,69]];
+    for(let y=0;y<murPlumeEnd.length;y++)for(let x=0;x<=murPlumeEnd[y];x++){
+      const i=(y*w+x)*4;if(!original[i+3])continue;
+      let red=original[i];
+      // Isolated reddish-orange glints are not separate material. Use the
+      // neighboring strand brightness instead of preserving their hue.
+      if(original[i+1]>.34*red&&red>90){
+        const neighbors=[-1,1,-w,w].filter(d=>original[i+d*4+3]&&original[i+d*4+1]<.36*original[i+d*4]);
+        if(neighbors.length)red=Math.round(neighbors.reduce((sum,d)=>sum+original[i+d*4],0)/neighbors.length);
+      }
+      // Keep the contour dark, but lift the compressed shadow in the end
+      // of the crest so that individual horsehair strands remain readable.
+      if(y>=13&&y<=25&&x>=54&&x<murPlumeEnd[y]){
+        const lift=Math.round(22*Math.min(1,(x-53)/4)*Math.min(1,(26-y)/3));
+        red+=lift;
+      }
+      const t=Math.min(.999,Math.max(0,(red-14)/235))*(stops.length-1),lo=Math.floor(t);
+      for(let k=0;k<3;k++)src[i+k]=Math.round(stops[lo][k]+(stops[lo+1][k]-stops[lo][k])*(t-lo));
+    }
+  }
   function classHelmet(key,palette){
     const src=layers[key].helmet.slice();
-    if(palette&&key!=='secutor'){
+    if(key==='bulwark')colorMurmilloPlume(src,palette);
+    else if(palette&&key!=='secutor'){
       const limit={bulwark:69,thraex:22,hoplomachus:58}[key];
       for(let i=0;i<limit*w*4;i+=4){
         const r=src[i],g=src[i+1],b=src[i+2];
@@ -237,5 +264,5 @@ const TideKit=(()=>{
     const bottom=20+base.h;
     return {w,h:bottom,d:d.slice(0,bottom*w*4)};
   }
-  return {hasSet,load,dress,piece,names,enabled:()=>ready};
+  return {hasSet,load,dress,piece,names,murPlume,enabled:()=>ready};
 })();
