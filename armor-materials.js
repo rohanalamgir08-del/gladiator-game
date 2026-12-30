@@ -39,7 +39,7 @@ const ArmorMaterials=(()=>{
   secutor:[[[2,127],[11,131],[19,135],[25,139],[33,143]],[[0,137],[6,139],[15,144],[22,148],[29,150]]],
   thraex:[[[0,135],[6,137],[15,134],[22,136],[27,139],[34,132]],[[0,143],[8,144],[14,145],[21,148],[29,141]]],
   hoplomachus:[[[78,143],[86,143],[93,140],[104,133],[111,131]]],
-  vanguard:[[[80,140],[83,141],[87,140],[91,138],[95,134],[99,130],[103,127],[108,126],[111,126]],[[85,147],[89,148],[93,148],[97,146],[101,143],[105,139],[109,138],[111,138]]],
+  vanguard:[[[80,140],[83,140.5],[87,140],[90,138.5],[93,135.5],[96,132.5],[99,129.5],[102,128],[104,126.5],[108,126],[111,126]],[[85,146],[88,148],[91,148],[94,146],[97,145],[99,143],[102,140.5],[104,140],[107,138],[111,138]]],
   dimachaerus:[[[2,127],[5,128],[9,130],[13,132],[17,134],[21,136],[25,138],[29,140]],[[0,135],[4,137],[8,139],[12,141],[16,143],[20,145],[24,147],[27,147]],[[0,145],[4,146],[8,148],[12,150],[16,152],[19,153],[22,154]]]
  };
  function near(x,y,path,width){
@@ -63,7 +63,7 @@ const ArmorMaterials=(()=>{
     (y>=34&&y<=36&&x>=43&&x<=68)||near(x,y,[[5,72],[15,70],[27,66],[40,63],[55,61],[70,63],[84,67],[96,71],[107,72]],1.8);
    case 'hoplomachus':return (x>=52&&x<=59)||(y<=39&&x>=48&&x<=63)||
     near(x,y,[[11,79],[22,71],[36,66],[55,62],[74,66],[90,71],[100,79]],1.7);
-   case 'dimachaerus':return (y<=46&&x>=49&&x<=62)||near(x,y,[[22,55],[26,53],[30,50],[36,48],[42,46],[48,46],[56,46],[63,46],[70,47],[76,49],[82,51],[86,54],[89,56]],.85)||near(x,y,[[21,66],[30,60],[42,58],[56,58],[70,58],[82,60],[91,66]],1.4);
+   case 'dimachaerus':return (y<=46&&x>=49&&x<=62)||near(x,y,[[23,54],[26,54.5],[28,52.5],[30,52.5],[32,50.5],[36,48.5],[40,47.5],[44,46.5],[48,46.5],[55,46],[63,46],[68,47],[73,48.5],[78,50],[82,52.5],[86,53],[88,56]],1.85)||near(x,y,[[21,65],[25,63],[30,61],[35,59],[40,58],[48,57.5],[56,57.5],[66,57.5],[73,59],[78,59],[82,61.5],[86,63.5],[91,65]],1.85);
    default:return false;
   }
  }
@@ -88,12 +88,28 @@ const ArmorMaterials=(()=>{
     if(prev[p-112]===d&&prev[p+112]===d&&(!x||prev[p-1]===d)&&(x===111||prev[p+1]===d))distance[p]++;
    }
   }
+  const top=Array(112).fill(180),left=Array(180).fill(112);
+  if(name==='shoulders'&&key==='vanguard')for(let p=0;p<mask.length;p++)if(mask[p]){
+   const x=p%112,y=Math.floor(p/112);
+   top[x]=Math.min(top[x],y);left[y]=Math.min(left[y],x);
+  }
   for(let p=0;p<mask.length;p++)if(mask[p]){
    const x=p%112,y=Math.floor(p/112);
    let accent=distance[p]===2||distance[p]===3;
    if(name==='helmet'){
-    // Murmillo keeps its brim and lower guard trim but the crown edge is plain.
-    if(key==='bulwark'&&y<line(x,[[2,79],[10,71],[20,64],[30,59],[40,55],[50,53],[60,53],[70,55],[80,59],[90,63],[100,70],[109,79]])-1)accent=false;
+    // Keep the swept brim's two lips, leaving the jaw guard in the primary metal.
+    if(key==='bulwark'){
+     const rear=(x<26||x>85)&&y>=77;
+     accent=accent&&rear;
+    }
+    if(key==='thraex'&&y>=65&&y<=79){
+     // The face plate rises behind the brim. Trace its own vertical rim
+     // instead of letting the exterior silhouette turn into the face.
+     const faceSide=near(y,x,[[67,22],[71,22],[75,21.5],[79,22]],1.15)||
+                    near(y,x,[[67,91],[71,91],[75,90],[79,89.5]],1.15);
+     const wing=(x<=20||x>=92)&&y>=70;
+     accent=(accent&&wing)||faceSide;
+    }
     // Hoplomachus has only the central pillar and the crosswise brim inlay.
     if(key==='hoplomachus')accent=false;
     accent ||= trim(key,x,y);
@@ -102,8 +118,14 @@ const ArmorMaterials=(()=>{
     accent ||= near(x,y,[[3,129],[23,139],[28,144]],1)||near(x,y,[[0,138],[24,150],[26,148]],1);
    }else{
     const col=key==='dimachaerus'?Math.min(x,111-x):x;
-    if(key==='dimachaerus'||key==='vanguard')accent=distance[p]===2||(distance[p]===3&&y>=148);
-    accent ||= seams[key]?.some(path=>near(col,y,path,key==='vanguard'?0.95:1.15));
+    if(key==='dimachaerus')accent=distance[p]===2||(distance[p]===3&&y>=148);
+    if(key==='vanguard'){
+     // Explicit bands around the tall guard, both overlapping plate lips,
+     // and the flat bottom edge. Avoid outlining the cropped right border.
+     accent=(y<=141&&x>=left[y]+1&&x<=left[y]+2)||(x>=84&&y>=top[x]+1&&y<=top[x]+2)||
+            (y>=142&&x<=90&&x>=left[y]+1&&x<=left[y]+2)||(x>=89&&y>=148);
+    }
+    accent ||= seams[key]?.some(path=>near(col,y,path,key==='vanguard'?1.1:1.15));
    }
    if(distance[p]===1)mask[p]=3;else if(accent)mask[p]=2;
   }
