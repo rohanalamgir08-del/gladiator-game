@@ -48,7 +48,8 @@
   }
   function fits(s,f){
     const mates=C.roster(s),place=mates.filter(x=>E.overall(x)>E.overall(f)).length+1,same=mates.filter(x=>x.loadout===f.loadout).length;
-    return 'Would be your '+(place===1?'best fighter':nth(place)+' best of '+(mates.length+1))+'. '+(same?'You have '+same+' of this class.':'You have nobody of this class.');
+    const off=M.discount(f);
+    return (off?'<strong>Asks '+Math.round(off*100)+'% less</strong> after '+plural(f.waits,'week')+' without a school. ':'')+'Would be your '+(place===1?'best fighter':nth(place)+' best of '+(mates.length+1))+'. '+(same?'You have '+same+' of this class.':'You have nobody of this class.');
   }
   const SCALE=[40,99],at=n=>Math.max(0,Math.min(100,(n-SCALE[0])/(SCALE[1]-SCALE[0])*100));
   // Recruitment circumstances come from the fighter's actual history.

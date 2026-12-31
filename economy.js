@@ -71,6 +71,14 @@
   const wageIn=(c,year)=>c.then&&year>=c.then.from?c.then.wage:c.wage;
   // Those with a contract for next year, or whose last season goes on.
   const nextWages=s=>own(s).filter(f=>f.contract&&(f.contract.until>P.yearOf(s.week)||f.retireWeek!==null)).reduce((a,f)=>a+wageIn(f.contract,P.yearOf(s.week)+1),0);
+  /* Next year in advance, if nothing else changes: {budget, kept: carried over from this one, wages: a week already promised, cost: those
+     wages for the whole year, left: for signings, renewals and upgrades}. weekly and coming are the wages of this year and
+     the next once a contract is signed, fee what it costs to sign, and reputation what the school will have. Crowd takings and prize money come on top. */
+  function yearAhead(s,{weekly=wages(s,s.school.id),coming=nextWages(s),fee=0,reputation=s.school.reputation}={}){
+    const left=weeksLeft(s),unspent=spare(s,weekly)-fee,kept=Math.round(unspent>0?unspent*RULES.carryOver:unspent),back=unspent-kept;
+    const treasury=Math.max(0,s.school.treasury+patronage(s)*left-overFee(s,weekly)*left)+back,budget=nextBudget({...s,school:{...s.school,treasury,reputation}}),cost=coming*P.YEAR_WEEKS;
+    return {budget,kept,wages:coming,cost,left:budget+kept-cost};
+  }
   /* What it takes to go over: {fee a week now, next: a week next year, rate, nextRate, need, have}. need has to be in
      the treasury: the fee for the rest of the year and, once renewal talks are open, for the whole next year too. Next
      year's budget comes out of the treasury first, so then it does not count. */
@@ -241,13 +249,19 @@
   const wages=(s,id)=>Object.values(s.fighters).reduce((a,f)=>a+(f.status==='active'&&f.schoolId===id&&f.contract?f.contract.wage:0),0);
   // What success adds to a wage. Titles, defenses and tournament wins all raise Elo, so winners cost more to keep.
   const asks=f=>({fame:1+f.popularity/200,standing:1+clamp((merit(f)-70)/450,0,.5)});
+  /* Good fighters whom nobody signs come down in price. f.waits counts their weeks without a school. After a while each week
+     takes a little off the wage they ask, for every school, until somebody signs them. They hope for as good a name as ever:
+     when that came down too, the weakest schools could sign fighters of 87, and no fewer went without a school.
+     The most that comes off stays below what makes a fighter ask for a raise soon after signing; see raise. */
+  const WAITING={overall:70,after:4,wage:.02,most:.3};
+  const discount=f=>f.schoolId||E.overall(f)<WAITING.overall?0:clamp(((f.waits||0)-WAITING.after)*WAITING.wage,0,WAITING.most);
   // The going weekly wage. Better, better known and higher ranked fighters ask for more. home: without the part for their fame.
   function wage(f,home=false){
     const {fame,standing}=asks(f);
     const price=4*Math.exp((E.overall(f)-60)*.075)*(home?1:fame)*standing;
     // Above 55 dn, taper the premium toward 20 more. Keep room for teammates even at a small school.
     const premium=Math.max(0,price-55);
-    return Math.max(2,Math.round(Math.min(price,55)+20*premium/(20+premium)));
+    return Math.max(2,Math.round((Math.min(price,55)+20*premium/(20+premium))*(1-discount(f))));
   }
   /* Fighters the player raised do not charge the school for their fame. They came before anybody knew them and have
      never left, and lose it for the next contract when the player refuses them a raise. */
@@ -347,5 +361,5 @@
   }
   const patronage=s=>Math.round(8+s.school.reputation*.2);
   return {RULES,RANKED_BOUTS,KINDS,TREASURY,budgetMost,nextBudget,weeksLeft,spare,newYear,fadeIdle,FACILITIES,COSTS,NEEDS,MAX_LEVEL,START_RATING,ELO,honour,merit,estimateLine,widen,own,newBooks,pay,startFacilities,level,upgradeError,upgrade,soonerChance,
-    GAINS,gain,overRate,overFee,overPlan,nextWages,payOver,asks,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,growth,known,potential,scoutPotential,scoutConfidence,wages,wage,wanted,refusal,inTalks,terms,severance,parting,owed,raise,raised,YEARS,limit,nextLimit,limitFor,starsNext,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
+    GAINS,gain,overRate,overFee,overPlan,nextWages,yearAhead,payOver,asks,WAITING,discount,EASY,worth,rate,fadeRating,isRanked,rankings,rank,TEAM,best,schoolElo,schoolRankings,shiftReputation,schoolRank,size,growth,known,potential,scoutPotential,scoutConfidence,wages,wage,wanted,refusal,inTalks,terms,severance,parting,owed,raise,raised,YEARS,limit,nextLimit,limitFor,starsNext,prize,GRUDGE_CROWD,crowd,matchIncome,patronage};
 });
