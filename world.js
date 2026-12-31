@@ -6,10 +6,11 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes,root.Follow,root.Manner,root.Race);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep,Follow,Manner,Race){
   'use strict';
-  const RULES={schoolsPerRegion:6,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:66,spread:11,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,legacy:{chance:.05,wins:40,each:2},prospects:7,arrivals:.5,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
+  const RULES={schoolsPerRegion:6,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:66,spread:11,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,season:.3,legacy:{chance:.05,wins:40,each:2},prospects:7,arrivals:.5,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
+  // season: how far a school's reputation moves, each year, to the one that goes with its place in Season Merit; see names.
   // forget: how much of a school's distance from the average is lost every year.  crown: how much more for each point above 55, for every school: the top is hard to keep.
   // legacy: how often a newcomer is related to a former great, the wins that make one without a title, and
   // how many relatives each can have.
@@ -74,11 +75,11 @@
   const arrived=f=>{f.signed??=[E.overall(f),f.potential,f.peak];};
   function sign(s,f,home,years,wage=M.wage(f)){
     for(const text of House.signed(s,home,f))news(s,text,[f.id],isOwn(s,f)||home===s.school);
-    f.schoolId=home.id;f.freeSince=f.bid=null;f.morale=isOwn(s,f)?Mood.START:null;f.contract={wage,until:P.yearOf(s.week)+years-1};
+    f.schoolId=home.id;f.freeSince=f.bid=null;f.waits=0;f.morale=isOwn(s,f)?Mood.START:null;f.contract={wage,until:P.yearOf(s.week)+years-1};
     f.moves.push({week:s.week,type:'joined',schoolId:home.id});if(isOwn(s,f)){arrived(f);Follow.drop(s,f.id);}
   }
   // why is a key of PARTINGS in schools.js, when it was the school that decided.
-  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);Follow.add(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.morale=f.promise=f.summons=f.path=null;f.moraleLog=[];}
+  function leave(s,f,why){if(isOwn(s,f)){missed(s,f);if(Vow.open(f))parted(s,f);Follow.add(s,f);}f.moves.push({week:s.week,type:'left',schoolId:f.schoolId,...(why?{why}:{})});f.schoolId=null;f.contract=f.bid=null;f.freeSince=s.week;f.waits=0;f.morale=f.promise=f.summons=f.path=null;f.moraleLog=[];}
   /* ---- Vows: vow.js has the rules, and here is what they do to the player's school ---- */
   const cheer=(s,n)=>{s.school.fans=clamp(s.school.fans+n,5,100);};
   // Looks at the vow of one fighter and tells what became of it. Returns the answer of Vow.check.
@@ -598,6 +599,23 @@
     const margin=h=>h.season.win-h.season.loss;
     return [s.school,...Object.values(s.schools)].filter(h=>h.season.win+h.season.loss+h.season.draw).reduce((a,b)=>!a||margin(b)>margin(a)?b:a,null);
   }
+  /* What the end of a year does to the names of the schools: {id: {reputation, season: what the season did, place, of}}.
+     First each moves part of the way to the reputation that goes with where it finished in Season Merit: the best season
+     points to the highest reputation any school has now, the second to the second highest, and so on. That adds or takes
+     nothing over all of them, and a great name fades over a few poor years, not in one. The past before a career has none of it.
+     Then, because reputation is a place among the schools, what titles and tournaments handed out is taken back from all. */
+  function names(s,year){
+    const homes=[s.school,...Object.values(s.schools)].filter(h=>members(s,h.id).length||h.season.win+h.season.loss+h.season.draw);
+    const out=Object.fromEntries(homes.map(h=>[h.id,{reputation:h.reputation,season:0}]));
+    const list=!makingHistory.has(s)&&s.race.year===year&&s.race.pick?Race.latest(s):null;
+    if(list){
+      const order=Race.order(list).filter(id=>out[id]),high=order.map(id=>out[id].reputation).sort((a,b)=>b-a);
+      order.forEach((id,i)=>{const x=out[id];x.season=(high[i]-x.reputation)*RULES.season;x.place=i+1;x.of=order.length;x.reputation+=x.season;});
+    }
+    const all=Object.values(out),over=clamp(all.reduce((a,x)=>a+x.reputation,0)/all.length-RULES.reputation,-3,3);
+    for(const x of all)x.reputation=clamp(x.reputation-over+(RULES.reputation-x.reputation)*(RULES.forget+Math.max(0,x.reputation-55)*RULES.crown),0,100); // A name fades unless it is earned again.
+    return out;
+  }
   function closeYear(s,year){
     const line=f=>{const x=f.seasons[f.seasons.length-1];return x&&x[0]===year?x:null;};
     const {laurels}=s.term,best=s.fighters[laurels.gladiator?.[0]];
@@ -613,10 +631,10 @@
       const n=h.season.win+h.season.loss,share=n?h.season.win/n:.5;
       if(random(s)<.35)h.level=clamp(h.level+(random(s)<clamp(.5+(share-.5)*2-(h.level-3)*.1+(h.wealth-3)*.05,.05,.95)?1:-1),1,5);
     }
-    // Reputation is a place among the schools, so what titles and tournaments hand out is taken back from all of them.
-    const over=clamp(houses.reduce((a,h)=>a+h.reputation,0)/houses.length-RULES.reputation,-3,3);
+    const name=names(s,year),mine=name[s.school.id];
+    if(mine&&Math.abs(mine.season)>=.5)news(s,'You finished number '+mine.place+' of '+mine.of+' in Season Merit. Your reputation '+(mine.season>0?'rises':'falls')+' by '+Math.abs(mine.season).toFixed(1)+' for it.',[],true);
     for(const h of houses){
-      h.reputation=clamp(h.reputation-over+(RULES.reputation-h.reputation)*(RULES.forget+Math.max(0,h.reputation-55)*RULES.crown),0,100); // A name fades unless it is earned again.
+      h.reputation=name[h.id].reputation;
       const {win,loss,draw}=h.season;if(win+loss+draw)(h.years??=[]).push([year,Math.round(h.reputation),win,loss,draw]);
       h.season=P.empty();
     }
@@ -638,6 +656,7 @@
     const changes=[];
     for(const f of actives(s)){
       M.fadeIdle(s,f);
+      if(!f.schoolId&&!makingHistory.has(s))f.waits++;
       turn(s,f,Can.week(f,s.week,isOwn(s,f)?Mood.band(f).tone:''));
       moment(s,f,Spirit.week(f,s.week));
       const change=P.grow(f,roll(s));
@@ -713,5 +732,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {ordinaryTerms,recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,marketArrival,newName,givenNames,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {names,ordinaryTerms,recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,marketArrival,newName,givenNames,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

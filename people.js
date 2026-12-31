@@ -66,6 +66,7 @@
      promise      last week in which a promised match keeps the promise, or null
      bid          open offer of a rival school: {schoolId, wage, week it is settled}, or null; see interest.js
      freeSince    week a fighter without a school came onto the market
+     waits        weeks on the market so far, for what they ask; see WAITING in economy.js
      circuit      the level they stand on, 0 to 3; see circuits.js. null until first reviewed
      summons      {week} once called to the next level, until the qualifying match is over, or null
      climb        first week in which they may be called again, or null
@@ -101,7 +102,7 @@
   const foldMoves=l=>l.every(plain)?l.map(m=>MOVED[m.type]+m.week.toString(36)+'.'+(m.schoolId??'')+(m.why?'.'+m.why:'')).join(' '):l;
   const unfoldMoves=text=>text.split(' ').filter(Boolean).map(x=>{const [head,home,why]=x.split('.');return {week:parseInt(head.slice(1),36),type:MOVED_BY[head[0]],schoolId:home||null,...(why&&{why})};});
   function normalize(f){
-    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,high:null,signed:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,keeps:[],marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,tale:null,summons:null,climb:null,path:null,sword:null,was:null,heirloom:false,titleWait:0,ways:null,...f};
+    const out={build:null,background:null,from:null,debut:null,kin:null,hiddenTraits:[],age:20,region:'Unknown',potential:0,born:null,high:null,signed:null,sway:null,turns:[],confidence:null,turn:null,popularity:0,schoolId:null,status:'active',contract:null,xp:(f.points||0)*POINT_XP,auto:false,rating:null,peakElo:null,elos:[],life:[],vow:null,keeps:[],marks:[],nick:null,uses:null,signature:null,scouted:false,freeSince:null,bid:null,readyWeek:1,birthWeek:1,retireWeek:null,streak:0,bestStreak:0,peak:0,plan:null,goal:null,battlePlan:null,morale:null,moraleLog:[],promise:null,circuit:null,tale:null,summons:null,climb:null,path:null,sword:null,was:null,heirloom:false,titleWait:0,waits:0,ways:null,...f};
     delete out.points;
     out.battlePlan=f.battlePlan?E.cleanPlan(f.battlePlan):null;
     out.attrs={...unfoldNumbers(f,'attrs')};out.techniques={...f.techniques};out.traits=[...(f.traits||[])];out.hiddenTraits=[...out.hiddenTraits];
