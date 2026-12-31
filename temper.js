@@ -26,7 +26,24 @@
     let x=number(f.id+f.name+'temper')/4294967296*total;
     return KEYS.find(k=>(x-=weight(k))<0)||KEYS[KEYS.length-1];
   }
-  const feels=(f,reason)=>TEMPERS[of(f)].feels[reason]??1;
+  // Small differences in how an existing morale event is received. Never change pay terms.
+  const drives={
+    performer:['The crowd','A win means more in front of an audience.','win',1.2],
+    soldier:['Duty','A broken promise from the school cuts deeper.','broken',1.15],
+    scholar:['Perspective','Takes a regular loss a little more calmly.','loss',.8],
+    arenaborn:['Belonging','Losing a friend at the school hurts more.','friendLeft',1.2],
+    volunteer:['A chance to prove it','Feels a long wait between bookings more keenly.','bench',1.1],
+    heir:['Recognition','A title victory carries extra pride.','title',1.2],
+    child:['A name to uphold','A title victory carries extra pride.','title',1.2],
+    hunter:['Patience','Takes a long wait between bookings more calmly.','bench',.7],
+    farmhand:['Trust','Keeping a booking promise means more.','kept',1.3],
+    dockhand:['Camaraderie','Sharing a cup with teammates means more.','cup',1.25]
+  };
+  const drive=f=>drives[f.background]||null;
+  function feels(f,reason){
+    const d=drive(f);
+    return (TEMPERS[of(f)].feels[reason]??1)*(d&&d[2]===reason?d[3]:1);
+  }
 
   /* ---- What they say ----
      Several lines for what happens often. {foe} is the first name of whom they last met. */
@@ -126,5 +143,5 @@
     const list=LINES[of(f)][event];
     return list[number(f.id+event+turn)%list.length].replaceAll('{foe}',foe?foe.name.split(' ')[0]:'They');
   }
-  return {TEMPERS,KEYS,EVENTS,LINES,of,feels,line};
+  return {drive,TEMPERS,KEYS,EVENTS,LINES,of,feels,line};
 });

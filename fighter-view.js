@@ -2,9 +2,9 @@
    seasons and abilities. The same page for the player's fighters and everybody else.
    Builds HTML only, apart from wire, which lets a finger or mouse read the Elo line. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),require('./report.js'),require('./gate.js'),require('./scouting.js'),require('./manner.js'),null);
-  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,root.Report,root.Gate,root.Scouting,root.Manner,Art); // The drawings exist only in a browser.
-})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,Report,Gate,Scouting,Manner,A){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./laurels.js'),require('./engine.js'),require('./people.js'),require('./world.js'),require('./economy.js'),require('./circuits.js'),require('./world-view.js'),require('./school-view.js'),require('./history-view.js'),require('./title-view.js'),require('./tournament-view.js'),require('./potential.js'),require('./info-view.js'),require('./morale.js'),require('./life.js'),require('./vow.js'),require('./marks.js'),require('./career.js'),require('./fame-view.js'),require('./spirit.js'),require('./fame.js'),require('./report.js'),require('./gate.js'),require('./scouting.js'),require('./manner.js'),require('./history.js'),require('./temper.js'),null);
+  else root.FighterView=factory(root.Laurels,root.Arena,root.People,root.World,root.Economy,root.Circuits,root.WorldView,root.SchoolView,root.HistoryView,root.TitleView,root.TournamentView,root.Potential,root.InfoView,root.Morale,root.Life,root.Vow,root.Marks,root.Career,root.FameView,root.Spirit,root.Fame,root.Report,root.Gate,root.Scouting,root.Manner,root.History,root.Temper,Art); // The drawings exist only in a browser.
+})(typeof globalThis!=='undefined'?globalThis:this,function(Laurels,E,P,W,M,Ring,V,S,HV,Belt,Tour,Can,Info,Mood,Life,Vow,Marks,C,FV,Spirit,Fame,Report,Gate,Scouting,Manner,H,Temper,A){
   'use strict';
   const FIRST=5,SCORES=3; // Matches and unanswered losses shown before "show more".
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,11 +19,13 @@
 
   /* ---- Who they are ---- */
   function overview(s,f,climb=''){
-    const retired=f.status==='retired',belt=Belt.tag(s,f);
+    const retired=f.status==='retired',belt=Belt.tag(s,f),story=H.careerStory(s,f);
+    const drive=!retired&&f.schoolId===s.school.id&&Temper.drive(f);
+    const note=x=>x?'<p class="muted"><strong>'+esc(x[0])+'</strong> · '+esc(x[1])+'</p>':'';
     return '<section class="sheet">'+(belt?'<p>'+belt+'</p>':'')+
       '<p>Age '+f.age+' · '+P.stage(f)+' · '+esc(f.region)+'</p>'+(retired?'':'<p>'+esc(V.schoolName(s,f.schoolId))+(f.retireWeek!==null?' · Retires at the end of year '+P.lastYear(f):'')+'</p>')+
       tiles([[Info.term('potential'),retired?Math.max(f.potential,f.peak):S.potential(s,f)],[Info.term('peak'),f.peak],[Info.term('circuit'),Ring.LEVELS[Ring.reached(f)].name],[Info.term('popularity'),f.popularity]])+sword(s,f)+(retired?'':fame(s,f))+
-      (climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
+      note(story)+note(drive)+(climb?'<p class="climb">'+climb+'</p>':'')+'</section>';
   }
 
   // The distinction of whoever has earned their freedom.
@@ -200,8 +202,9 @@
   const score=m=>'<strong class="duel">'+m[0]+'–'+m[1]+(m[2]?'–'+m[2]:'')+'</strong>';
   const early=(f,n)=>P.endsKnown(f)&&n?', '+n+' before the last bell':'';
   const feud=(f,id)=>P.grudge(f,id)>=2?P.GRUDGES[P.grudge(f,id)]+' · ':''; // Said where it is more than a second meeting.
-  function foe(s,[id,m],label,tone,text){
-    const g=s.fighters[id];
+  function foe(s,fighter,[id,m],label,tone,text){
+    const g=s.fighters[id],context=H.connection(s,fighter,g);
+    if(context)text+=' · '+esc(context);
     return '<button class="world-row opponent" data-profile="'+esc(id)+'">'+face(g)+'<span class="row-main">'+(label?'<b class="'+tone+'">'+label+'</b>':'')+'<strong>'+esc(g.name)+'</strong><small>'+text+(g.status==='retired'?' · Retired':'')+'</small></span>'+score(m)+'</button>';
   }
   function rivalry(s,f){
@@ -210,12 +213,12 @@
     // The bitterest of the three, where there is something to look back on.
     const feudWith=[r.nemesis,r.prey,r.rival].filter(x=>x&&P.grudge(f,x[0])>=2).map(x=>x[0]).sort((a,b)=>P.meetings(f,b)-P.meetings(f,a))[0];
     const active=r.scores.filter(([id])=>s.fighters[id].status==='active'),gone=r.scores.length-active.length;
-    const body=(r.nemesis?foe(s,r.nemesis,'Nemesis','loss',feud(f,r.nemesis[0])+(r.nemesis[1][1]>=3&&f.record.loss>r.nemesis[1][1]?r.nemesis[1][1]+' of '+plural(f.record.loss,'career defeat'):plural(r.nemesis[1][1],'loss','losses'))+early(f,r.nemesis[1][4])):'')+
-      (r.prey?foe(s,r.prey,'Favourite opponent','win',feud(f,r.prey[0])+plural(r.prey[1][0],'win')+early(f,r.prey[1][3])):'')+
-      (r.rival?foe(s,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
+    const body=(r.nemesis?foe(s,f,r.nemesis,'Nemesis','loss',feud(f,r.nemesis[0])+(r.nemesis[1][1]>=3&&f.record.loss>r.nemesis[1][1]?r.nemesis[1][1]+' of '+plural(f.record.loss,'career defeat'):plural(r.nemesis[1][1],'loss','losses'))+early(f,r.nemesis[1][4])):'')+
+      (r.prey?foe(s,f,r.prey,'Favourite opponent','win',feud(f,r.prey[0])+plural(r.prey[1][0],'win')+early(f,r.prey[1][3])):'')+
+      (r.rival?foe(s,f,r.rival,'Fiercest rival','draw',P.GRUDGES[P.grudge(f,r.rival[0])]+', '+P.meetings(f,r.rival[0])+' matches'):'')+
       (feudWith?'<button data-meetings="'+esc(feudWith)+'">Every meeting with '+esc(s.fighters[feudWith].name)+'</button>':'')+
-      (r.scores.length?'<h3>Unanswered losses</h3><p class="muted">Lost to them, and never beat them.</p>'+(f.status==='retired'?r.scores:active).slice(0,SCORES).map(x=>foe(s,x,'','',who(x[0]))).join('')+(f.status!=='retired'&&gone?'<p class="muted">'+(active.length?'And ':'')+plural(gone,'opponent')+' who retired first.</p>':''):'')+
-      (again.length>1?'<details class="unfold"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
+      (r.scores.length?'<h3>Unanswered losses</h3><p class="muted">Lost to them, and never beat them.</p>'+(f.status==='retired'?r.scores:active).slice(0,SCORES).map(x=>foe(s,f,x,'','',who(x[0]))).join('')+(f.status!=='retired'&&gone?'<p class="muted">'+(active.length?'And ':'')+plural(gone,'opponent')+' who retired first.</p>':''):'')+
+      (again.length>1?'<details class="unfold"><summary>Everybody met more than once ('+again.length+')</summary>'+again.map(x=>foe(s,f,x,'','',feud(f,x[0])+who(x[0]))).join('')+'</details>':'');
     return folded('Rivals',body||'<p class="muted">No rivals yet. They appear when the same two fighters meet again.</p>','',again.length||'');
   }
 

@@ -35,9 +35,10 @@
   // At first only what concerns the player's school, and titles and trophies won. The rest is one tap away.
   const TOP=12,big=n=>n.own||/ is the new .*Champion|wins the .*(Tournament|Schools Cup)/.test(n.text);
   function news(s,view){
-    if(!s.news.length)return '<p class="muted">Nothing to report yet.</p>'+greatest(s);
+    const feature=H.feature(s),lead=feature?'<h3>From the stands</h3><ul class="news">'+newsLine(s,feature)+'</ul>':'';
+    if(!s.news.length)return lead+ '<p class="muted">Nothing to report yet.</p>'+greatest(s);
     const list=view.allNews?s.news:s.news.filter(big).slice(0,TOP);
-    return '<h3>'+(view.allNews?'All news':'Your school and the titles')+'</h3><ul class="news">'+list.map(n=>newsLine(s,n)).join('')+'</ul><button data-all-news aria-pressed="'+!!view.allNews+'">'+(view.allNews?'Show less':'Show all '+s.news.length+' stories')+'</button>'+greatest(s);
+    return lead+'<h3>'+(view.allNews?'All news':'Your school and the titles')+'</h3><ul class="news">'+list.map(n=>newsLine(s,n)).join('')+'</ul><button data-all-news aria-pressed="'+!!view.allNews+'">'+(view.allNews?'Show less':'Show all '+s.news.length+' stories')+'</button>'+greatest(s);
   }
   const average=list=>list.length?Math.round(list.reduce((a,f)=>a+E.overall(f),0)/list.length):'–';
   function schools(s){
