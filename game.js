@@ -1190,7 +1190,8 @@ function showNext(b){
   screen('card');box.innerHTML=Card.between(save,b,{record,back:turned?null:f=>{const h=V.schoolOf(save,f);return h?Emblem.html(h):IconArt.html('sword',72);},word:Follow.former(save,f(b.opponentId))?Follow.voice(save,f(b.opponentId),'before',f(b.fighterId)):'',odds:Fights.odds(save,f(b.fighterId),f(b.opponentId),b)});
   box.querySelector('.faceoff').onclick=e=>e.currentTarget.classList.remove('turning');
   on('[data-card-go]',()=>startMatch(b.id,false,false,true));on('[data-card-plan]',()=>startMatch(b.id,false));
-  on('[data-card-skip]',()=>{if(resolveFar(b))nextOnCard();else leaveCard();});on('[data-card-leave]',leaveCard);
+  on('[data-card-skip]',()=>{const i=card.with.indexOf(f(b.fighterId).name.split(' ')[0]);if(i>=0)card.with.splice(i,1); // They did not go after all.
+    if(resolveFar(b))nextOnCard();else leaveCard();});on('[data-card-leave]',leaveCard);
   box.querySelector('h1').focus({preventScroll:true});
 }
 function leaveCard(){card=null;match=null;screen('hall');view='calendarView';renderHall();window.scrollTo(0,0);}

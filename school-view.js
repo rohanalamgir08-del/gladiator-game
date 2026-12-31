@@ -202,7 +202,7 @@
   // What every star is worth, where the school stands and what comes next.
   function ladder(s){
     const now=M.limit(s),then=M.nextLimit(s),has=Math.max(1,Math.floor(s.school.stars||0)),{place,of,next,needs}=H.standingOf(s);
-    return '<ol class="star-limits" aria-label="Wage limit by school stars">'+[1,2,3,4,5].map(n=>'<li'+(n===has?' class="now" aria-current="true"':n<has?' class="had"':'')+'><span>'+n+' <i aria-hidden="true">★</i><span class="sr-only">star'+(n>1?'s':'')+'</span></span><strong>'+M.limitFor(n)+'</strong></li>').join('')+'</ol><p class="muted">Your stars set the wage limit when a year begins. '+(then!==now?'<strong class="'+(then>now?'win':'loss')+'">As things stand, it will be '+then+' next year.</strong> ':'')+'You are number '+place+' of '+of+' schools'+(next?', and '+plural(next,'star')+' start'+(next===1?'s':'')+' at number '+needs:', the best there is')+'.</p>';
+    return '<ol class="star-limits" aria-label="Wage limit by school stars">'+[1,2,3,4,5].map(n=>'<li'+(n===has?' class="now" aria-current="true"':n<has?' class="had"':'')+'><span>'+n+' <i aria-hidden="true">★</i><span class="sr-only">star'+(n>1?'s':'')+'</span></span><strong>'+M.limitFor(n)+'</strong></li>').join('')+'</ol><p class="muted">Your stars set the wage limit when a year begins. '+(then!==now?'<strong class="'+(then>now?'win':'loss')+'">As things stand, it will be '+then+' next year.</strong> ':'')+'By stars you are number '+place+' of '+of+' schools'+(next?', and '+plural(next,'star')+' start'+(next===1?'s':'')+' at number '+needs:', the best there is')+'.</p>';
   }
   // What part of the wages one fighter takes. The bars compare everybody with whoever earns the most.
   function share(f,wages,top){

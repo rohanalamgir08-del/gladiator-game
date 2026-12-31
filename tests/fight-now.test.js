@@ -13,8 +13,9 @@ test('Fight Now in a career finds a fair match for a fighter of any strength, an
   }
 });
 test('Fight Now takes one of the week’s own matches when it is fair, and never somebody resting or outside the school',()=>{
-  const s=structuredClone(world),f=s.fighters.cassian,o=C.offers(s).find(o=>o.week===s.week&&!C.eligibility(s,'cassian',o));
-  s.fighters[o.opponentId]={...structuredClone(f),id:o.opponentId,name:'Twin',schoolId:s.fighters[o.opponentId].schoolId,circuit:s.fighters[o.opponentId].circuit};
+  // The first event where an exact copy of the fighter, in the place of whoever is there, really is an even match.
+  const twin=o=>{const s=structuredClone(world),f=s.fighters.cassian,x=s.fighters[o.opponentId];s.fighters[x.id]={...structuredClone(f),id:x.id,name:'Twin',schoolId:x.schoolId,circuit:x.circuit};return {s,f,o:s.offers.find(y=>y.id===o.id),even:Math.abs(C.likely(s,f,s.fighters[x.id],o)-.5)<=.05};};
+  const {s,f,o}=C.offers(world).filter(o=>o.week===world.week&&!C.eligibility(world,'cassian',o)).map(twin).find(x=>x.even);
   const before=JSON.stringify(s.offers),b=C.bookFairest(s,'cassian');assert(Math.abs(Cup.chance(s,f,s.fighters[b.opponentId])-.5)<=.1);assert.equal(JSON.stringify(s.offers),before);
   assert.throws(()=>C.bookFairest(s,'cassian'),/nobody to meet/);
   s.fighters.tavia.readyWeek=s.week+1;assert.throws(()=>C.bookFairest(s,'tavia'),/recovering/);
@@ -32,8 +33,14 @@ test('turning back from Fight Now leaves the calendar as it was, whoever was bro
   const other=s.offers.find(o=>o.week===s.week&&o.id!==b.id);b.swapped=other.opponentId;C.cancel(s,b.id);assert.equal(s.offers.find(o=>o.id===b.id).opponentId,b.opponentId);
 });
 test('Fight Now looks for somebody new after a recent meeting, except between bitter rivals',()=>{
-  const s=structuredClone(world);s.week=5;for(const o of s.offers)o.week+=4;
-  const first=C.fairest(s,'cassian').opponentId,f=s.fighters.cassian,met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};s.fighters[id].met={cassian:[record[1],record[0],record[2]]};};
+  const s=structuredClone(world),f=s.fighters.cassian;s.week=5;for(const o of s.offers)o.week+=4;
+  const met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};s.fighters[id].met={cassian:[record[1],record[0],record[2]]};};
+  // Knowing each other changes the odds too, so take a strength at which the two are still an even match after three meetings.
+  let first;for(const level of [60,62,64,66,68,70,72]){
+    shape(f,level);f.recent=[];f.met={};first=C.fairest(s,'cassian').opponentId;const x=s.fighters[first],was=x.met;
+    met(1,first,[2,1,0]);const even=Math.abs(C.likely(s,f,x,s.offers.find(o=>o.week===s.week))-.5)<=.1;f.recent=[];f.met={};x.met=was;if(even)break;first=null;
+  }
+  assert(first,'nobody stays an even match');
   met(0,first,[1,0,0]);const next=C.fairest(s,'cassian');assert.notEqual(next.opponentId,first);assert(next.gap<=.13);
   met(1,first,[1,0,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);
   met(1,first,[2,1,0]);assert.equal(C.fairest(s,'cassian').opponentId,first);         // Bitter rivals.

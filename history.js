@@ -99,7 +99,7 @@
   const PLACES={powerhouse:'at the top by reputation',contender:'close to the top by reputation',steady:'in the middle',underdog:'far from the capital',fallen:'long past its best days',struggling:'near the bottom'};
   function situation(x){
     const old=x.people.filter(f=>f.age>=30).length,young=x.people.filter(f=>f.age<=22).length,n=x.people.length||1;
-    const roster=x.champions.length>1?plural(x.champions.length,'champion')+' on its roster':x.champions.length?'a reigning champion':x.veterans.length?'an aging champion':x.prospects.length>1?'promising young fighters':young>=n*.45?'a young roster':old>=n*.35?'an experienced roster':'no big names';
+    const roster=x.champions.length>1?plural(x.champions.length,'champion')+' on its roster':x.champions.length?'a reigning champion':x.veterans.length?'an aging champion':x.prospects.length>1?'promising young fighters':young>=n*.45?'a young roster':old>=n*.35?'an experienced roster':x.people[0]&&E.overall(x.people[0])>=CONTENDER?'strong fighters but no champion':'no big names';
     return S.purse(x.h)+' and '+S.standing(x.h).toLowerCase()+', '+PLACES[kind(x)]+', with '+roster;
   }
   const standing=x=>kind(x)==='fallen'?'Formerly high':x.place<=5?'High':x.place<=10?'Medium':'Low';

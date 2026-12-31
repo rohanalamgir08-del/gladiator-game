@@ -7,7 +7,8 @@ test('class and regional weights, regional names and stable gender after renamin
   const s={seed:17,fighters:{},nextId:1,week:1,regions:data.REGIONS.map(({id})=>({id,classes:Object.keys(require('../engine').CLASSES)}))};
   for(let i=0;i<500;i++){
     const f=World.newcomer(s,{region:s.regions[i%4].id},22,null,'arenaborn');
-    assert.equal(People.femaleName(f.name),f.gender==='female');
+    // A name for a woman is on the old list or the newer one of the region, and a man never gets one.
+    const first=f.name.split(' ')[0],{extraFemale}=data.REGIONS[i%4];assert.equal(People.femaleName(f.name)||extraFemale.includes(first),f.gender==='female',f.name);
     assert.equal(People.female({...f,name:'Hilda'}),f.gender==='female');
   }
 });

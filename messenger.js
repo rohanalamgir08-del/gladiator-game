@@ -23,7 +23,7 @@
     hurt:['{when} {B} caught {A} with {move}.','{when} {move} hurt {A}. You could see it in the legs.','{when} {A} took {move}, and it showed.','{when} {B} got through with {move}.','{when} {move} knocked the wind out of {A}.'],
     winEarly:{
       knockout:['{B} did not get up again.','They counted, and {B} stayed where they were.','That was the end of {B}’s day.'],
-      umpire:['The umpire had seen enough and pulled {A} away.','The umpire stepped between them to save {B}.','The umpire waved it off, and nobody argued.'],
+      umpire:['The umpire had seen enough and pulled {A} off {B}.','The umpire stepped between them to save {B}.','The umpire waved it off, and nobody argued.'],
       spent:['By the end {B} had nothing left to stand on.','{B} simply had no more to give.','{A} still had breath left, and {B} had none.'],
       yield:['At the break {B} raised a finger and gave it up.','{B} sat down at the break and did not come back out.','At the break {B} shook their head, and that was that.']},
     lossEarly:{
