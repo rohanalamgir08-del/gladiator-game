@@ -124,6 +124,66 @@
     return everyone(s).map(f=>({f,reigns:reigns[f.id]||[],cups:cups[f.id]||[],points:Math.round(honour(f,reigns[f.id]||[],cups[f.id]||[])),from:f.seasons[0]?.[0]??null,to:f.status==='retired'?f.seasons.at(-1)?.[0]??null:null})).filter(x=>x.points>=RULES.legend).sort((a,b)=>b.points-a.points);
   }
 
+  // A separate accomplishments ranking; Hall of Fame induction still uses legends().
+  // Older records do not consistently identify every Cup participant or every opponent's rating
+  // at the time. Credit verifiable results and label retained head-to-head evidence accordingly.
+  function greatness(s){
+    const group=(xs)=>{const m=new Map();for(const x of xs){const a=m.get(x.id)||[];a.push(x);m.set(x.id,a);}return m;};
+    const reigns=group(B.reigns(s,()=>true)),trophies=group(T.wins(s,()=>true));
+    const awards=new Map();for(const y of s.years){const id=y.laurels?.gladiator?.[0];if(id)awards.set(id,(awards.get(id)||0)+1);}
+    return everyone(s).flatMap(f=>{
+      const r=reigns.get(f.id)||[],cups=trophies.get(f.id)||[],n=P.bouts(f);
+      if(!r.length&&!cups.length&&n<25)return [];
+      const wins=f.record.win,draw=f.record.draw;
+      const against=Object.entries(f.met||{}).filter(([id])=>reigns.has(id)).reduce((a,[,m])=>a+m[0],0);
+      const parts={titles:r.reduce((a,x)=>a+(x.key===B.GRAND?20:10),0),defenses:r.reduce((a,x)=>a+3*x.defenses,0),
+        tournaments:cups.reduce((a,x)=>a+(x.key==='imperial'?10:5),0),
+        results:Math.round(Math.min(40,wins*.4)+20*Math.max(0,(wins+.5*draw+5)/(n+10)-.5)*2),
+        longevity:Math.min(15,2*f.seasons.filter(y=>y[1]>=4&&y[1]>y[2]).length),
+        dominance:Math.min(20,(f.bestStreak||0)+3*(awards.get(f.id)||0)),
+        opposition:Math.min(12,2*against)};
+      return [{f,reigns:r,cups,parts,points:Object.values(parts).reduce((a,b)=>a+b,0),from:f.seasons[0]?.[0]??null,to:f.status==='retired'?f.seasons.at(-1)?.[0]??null:null}];
+    }).sort((a,b)=>b.points-a.points||b.parts.titles-a.parts.titles||a.f.id.localeCompare(b.f.id));
+  }
+  function schoolTable(s){
+    const cards=homes(s).filter(h=>h.years?.length||P.bouts({record:h.record||{win:0,loss:0,draw:0}})>0);
+    const crowns=B.reigns(s,()=>true),trophies=T.wins(s,()=>true),cups=Cup.wins(s);
+    return cards.map(h=>{
+      const r=crowns.filter(x=>x.school===h.id),team=cups.filter(x=>x.school===h.id),t=trophies.filter(x=>x.school===h.id),led=s.years.filter(y=>y.school[0]===h.id).length;
+      const grand=r.filter(x=>x.key===B.GRAND).length,defenses=r.reduce((a,x)=>a+x.defenses,0);
+      return {id:h.id,cups:team.length,titles:r.length,grand,defenses,tournaments:t.length,led,points:12*team.length+4*r.length+4*grand+defenses+2*t.length+3*led};
+    }).sort((a,b)=>b.points-a.points||b.cups-a.cups||a.id.localeCompare(b.id));
+  }
+  function recordBook(s,id=null){
+    const rows=[],add=(label,values)=>{const x=values.filter(x=>Number.isFinite(x.value)&&x.value>0).sort((a,b)=>b.value-a.value||String(a.id).localeCompare(String(b.id)))[0];if(x)rows.push({label,...x});};
+    const fs=everyone(s),year=P.yearOf(s.week),home=homes(s).find(h=>h.id===id),seasonRows=[];
+    for(const f of fs)for(const [y,w,l,d] of f.seasons){
+      if(y>=year)continue;
+      // Attribute a full season only when one recorded stint covers the entire season.
+      if(id&&!stints(f).some(([h,a,b])=>h===id&&a<=1+(y-P.FIRST_YEAR)*P.YEAR_WEEKS&&b>=(y-P.FIRST_YEAR+1)*P.YEAR_WEEKS+1))continue;
+      seasonRows.push({id:f.id,value:w,detail:'Year '+y+' · '+w+'–'+l+'–'+d});
+    }
+    add('Most wins in a completed season',seasonRows);
+    if(!id){
+      add('Career wins',fs.map(f=>({id:f.id,value:f.record.win})));
+      add('Longest winning streak',fs.map(f=>({id:f.id,value:f.bestStreak})));
+      add('Highest recorded overall',fs.map(f=>({id:f.id,value:f.peak})));
+    }
+    const crowns=B.reigns(s,r=>!id||r.school===id);
+    add('Most defenses in one reign',crowns.map(r=>({id:r.id,value:r.defenses,detail:B.name(r.key)})));
+    add('Longest recorded reign',crowns.map(r=>({id:r.id,value:(r.to??s.week)-r.from,detail:B.name(r.key)+' · weeks'})));
+    const by=new Map();for(const r of crowns)by.set(r.id,(by.get(r.id)||0)+1);
+    add('Most title reigns',[...by].map(([id,value])=>({id,value})));
+    add('Biggest recorded upset',s.years.flatMap(y=>{const a=y.laurels?.upset;return a&&(!id||a[1]===id)?[{id:a[0],value:a[4]-a[3],detail:'Year '+y.year+' · overall gap'}]:[];}));
+    if(home){
+      add('Most school wins in a season',(home.years||[]).map(y=>({id:null,value:y[2],detail:'Year '+y[0]})));
+      const cupYears=Cup.wins(s,x=>x.school===id).map(c=>c.year).sort((a,b)=>a-b),last=cupYears.at(-1);
+      if(last!==undefined)rows.push({label:'Seasons since last Schools Cup',id:null,value:Math.max(0,year-1-last),detail:'Last won in '+last});
+      if(id===s.school.id)add('Biggest gain since recorded signing',fs.filter(f=>f.schoolId===id&&f.signed&&f.peak>f.signed[2]).map(f=>({id:f.id,value:f.peak-f.signed[0],detail:f.signed[0]+' to '+f.peak+' overall'})));
+    }
+    return rows;
+  }
+
   /* ---- Years ---- */
   // One finished year: {year, school, best, crowned, cups, farewells}. known is legends(s), to ask for many years at once.
   function year(s,y,known=legends(s)){
@@ -194,6 +254,12 @@
     if(!retired&&f.age<=22&&(current||f.record.win>=10&&f.record.win>=3*f.record.loss))return ['The prodigy',current?B.champion(current.key)+' at just '+f.age+'.':f.record.win+' wins by age '+f.age+'.'];
     if(schools.size>=4)return ['The traveller','Represented '+schools.size+' different schools across '+plural(f.seasons.length,'recorded season')+'.'];
     if(current)return ['Wearing the crown',B.champion(current.key)+' since '+P.yearOf(current.from)+' with '+plural(current.defenses,'defense')+'.'];
+    const age=f.age,season=f.seasons.at(-1),currentYear=P.yearOf(s.week),careerWins=f.record.win;
+    if(!retired&&age>=34&&season&&season[0]>=currentYear-1&&season[1]>=3&&season[1]>season[2])return ['The ageless','Still active at '+age+', with a winning record in year '+season[0]+'.'];
+    if(retired&&f.born>=85&&f.peak<=f.born-12&&P.bouts(f)>=20)return ['Unfulfilled promise','Started with '+f.born+' potential and reached '+f.peak+' overall.'];
+    if(schools.size===1&&careerWins>=25&&f.seasons.length>=5)return ['Loyal servant',careerWins+' wins over '+plural(f.seasons.length,'recorded season')+'. Only one school appears in the career register.'];
+    if(!retired&&M.known(s,f)&&age>=26&&f.born>=85&&f.peak<=f.born-12&&f.seasons.length>=5)return ['The forgotten prospect','Five or more seasons on record and has yet to reach the promise shown at debut.'];
+    if(!retired&&season&&season[0]>=currentYear-1&&season[1]>=5&&season[1]>=2*season[2])return ['On the rise',season[1]+' wins in the '+season[0]+' season.'];
     return null;
   }
   function tradition(s,x){
@@ -208,7 +274,12 @@
     if(raised.size>=2)facts.push(['Factory of champions',raised.size+' different champions since '+since+' began their school careers here.']);
     if(kind(x)==='fallen'&&x.peak)facts.push(['Sleeping giant','Reputation peaked at '+Math.round(x.peak.reputation)+' in '+x.peak.year+'. Today it stands at '+Math.round(x.h.reputation)+'.']);
     if(honors.length>=2)facts.push(['Giant killers','Won the upset award in '+list(honors.map(y=>y.year))+'.']);
-    if(youths.length>=3)facts.push(['School of youth',youths.length+' homegrown fighters aged 23 or younger already have five career wins each.']);
+    if(youths.length>=2)facts.push(['School of youth',youths.length+' homegrown fighters aged 23 or younger already have five career wins each.']);
+    const recentYears=(x.h.years||[]).filter(y=>y[0]>=year-3&&y[0]<year),winning=recentYears.filter(y=>y[2]+y[3]>=12&&y[2]>=1.25*y[3]);
+    if(winning.length>=2)facts.push(['Consistent contenders','Winning records in '+winning.length+' of the last three completed seasons.']);
+    const seasoned=x.people.filter(f=>f.age>=30&&f.record.win>=25);
+    if(seasoned.length>=3)facts.push(['House of veterans',seasoned.length+' current fighters aged 30 or older have at least 25 career wins each.']);
+    if(x.people.filter(f=>f.age<=23).length>=4)facts.push(['New generation','At least four roster members are aged 23 or younger.']);
     if(imports.length>=2)facts.push(['A house of champions',imports.length+' current fighters had already worn a crown before joining this roster.']);
     const restored=x.people.filter(f=>{
       const stint=stints(f).at(-1);if(!stint||stint[0]!==id||stints(f).length<2)return false;
@@ -226,7 +297,8 @@
       const name=homes(s).find(h=>h.id===pair[0])?.name;
       if(name)facts.unshift(['Cup rivals',pair[1].join('–')+' in Schools Cup finals against '+name+' since '+(year-9)+'.']);
     }
-    return facts.slice(0,2);
+    const historical=new Set(['Sleeping giant','The long wait']);
+    return [...facts.filter(x=>!historical.has(x[0])).slice(0,2),...facts.filter(x=>historical.has(x[0])).slice(0,1)];
   }
   // All-time six, one per class. Credit only trophies recorded for this school.
   function honourRoll(s,x){
@@ -274,5 +346,5 @@
     for(const x of stories)x.own=x.ids.some(id=>s.fighters[id].schoolId===s.school.id);
     return stories.sort((a,b)=>Number(b.own)-Number(a.own)||b.week-a.week)[0];
   }
-  return {honourRoll,connection,careerStory,tradition,decade,feature,PARTS,LADDER,ratings,standingOf,notables,situation,standing,RULES,nearTop,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
+  return {greatness,schoolTable,recordBook,honourRoll,connection,careerStory,tradition,decade,feature,PARTS,LADDER,ratings,standingOf,notables,situation,standing,RULES,nearTop,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });

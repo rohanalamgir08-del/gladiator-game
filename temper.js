@@ -32,7 +32,7 @@
     soldier:['Duty','A broken promise from the school cuts deeper.','broken',1.15],
     scholar:['Perspective','Takes a regular loss a little more calmly.','loss',.8],
     arenaborn:['Belonging','Losing a friend at the school hurts more.','friendLeft',1.2],
-    volunteer:['A chance to prove it','Feels a long wait between bookings more keenly.','bench',1.3],
+    volunteer:['A chance to prove it','Feels a long wait between bookings more keenly.','bench',1.1],
     heir:['Recognition','A title victory carries extra pride.','title',1.2],
     child:['A name to uphold','A title victory carries extra pride.','title',1.2],
     hunter:['Patience','Takes a long wait between bookings more calmly.','bench',.7],
