@@ -32,7 +32,8 @@ const ArmorFit = (() => {
   if (!BUILDS[build] || !REGIONS.includes(region)) throw new Error('No such fit: ' + key);
   const [neck, chest, waist, hip, arm, hand, thigh, knee, calf, ankle, foot, stance, height] = BUILDS[build];
   const out = new Int32Array(W * H).fill(-1);
-  for (let row = 0; row < H; row++) {
+  // The shorter builds have empty rows above the crest of the helmet.
+  for (let row = Math.max(0, Math.ceil(635-517*height-118)); row < H; row++) {
    const y = Math.round(curve(row, [[Math.max(0, 635-517*height-118), 0], [635-517*height, 118], [635-68*foot, 567], [635, 635], [648, 648]]));
    const torso = curve(y, [[98,1],[121,neck],[150,chest],[191,chest],[250,waist],[286,waist],[318,hip],[370,hip]]);
    const leg = curve(y, [[350,hip],[391,thigh],[438,knee],[488,calf],[509,calf],[550,ankle],[598,foot]]);
