@@ -14,19 +14,26 @@ Armor never brings a body of its own.
    elbows, wrists, waist, knees and ankles must match.
 4. Cut out the armor only, with no skin, into 384 x 648 transparent layers.
 
-Do not cut an outfit from a finished character with its own anatomy.
+An outfit on a finished character with its own anatomy works only when a flat
+color mask comes with it (metal red, accent green, leather blue, cloth yellow,
+body magenta). The four sets here were cut from such sheets. Without the mask,
+skin and armor cannot be told apart cleanly.
+
+A closed helmet must reach just below the chin. The page hides the head and
+lets the neck run up inside the helmet.
 
 ## Layers
 Each layer hangs on one region: `torso` (harness, belt, drape, helmet),
 `arm` (shoulder plates, arm guards, bracers) or `leg` (greaves, wraps).
 Joined pieces may stay together inside a region. Split them where they cross
 from one region to another, such as a sleeve attached to a chest plate.
-Metal layers have a `-mask.png`, red for primary metal and green for accent.
+Metal layers have a `-mask.png`, red for primary metal, green for accent and
+blue for a crest dyed in the school's color.
 
     ArmorFit.fit(layerPixels, 'massive', 'arm')
 
 `murmillo-lab.html` is the working example. The layers are in
-`art/armor/<set>`, and the Standard Murmillo helmet in `art/murmillo`. A new set needs its layers
+`art/armor/<set>`. A new set needs its layers
 there and an entry in `SETS` on that page. Helmets are 384 x 680, with 32 extra
 rows on top for the crest, and move with the head without being stretched.
 

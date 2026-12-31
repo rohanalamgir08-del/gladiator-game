@@ -51,8 +51,6 @@ const ArmorFit = (() => {
      if (y >= 197) v = wrist;
      if (u < 0) continue;
     } else {
-     // Keep a buckle or medallion round; only the strap beside it stretches.
-     if (y >= 256 && y <= 285 && a < 48) u = a <= 17 ? a : 17 + (a-17) * (48/torso-17) / 31;
      if (region === 'leg' && y >= 346) {
       const pivot = sign < 0 ? 55 : 49;
       u += (pivot + (a - pivot * stance) / leg - u) * legMix;
