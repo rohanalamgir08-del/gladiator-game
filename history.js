@@ -157,5 +157,122 @@
     }
     return out;
   }
-  return {PARTS,LADDER,ratings,standingOf,notables,situation,standing,RULES,nearTop,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
+  // Read-only stories. Use the recorded week, never a fighter's present school for old results.
+  const stints=f=>f.moves.flatMap((m,i)=>m.type==='joined'&&m.schoolId?
+    [[m.schoolId,m.week,f.moves.slice(i+1).find(x=>x.type==='left'||x.type==='retired'||x.type==='joined')?.week??Infinity]]:[]);
+  const homeAt=(f,w)=>stints(f).find(([,a,b])=>a<=w&&w<b)?.[0];
+  function connection(s,f,g){
+    if(!g)return '';
+    if(f.kin?.id===g.id||g.kin?.id===f.id)return 'Family rivals';
+    if(f.kin?.id&&f.kin.id===g.kin?.id)return 'From the same fighting family';
+    const shared=stints(f).find(([id,a,b])=>stints(g).some(([other,c,d])=>id===other&&Math.max(a,c)<Math.min(b,d)));
+    if(shared){
+      const name=homes(s).find(h=>h.id===shared[0])?.name;
+      if(name)return (f.schoolId===shared[0]&&g.schoolId===shared[0]?'Teammates at ':'Former teammates at ')+name;
+    }
+    const finals=s.tours.past.filter(x=>x[2]===f.id&&x[4]===g.id||x[2]===g.id&&x[4]===f.id);
+    if(finals.length>=2)return 'Met in '+finals.length+' tournament finals';
+    const a=f.seasons[0]?.[0],b=g.seasons[0]?.[0];
+    if(a!=null&&a===b&&P.meetings(f,g.id)>=3)return 'Both first appear in the season records in '+a;
+    if(Math.abs(f.age-g.age)>=10&&f.status==='active'&&g.status==='active'&&P.meetings(f,g.id)>=3)return 'A generation apart';
+    return '';
+  }
+  function careerStory(s,f){
+    const crowns=B.reigns(s,r=>r.id===f.id),current=crowns.find(r=>r.to===null);
+    const schools=new Set(stints(f).map(x=>x[0])),upsets=f.life.filter(x=>x[1]==='upset');
+    const finals=s.tours.past.filter(x=>x[4]===f.id).length,retired=f.status==='retired';
+    const first=crowns.at(-1),last=crowns[0],previous=current&&crowns.find(r=>r.key===current.key&&r.to!==null);
+    if(f.kin&&first&&B.reigns(s,r=>r.id===f.kin.id).length&&s.fighters[f.kin.id])
+      return ['A family of champions','Both '+s.fighters[f.kin.id].name+' and '+f.name+' have held titles.'];
+    if(previous)return ['The return',B.champion(current.key)+' again after '+plural(current.from-previous.to,'week')+' without that title.'];
+    if(first&&f.seasons.length&&P.yearOf(first.from)-f.seasons[0][0]>=9)return ['The long road','First crowned in '+P.yearOf(first.from)+', '+(P.yearOf(first.from)-f.seasons[0][0])+' years after a first recorded season.'];
+    if(!current&&last?.how==='lost'&&!retired)return ['The fallen champion','Lost the '+B.name(last.key)+' in '+P.yearOf(last.to)+'. '+(f.streak>=3?'Now on a run of '+f.streak+' wins.':'Currently without a title.')];
+    if(schools.size===1&&f.record.win>=55&&f.seasons.length>=6)return ['One-school legend',f.record.win+' career wins. Only one school in the register.'];
+    if(!crowns.length&&finals>=3&&!s.tours.past.some(x=>x[2]===f.id))return ['Always the finalist',finals+' tournament finals and still without a trophy.'];
+    if(new Set(upsets.map(x=>x[2])).size>=5)return ['Giant slayer',upsets.length+' recorded upsets against opponents at least ten overall stronger.'];
+    if(!crowns.length&&f.popularity>=90&&f.record.win>=10)return ['The people’s champion',f.popularity+' popularity without a single title reign.'];
+    if(!retired&&f.age<=22&&(current||f.record.win>=10&&f.record.win>=3*f.record.loss))return ['The prodigy',current?B.champion(current.key)+' at just '+f.age+'.':f.record.win+' wins by age '+f.age+'.'];
+    if(schools.size>=4)return ['The traveller','Represented '+schools.size+' different schools across '+plural(f.seasons.length,'recorded season')+'.'];
+    if(current)return ['Wearing the crown',B.champion(current.key)+' since '+P.yearOf(current.from)+' with '+plural(current.defenses,'defense')+'.'];
+    return null;
+  }
+  function tradition(s,x){
+    const year=P.yearOf(s.week),since=year-4,id=x.h.id;
+    const cups=x.schoolsCups.filter(c=>c.year>=since),recent=x.reigns.filter(r=>P.yearOf(r.from)>=since);
+    const raised=new Set(recent.filter(r=>stints(s.fighters[r.id])[0]?.[0]===id&&homeAt(s.fighters[r.id],r.from)===id).map(r=>r.id));
+    const youths=x.people.filter(f=>f.age<=23&&f.record.win>=5&&stints(f)[0]?.[0]===id);
+    const imports=x.people.filter(f=>stints(f)[0]?.[0]!==id&&B.reigns(s,r=>r.id===f.id&&r.from<(stints(f).at(-1)?.[1]??-Infinity)).length);
+    const honors=s.years.slice(-5).filter(y=>y.laurels?.upset?.[1]===id);
+    const last=x.schoolsCups[0],facts=[];
+    if(cups.length>=2)facts.push(['Dynasty',cups.length+' Schools Cups since '+since+'.']);
+    if(raised.size>=2)facts.push(['Factory of champions',raised.size+' different champions since '+since+' began their school careers here.']);
+    if(kind(x)==='fallen'&&x.peak)facts.push(['Sleeping giant','Reputation peaked at '+Math.round(x.peak.reputation)+' in '+x.peak.year+'. Today it stands at '+Math.round(x.h.reputation)+'.']);
+    if(honors.length>=2)facts.push(['Giant killers','Won the upset award in '+list(honors.map(y=>y.year))+'.']);
+    if(youths.length>=3)facts.push(['School of youth',youths.length+' homegrown fighters aged 23 or younger already have five career wins each.']);
+    if(imports.length>=2)facts.push(['A house of champions',imports.length+' current fighters had already worn a crown before joining this roster.']);
+    const restored=x.people.filter(f=>{
+      const stint=stints(f).at(-1);if(!stint||stint[0]!==id||stints(f).length<2)return false;
+      const joined=P.yearOf(stint[1]),prior=f.seasons.find(y=>y[0]===joined-1);
+      return prior&&prior[2]>=prior[1]+2&&f.seasons.some(y=>y[0]>joined&&y[1]>=y[2]+3);
+    });
+    if(restored.length>=2)facts.push(['Second chances',restored.length+' recruits arrived after losing seasons and went on to post winning seasons here.']);
+    if(last&&year-last.year>=8)facts.push(['The long wait','Last lifted the Schools Cup in '+last.year+' against '+(homes(s).find(h=>h.id===last.beat)?.name||'a rival school')+'.']);
+    const rivals=new Map();
+    for(const [y,a,b] of s.cup.past)if(y>=year-9&&(a===id||b===id)){
+      const other=a===id?b:a,rec=rivals.get(other)||[0,0];rec[a===id?0:1]++;rivals.set(other,rec);
+    }
+    const pair=[...rivals].sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1])[0];
+    if(pair&&pair[1][0]+pair[1][1]>=2){
+      const name=homes(s).find(h=>h.id===pair[0])?.name;
+      if(name)facts.unshift(['Cup rivals',pair[1].join('–')+' in Schools Cup finals against '+name+' since '+(year-9)+'.']);
+    }
+    return facts.slice(0,2);
+  }
+  // All-time six, one per class. Credit only trophies recorded for this school.
+  function honourRoll(s,x){
+    const credits=new Map();
+    function add(id,n){
+      const f=s.fighters[id];if(!f)return;
+      const row=credits.get(id)||{id,loadout:f.loadout,points:0};
+      row.points+=n;credits.set(id,row);
+    }
+    for(const r of x.reigns)if(homeAt(s.fighters[r.id],r.from)===x.h.id)add(r.id,(r.key===B.GRAND?20:10)+3*r.defenses);
+    for(const t of x.cups)add(t.id,6);
+    const rows=[...credits.values()].sort((a,b)=>b.points-a.points);
+    return Object.keys(E.CLASSES).map(k=>rows.find(r=>r.loadout===k)).filter(Boolean);
+  }
+  function decade(s,a){
+    const years=s.years.filter(y=>y.year>=a.from&&y.year<=a.to);
+    const counts=new Map();
+    for(const y of years)counts.set(y.best[0],(counts.get(y.best[0])||0)+1);
+    const [id,n]=[...counts].sort((x,y)=>y[1]-x[1])[0]||[];
+    const cups=s.cup.past.filter(([y])=>y>=a.from&&y<=a.to);
+    const regions=cups.map(([,h])=>homes(s).find(x=>x.id===h)?.region).filter(Boolean);
+    const region=regions.find(r=>regions.filter(x=>x===r).length>cups.length/2);
+    const text=[];
+    if(n>=2&&s.fighters[id])text.push(s.fighters[id].name+' led the annual fighter records '+n+' times.');
+    if(cups.length>=4)text.push(region?region+' took '+regions.filter(r=>r===region).length+' of '+cups.length+' Schools Cups.':new Set(cups.map(x=>x[1])).size+' schools shared '+cups.length+' Schools Cups.');
+    return text.join(' ');
+  }
+  // A single dated feature alongside the regular feed. No generated events or extra save data.
+  function feature(s){
+    const stories=[];
+    for(const r of B.reigns(s,x=>x.from>=s.week-3&&x.from<=s.week)){
+      const f=s.fighters[r.id],past=B.reigns(s,x=>x.key===r.key&&x.id===r.id&&x.to!=null&&x.to<r.from)[0];
+      if(past)stories.push({week:r.from,ids:[f.id],text:f.name+' reclaimed the '+B.name(r.key)+' after '+plural(r.from-past.to,'week')+' away from the crown.'});
+    }
+    for(const f of everyone(s)){
+      if(f.status!=='active')continue;
+      for(const [week,id,result] of f.recent){
+        if(week<s.week-2)break;
+        if(result!=='win')continue;
+        const g=s.fighters[id];if(!g||!f.met[id])continue;
+        const context=connection(s,f,g);
+        if(context)stories.push({week,ids:[f.id,id],text:context+'. '+f.name+' beat '+g.name+'. Their recorded series stands at '+f.met[id].slice(0,3).join('–')+' (wins, losses, draws).'});
+      }
+    }
+    for(const x of stories)x.own=x.ids.some(id=>s.fighters[id].schoolId===s.school.id);
+    return stories.sort((a,b)=>Number(b.own)-Number(a.own)||b.week-a.week)[0];
+  }
+  return {honourRoll,connection,careerStory,tradition,decade,feature,PARTS,LADDER,ratings,standingOf,notables,situation,standing,RULES,nearTop,KINDS,LEGENDS:D.LEGENDS,lore,homes,school,kind,facts,legends,year,headline,ages,plural,list};
 });

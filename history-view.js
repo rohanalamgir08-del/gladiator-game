@@ -17,8 +17,8 @@
     if(!all.length)return '<p class="muted">An age is named after ten years of records.</p>';
     return '<p class="muted">The school that stood above the rest in every ten years, by leading years, championships, Schools Cups and tournaments.</p>'+[...all].reverse().map(a=>{
       const deeds=[a.led?'led '+plural(a.led,'year'):'',a.reigns?'crowned '+plural(a.reigns,'champion'):'',a.schoolsCups?'won '+plural(a.schoolsCups,'Schools Cup'):'',a.cups?'won '+plural(a.cups,'tournament'):''].filter(Boolean);
-      const lore=D.SCHOOLS.find(x=>x.id===a.id);
-      return '<article class="age"><span class="age-years">'+a.from+'–'+a.to+'</span><div><h3>The age of '+house(s,a.id)+'</h3><p>It '+list(deeds)+'.'+(a.star?' Its brightest name was '+person(s,a.star.id)+', '+B.champion(a.star.key)+(a.star.defenses?' through '+plural(a.star.defenses,'defense'):'')+'.':'')+'</p>'+(lore?'<p class="muted">Home: '+esc(lore.town)+', '+esc(lore.region)+'.</p>':'')+'</div></article>';
+      const lore=D.SCHOOLS.find(x=>x.id===a.id),era=H.decade(s,a);
+      return '<article class="age"><span class="age-years">'+a.from+'–'+a.to+'</span><div><h3>The age of '+house(s,a.id)+'</h3><p>It '+list(deeds)+'.'+(a.star?' Its brightest name was '+person(s,a.star.id)+', '+B.champion(a.star.key)+(a.star.defenses?' through '+plural(a.star.defenses,'defense'):'')+'.':'')+'</p>'+(era?'<p>'+esc(era)+'</p>':'')+(lore?'<p class="muted">Home: '+esc(lore.town)+', '+esc(lore.region)+'.</p>':'')+'</div></article>';
     }).join('');
   }
   function legends(s){
@@ -74,8 +74,10 @@
     return all.length?'<h3>Came and went</h3><ul class="facts">'+all.sort((a,b)=>b.m.week-a.m.week).slice(0,6).map(({f,m})=>'<li>'+(m.type==='left'?person(s,f.id)+' left'+(m.why?': '+House.PARTINGS[m.why]:''):person(s,f.id)+' joined at '+(f.debut!==null&&P.bouts(f)<3?'the start of their career':E.overall(f)+' overall')+(House.likes(h,f)?', the kind it likes':''))+'.</li>').join('')+'</ul>':'';
   }
   function school(s,h){
-    const lore=H.lore(h),x=H.school(s,h),former=x.reigns.filter(r=>r.to!==null);
+    const lore=H.lore(h),x=H.school(s,h),former=x.reigns.filter(r=>r.to!==null),roll=H.honourRoll(s,x);
     return '<div class="lore">'+(lore?'<p>'+lore.story+'</p><p class="muted">Founded in year '+lore.founded+'. Known for its '+E.CLASSES[lore.favours].name+' fighters.'+'</p>':h.founded?'<p>Opened in year '+h.founded+' in '+esc(h.town)+'. Its story is yours to write.</p>':'')+'</div>'+character(s,h)+
+      H.tradition(s,x).map(([label,line])=>'<p><strong>'+esc(label)+'</strong> · '+esc(line)+'</p>').join('')+
+      (roll.length?'<details class="unfold"><summary>All-time team</summary><p class="muted">One per class, ranked by titles, defenses and tournaments credited to this school.</p><ul class="facts">'+roll.map(r=>'<li>'+esc(E.CLASSES[r.loadout].name)+' · '+person(s,r.id)+'</li>').join('')+'</ul></details>':'')+
       (s.years.length?'<h3>In the records</h3><ul class="facts">'+H.facts(s,x).map(t=>'<li>'+esc(t)+'</li>').join('')+(former.length?'<li>Former champions: '+former.slice(0,5).map(r=>person(s,r.id)+' <span class="muted">('+B.champion(r.key).replace(' Champion','')+', '+P.yearOf(r.from)+')</span>').join(', ')+(former.length>5?' and '+(former.length-5)+' more':'')+'</li>':'')+'</ul>':'');
   }
 
