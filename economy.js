@@ -195,18 +195,20 @@
   /* ---- School reputation: 0 to 100, moved the same way by every match between schools ---- */
   /* match     the most a match can move
      fighters  how much the two who met count; the names of the schools are the rest. Beating somebody much weaker impresses nobody.
-     overall   the part of that which comes from their overall, the rest from Elo; point: the steepness of the public expectation curve.
-     Reputation has a stricter expectation than fight odds, so a school that routinely picks weaker opponents cannot
-     earn the same prestige with a merely decent win rate. This applies to every school and does not change the fight itself.
+     overall   the part of that which comes from their overall, the rest from Elo; point: what one point of overall is worth, as in ODDS of cup.js
+     easy      a win over somebody more than "from" overall worse moves less, down to "least" of the usual at "to". Upsets and draws count in full.
+     So even matches hold a name, and a season of easy ones earns no more than a season of fair ones. This changes no fight.
      How their ways of fighting suit each other never counts: a clever win is worth all of it. */
-  const REPUTATION={match:.8,fighters:.95,overall:.9,point:.21};
+  const REPUTATION={match:.8,fighters:.8,overall:.7,point:.127,easy:{from:3,to:10,least:.3}};
   // The 30-year starting history was calibrated separately to give each new career a varied, established world.
   const HISTORICAL_REPUTATION={match:.8,fighters:.8,overall:.7,point:.127};
   // weight: how much a match counts, for a loss that everybody was waiting for.
   function shiftReputation(a,b,winner,fighters,weight=1,historical=false){
     const rules=historical?HISTORICAL_REPUTATION:REPUTATION;
     const byName=expected(a.reputation,b.reputation,50),{overall,point}=rules,byRank=fighters?overall/(1+Math.exp(point*(E.overall(fighters[1])-E.overall(fighters[0]))))+(1-overall)*expected(fighters[0].rating,fighters[1].rating,ELO.spread):byName;
-    const score=winner===null?.5:winner===0?1:0,change=rules.match*weight*(score-(byRank*rules.fighters+byName*(1-rules.fighters)));
+    const {easy}=rules,lead=easy&&fighters&&winner!==null?E.overall(fighters[winner])-E.overall(fighters[1-winner]):0;
+    const worth=easy?1-(1-easy.least)*clamp((lead-easy.from)/(easy.to-easy.from),0,1):1;
+    const score=winner===null?.5:winner===0?1:0,change=rules.match*weight*worth*(score-(byRank*rules.fighters+byName*(1-rules.fighters)));
     a.reputation=clamp(a.reputation+change,0,100);b.reputation=clamp(b.reputation-change,0,100);
   }
   const schoolRank=(s,home)=>[s.school,...Object.values(s.schools)].filter(h=>h.reputation>home.reputation).length+1;
