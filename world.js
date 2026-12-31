@@ -231,7 +231,7 @@
     const {wait,ease,pay}=RULES.stranded;
     for(const f of actives(s).filter(f=>!f.schoolId&&f.retireWeek===null&&!f.bid&&f.freeSince<=s.week-wait&&(stranded(f)||!makingHistory.has(s)&&f.age<=RULES.stranded.veteran&&E.overall(f)>=RULES.stranded.overall))){
       const hopes=M.wanted(f)-(s.week-wait-f.freeSince)*ease,wage=M.wage(f),least=Math.min(wage,Math.ceil(wage/(1-M.discount(f))*pay));
-      const home=Object.values(s.schools).filter(h=>h.reputation>=hopes).sort((a,b)=>House.score(s,b,f)-House.score(s,a,f)).find(h=>members(s,h.id).length<h.size&&House.limit(s,h)-M.wages(s,h.id)>=least||makeRoom(s,h,f,least));
+      const home=Object.values(s.schools).filter(h=>h.reputation>=hopes).sort((a,b)=>House.score(s,b,f)-House.score(s,a,f)).find(h=>members(s,h.id).length<h.size&&House.limit(s,h)-M.wages(s,h.id)>=least||stranded(f)&&makeRoom(s,h,f,least)); // Nobody has to go for a veteran.
       if(home){sign(s,f,home,2,clamp(House.limit(s,home)-M.wages(s,home.id),least,wage));tellSigned(s,f,home);}
     }
   }

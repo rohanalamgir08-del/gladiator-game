@@ -55,6 +55,7 @@ test('the season moves reputation towards the place it earned, and adds none',()
 });
 test('a rival school takes a good veteran who has waited long enough',()=>{
   const s=fresh(),f=Object.values(s.fighters).find(f=>f.status==='active'&&f.schoolId&&f.schoolId!==s.school.id&&E.overall(f)>=75&&E.overall(f)<90&&f.retireWeek===null);
-  W.leave(s,f);f.age=34;f.freeSince=s.week-W.RULES.stranded.wait-20;f.waits=32;W.begin(s);
-  assert(f.schoolId&&f.schoolId!==s.school.id);assert.equal(f.waits,0);
+  W.leave(s,f);f.age=34;f.freeSince=s.week-W.RULES.stranded.wait-20;f.waits=32;
+  const had=s.week;for(let i=0;i<4&&f.moves.at(-1).type==='left';i++)W.begin(s);
+  const m=f.moves.at(-1);assert.equal(m.type,'joined');assert.notEqual(m.schoolId,s.school.id);assert(m.week>had);assert.equal(f.waits,0);
 });
