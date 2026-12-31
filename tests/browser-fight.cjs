@@ -4,10 +4,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
-  for(const reducedMotion of ['no-preference','reduce']){
+  // Not every first round has a heavy hit in it, and which ones do changes with the world, so a few matches are tried.
+  for(const reducedMotion of ['no-preference','reduce']){let struck=false;for(const luck of [3,7,19,5,11,23,31,42]){
    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion}),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   // A seed whose first round has a heavy hit in it.
-   await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},3);
+   await page.addInitScript(seed=>{Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};},luck);
    await page.clock.install();await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await openView.begin(page,4);
    // The strongest opponent of the week, so there is time for a heavy hit.
    const id=await page.evaluate(()=>{const s=Career.load(localStorage);return Career.offers(s).filter(o=>o.week===1&&!Career.eligibility(s,'cassian',o)).sort((a,b)=>Arena.overall(s.fighters[b.opponentId])-Arena.overall(s.fighters[a.opponentId]))[0].id;});
@@ -30,7 +30,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
     await page.clock.runFor(250);seen.add(await picture());
     if(!loud.length&&await page.locator('.arena-pop.loud').count()){loud.push(await page.locator('.arena-pop').textContent());if(process.env.SHOTS)await page.locator('#arenaScene').screenshot({path:path.join(process.env.SHOTS,'heavy-'+reducedMotion+'.png')});}
    }
-   assert(seen.size>4,reducedMotion+' pictures '+seen.size+' '+loud);assert.match(loud[0],/^−\d+$/);
+   if(!loud.length){assert.deepEqual(errors,[]);await page.close();continue;}
+   struck=true;assert(seen.size>4,reducedMotion+' pictures '+seen.size+' '+loud);assert.match(loud[0],/^−\d+$/);
    // The newest line is in sight, until the viewer scrolls up to read; one button leads back.
    const atEnd=()=>page.locator('#feed').evaluate(b=>b.scrollHeight-b.scrollTop-b.clientHeight<2);
    for(let i=0;i<60&&!await page.locator('#feed').evaluate(b=>b.scrollHeight>b.clientHeight+80);i++)await page.clock.runFor(500);
@@ -40,8 +41,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    await page.locator('#skip').click();await page.clock.runFor(2500);const end=await picture();await page.clock.runFor(1000);assert.equal(await picture(),end,'still after the end');
    await page.setViewportSize({width:1000,height:800});assert(await page.locator('#feed').isVisible());let tries=0;const wide=async()=>(await canvas.boundingBox()).width>=500;while(!await wide()&&tries++<50){await page.clock.runFor(20);await new Promise(r=>setTimeout(r,20));}assert(await wide(),'redrawn for the new size');
    await page.locator('#back').click();await page.clock.runFor(500);assert(await page.locator('#arena').isHidden());
-   assert.deepEqual(errors,[]);await page.close();
-  }
+   assert.deepEqual(errors,[]);await page.close();break;
+  }assert(struck,'no heavy hit in any of the matches');}
   console.log('Fighters move with the fight: passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
