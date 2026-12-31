@@ -6,7 +6,7 @@
   else root.World=factory(root.Arena,root.People,root.WorldData,root.Economy,root.Development,root.Morale,root.Circuits,root.Titles,root.Tournaments,root.Schools,root.SchoolsCup,root.Interest,root.Potential,root.Laurels,root.Life,root.Vow,root.Marks,root.Supper,root.Spirit,root.Keepsakes,root.Follow,root.Manner,root.Race);
 })(typeof globalThis!=='undefined'?globalThis:this,function(E,P,D,M,T,Mood,Ring,Belt,Tour,House,Cup,Interest,Can,Laurels,Life,Vow,Marks,Supper,Spirit,Keep,Follow,Manner,Race){
   'use strict';
-  const RULES={schoolsPerRegion:6,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:66,spread:11,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,season:.3,legacy:{chance:.05,wins:40,each:2},prospects:7,arrivals:.5,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,wait:12,ease:3,pay:.6}};
+  const RULES={schoolsPerRegion:6,pastYears:30,startingFighters:3,fightersMin:7,fightersMax:9,news:60,promise:{mean:66,spread:11,least:57,most:99,begins:57,shows:.4},pairing:{rating:.1,most:20,age:1.2,record:25,luck:5},great:{at:90,wait:3,name:20,floor:4},coaching:10,fair:{rounds:3,joins:.3},playerFloor:4,chasing:.2,drive:3,toppled:2,nemesis:6,haunted:80,reputation:45,forget:.1,crown:.012,season:.3,legacy:{chance:.05,wins:40,each:2},prospects:7,arrivals:.5,hope:{schools:5,chance:.3,potential:[84,95]},tired:{condition:80,stamina:85},stranded:{overall:75,until:31,veteran:35,wait:12,ease:3,pay:.6}};
   // fair: rounds of free agency as a year begins, and how often a school with a free place makes an offer in one.
   // chasing: how often a school after number 1 looks for somebody, each week. Others: .09. drive: levels of coaching the chase is worth. toppled: how
   // much more reputation changes hands when one of them beats number 1.
@@ -229,8 +229,8 @@
   // The good but not great can be left over too, when nobody has the wages for them. They settle for less in the end.
   function settleFor(s){
     const {wait,ease,pay}=RULES.stranded;
-    for(const f of actives(s).filter(f=>!f.schoolId&&f.retireWeek===null&&!f.bid&&f.freeSince<=s.week-wait&&stranded(f))){
-      const hopes=M.wanted(f)-(s.week-wait-f.freeSince)*ease,wage=M.wage(f),least=Math.ceil(wage*pay);
+    for(const f of actives(s).filter(f=>!f.schoolId&&f.retireWeek===null&&!f.bid&&f.freeSince<=s.week-wait&&(stranded(f)||!makingHistory.has(s)&&f.age<=RULES.stranded.veteran&&E.overall(f)>=RULES.stranded.overall))){
+      const hopes=M.wanted(f)-(s.week-wait-f.freeSince)*ease,wage=M.wage(f),least=Math.min(wage,Math.ceil(wage/(1-M.discount(f))*pay));
       const home=Object.values(s.schools).filter(h=>h.reputation>=hopes).sort((a,b)=>House.score(s,b,f)-House.score(s,a,f)).find(h=>members(s,h.id).length<h.size&&House.limit(s,h)-M.wages(s,h.id)>=least||makeRoom(s,h,f,least));
       if(home){sign(s,f,home,2,clamp(House.limit(s,home)-M.wages(s,home.id),least,wage));tellSigned(s,f,home);}
     }

@@ -24,11 +24,11 @@ test('the player is warned when the wages promised leave next to nothing',()=>{
   for(const f of C.roster(s))f.contract.wage=1;assert.match(S.sums(s),/pays for renewals/);
 });
 
-test('a good fighter whom nobody signs asks for less, and hopes for less',()=>{
+test('a good fighter whom nobody signs asks for less, and hopes for as much as before',()=>{
   const f=structuredClone(C.market(fresh()).sort((a,b)=>E.overall(b)-E.overall(a))[0]);f.waits=0;f.age=26;
   assert(E.overall(f)>=M.WAITING.overall);const full=M.wage(f),hopes=M.wanted(f);
   f.waits=M.WAITING.after;assert.equal(M.wage(f),full);
-  f.waits=9;assert.equal(M.discount(f),.1);assert(M.wage(f)<full);assert(M.wanted(f)<=hopes);
+  f.waits=9;assert.equal(M.discount(f),.1);assert(M.wage(f)<full);assert.equal(M.wanted(f),hopes);
   f.waits=500;assert.equal(M.discount(f),M.WAITING.most);assert(M.wage(f)>=Math.floor(full*(1-M.WAITING.most)));
   assert(1/(1-M.WAITING.most)<M.RULES.raise.factor,'whoever comes cheap does not ask for a raise at once');
   f.schoolId='x';assert.equal(M.wage(f),full,'once signed they are worth the usual wage');
@@ -52,4 +52,9 @@ test('the season moves reputation towards the place it earned, and adds none',()
   W.begin(s);W.begin(twin);
   const at=(x,id)=>(id===x.school.id?x.school:x.schools[id]).reputation,first=order[0],last=order.at(-1);
   assert(at(s,first)>at(twin,first)+5);assert(at(s,last)<at(twin,last)-3);assert(at(s,last)>at(s,first),'a name does not go in one year');
+});
+test('a rival school takes a good veteran who has waited long enough',()=>{
+  const s=fresh(),f=Object.values(s.fighters).find(f=>f.status==='active'&&f.schoolId&&f.schoolId!==s.school.id&&E.overall(f)>=75&&E.overall(f)<90&&f.retireWeek===null);
+  W.leave(s,f);f.age=34;f.freeSince=s.week-W.RULES.stranded.wait-20;f.waits=32;W.begin(s);
+  assert(f.schoolId&&f.schoolId!==s.school.id);assert.equal(f.waits,0);
 });
