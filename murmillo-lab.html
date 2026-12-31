@@ -6,7 +6,7 @@
 <h1>Armor fitting room</h1>
 <main><figure><canvas width="384" height="680" aria-label="Fighter preview"></canvas></figure><section>
 <div class="looks"><button id="reset">Remove armor</button><button id="uniform">Equip set</button></div><label>Set<select id="set"></select></label><label>Build<select id="build"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="muscular">Muscular</option><option value="stocky">Stocky</option><option value="massive">Massive</option></select></label><label>Face<select id="head"></select></label><label>Skin tone<select id="skin"></select></label><label>Hair<select id="hair"></select></label><label>Beard<select id="beard"></select></label><label>Hair color<select id="dye"></select></label><button id="random">Random face</button><label>Upper body<select id="upper"><option value="top">Draped tunic</option><option value="off">Shirtless</option></select></label><label>Lower drape<select id="lower"><option value="skirt">School drape</option><option value="off">None</option></select></label><label>Helmet<select id="variant"></select></label><select id="kit" hidden><option value="none">None</option><option value="bulwark">Murmillo</option></select>
-<label>School<select id="school"></select></label><label>Primary metal<select id="primary"></select></label><label>Accent metal<select id="accent"></select></label>
+<label>School<select id="school"></select></label><label>Metal<select id="metal"></select></label><select id="primary" hidden></select><select id="accent" hidden></select>
 <label>Legwear<select id="pants"><option value="wrap">Linen wrap</option><option value="brown">Brown trousers</option><option value="charcoal">Charcoal trousers</option></select></label>
 <label>Footwear<select id="foot"><option value="sandals">Sandals</option><option value="feet">Barefoot</option></select></label>
 <label>Belt<select id="belt"><option value="off">None</option><option value="on">Leather</option></select></label><label>Buckle<select id="buckle"><option value="on">Bronze</option><option value="off">None</option></select></label>
@@ -15,7 +15,7 @@
 // Standalone fitting-room experiment. Each piece is drawn once, on the Athletic
 // body; ArmorFit carries it to the other builds. See docs/armor-sets.md.
 const MurmilloFit=(()=>{
- const order=['drape','wrap','greave','arm','bracer','harness','left','right','belt','buckle','shell','plume'];
+ const order=['shell','plume'];
  const metal=new Set(['greave','arm','bracer','harness','left','right','belt','buckle','shell']);
  const names=['athletic','lean','muscular','stocky','massive'],cache=new Map(),pending=new Map();
  const cut={athletic:116,lean:116,muscular:116,stocky:157,massive:109};
@@ -53,13 +53,19 @@ for(const name of ['barefeet','wrap','base','top','skirt','belt','pants','sandal
 }
 for(const t of WorldData.SCHOOLS)el('school').add(new Option(t.name,t.id));
 for(const id of ['primary','accent'])for(const m of ArmorMaterials.metals)el(id).add(new Option(m.label,m.id));
-el('school').value='s-laurel';el('primary').value='burnished';el('accent').value='gold';
+el('school').value='s-laurel';
+// A short list on purpose (Rohan, 2026-12-31). ArmorMaterials knows more metals.
+const FINISHES=[['Bronze','bronze','bronze'],['Steel','steel','steel'],['Blackened iron','blackened','blackened'],['Obsidian and gold','obsidian','gold'],['White steel and gold','white','gold']];
+FINISHES.forEach(([label],i)=>el('metal').add(new Option(label,i)));
+// The helmets were drawn in a redder bronze than the armor, so bring them closer.
+const helmetMetal=()=>el('primary').value==='bronze'&&!current().natural?['burnished','gold']:[el('primary').value,el('accent').value];
+function setMetal(){[,el('primary').value,el('accent').value]=FINISHES[el('metal').value]}
 const pieces={arms:{'arm-left':'Left arm','arm-right':'Right arm'},legs:{'leg-left':'Left greave','leg-right':'Right greave'}};
 const SETS={
- murmillo:{label:'Murmillo',gear:{left:'Left shoulder',right:'Right shoulder',harness:'Harness',arm:'Arm guard',bracer:'Bracer',belt:'Armor belt',buckle:'Medallion',drape:'Linen drape',wrap:'Leg wrap',greave:'Greave',plume:'Standard plume'},helmets:{original:'Original Murmillo',standard:'Standard Murmillo'},metals:['burnished','gold']},
+ murmillo:{label:'Murmillo',gear:{'leg-left':'Leg wrap','leg-right':'Greave',waist:'Belt and drape',chest:'Harness',...pieces.arms},helmets:{original:'Original Murmillo',standard:'Standard Murmillo'}},
  hoplomachus:{label:'Hoplomachus',gear:{...pieces.legs,waist:'Belt and skirt',chest:'Harness',...pieces.arms},helmets:{on:'Hoplomachus'},closed:true,plume:(r,g,b)=>b>g*1.15&&b>r},
  thraex:{label:'Thraex',gear:{...pieces.legs,waist:'Belt and skirt',chest:'Harness',...pieces.arms},helmets:{on:'Thraex'},closed:true,plume:(r,g,b,y)=>y<48&&r>g*2.2&&r>b*1.8},
- imperial:{label:'Imperial Ivory',gear:{...pieces.legs,cuirass:'Cuirass and skirt',...pieces.arms},helmets:{on:'Imperial'}}
+ imperial:{label:'Imperial Ivory',natural:'Ivory',gear:{...pieces.legs,cuirass:'Cuirass and skirt',...pieces.arms},helmets:{on:'Imperial'}}
 };
 for(const [id,s] of Object.entries(SETS))el('set').add(new Option(s.label,id));
 const current=()=>SETS[el('set').value];
@@ -68,7 +74,7 @@ const ArmorSet=(()=>{
  const files=new Map(),fitted=new Map(),headShift={stocky:39,massive:-7},H=680;
  const file=path=>{if(!files.has(path))files.set(path,(async()=>{const i=new Image();i.src='art/armor/'+path+'.png';await i.decode();const c=document.createElement('canvas');c.width=384;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,384,i.height).data})());return files.get(path)};
  const region=k=>k.startsWith('arm')?'arm':k.startsWith('leg')?'leg':'torso';
- function load(set,build){const id=set+build;if(!fitted.has(id))fitted.set(id,(async()=>{const o={};for(const k of [...Object.keys(SETS[set].gear),'helmet']){const [art,mask]=await Promise.all([file(set+'/'+k),file(set+'/'+k+'-mask')]);const f=d=>k==='helmet'?d:ArmorFit.fit(d,build,region(k));o[k]={art:f(art),mask:f(mask)}}fitted.get(id).ready=o;return o})());return fitted.get(id)}
+ function load(set,build){const id=set+build;if(!fitted.has(id))fitted.set(id,(async()=>{const o={};for(const k of [...Object.keys(SETS[set].gear),...(set==='murmillo'?[]:['helmet'])]){const [art,mask]=await Promise.all([file(set+'/'+k),file(set+'/'+k+'-mask')]);const f=d=>k==='helmet'?d:ArmorFit.fit(d,build,region(k));o[k]={art:f(art),mask:f(mask)}}fitted.get(id).ready=o;return o})());return fitted.get(id)}
  function paint({art,mask},primary,accent,palette,plume){
   const d=new Uint8ClampedArray(art);
   for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const [r,g,b]=d.subarray(i,i+3);
@@ -83,7 +89,7 @@ function chooseSet(){
  const s=current();el('equipment').replaceChildren();el('variant').replaceChildren();
  for(const [k,v] of Object.entries(s.helmets))el('variant').add(new Option(v,k));el('variant').add(new Option('No helmet','none'));
  for(const [k,v] of Object.entries(s.gear)){const label=document.createElement('label'),box=document.createElement('input');label.style.display='flex';box.type='checkbox';box.id='gear-'+k;box.checked=true;label.append(box,document.createTextNode(v));el('equipment').append(label);box.onchange=render}
- [el('primary').value,el('accent').value]=s.metals||['bronze','bronze'];
+ el('metal').options[0].text=s.natural||'Bronze';el('metal').value=0;
  outfit(true);
 }
 let dressing=true,revision=0;
@@ -260,7 +266,7 @@ function wrapBelt(d){
 }
 
 function render(){
- const rev=++revision,set=el('set').value,own=set==='murmillo',worn=el('variant').value!=='none',geared=k=>!!el('gear-'+k)?.checked;el('kit').value=own&&worn?'bulwark':'none';
+ setMetal();const rev=++revision,set=el('set').value,own=set==='murmillo',worn=el('variant').value!=='none',geared=k=>!!el('gear-'+k)?.checked;el('kit').value=own&&worn?'bulwark':'none';
  const team=WorldData.SCHOOLS.find(t=>t.id===el('school').value),wool='school-'+Emblem.arms(team).one,palette=PortraitArt.WOOL[wool],key=el('kit').value;
  ctx.clearRect(0,0,384,648);
  const upper=el('upper').value==='top',lower=el('lower').value==='skirt';
@@ -282,7 +288,7 @@ function render(){
   ctx.drawImage(layers.base,0,244,54,125,0,244,54,125);
   ctx.drawImage(layers.base,188,244,60,125,188,244,60,125);
  }else ctx.drawImage(layers.base,0,0);
- if(el('foot').value==='sandals'&&(geared('wrap')||geared('greave'))){
+ if(el('foot').value==='sandals'&&(geared('leg-left')||geared('leg-right'))){
  ctx.drawImage(layers.sandals,0,574,248,74,0,574,248,74);
  ctx.drawImage(layers.barefeet,0,0);
  }else ctx.drawImage(layers[el('foot').value==='feet'?'barefeet':'sandals'],0,0);
@@ -304,7 +310,7 @@ function render(){
  const raw=PortraitArt.make(face),base=PortraitHeight.lengthen(raw,palette);
  const plain=open&&(face.beard||face.hair)?PortraitArt.make({...face,hair:'',beard:''}).d:null;
  const bare=key==='none',k=bare?'bulwark':key,helmet=ArmorMaterials.prepare(base,palette,k).helmet;
- const portrait=TideKit.dress(base,bare?[]:['helmet'],0,palette,k,{helmet:ArmorMaterials.recolor(helmet.src,helmet.mask,el('primary').value,el('accent').value,helmet.metalSource)});
+ const portrait=TideKit.dress(base,bare?[]:['helmet'],0,palette,k,{helmet:ArmorMaterials.recolor(helmet.src,helmet.mask,...helmetMetal(),helmet.metalSource)});
  for(let y=0;y<(plain?149:119);y++)for(let x=0;x<112;x++){
   const i=4*(y*112+x),j=4*(y*248+x+68);
   if(y>=119){
@@ -318,24 +324,21 @@ function render(){
  fitAnkles(d);
  ctx.putImageData(fitBuild(d,el('build').value,cloth),0,0);
  const build=el('build').value;let wornHelmet=null;
- if(own){
- const variant=el('variant').value,visible=Object.fromEntries(Object.keys(current().gear).map(k=>[k,geared(k)]));visible.shell=variant==='standard';visible.buckle=visible.buckle&&visible.belt;
- const opts={visible,variant,primary:el('primary').value,accent:el('accent').value,palette};
- if(!MurmilloFit.draw(ctx,build,opts))MurmilloFit.load(build).then(()=>{if(revision===rev)render()}).catch(e=>el('status').textContent=e.message);
- }else{
+ {
   const kit=ArmorSet.get(set,build);
   if(!kit)ArmorSet.load(set,build).then(()=>{if(revision===rev)render()}).catch(e=>el('status').textContent=e.message);
   else{
    const metal=[el('primary').value,el('accent').value,palette];
    if(worn&&current().closed)ctx.clearRect(0,0,384,MurmilloFit.cut[build]-4);
+   if(own&&el('variant').value==='standard'&&!MurmilloFit.draw(ctx,build,{visible:{shell:true,plume:true},variant:'standard',primary:helmetMetal()[0],accent:helmetMetal()[1],palette}))
+    MurmilloFit.load(build).then(()=>{if(revision===rev)render()}).catch(e=>el('status').textContent=e.message);
    for(const k of Object.keys(current().gear))if(geared(k))ctx.drawImage(ArmorSet.paint(kit[k],...metal),0,0);
-   if(worn){wornHelmet=ArmorSet.paint(kit.helmet,...metal,current().plume);}
+   if(worn&&!own){wornHelmet=ArmorSet.paint(kit.helmet,...helmetMetal(),palette,current().plume);}
   }
  }
  // Tall crests need the extra rows above the body.
  const screen=view.getContext('2d');screen.clearRect(0,0,384,680);screen.drawImage(canvas,0,32);
  if(wornHelmet)screen.drawImage(wornHelmet,0,ArmorSet.shift(set,build));
- el('primary').disabled=el('accent').disabled=false;
  el('hair').disabled=!bare||covered;
  el('beard').disabled=el('head').disabled=el('dye').disabled=!open;
  el('status').textContent='Each equipment layer is independently fitted to the selected build.';

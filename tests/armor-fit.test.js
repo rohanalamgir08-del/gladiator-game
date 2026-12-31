@@ -17,7 +17,7 @@ test('on the Athletic body every piece stays exactly as drawn',()=>{
 });
 test('every piece of every armor set has artwork and a material mask on the right canvas',()=>{
   const size=f=>{const b=fs.readFileSync(path.join(__dirname,'..',f));return [b.readUInt32BE(16),b.readUInt32BE(20)].join('x');};
-  const torso={hoplomachus:['chest','waist'],thraex:['chest','waist'],imperial:['cuirass']};
-  for(const [set,parts] of Object.entries(torso))for(const k of [...parts,'arm-left','arm-right','leg-left','leg-right','helmet'])for(const m of ['','-mask'])
+  const torso={murmillo:['chest','waist'],hoplomachus:['chest','waist'],thraex:['chest','waist'],imperial:['cuirass']};
+  for(const [set,parts] of Object.entries(torso))for(const k of [...parts,'arm-left','arm-right','leg-left','leg-right',...(set==='murmillo'?[]:['helmet'])])for(const m of ['','-mask'])
     assert.equal(size(`art/armor/${set}/${k}${m}.png`),k==='helmet'?'384x680':'384x648',set+' '+k+m);
 });

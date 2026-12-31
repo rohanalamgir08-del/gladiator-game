@@ -25,8 +25,8 @@ Metal layers have a `-mask.png`, red for primary metal and green for accent.
 
     ArmorFit.fit(layerPixels, 'massive', 'arm')
 
-`murmillo-lab.html` is the working example. The Murmillo's layers are in
-`art/murmillo`, the other sets' in `art/armor/<set>`. A new set needs its layers
+`murmillo-lab.html` is the working example. The layers are in
+`art/armor/<set>`, and the Standard Murmillo helmet in `art/murmillo`. A new set needs its layers
 there and an entry in `SETS` on that page. Helmets are 384 x 680, with 32 extra
 rows on top for the crest, and move with the head without being stretched.
 
