@@ -1,16 +1,19 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const People=require('../people'),World=require('../world'),Body=require('../body'),PortraitArt=require('../portrait-art'),data=require('../world-data');
 const Art=vm.runInNewContext(fs.readFileSync(require.resolve('../art'),'utf8')+'\nArt',{People,Body,PortraitArt,Expression:{of:()=>({looks:['grin','soft'],smile:1.4,brow:1})}});
-test('class and regional weights, regional names and stable gender after renaming',()=>{
+test('rare established arrivals, regional names and stable gender after renaming',()=>{
   assert.equal(World.femaleChance('bulwark','Aurelia'),.05);
-  assert.equal(World.femaleChance('vanguard','Thessara'),.65);
+  assert.equal(World.femaleChance('vanguard','Thessara'),.05);
   const s={seed:17,fighters:{},nextId:1,week:1,regions:data.REGIONS.map(({id})=>({id,classes:Object.keys(require('../engine').CLASSES)}))};
-  for(let i=0;i<500;i++){
+  let women=0;const E=require('../engine');
+  for(let i=0;i<2000;i++){
     const f=World.newcomer(s,{region:s.regions[i%4].id},22,null,'arenaborn');
     // A name for a woman is on the old list or the newer one of the region, and a man never gets one.
     const first=f.name.split(' ')[0],{extraFemale}=data.REGIONS[i%4];assert.equal(People.femaleName(f.name)||extraFemale.includes(first),f.gender==='female',f.name);
     assert.equal(People.female({...f,name:'Hilda'}),f.gender==='female');
+    if(f.gender==='female'){women++;assert(E.overall(f)>=80);assert(f.popularity>=24);assert(f.potential>=E.overall(f));assert.equal(f.peak,E.overall(f));}
   }
+  assert(women>=70&&women<=130,women);
 });
 test('legacy faces stay in the old pool, new faces can age and moustaches cover no grins',()=>{
   const heads=new Set(),beards=new Set();
@@ -29,7 +32,7 @@ test('legacy faces stay in the old pool, new faces can age and moustaches cover 
     }else assert.equal(b.smile,1.4);
   }
   assert(!PortraitArt.PIECES.some(p=>['sentinel','veteran','amazon'].includes(p.id)));
-  for(const id of ['titaness-older','brawler','regal'])assert(heads.has(id),id);
+  for(const id of ['titaness-older','brawler'])assert(heads.has(id),id);
   for(const id of ['full-long','full-short','moustache','stubble'])assert(beards.has(id),id);
 });
 
@@ -49,13 +52,14 @@ test('heavy portraits keep the reference neck silhouette and a continuous collar
   }
 });
 
-test('only female Murmillones and Secutores can draw heavy portraits, with a stable birthday transition',()=>{
+test('rare women in every class use the arena portrait pool, with a stable birthday transition',()=>{
   const heavy=['titaness','brawler','titaness-older'];
   for(const loadout of Object.keys(require('../engine').CLASSES)){
     const seen=new Set();
     for(let i=1;i<=160;i++){
       const f={id:'f-'+i,gender:'female',name:'Cassia',birthWeek:i%24+1,loadout,age:32};
       const before=Art.features(f).art;
+      assert(['titaness','brawler'].includes(before.head));
       f.age++;
       const after=Art.features(f).art;
       for(const face of [before.head,after.head])if(heavy.includes(face))seen.add(face);
@@ -70,6 +74,6 @@ test('only female Murmillones and Secutores can draw heavy portraits, with a sta
       }
       for(const age of [32,33])assert(!heavy.includes(Art.features({...f,age,gender:'male'}).art.head));
     }
-    assert.deepEqual(seen,new Set(['bulwark','secutor'].includes(loadout)?heavy:[]),loadout);
+    assert.deepEqual(seen,new Set(heavy),loadout);
   }
 });

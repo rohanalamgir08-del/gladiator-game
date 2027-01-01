@@ -52,9 +52,9 @@
   const tell=(s,lines)=>{for(const {text,ids,own} of lines)news(s,text,ids,!!own||ids.some(id=>isOwn(s,s.fighters[id])));};
 
   /* ---- Making people ---- */
-  const FEMALE_SHARE={bulwark:10,secutor:20,hoplomachus:35,thraex:40,dimachaerus:50,vanguard:55};
-  const REGION_SHIFT={Aurelia:-10,Sareth:5,Vardania:-5,Thessara:10};
-  const femaleChance=(loadout,region)=>Math.max(5,FEMALE_SHARE[loadout]+(REGION_SHIFT[region]||0))/100;
+  // Rare, established arena standouts rather than ordinary trainees.
+  const femaleChance=()=>.05;
+  const FEMALE_MIN_OVERALL=80;
   // Only the initial choice consumes world RNG. Collisions never change later talent rolls.
   // Walk the whole local pool before suffixing a name; kin always keep their family name.
   function newName(s,region,family){
@@ -156,7 +156,7 @@
   // The background decides when they start; those who start late have less time, but know more already.
   // gift is the potential of somebody known to be gifted. Without it, luck decides. given is a background of gate.js, and
   // family whose relative they are, {f, relation}: those fight like the one they come from.
-  function newcomer(s,home,age,gift,given,family=null){
+  function newcomer(s,home,age,gift,given,family=null,{femaleEligible=true}={}){
     const region=D.REGIONS.find(r=>r.id===home.region),favoured=[...s.regions.find(r=>r.id===home.region).classes,...(home.favours?[home.favours]:[])],bent=House.bent(home);
     let background=given||weighted(s,Object.fromEntries(Object.entries(D.BACKGROUNDS).map(([k,b])=>[k,share(b,region.id)])));
     age??=between(s,...D.BACKGROUNDS[background].ages);
@@ -169,7 +169,7 @@
     const attrs=Object.fromEntries(Object.keys(E.ATTRS).map((k,i)=>[k,Math.round(clamp(base-1.3+shape[i]+bell(s)*3,35,90))]));
     const [primary,second]=E.TECHNIQUES[loadout],id='f-'+s.nextId++;
     // Independent deterministic draw so the next training or talent roll is untouched.
-    const female=random({seed:s.seed^0x52ab6231})<femaleChance(loadout,region.id);
+    const female=femaleEligible&&random({seed:s.seed^0x52ab6231})<femaleChance(loadout,region.id);
     const names={...region,first:givenNames(region,female)};
     const f=s.fighters[id]=P.normalize({id,gender:female?'female':'male',name:newName(s,names,kin&&familyName(kin.f)),loadout,build,background,kin:kin&&{id:kin.f.id,relation:kin.relation},from:choose(s,region.towns),debut:age,attrs,traits:natures(s,past.traits),
       techniques:Object.fromEntries(E.TECHNIQUES[loadout].map(t=>[t.id,t===primary||t===second?1:0])),
@@ -177,6 +177,18 @@
       rating:M.START_RATING,hiddenTraits:hiddenTraits(s,past.hidden),freeSince:s.week,circuit:0});
     // Skills start from how good the fighter is overall, so that no build begins with a hidden lead.
     for(const k in f.skills)f.skills[k]=clamp(Math.round(E.average(f))+(E.CLASSES[loadout].skills.includes(k)?3:-3)+(past.skills.includes(k)?5+late:0),0,99);
+    if(female){
+      // Independent stream: leave the normal world RNG sequence untouched.
+      const drama={seed:s.seed^0x389d6fe3},target=between(drama,FEMALE_MIN_OVERALL,85);
+      // Raise actual attributes and disciplines, preserving their relative class strengths.
+      for(let i=0;i<99&&E.overall(f)<target;i++){
+        for(const k in f.attrs)f.attrs[k]=Math.min(99,f.attrs[k]+1);
+        for(const k in f.skills)f.skills[k]=Math.min(99,f.skills[k]+1);
+      }
+      f.potential=f.born=Math.max(f.potential,Math.min(99,E.overall(f)+between(drama,4,10)));
+      f.peak=E.overall(f);
+      f.popularity=Math.max(f.popularity,between(drama,24,38));
+    }
     // A rival with little room under its wage limit pays a beginner what is left.
     if(home.id)sign(s,f,home,between(s,2,3),home===s.school?M.wage(f):clamp(House.limit(s,home)-M.wages(s,home.id),1,M.wage(f)));
     if(kin&&!given)news(s,f.name+', '+RELATION[kin.relation]+' of '+kin.f.name+', enters the arena'+(home.id?' with '+school(s,home.id).name:' and is looking for a school')+'.',[f.id,kin.f.id]);

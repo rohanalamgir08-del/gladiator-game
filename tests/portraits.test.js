@@ -176,3 +176,17 @@ test('lower eyelid shadows taper and the lip seam stays darker than the lower li
     }
   }
 });
+
+test('brow and expression changes do not duplicate or move eye highlights',()=>{
+  const heads=require('../art/portraits/pieces.json').pieces.filter(p=>p.layer==='head');
+  for(const {id,iris:[left,right,top,end]} of heads){
+    const base={head:id,skin:'deep',iris:'dark'},before=P.make(base);
+    for(const lift of [-1,1])for(const brow of [-2,2]){
+      const after=P.make({...base,lift,brow,thick:1});
+      for(const x of [left,right]){
+        for(let y=top;y<end;y++)assert.deepEqual(pixel(after,x,y),pixel(before,x,y),id+' pupil/iris');
+        assert.deepEqual(pixel(after,x-1,top),pixel(before,x-1,top),id+' highlight');
+      }
+    }
+  }
+});

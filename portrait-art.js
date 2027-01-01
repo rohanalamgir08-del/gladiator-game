@@ -74,14 +74,18 @@
   }
   const MID=55.5; // The middle of every face.
   /* Brows of somebody's own: thick is -1, 0 or 1 rows, lift moves them by a pixel. brows says which pixels they are made of. */
-  function groom(cells,brows,thick,lift,at){
+  const eyeInk=(inks,v)=>v&&['p','e','g','w'].includes(inks[v-1][0]);
+  function browCopy(out,cells,inks,to,from){
+    if(!eyeInk(inks,cells[to])&&!eyeInk(inks,cells[from])&&!eyeInk(inks,out[to]))out[to]=cells[from];
+  }
+  function groom(cells,brows,thick,lift,at,inks){
     if(!thick&&!lift)return cells;
     const out=cells.slice();
     for(let x=28;x<84;x++){
-      if(lift)for(let y=42+at;y<52+at;y++)out[y*W+x]=cells[(y-lift)*W+x];
+      if(lift)for(let y=42+at;y<52+at;y++)browCopy(out,cells,inks,y*W+x,(y-lift)*W+x);
       let top=42+at;while(top<54+at&&!brows.has(out[top*W+x]))top++;
       if(top===54+at||!thick)continue;
-      if(thick>0)out[(top-1)*W+x]=out[top*W+x];else if(brows.has(out[(top+1)*W+x]))out[top*W+x]=out[(top-1)*W+x];
+      if(thick>0)browCopy(out,out,inks,(top-1)*W+x,top*W+x);else if(brows.has(out[(top+1)*W+x]))browCopy(out,out,inks,top*W+x,(top-1)*W+x);
     }
     return out;
   }
@@ -103,8 +107,8 @@
     return out;
   }
   // A mood moves the brows and the corners of the mouth by a pixel or two. brow below zero: down towards the nose.
-  function express(cells,brow,smile,mouth,at){
-    const out=cells.slice(),column=(x,from,to,by)=>{for(let y=from;y<to;y++)out[y*W+x]=cells[Math.max(from-2,Math.min(to,y-by))*W+x];};
+  function express(cells,brow,smile,mouth,at,inks){
+    const out=cells.slice(),column=(x,from,to,by)=>{for(let y=from;y<to;y++)browCopy(out,cells,inks,y*W+x,Math.max(from-2,Math.min(to,y-by))*W+x);};
     for(let x=31;x<81;x++){const q=(Math.abs(x-MID)-3)/21,by=Math.round(-brow*(q<0?.6:.95-q*1.5));if(by)column(x,43+at,52+at,by);}
     for(let x=42;x<70;x++){const q=Math.abs(x-MID),by=q<5?0:Math.round(-smile*(q<8?.45:.85));if(by)column(x,75+mouth,83+mouth,by);}
     return out;
@@ -203,9 +207,9 @@
       if(id){
         const piece=open(id),inks=piece.inks.slice(),through=trait(id,'through');let q=piece.cells;
         if(layer==='head'){
-          q=groom(q,new Set(inks.flatMap(([m],i)=>m==='b'?[i+1]:[])),r.thick||0,trait(id,'still')?0:r.lift||0,trait(id,'brow'));
+          q=groom(q,new Set(inks.flatMap(([m],i)=>m==='b'?[i+1]:[])),r.thick||0,trait(id,'still')?0:r.lift||0,trait(id,'brow'),inks);
           if(dim)q=clear(q,inks);
-          if((r.brow||r.smile)&&!trait(id,'still'))q=express(q,r.brow||0,r.smile||0,trait(id,'mouth'),trait(id,'brow'));
+          if((r.brow||r.smile)&&!trait(id,'still'))q=express(q,r.brow||0,r.smile||0,trait(id,'mouth'),trait(id,'brow'),inks);
           if(r.freckles)q=freckle(q,inks,r.who||'');
           if(r.ears)q=batter(q,inks,r.ears,r.side||0,trait(id,'broad')?4:0);
           q=thicken(q,r.neck||0);
