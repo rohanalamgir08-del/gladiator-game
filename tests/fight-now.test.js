@@ -33,19 +33,20 @@ test('turning back from Fight Now leaves the calendar as it was, whoever was bro
   const other=s.offers.find(o=>o.week===s.week&&o.id!==b.id);b.swapped=other.opponentId;C.cancel(s,b.id);assert.equal(s.offers.find(o=>o.id===b.id).opponentId,b.opponentId);
 });
 test('Fight Now looks for somebody new after a recent meeting, except between bitter rivals',()=>{
-  const s=structuredClone(world),f=s.fighters.cassian;s.week=5;for(const o of s.offers)o.week+=4;
-  const met=(ago,id,record)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-2,id,'win']];f.met={[id]:record};s.fighters[id].met={cassian:[record[1],record[0],record[2]]};};
+  const s=structuredClone(world),f=s.fighters.cassian;s.week=30;for(const o of s.offers)o.week+=29;
+  const met=(ago,id,record,weeks=2)=>{f.recent=[...(ago?[[s.week-1,'maro','win']]:[]),[s.week-weeks,id,'win']];f.met={[id]:record};s.fighters[id].met={cassian:[record[1],record[0],record[2]]};};
   // Knowing each other changes the odds too, so take a strength at which the two are still an even match after three meetings.
   let first;for(const level of [60,62,64,66,68,70,72]){
     shape(f,level);f.recent=[];f.met={};first=C.fairest(s,'cassian').opponentId;const x=s.fighters[first],was=x.met;
-    met(1,first,[2,1,0]);const even=Math.abs(C.likely(s,f,x,s.offers.find(o=>o.week===s.week))-.5)<=.1;f.recent=[];f.met={};x.met=was;if(even)break;first=null;
+    met(1,first,[2,1,0],9);const even=Math.abs(C.likely(s,f,x,s.offers.find(o=>o.week===s.week))-.5)<=.1;f.recent=[];f.met={};x.met=was;if(even)break;first=null;
   }
   assert(first,'nobody stays an even match');
   met(0,first,[1,0,0]);const next=C.fairest(s,'cassian');assert.notEqual(next.opponentId,first);assert(next.gap<=.13);
   met(1,first,[1,0,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);
-  met(1,first,[2,1,0]);assert.equal(C.fairest(s,'cassian').opponentId,first);         // Bitter rivals.
+  met(1,first,[1,0,0],9);assert.notEqual(C.fairest(s,'cassian').opponentId,first);    // Nor after nine weeks,
+  met(1,first,[2,1,0],9);assert.equal(C.fairest(s,'cassian').opponentId,first);       // unless they are bitter rivals.
   met(0,first,[2,1,0]);assert.notEqual(C.fairest(s,'cassian').opponentId,first);      // But not twice in a row.
-  f.recent=[[s.week-5,first,'win']];assert.equal(C.fairest(s,'cassian').opponentId,first); // Long enough ago.
+  f.recent=[[s.week-25,first,'win']];assert.equal(C.fairest(s,'cassian').opponentId,first); // Long enough ago.
 });
 test('Fight Now keeps out of matches that are lost most of the time, whatever they look like on paper',()=>{
   const E=require('../engine'),dice=E.seeded(11),often=(a,b)=>{let n=0;for(let i=0;i<200;i++){const {winner}=E.run(E.createMatch(a,b,dice));n+=winner===0?1:winner===null?.5:0;}return n/200;};let poor=0,all=0;

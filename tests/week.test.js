@@ -39,6 +39,14 @@ test('a letter calls a counter a counter, not by the move it answered',()=>{
   assert(counters);
 });
 const PLAIN={chance:.5,big:false,grudge:0,slide:0,streak:0,temper:'dry'};
+test('lines told lately wait until the others are used up, and the oldest comes back first',()=>{
+  const s=career(),b=bookAll(s)[0],random=dice(3),used=new Set(),last=[];
+  for(let i=0;last.length<40&&i<400;i++){const m=E.run(E.createMatch(...C.matchup(s,b.id),random));if(m.winner===0)last.push(M.tell(m,PLAIN,used).at(-1).replace(/[A-Z][a-z]+/g,''));}
+  for(let i=8;i<last.length;i++)assert(!last.slice(i-7,i).includes(last[i]),last[i]);
+  const said=Array.from({length:9},(_,i)=>M.said({near:true,outcome:'win',other:''},used,i));assert.equal(new Set(said).size,9);
+  assert.equal(M.said({near:false,outcome:'win',big:false,other:'X'},used),'');assert.match(M.said({near:false,outcome:'loss',big:true,other:'Maro'},used),/Maro/);
+  assert(used.size<=300);
+});
 test('everybody free gets a turn when there are not enough places, whoever is weaker too',()=>{
   const s=career(),n={},random=dice(9);
   for(let w=0;w<10;w++){
