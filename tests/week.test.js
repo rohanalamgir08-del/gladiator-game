@@ -31,7 +31,7 @@ const dice=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/
 test('a letter calls a counter a counter, not by the move it answered',()=>{
   const all=C.rivals(career()),random=dice(5);let counters=0;
   for(let i=0;i<120;i++){
-    const m=E.run(E.createMatch(all[i%all.length],all[(i*7+3)%all.length],random)),story=M.tell(m,PLAIN).join(' ');
+    const a=i%all.length,c=(i*7+3)%all.length,m=E.run(E.createMatch(all[a],all[c===a?(c+1)%all.length:c],random)),story=M.tell(m,PLAIN).join(' ');
     // A knockdown of the opponent is always told, so the biggest one names what caused it.
     const best=E.moments(m,8).filter(x=>x.fighter===0).sort((x,y)=>y.down-x.down||y.amount-x.amount)[0];if(!best?.down)continue;
     if(best.counter){counters++;assert.match(story,/ counter\b/);}else assert(best.technique==='swing'||story.includes(E.techniqueName(m.sides[0].fighter,best.technique)),story);
