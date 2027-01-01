@@ -1,19 +1,33 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const People=require('../people'),World=require('../world'),Body=require('../body'),PortraitArt=require('../portrait-art'),data=require('../world-data');
 const Art=vm.runInNewContext(fs.readFileSync(require.resolve('../art'),'utf8')+'\nArt',{People,Body,PortraitArt,Expression:{of:()=>({looks:['grin','soft'],smile:1.4,brow:1})}});
-test('rare established arrivals, regional names and stable gender after renaming',()=>{
-  assert.equal(World.femaleChance('bulwark','Aurelia'),.05);
-  assert.equal(World.femaleChance('vanguard','Thessara'),.05);
-  const s={seed:17,fighters:{},nextId:1,week:1,regions:data.REGIONS.map(({id})=>({id,classes:Object.keys(require('../engine').CLASSES)}))};
-  let women=0;const E=require('../engine');
-  for(let i=0;i<2000;i++){
-    const f=World.newcomer(s,{region:s.regions[i%4].id},22,null,'arenaborn');
-    // A name for a woman is on the old list or the newer one of the region, and a man never gets one.
-    const first=f.name.split(' ')[0],{extraFemale}=data.REGIONS[i%4];assert.equal(People.femaleName(f.name)||extraFemale.includes(first),f.gender==='female',f.name);
-    assert.equal(People.female({...f,name:'Hilda'}),f.gender==='female');
-    if(f.gender==='female'){women++;assert(E.overall(f)>=80);assert(f.popularity>=24);assert(f.potential>=E.overall(f));assert.equal(f.peak,E.overall(f));}
+const world=()=>({seed:17,fighters:{},nextId:1,week:1,news:[],school:{id:'own'},titles:require('../titles').start(),regions:data.REGIONS.map(({id})=>({id,classes:Object.keys(require('../engine').CLASSES)}))});
+test('beginners, trainees and people at the gate are never women, and keep names of their region',()=>{
+  const s=world();
+  for(let i=0;i<1000;i++){
+    const f=World.newcomer(s,{region:s.regions[i%4].id},22,null,'arenaborn'),first=f.name.split(' ')[0];
+    assert.equal(f.gender,'male');assert(!People.femaleName(f.name)&&!data.REGIONS[i%4].extraFemale.includes(first),f.name);
+    assert(!People.female({...f,name:'Hilda'}));
   }
-  assert(women>=70&&women<=130,women);
+});
+test('women are rare on the market, older, varied in overall and close to their ceiling',()=>{
+  const E=require('../engine'),M=require('../economy'),s=world(),n=6000,women=[];
+  for(let i=0;i<n;i++){
+    const f=World.marketArrival(s,{region:s.regions[i%4].id});
+    if(f.gender==='female')women.push(f);
+    if(i%100===99)s.fighters={};
+  }
+  const share=women.length/n,part=test=>women.filter(test).length/women.length;
+  assert(share>.035&&share<.055,share);
+  for(const f of women){
+    const now=E.overall(f);
+    assert(f.age>=24&&f.age<=30);assert(now>=57&&now<=89,now);assert(f.potential>=now&&f.potential<=now+(f.age<=26?6:3));
+    assert.equal(f.born,f.potential);assert.equal(f.peak,now);assert(f.popularity>=15);assert(!f.kin);
+    assert.equal(f.marketOrigin,'foreign');assert.equal(f.background,'abroad');assert(data.OVERSEAS.female.includes(f.name.split(' ')[0]),f.name);
+    assert(People.female({...f,name:'Marcus'}));assert.equal(require('../scout-view').marketStory(s,f).label,'New to these arenas');assert.equal(M.wage(f),M.wage({...f,gender:'male'}));
+  }
+  assert(part(f=>E.overall(f)<75)>.15&&part(f=>E.overall(f)<75)<.35);
+  assert(part(f=>E.overall(f)>=85)>.04&&part(f=>E.overall(f)>=85)<.18);
 });
 test('legacy faces stay in the old pool, new faces can age and moustaches cover no grins',()=>{
   const heads=new Set(),beards=new Set();

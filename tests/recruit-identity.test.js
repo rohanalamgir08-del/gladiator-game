@@ -30,10 +30,10 @@ test('collision resolution does not consume any extra world RNG',()=>{
  assert.notEqual(W.newName(b,r),name);assert.equal(a.seed,b.seed);
 });
 test('special origins are ordinary arrivals with identical underlying fighter fields and RNG',()=>{
- const counts={},s=fixture(),b=fixture();
+ let clear=0;const counts={},s=fixture(),b=fixture();
  for(let i=0;i<500;i++){
   const home={region:D.REGIONS[i%4].id};
-  const f=W.marketArrival(s,home),g=W.newcomer(b,home);
+  const f=W.marketArrival(s,home),g=W.newcomer(b,home,undefined,undefined,f.gender==='female'?'abroad':undefined);
   assert.equal(s.seed,b.seed);assert.equal(s.nextId,b.nextId);
   const {marketOrigin,name,...rest}=f,{name:oldName,...other}=g;
   assert.deepEqual(rest,other);
@@ -43,14 +43,15 @@ test('special origins are ordinary arrivals with identical underlying fighter fi
    assert.equal(M.wage(f),M.wage(g));assert.deepEqual(M.potential(s,f),M.potential(b,g));
    if(marketOrigin==='trial'){
     assert.equal(M.scoutConfidence(s,f),'Trial report');
-    const width=x=>x[1]-x[0];assert.ok(width(M.scoutPotential(s,f))<=width(M.scoutPotential(b,g)));
+    // An estimate never goes below the overall or above 99, so only compare those that were not cut short.
+    const width=x=>x[1]-x[0],cut=x=>x[0]<=E.overall(f)||x[1]>=99,a=M.scoutPotential(s,f),o=M.scoutPotential(b,g);if(!cut(a)&&!cut(o)){clear++;assert.ok(width(a)<width(o));}
    }else if(marketOrigin==='foreign'){
     const pool=f.gender==='female'?D.OVERSEAS.female:D.OVERSEAS.male;
     assert.ok(pool.includes(name.split(' ')[0]));assert.ok(D.OVERSEAS.last.includes(name.split(' ')[1]));
    }
   }
  }
- assert.ok(counts.trial>0&&counts.patron>0&&counts.foreign>0);
+ assert.ok(clear>0);assert.ok(counts.trial>0&&counts.patron>0&&counts.foreign>0);
  assert.ok(Object.values(counts).reduce((a,b)=>a+b,0)<125);
  assert.equal(new Set(Object.values(s.fighters).map(f=>f.name)).size,500);
  console.log('Special arrivals out of 500:',counts);

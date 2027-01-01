@@ -75,8 +75,7 @@
   /* ---- Making somebody ---- */
   // A newcomer who is already this good, whatever that is, and waits outside the world.
   function make(s,background,{age,overall,potential,popularity=5,parent=null}){
-    const region=parent?.region||pick(s,s.regions).id,f=W.newcomer(s,{region},age,Math.max(potential,overall+1),background,parent&&{f:parent,relation:'child'},{femaleEligible:overall>=80});
-    if(f.gender==='female'){overall=Math.max(overall,E.overall(f));potential=Math.max(potential,f.potential);popularity=Math.max(popularity,f.popularity);}
+    const region=parent?.region||pick(s,s.regions).id,f=W.newcomer(s,{region},age,Math.max(potential,overall+1),background,parent&&{f:parent,relation:'child'});
     // Whoever knows how to fight knows moves too. Whoever does not is weaker all round.
     for(let i=0;i<400&&E.overall(f)<overall;i++){f.xp+=40;W.spend(s,f);}
     for(let i=0;i<60&&E.overall(f)>overall;i++){for(const k in f.attrs)f.attrs[k]=Math.max(20,f.attrs[k]-1);for(const k in f.skills)f.skills[k]=Math.max(20,f.skills[k]-1);}

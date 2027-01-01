@@ -50,11 +50,12 @@ test('Fight Now looks for somebody new after a recent meeting, except between bi
 });
 test('Fight Now keeps out of matches that are lost most of the time, whatever they look like on paper',()=>{
   const E=require('../engine'),dice=E.seeded(11),often=(a,b)=>{let n=0;for(let i=0;i<200;i++){const {winner}=E.run(E.createMatch(a,b,dice));n+=winner===0?1:winner===null?.5:0;}return n/200;};let poor=0,all=0;
-  for(const level of [58,64,70,76])for(const id of C.roster(world).map(f=>f.id)){
-    const s=structuredClone(world);shape(s.fighters[id],level);const x=C.fairest(s,id);if(!x)continue;
+  // Two worlds with the same allowance, one in 32, because in a single world two can come up by luck.
+  for(const w of [world,C.fresh(1)])for(const level of [58,64,70,76])for(const id of C.roster(w).map(f=>f.id)){
+    const s=structuredClone(w);shape(s.fighters[id],level);const x=C.fairest(s,id);if(!x)continue;
     assert(x.win>=.35);assert.equal(C.fairest(s,id).opponentId,x.opponentId);all++;if(often(s.fighters[id],s.fighters[x.opponentId])<.28)poor++;
   }
-  assert(all>20);assert(poor<=1,poor+' of '+all+' were bad matchups');
+  assert(all>40);assert(poor<=2,poor+' of '+all+' were bad matchups');
 });
 test('somebody with only bad matchups stays free, and is told apart from somebody without any opponent',()=>{
   const s=structuredClone(world),f=s.fighters.cassian;
