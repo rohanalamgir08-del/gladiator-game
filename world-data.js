@@ -119,6 +119,8 @@
     performer:{name:'Performer',share:{Sareth:24,any:7},ages:[18,23],up:['speed'],skills:['footwork'],traits:['showman','impulsive'],hidden:['restless','ambitious'],line:'Danced and tumbled for coins in the squares of {town} before trying it with a blade.'},
     scholar:{name:'Scholar',share:{Thessara:18,any:4},ages:[20,25],up:['iq'],skills:['awareness','defense'],traits:['adaptive','patient'],hidden:['late'],line:'Came from {town} to study the arena, and concluded that one learns more from inside.'},
     dockhand:{name:'Dockhand',share:{Sareth:16,any:6},ages:[19,24],up:['resilience'],skills:['conditioning','control'],traits:['steady','driven'],hidden:['loyal'],line:'Loaded ships at {town}, and settled so many disputes there that somebody began to sell seats.'},
+    // Only for women, who come to the open market; see ABROAD in world.js.
+    abroad:{name:'Fought abroad',share:0,ages:[24,30],up:['iq'],skills:['awareness'],traits:['adaptive','driven','veteran'],hidden:['hardy','ambitious'],line:'Made a name in arenas across the sea, and landed at {town} with their own sword and no wish to start again at the bottom.'},
     // Only for those who knock at the player's gate; see gate.js. {was} is what they did before.
     captive:{name:'Prisoner of war',share:0,ages:[21,29],up:['endurance'],skills:['defense'],traits:['steady','driven','veteran'],hidden:['hardy'],line:'Was a {was} beyond the border until the war came. The magistrate of {town} passed the sentence.'},
     debtor:{name:'Debtor',share:0,ages:[24,33],up:['iq'],skills:['conditioning'],traits:['driven','patient'],hidden:['hardy'],line:'Was a {was} in {town}, until one bad winter took everything.'},

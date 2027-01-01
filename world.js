@@ -52,9 +52,22 @@
   const tell=(s,lines)=>{for(const {text,ids,own} of lines)news(s,text,ids,!!own||ids.some(id=>isOwn(s,s.fighters[id])));};
 
   /* ---- Making people ---- */
-  // Rare, established arena standouts rather than ordinary trainees.
-  const femaleChance=()=>.05;
-  const FEMALE_MIN_OVERALL=80;
+  /* Women are very rare, and learned to fight in arenas across the sea: they arrive older, with their moves learned and
+     little left to gain. They only ever come to the open market, at the going wage, and never as a cheap beginner. Being a woman
+     must tell a player nothing that scouting hides, so how good they are varies and room is how far potential can lie above it.
+     chance: of each arrival on the market. overall: [up to this roll, least, most]. */
+  const ABROAD={chance:.045,overall:[[.05,58,64],[.25,65,74],[.6,75,79],[.9,80,84],[1,85,88]],room:f=>f.age<=26?6:3,fame:[15,35]};
+  function seasoned(s,f){
+    // Independent stream: leave the normal world RNG sequence untouched.
+    const rng={seed:s.seed^0x389d6fe3},luck=random(rng),[,least,most]=ABROAD.overall.find(([to])=>luck<to),target=between(rng,least,most);
+    E.TECHNIQUES[f.loadout].forEach(t=>{f.techniques[t.id]=f.techniques[t.id]?3:2;});
+    // Attributes and skills move together, so that the class and build keep their shape.
+    const move=by=>{for(const list of [f.attrs,f.skills])for(const k in list)list[k]=clamp(list[k]+by,0,99);};
+    for(let i=0;i<99&&E.overall(f)<target;i++)move(1);
+    for(let i=0;i<99&&E.overall(f)>target;i++)move(-1);
+    f.peak=E.overall(f);f.potential=f.born=Math.min(99,f.peak+between(rng,0,ABROAD.room(f)));
+    f.popularity=Math.max(f.popularity,between(rng,...ABROAD.fame));
+  }
   // Only the initial choice consumes world RNG. Collisions never change later talent rolls.
   // Walk the whole local pool before suffixing a name; kin always keep their family name.
   function newName(s,region,family){
@@ -156,7 +169,7 @@
   // The background decides when they start; those who start late have less time, but know more already.
   // gift is the potential of somebody known to be gifted. Without it, luck decides. given is a background of gate.js, and
   // family whose relative they are, {f, relation}: those fight like the one they come from.
-  function newcomer(s,home,age,gift,given,family=null,{femaleEligible=true}={}){
+  function newcomer(s,home,age,gift,given,family=null){
     const region=D.REGIONS.find(r=>r.id===home.region),favoured=[...s.regions.find(r=>r.id===home.region).classes,...(home.favours?[home.favours]:[])],bent=House.bent(home);
     let background=given||weighted(s,Object.fromEntries(Object.entries(D.BACKGROUNDS).map(([k,b])=>[k,share(b,region.id)])));
     age??=between(s,...D.BACKGROUNDS[background].ages);
@@ -168,27 +181,14 @@
     const base=Math.min(potential-11,promise.begins+(Math.min(age,21)-19)*2.6+late*1.1+(home.level||3)*.6+region.ready+(potential-80)*promise.shows+bell(s)*3);
     const attrs=Object.fromEntries(Object.keys(E.ATTRS).map((k,i)=>[k,Math.round(clamp(base-1.3+shape[i]+bell(s)*3,35,90))]));
     const [primary,second]=E.TECHNIQUES[loadout],id='f-'+s.nextId++;
-    // Independent deterministic draw so the next training or talent roll is untouched.
-    const female=femaleEligible&&random({seed:s.seed^0x52ab6231})<femaleChance(loadout,region.id);
-    const names={...region,first:givenNames(region,female)};
+    const female=background==='abroad',names=female?{first:D.OVERSEAS.female,last:D.OVERSEAS.last}:{...region,first:givenNames(region,false)};
     const f=s.fighters[id]=P.normalize({id,gender:female?'female':'male',name:newName(s,names,kin&&familyName(kin.f)),loadout,build,background,kin:kin&&{id:kin.f.id,relation:kin.relation},from:choose(s,region.towns),debut:age,attrs,traits:natures(s,past.traits),
       techniques:Object.fromEntries(E.TECHNIQUES[loadout].map(t=>[t.id,t===primary||t===second?1:0])),
       age,birthWeek:between(s,1,P.YEAR_WEEKS),region:home.region,potential,popularity:between(s,1,8)+(past.traits.includes('showman')?3:0)+(kin?between(s,6,12):0),readyWeek:s.week,
       rating:M.START_RATING,hiddenTraits:hiddenTraits(s,past.hidden),freeSince:s.week,circuit:0});
     // Skills start from how good the fighter is overall, so that no build begins with a hidden lead.
     for(const k in f.skills)f.skills[k]=clamp(Math.round(E.average(f))+(E.CLASSES[loadout].skills.includes(k)?3:-3)+(past.skills.includes(k)?5+late:0),0,99);
-    if(female){
-      // Independent stream: leave the normal world RNG sequence untouched.
-      const drama={seed:s.seed^0x389d6fe3},target=between(drama,FEMALE_MIN_OVERALL,85);
-      // Raise actual attributes and disciplines, preserving their relative class strengths.
-      for(let i=0;i<99&&E.overall(f)<target;i++){
-        for(const k in f.attrs)f.attrs[k]=Math.min(99,f.attrs[k]+1);
-        for(const k in f.skills)f.skills[k]=Math.min(99,f.skills[k]+1);
-      }
-      f.potential=f.born=Math.max(f.potential,Math.min(99,E.overall(f)+between(drama,4,10)));
-      f.peak=E.overall(f);
-      f.popularity=Math.max(f.popularity,between(drama,24,38));
-    }
+    if(female)seasoned(s,f);
     // A rival with little room under its wage limit pays a beginner what is left.
     if(home.id)sign(s,f,home,between(s,2,3),home===s.school?M.wage(f):clamp(House.limit(s,home)-M.wages(s,home.id),1,M.wage(f)));
     if(kin&&!given)news(s,f.name+', '+RELATION[kin.relation]+' of '+kin.f.name+', enters the arena'+(home.id?' with '+school(s,home.id).name:' and is looking for a school')+'.',[f.id,kin.f.id]);
@@ -196,17 +196,19 @@
   }
 
   // Special routes use an independent draw and the existing arrival slot, not an extra recruit.
-  // They do not change underlying ability, potential or contract terms.
+  // They do not change underlying ability, potential or contract terms, except for the women from abroad; see ABROAD.
   function marketArrival(s,home,stories=true){
-    const f=newcomer(s,home);
+    // An independent draw, so that the next roll for training or talent is untouched.
+    const abroad=random({seed:s.seed^0x52ab6231})<ABROAD.chance,f=newcomer(s,home,undefined,undefined,abroad?'abroad':undefined);
     if(!stories||f.kin)return f;
     const rng={seed:s.seed^0x7b9d2043,fighters:s.fighters},draw=random(rng);
-    if(draw<.08)f.marketOrigin='trial';
+    if(abroad)f.marketOrigin='foreign';
+    else if(draw<.08)f.marketOrigin='trial';
     else if(draw<.14&&['volunteer','scholar'].includes(f.background))f.marketOrigin='patron';
     else if(draw<.20&&['Sareth','Thessara'].includes(f.region)){
       f.marketOrigin='foreign';
       const pool=D.OVERSEAS;
-      f.name=newName(rng,{first:f.gender==='female'?pool.female:pool.male,last:pool.last});
+      f.name=newName(rng,{first:pool.male,last:pool.last});
     }
     if(f.marketOrigin)news(s,D.MARKET_ORIGINS[f.marketOrigin]+': '+f.name+', '+f.age+', is available to schools in '+f.region+'.',[f.id]);
     return f;
@@ -744,5 +746,5 @@
     sign(s,f,Object.values(s.schools).reduce((a,b)=>size(b)<size(a)?b:a),between(s,1,3));
   }
   const towns=region=>D.REGIONS.find(r=>r.id===region)?.towns||[];
-  return {names,ordinaryTerms,recruitmentFit,femaleChance,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,marketArrival,newName,givenNames,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
+  return {names,ordinaryTerms,recruitmentFit,ABROAD,sparring,restyle,arrived,vow,mark,named,hurtVow,cheer,fairOffers,settleBids,topSchool,strengthen,hope,RELATION,towns,RULES,isGreat,greats,random,between,school,members,newcomer,marketArrival,newName,givenNames,spend,hiddenTraits,sign,leave,fillFloor,news,tell,recovery,settle,retire,step,finish,begin,past,generate,place,total};
 });

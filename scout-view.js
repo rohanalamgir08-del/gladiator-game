@@ -57,7 +57,7 @@
     const titles=Object.values(s.titles||{}),champion=titles.some(t=>t.holder===f.id),
       former=titles.some(t=>t.reigns?.some(r=>r[0]===f.id)),
       last=f.moves?.filter(m=>m.type==='left').at(-1),home=last&&(last.schoolId===s.school.id?s.school:s.schools?.[last.schoolId]);
-    const label=champion?'Reigning champion':former?'Former champion':f.age>=29&&P.bouts(f)>=25?'Experienced veteran':P.bouts(f)<5?'Unproven recruit':home?'Free agent with experience':'Independent fighter';
+    const label=champion?'Reigning champion':former?'Former champion':f.age>=29&&P.bouts(f)>=25?'Experienced veteran':P.bouts(f)<5?f.background==='abroad'?'New to these arenas':'Unproven recruit':home?'Free agent with experience':'Independent fighter';
     const background=D.BACKGROUNDS[f.background]?.name,kin=f.kin&&s.fighters?.[f.kin.id],origin=D.MARKET_ORIGINS[f.marketOrigin];
     const detail=(background?background+' · ':'')+(home?'Previously at '+home.name+' · ':'')+(f.marketOrigin==='foreign'?'Registered in '+f.region:f.region!==s.school.region?'From '+f.region:'From your region');
     return {label,detail:detail+(kin?' · Family of '+kin.name:'')+(origin?' · '+origin:'')};
