@@ -31,7 +31,7 @@ const dice=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/
 test('a letter calls a counter a counter, not by the move it answered',()=>{
   const all=C.rivals(career()),random=dice(5);let counters=0;
   for(let i=0;i<120;i++){
-    const m=E.run(E.createMatch(all[i%all.length],all[(i*7+3)%all.length],random)),story=M.tell(m,PLAIN).join(' ');
+    const a=i%all.length,c=(i*7+3)%all.length,m=E.run(E.createMatch(all[a],all[c===a?(c+1)%all.length:c],random)),story=M.tell(m,PLAIN).join(' ');
     // A knockdown of the opponent is always told, so the biggest one names what caused it.
     const best=E.moments(m,8).filter(x=>x.fighter===0).sort((x,y)=>y.down-x.down||y.amount-x.amount)[0];if(!best?.down)continue;
     if(best.counter){counters++;assert.match(story,/ counter\b/);}else assert(best.technique==='swing'||story.includes(E.techniqueName(m.sides[0].fighter,best.technique)),story);
@@ -39,6 +39,14 @@ test('a letter calls a counter a counter, not by the move it answered',()=>{
   assert(counters);
 });
 const PLAIN={chance:.5,big:false,grudge:0,slide:0,streak:0,temper:'dry'};
+test('lines told lately wait until the others are used up, and the oldest comes back first',()=>{
+  const s=career(),b=bookAll(s)[0],random=dice(3),used=new Set(),last=[];
+  for(let i=0;last.length<40&&i<400;i++){const m=E.run(E.createMatch(...C.matchup(s,b.id),random));if(m.winner===0)last.push(M.tell(m,PLAIN,used).at(-1).replace(/[A-Z][a-z]+/g,''));}
+  for(let i=8;i<last.length;i++)assert(!last.slice(i-7,i).includes(last[i]),last[i]);
+  const said=Array.from({length:9},(_,i)=>M.said({near:true,outcome:'win',other:''},used,i));assert.equal(new Set(said).size,9);
+  assert.equal(M.said({near:false,outcome:'win',big:false,other:'X'},used),'');assert.match(M.said({near:false,outcome:'loss',big:true,other:'Maro'},used),/Maro/);
+  assert(used.size<=300);
+});
 test('everybody free gets a turn when there are not enough places, whoever is weaker too',()=>{
   const s=career(),n={},random=dice(9);
   for(let w=0;w<10;w++){

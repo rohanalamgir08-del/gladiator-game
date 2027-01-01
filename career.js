@@ -663,15 +663,18 @@
   /* Fight Now: the fairest match of this week for one fighter. It is one of the events on the calendar, if somebody there
      is close enough. Otherwise a rival who is, and has nothing else on, comes to an open event in place of whoever was
      asked. close: how far from even a match may look, as a chance of winning; climb: how much of that one circuit higher
-     is worth; again: how much somebody met in the last few weeks counts against. Bitter rivals may meet again sooner,
-     though not twice in a row.
+     is worth; again: how much somebody they have just met counts against, which fades over weeks; new: how little of that
+     is left before somebody counts as new. Bitter rivals may meet again after soon weeks, though not twice in a row.
      What looks even on paper often is not, because of how the two fight. So the match is tried out first (trials, never
      shown): even is how far from even it may turn out, floor what nobody is sent into, and tries how many opponents are
      looked at before settling for the best of them. Whoever looks good after a few trials is tried more often (likely). */
-  const QUICK={close:.1,climb:.03,again:.025,weeks:4,rivals:2,trials:48,even:.15,floor:.35,tries:10};
+  const QUICK={close:.1,climb:.03,again:.12,weeks:24,new:.34,soon:8,rivals:2,trials:48,even:.15,floor:.35,tries:10};
+  // How fresh the last meeting is: 1 just now, 0 for long ago or never.
   function metLately(s,f,id){
     const last=f.recent.findIndex(r=>r[1]===id);
-    return last>=0&&s.week-f.recent[last][0]<=QUICK.weeks&&(last===0||P.grudge(f,id)<QUICK.rivals);
+    if(last<0)return 0;
+    const ago=s.week-f.recent[last][0];if(last>0&&ago>=QUICK.soon&&P.grudge(f,id)>=QUICK.rivals)return 0;
+    return Math.max(0,1-ago/QUICK.weeks);
   }
   /* How often a would beat b, fought out in private: what every label about a coming match is made from, since what the
      numbers say on paper is off by some fifteen points. e: the event or booking, for its week, its editor and whether
@@ -693,11 +696,11 @@
   function seek(s,id){const x=search(s,id,true);return x.best?x:search(s,id,false);}
   function search(s,id,asking){
     const place=placesNow(s),wants=(o,x)=>!asking||!answer(s,f,x,o,place).no,f=entry(s,id),off=x=>Math.abs(Cup.chance(s,f,x)-.5),open=offers(s).filter(o=>o.week===s.week&&!o.booking),list=[],tried=[];
-    const weigh=(offer,opponentId)=>{const gap=off(entry(s,opponentId)),again=metLately(s,f,opponentId);list.push({offer,opponentId,gap,score:gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb+(again?QUICK.again:0),again});};
+    const weigh=(offer,opponentId)=>{const gap=off(entry(s,opponentId)),again=metLately(s,f,opponentId);list.push({offer,opponentId,gap,score:gap-Math.min(offer.circuit,Ring.reached(f))*QUICK.climb+again*QUICK.again,again});};
     // The first of them that turns out even.
     const even=few=>{for(const x of few.sort((a,b)=>a.score-b.score)){if(tried.length>=QUICK.tries)return null;if(tried.includes(x))continue;x.win=tryOut(s,f,entry(s,x.opponentId),x.offer);tried.push(x);if(Math.abs(x.win-.5)<=QUICK.even)return x;}return null;};
     for(const o of open)if(!eligibility(s,id,o)&&wants(o,entry(s,o.opponentId)))weigh(o,o.opponentId);
-    const here=even(list.filter(x=>x.gap<=QUICK.close&&!x.again));if(here)return {best:here,bad:false};
+    const here=even(list.filter(x=>x.gap<=QUICK.close&&x.again<QUICK.new));if(here)return {best:here,bad:false};
     // Whoever is on this week's calendar already, or resting for a Cup tie, is not asked.
     const asked=new Set(offers(s).filter(o=>o.week===s.week).map(o=>o.opponentId)),resting=Cup.kept(s,s.week),mine=open.filter(o=>!Ring.entryError(s,f,o)).sort((a,b)=>b.circuit-a.circuit);
     for(const x of rivals(s)){
@@ -1071,7 +1074,7 @@
     const marks=W.mark(s,own);W.mark(s,rival);
     remember(s,b,own,{outcome,honour,early:E.isEarly(match.method),risk:dared&&own.turn?.[0]!=='slump'});
     const now=P.grudge(own,rival.id),grew=now>P.grudge({met:{[rival.id]:met}},rival.id)?now:0;
-    if(grew)W.news(s,own.name+' and '+rival.name+' are now '+P.GRUDGES[grew].toLowerCase()+'.',[own.id,rival.id],true);
+    if(grew>1)W.news(s,own.name+' and '+rival.name+' are now '+P.GRUDGES[grew].toLowerCase()+'.',[own.id,rival.id],true);
     [own,rival].forEach((f,i)=>{if(inSchool(s,f.id))tallyMoves(f,match.sides[i].stats.techniques);});
     b.status='completed';b.outcome=outcome;delete b.fight;if(b.tour)syncTours(s);if(b.cup)syncCup(s);
     const row={id:b.id,week:s.week,venue:b.venue,circuit:b.circuit,region:b.region,...(b.title?{title:b.title,champion:title.champion,changed:title.changed}:{}),...(b.tour?{tour:b.tour,round:b.round,through:tour.winner,how:tour.how}:{}),...(b.cup?{cup:true,round:b.round,place:b.place}:{}),...(b.qualifier?{qualifier:true}:{}),fighterId:b.fighterId,opponentId:b.opponentId,fighter:match.sides[0].fighter.name,opponent:match.sides[1].fighter.name,outcome,...E.summary(match),turns:match.turn,stats:match.sides.map(x=>({...x.stats,condition:x.condition,stamina:x.stamina}))};

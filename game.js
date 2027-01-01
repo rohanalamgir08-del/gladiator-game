@@ -1112,17 +1112,17 @@ function settle(tape=null){
 }
 // What a fighter says about where you were.
 function recall(a,b,outcome,near){
-  const first=P.bouts(a)===1,other=card.with.join(' and ');
-  if(near)return first?'You came to my first fight.':outcome==='loss'?'At least you were there for it.':Card.big(b)?'I looked over, and you were in my corner.':'I fight better when you are watching.';
-  if(!other)return first?'It was my first fight. You stayed home.':'';
-  return first?'It was my first fight. You were with '+other+'.':Card.big(b)&&outcome!=='win'?'You were with '+other+' when I lost.':Card.big(b)?'You should have seen it. You were with '+other+'.':'';
+  return Messenger.said({first:P.bouts(a)===1,big:Card.big(b),outcome,near,other:card.with.join(' and ')},toldLately,save.week+a.name.length);
 }
 /* ---- The matches of a week, one after another ----
    card: {with: first names of those the player went to see, done: results so far, far: matches fought out of sight, word:
    the one that word comes of, called: whether it has}. Every match is stored as it ends, so leaving halfway loses
    nothing but the report. */
 let lastWord={}; // Whose career and which week the last word of a match came in. Kept for the visit, like the next one.
-const toldLately=new Set(); // Lines of the messengers, so that they do not repeat themselves.
+// Lines of the messengers and of fighters told lately, so that they do not repeat themselves, also after the page is loaded again.
+const TOLD_KEY='bronze-banner-told',toldLately=new Set();
+try{for(const line of JSON.parse(localStorage.getItem(TOLD_KEY))||[])toldLately.add(line);}catch{}
+function keepTold(){try{localStorage.setItem(TOLD_KEY,JSON.stringify([...toldLately]));}catch{}}
 const POSE=1500; // Milliseconds the end of a match stays before the next thing.
 let card=null,replay=null,week={at:'',picks:[],chosen:false,plans:{}}; // at: the career and week this is about; picks: which matches the player goes to (tripKey in career.js); plans: a pace for each fighter.
 const there=b=>C.wasThere(save,b)||week.picks.includes(C.tripKey(b)); // A match that was left halfway needs no second journey.
@@ -1196,7 +1196,7 @@ function showNext(b){
 }
 function leaveCard(){card=null;match=null;screen('hall');view='calendarView';renderHall();window.scrollTo(0,0);}
 function showReport(){
-  const box=$('card'),{done}=card;screen('card');card=null;
+  const box=$('card'),{done}=card;keepTold();screen('card');card=null;
   box.innerHTML=Card.report(done,{week:save.week,next:Cup.waiting(save)?'To the Schools Cup':C.yearEnds(save)?'End the year':'Next week',coin:S.coin});wireFolds(box);
   box.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>watchBack(done[b.dataset.back].tape));
   box.querySelector('[data-card-home]').onclick=()=>{screen('hall');view='homeView';home={place:null,open:false};renderHall();window.scrollTo(0,0);};
