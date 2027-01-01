@@ -89,7 +89,7 @@ function look(f){
   const own=CHOSEN[f.id]||{skin:CHOSEN[f.kin?.id]?.skin||pick(['skin1','skin2','skin3'],1,f.kin?seedOf(f.kin.id):seed),cloth:pick(['red','blue','teal','purple','gold','cream'],2),metal:pick(['bronze','iron','gold'],3),plume:pick(['red','blue','teal','purple','cream'],4),wrap:hash(seed,5,17)<.45,
     ...(BAREHEADED.includes(f.loadout)?{hair:pick(['hair1','hair1','hair2'],6),style:pick(['bun','braids','crop','beard'],7)}:{})};
   if(f.heirloom)Object.assign(own,crest(f.kin.id)); // The helmet of a parent keeps its colours.
-  const F={...own,cls:KIND[f.loadout],physique:Body.of(f)};
+  const F={...own,cls:KIND[f.loadout]};
   const school=house(f);
   if(school)F.cloth='school-'+Emblem.arms(school).one;
   if(F.style==='beard'){if(smooth(f))F.style='crop';else F.wrap=false;}
@@ -162,12 +162,9 @@ function recipe(f,F){
   // Reserve the new paintings for new arrivals. Use the same roll at every age.
   let face=head(frame,blood,F.lines>1);
   if(she&&f.gender==='female'){
-    // Only the two heavy-armour classes draw from the heavyweight portrait pool.
-    const heavyClass=f.loadout==='bulwark'||f.loadout==='secutor';
-    const power=heavyClass?({massive:.66,stocky:.44,muscular:.31}[F.physique]??.09):0;
-    const roll=hash(seedOf(blood),71,17);
-    if(roll<power)face=pick(['titaness','brawler'],72);
-    else if(roll<power+.08)face='regal';
+    // Explicitly generated women use the established arena-veteran portrait pool.
+    // Keep the choice deterministic and let the original artwork age normally.
+    face=pick(['titaness','brawler'],72);
     if(F.lines>1)face=trait(face,'older')||face;
   }
   const shown=SHOWN.filter(k=>F.worn?.split(' ').includes(k)).slice(0,2),own=(list,n)=>pick(list,n,seed);
@@ -379,15 +376,9 @@ function net(p,x,y){
   for(const h of hem)p.ell(...h,1.4,1.4,RAMP.iron);
 }
 // Radii in sprite units. Keep joints fixed so weapons, poses and hit timing line up.
-const FRAMES={
-  lean:    {chest:5.8,waist:4.7,arm:.83,leg:.88,neck:2.3},
-  athletic:{chest:7,waist:5.6,arm:1,leg:1,neck:2.8},
-  muscular:{chest:8.7,waist:5.5,arm:1.26,leg:1.1,neck:3.3},
-  stocky:  {chest:8,waist:7.4,arm:1.08,leg:1.21,neck:3.4},
-  massive: {chest:10,waist:8.4,arm:1.36,leg:1.32,neck:4}
-};
+const CANONICAL_FRAME={chest:8.7,waist:5.5,arm:1.26,leg:1.1,neck:3.3};
 function figure(p,F,x,y,dir,P){
-  const {chest,waist,arm,leg,neck}=FRAMES[F.physique]||FRAMES.athletic;
+  const {chest,waist,arm,leg,neck}=CANONICAL_FRAME;
   const k=F.cls,sk=RAMP[F.skin],cl=RAMP[F.cloth],me=RAMP[F.metal],pl=RAMP[F.plume||'red'],le=RAMP.leather,ir=RAMP.iron;
   p.ox=x;p.oy=y;p.flip=dir;
   const limb=(a,b,r,s,c,o,scale=arm)=>p.cap(a[0],a[1],b[0],b[1],r*scale,s*scale,c,o),{hd,ch,hp}=P,sh=[ch[0],ch[1]+1];
